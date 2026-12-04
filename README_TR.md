@@ -1,9 +1,51 @@
 # ULU PUSAT — Prototip
 
+## Aşama 6: Kavim seçimi (oyunun açılış ekranı, F5)
+
+Oyun artık **kavim seçim ekranıyla** açılır. Altı boy kart olarak dizilir: Göktürk, Hun, Uygur, Kıpçak,
+Peçenek, Karluk. Bir karta tıklayınca (ya da ←/→) altta boyun değerleri, **Tarihte** (gerçek bilgi) ve
+**Oyunda** (kurgu) yazıları görünür. **Maça başla (Enter)** ya da **Antrenmana başla (T)**.
+Seçim kaydedilir; Esc menüsündeki **Kavim değiştir** ile geri dönebilirsin.
+
+Maçta rakip, senin boyun dışındaki beş boydan rastgele biridir (adı sağ üstte yazar).
+Antrenmandaki kukla nötrdür.
+
+**Değerler** (GDD §3.3, 100 = Göktürk). Puanlar (1 / 2) hiçbir boyda değişmez; farklar fizikte:
+
+| Değer | Neyi değiştirir |
+|---|---|
+| Güç | İtme gücü: vurduğun rakip ne kadar uzağa savrulur |
+| Denge | Savrulma direnci (vurulunca daha az savrulursun) ve kendini toparlama gücü |
+| Hava kontrolü | Havada yatay itme ve takla hızı |
+| Savunma | Savunurken ne kadar itildiğin ve kılıcı savunmaya ne kadar hızlı kaldırdığın |
+
+| Kavim | Güç | Denge | Hava | Savunma | Başlık |
+|---|---:|---:|---:|---:|---|
+| Göktürk | 100 | 100 | 100 | 100 | Sivri miğfer (önerilen) |
+| Hun | 112 | 92 | 88 | 110 | Kürk börk |
+| Uygur | 95 | 105 | 108 | 96 | Süslü başlık |
+| Kıpçak | 105 | 94 | 103 | 95 | Yüz maskeli miğfer |
+| Peçenek | 90 | 105 | 112 | 90 | Alın bandı |
+| Karluk | 96 | 112 | 90 | 108 | Keçe başlık |
+
+Değerleri değiştirmek için `data/tribes/*.tres` dosyasına Godot'da çift tıkla (Inspector'da Power,
+Balance, Air Control, Defense). Görünüşler geçicidir; gerçek çizimler Aşama 9'da.
+
+| Dosya | Görevi |
+|---|---|
+| `scenes/main/tribe_select.tscn`, `scripts/ui/tribe_select.gd` | Kavim seçim ekranı |
+| `scripts/progression/tribe_data.gd` | Kavim tanımı ve değerleri fiziğe uygulayan `apply_to()` |
+| `scripts/progression/tribes.gd` | Kavim listesi, seçimin kaydı (`user://progress.cfg`) |
+| `scripts/ui/tribe_art.gd` | Geçici başlık ve kuşak çizimi |
+
+**Ayrıca:** maç 20 puana kadar sürüyor; antrenmandaki "İlk Dövüş" 10 puan.
+
+---
+
 ## Yeni puanlama: temiz vuruş (Efecan'ın seçimi)
 
 Denge çubuğu kalktı. **Savunulmayan her vuruş +1 puan**, hızı 750 ve üstü olan **güçlü vuruş +2 puan**
-(basılı tutup bırakma ya da havadan S ile dalarak vurma). İlk **10 puana** ulaşan kazanır.
+(basılı tutup bırakma ya da havadan S ile dalarak vurma). İlk **20 puana** ulaşan kazanır.
 Sağ tık savunmasına ya da kılıca gelen vuruş puan getirmez. Kılıcı sürtmek sayılmaz (en az 300 hız),
 tek savuruş tek puan getirir (0.5 sn bekleme). Güçlü vuruşta kısa ağır çekim olur.
 

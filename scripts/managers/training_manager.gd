@@ -19,6 +19,7 @@ const EnemyAI := preload("res://scripts/ai/enemy_ai.gd")
 const Lesson := preload("res://scripts/progression/training_lesson.gd")
 const Overhead := preload("res://scripts/ui/fighter_overhead.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+const Tribes := preload("res://scripts/progression/tribes.gd")
 
 const PROGRESS_PATH := "user://progress.cfg"
 
@@ -70,6 +71,7 @@ static func load_completed() -> Dictionary:
 
 
 func _ready() -> void:
+	Tribes.get_selected().apply_to(player)  # Kukla nötr kalır.
 	player.surface_y = trampoline.get_surface_y()
 	dummy.surface_y = trampoline.get_surface_y()
 	_default_block_chance = ai.block_chance

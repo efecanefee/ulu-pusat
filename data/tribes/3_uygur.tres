@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/tribe_data.gd" id="1_tribe"]
+
+[resource]
+script = ExtResource("1_tribe")
+id = "uygur"
+display_name = "Uygurlar"
+tagline = "Havada çevik, dengeli."
+history = "744'te Göktürklerin yerine Ötüken'de kağanlık kurdular. Başkentleri Ordu-Balık bir şehirdi. 840'tan sonra Turfan bölgesinde yaşadılar. Yazı ve ticarette güçlüydüler."
+in_game = "Obası surlu bir şehrin dışındaki bir mahalle. Usta bir kâtip-savaşçı. Süslü kumaşlar, ince işçilik."
+playstyle = "Çevik"
+recommended = false
+power = 95
+balance = 105
+air_control = 108
+defense = 96
+body_color = Color(0.68, 0.24, 0.3, 1)
+accent_color = Color(0.3, 0.8, 0.75, 1)
+headgear = 2

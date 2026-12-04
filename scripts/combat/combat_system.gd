@@ -21,7 +21,7 @@ enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
 
 @export var score_mode: ScoreMode = ScoreMode.CLEAN_HITS
 ## Maçı kazanmak için gereken puan.
-@export var knockdowns_to_win: int = 10
+@export var knockdowns_to_win: int = 20
 ## CLEAN_HITS: bu hız ve üstündeki vuruş "güçlü" sayılır ve strong_hit_points getirir (px/s).
 @export var strong_hit_speed: float = 750.0
 @export var strong_hit_points: int = 2

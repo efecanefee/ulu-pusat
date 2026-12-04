@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/tribe_data.gd" id="1_tribe"]
+
+[resource]
+script = ExtResource("1_tribe")
+id = "karluk"
+display_name = "Karluklar"
+tagline = "En savunmacı, zor savrulur, havada yavaş."
+history = "Yedisu ve Talas bölgesinde yaşadılar. 751 Talas Savaşı'nda taraf değiştirmeleri sonucu etkiledi. Karahanlı Devleti'nin kuruluşunda rol oynadılar."
+in_game = "Obası dağ geçitlerinde bir kale. Usta savunma ve sabır öğretir. Kalın keçe ve metal zırh."
+playstyle = "Savunmacı"
+recommended = false
+power = 96
+balance = 112
+air_control = 90
+defense = 108
+body_color = Color(0.26, 0.46, 0.36, 1)
+accent_color = Color(0.82, 0.84, 0.88, 1)
+headgear = 5

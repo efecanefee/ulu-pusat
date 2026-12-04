@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/tribe_data.gd" id="1_tribe"]
+
+[resource]
+script = ExtResource("1_tribe")
+id = "pecenek"
+display_name = "Peçenekler"
+tagline = "En çevik ve hafif, darbeye karşı en kırılgan."
+history = "9.–11. yüzyıllarda Karadeniz'in kuzeyinde, Bizans ile Rus knezlikleri arasında güçlü bir kavimdiler. 1091'de Levunion'da yenildiler."
+in_game = "Obası bir nehir geçidindeki hızlı akıncı kampı. Usta hız ve çeviklik öğretir. Hafif deri zırh."
+playstyle = "Hızlı"
+recommended = false
+power = 90
+balance = 105
+air_control = 112
+defense = 90
+body_color = Color(0.8, 0.64, 0.4, 1)
+accent_color = Color(0.36, 0.62, 0.3, 1)
+headgear = 4

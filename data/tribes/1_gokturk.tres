@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/tribe_data.gd" id="1_tribe"]
+
+[resource]
+script = ExtResource("1_tribe")
+id = "gokturk"
+display_name = "Göktürkler"
+tagline = "Dengeli: her şey ortalama. Yeni başlayanlara önerilir."
+history = "552'de Bumin Kağan ile kuruldu. \"Türk\" adını devlet adı olarak ilk kullananlardandır. Orhun Yazıtları (732, 735) onlardan kalmıştır. Merkezleri Ötüken'di."
+in_game = "Obası Ötüken ormanlarının eteğinde. Usta yazıtlardan söz ederek öğretir. Lamel zırh, sivri miğfer, kurt başlı sancak."
+playstyle = "Dengeli"
+recommended = true
+power = 100
+balance = 100
+air_control = 100
+defense = 100
+body_color = Color(0.3, 0.55, 0.85, 1)
+accent_color = Color(0.92, 0.76, 0.3, 1)
+headgear = 0

@@ -1,0 +1,228 @@
+extends Control
+## Kavim seçim ekranı (GDD §3.1, Aşama 6). Oyunun açılış ekranı.
+## Altı boy kart olarak dizilir; birine tıklayınca altta değerleri, tarihte ve oyunda kim
+## olduğu görünür. Seçim user://progress.cfg dosyasına kaydedilir; maç ve antrenman oradan okur.
+## Tuşlar: ←/→ (A/D) kavim değiştir · Enter maça başla · T antrenmana başla · Esc çık
+
+const Tribes := preload("res://scripts/progression/tribes.gd")
+const TribeData := preload("res://scripts/progression/tribe_data.gd")
+const TribeArt := preload("res://scripts/ui/tribe_art.gd")
+
+const MATCH_SCENE := "res://scenes/main/match.tscn"
+const TRAINING_SCENE := "res://scenes/main/training.tscn"
+const STAT_NAMES := ["Güç (itme)", "Denge (savrulma direnci)", "Hava kontrolü", "Savunma"]
+
+var _index: int = 0
+var _cards: Array[Button] = []
+var _name_label: Label
+var _tag_label: Label
+var _history_label: Label
+var _ingame_label: Label
+var _stat_bars: Array[ProgressBar] = []
+var _stat_values: Array[Label] = []
+var _preview: Control
+var _time: float = 0.0
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	_build()
+	var current: TribeData = Tribes.get_selected()
+	for i in Tribes.ALL.size():
+		if (Tribes.ALL[i] as TribeData).id == current.id:
+			_index = i
+	_select(_index)
+
+
+func _tribe(i: int) -> TribeData:
+	return Tribes.ALL[i] as TribeData
+
+
+func _select(i: int) -> void:
+	_index = wrapi(i, 0, Tribes.ALL.size())
+	var t := _tribe(_index)
+	for k in _cards.size():
+		_cards[k].button_pressed = k == _index
+		_cards[k].queue_redraw()
+	_name_label.text = t.display_name + ("   · Önerilen" if t.recommended else "")
+	_name_label.add_theme_color_override("font_color", t.accent_color.lightened(0.2))
+	_tag_label.text = t.tagline
+	_history_label.text = "Tarihte: " + t.history
+	_ingame_label.text = "Oyunda: " + t.in_game
+	var vals: Array[int] = [t.power, t.balance, t.air_control, t.defense]
+	for k in 4:
+		_stat_bars[k].value = vals[k]
+		var diff: int = vals[k] - 100
+		_stat_values[k].text = "%d  (%s%d)" % [vals[k], "+" if diff >= 0 else "", diff]
+		_stat_values[k].add_theme_color_override("font_color",
+			Color(0.55, 0.9, 0.55) if diff > 0 else (Color(1.0, 0.55, 0.45) if diff < 0 else Color.WHITE))
+	_preview.queue_redraw()
+	_sfx("beep", -14.0, 1.4)
+
+
+func _start(scene: String) -> void:
+	Tribes.save_selected(_tribe(_index).id)
+	_sfx("go", -4.0, 1.0)
+	get_tree().change_scene_to_file(scene)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_LEFT, KEY_A:
+			_select(_index - 1)
+		KEY_RIGHT, KEY_D:
+			_select(_index + 1)
+		KEY_ENTER, KEY_KP_ENTER:
+			_start(MATCH_SCENE)
+		KEY_T:
+			_start(TRAINING_SCENE)
+		KEY_ESCAPE:
+			get_tree().quit()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_preview.queue_redraw()
+
+
+# ---------------------------------------------------------------- arayüz kurulumu
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.08, 0.11)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var title := _label("KAVMİNİ SEÇ", Vector2(0, 40), Vector2(1920, 80), 64)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := _label("Başbuğluk Toyu'nda bu boyun adına yemin edeceksin. Farklar küçüktür; hiçbir boy diğerlerinden üstün değildir.",
+		Vector2(0, 122), Vector2(1920, 34), 22)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.modulate = Color(0.8, 0.8, 0.85)
+
+	# Kartlar.
+	var card_w: float = 260.0
+	var gap: float = 24.0
+	var n: int = Tribes.ALL.size()
+	var x0: float = (1920.0 - (card_w * n + gap * (n - 1))) * 0.5
+	for i in n:
+		var t := _tribe(i)
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.position = Vector2(x0 + i * (card_w + gap), 180)
+		b.size = Vector2(card_w, 320)
+		b.pressed.connect(_select.bind(i))
+		b.draw.connect(_draw_card.bind(b, i))
+		add_child(b)
+		_cards.append(b)
+		var nl := Label.new()
+		nl.text = t.display_name
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.position = Vector2(0, 236)
+		nl.size = Vector2(card_w, 40)
+		nl.add_theme_font_size_override("font_size", 28)
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(nl)
+		var pl := Label.new()
+		pl.text = t.playstyle
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.position = Vector2(0, 274)
+		pl.size = Vector2(card_w, 30)
+		pl.add_theme_font_size_override("font_size", 20)
+		pl.modulate = Color(0.8, 0.8, 0.85)
+		pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(pl)
+
+	# Ayrıntı paneli.
+	var panel := ColorRect.new()
+	panel.color = Color(1, 1, 1, 0.05)
+	panel.position = Vector2(160, 530)
+	panel.size = Vector2(1600, 390)
+	add_child(panel)
+
+	_preview = Control.new()
+	_preview.position = Vector2(180, 550)
+	_preview.size = Vector2(260, 350)
+	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview.draw.connect(_draw_preview)
+	add_child(_preview)
+
+	_name_label = _label("", Vector2(470, 545), Vector2(700, 60), 46)
+	_tag_label = _label("", Vector2(470, 605), Vector2(700, 34), 22)
+	for k in 4:
+		var y: float = 660.0 + k * 58.0
+		_label(STAT_NAMES[k], Vector2(470, y), Vector2(320, 34), 22)
+		var bar := ProgressBar.new()
+		bar.min_value = 75
+		bar.max_value = 125
+		bar.show_percentage = false
+		bar.position = Vector2(790, y + 6)
+		bar.size = Vector2(260, 22)
+		add_child(bar)
+		_stat_bars.append(bar)
+		_stat_values.append(_label("", Vector2(1062, y), Vector2(140, 34), 22))
+	_history_label = _label("", Vector2(1220, 550), Vector2(520, 180), 19)
+	_history_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ingame_label = _label("", Vector2(1220, 735), Vector2(520, 170), 19)
+	_ingame_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ingame_label.modulate = Color(0.85, 0.85, 0.7)
+
+	var note := _label("Değerler yalnızca oyun dengesi içindir; tarihteki gerçek savaş gücünü göstermez. Puanlar (1 / 2) her boyda aynıdır.",
+		Vector2(160, 925), Vector2(1600, 30), 17)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.modulate = Color(0.65, 0.65, 0.7)
+
+	var train := _button("Antrenmana başla  (T)", Vector2(560, 970))
+	train.pressed.connect(func() -> void: _start(TRAINING_SCENE))
+	var fight := _button("Maça başla  (Enter)", Vector2(980, 970))
+	fight.pressed.connect(func() -> void: _start(MATCH_SCENE))
+
+
+func _draw_card(b: Button, i: int) -> void:
+	var t := _tribe(i)
+	var r := Rect2(Vector2.ZERO, b.size)
+	b.draw_rect(r.grow(-6), t.body_color.darkened(0.65))
+	if i == _index:
+		b.draw_rect(r.grow(-3), t.accent_color, false, 5.0)
+	if t.recommended:
+		b.draw_string(ThemeDB.fallback_font, Vector2(14, 34), "Önerilen", HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+			Color(1.0, 0.85, 0.35))
+	TribeArt.draw_figure(b, Vector2(b.size.x * 0.5, 138), 1.6, int(t.headgear), t.accent_color, t.body_color)
+
+
+func _draw_preview() -> void:
+	var t := _tribe(_index)
+	var bob: float = sin(_time * 3.0) * 6.0
+	TribeArt.draw_figure(_preview, Vector2(130, 190 + bob), 2.6, int(t.headgear), t.accent_color, t.body_color)
+
+
+func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	l.size = size_px
+	l.add_theme_font_size_override("font_size", font_size)
+	add_child(l)
+	return l
+
+
+func _button(text: String, pos: Vector2) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.position = pos
+	b.size = Vector2(380, 70)
+	b.add_theme_font_size_override("font_size", 28)
+	add_child(b)
+	return b
+
+
+func _sfx(sound: String, volume_db: float, pitch: float) -> void:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx:
+		sfx.call("play", sound, volume_db, pitch)

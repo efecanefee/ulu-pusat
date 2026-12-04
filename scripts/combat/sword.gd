@@ -362,6 +362,9 @@ func _on_body_entered(body: Node) -> void:
 		var target := body as RigidBody2D
 		var dir: Vector2 = (rel_vel.normalized() + Vector2.UP * knockback_lift).normalized()
 		var impulse: Vector2 = dir * speed * mass * knockback_multiplier
+		# Kavim farkları: saldıranın itme gücü, hedefin savrulma direnci / savunma sağlamlığı.
+		impulse *= _num(owner_body, "knockback_dealt")
+		impulse *= _num(target, "guard_push_taken" if target.get("guard_held") == true else "knockback_taken")
 		if target.get("guard_held") == true:
 			impulse *= guard_knockback_factor
 		# Darbe, vurulan noktaya uygulanır: gövdeyi hem iter hem döndürür.
@@ -369,6 +372,13 @@ func _on_body_entered(body: Node) -> void:
 	hit_count += 1
 	last_hit_speed = speed
 	hit.emit(body as Node2D, speed, point)
+
+
+func _num(obj: Object, prop: String, fallback: float = 1.0) -> float:
+	if obj == null:
+		return fallback
+	var v: Variant = obj.get(prop)
+	return float(v) if v != null else fallback
 
 
 ## Bıçağın hedefe en yakın noktası (vuruş noktası yaklaşık olarak).

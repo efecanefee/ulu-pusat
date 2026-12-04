@@ -151,6 +151,13 @@ func _draw() -> void:
 	draw_rect(Rect2(-h, Vector2(size.x, 10.0)), body_color.lightened(0.4))
 	var outline: Color = Color.WHITE if selected else body_color.darkened(0.5)
 	draw_rect(rect, outline, false, 4.0 if selected else 2.0)
+	if not _show_body_name():
+		return
 	var font: Font = ThemeDB.fallback_font
 	draw_string(font, Vector2(-h.x - 10.0, -h.y - 8.0), display_name,
 		HORIZONTAL_ALIGNMENT_CENTER, size.x + 20.0, 16, Color.WHITE)
+
+
+## Alt sınıflar gövde üstündeki adı gizleyebilir (örn. miğfer çizen savaşçı).
+func _show_body_name() -> bool:
+	return true

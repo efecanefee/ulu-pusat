@@ -12,6 +12,8 @@ extends "res://scripts/physics/test_body.gd"
 ##   guard_held   : sağ tık (savunma duruşu)
 ## Böylece oyuncu ve rakip aynı fizik kurallarını kullanır (GDD §7).
 
+const TribeArt := preload("res://scripts/ui/tribe_art.gd")
+
 signal balance_lost
 signal sword_hit(target: Node2D, speed: float, point: Vector2)
 ## Denge çubuğu bitti, karakter yere yığıldı (Aşama 4).
@@ -117,6 +119,17 @@ var guard_held: bool = false
 var swing_pressed: bool = false
 ## Space / sol tık basılı tutuluyor mu (güç biriktirme). Yapay zekâ kullanmazsa normal savuruş.
 var swing_held: bool = false
+## Kavim çarpanları (TribeData.apply_to doldurur; 1 = Göktürk / nötr).
+## Vurduğun rakibi ne kadar savurduğun:
+var knockback_dealt: float = 1.0
+## Vurulunca ne kadar savrulduğun (küçük = daha dirençli):
+var knockback_taken: float = 1.0
+## Savunurken ne kadar itildiğin:
+var guard_push_taken: float = 1.0
+## Kavim kimliği ve başlık şekli (çizim için).
+var tribe_id: String = ""
+var headgear: int = 0
+var accent_color: Color = Color(0.8, 0.7, 0.3)
 ## true iken tüm girdiler yok sayılır (geri sayım, ara sahne vb.). Fizik çalışmaya devam eder.
 var input_locked: bool = false
 ## Denge çubuğu (dövüş) ve yığılma süresi.
@@ -406,6 +419,8 @@ func _draw() -> void:
 	# Göz: bakılan yönü gösterir.
 	var face: float = 1.0 if linear_velocity.x >= 0.0 else -1.0
 	var eye := Vector2(face * h.x * 0.45, -h.y + 20.0)
+	if tribe_id != "":
+		_draw_tribe(h, face)
 	if is_down():
 		# Yığılmış: "x" göz.
 		var c := Color(0.05, 0.05, 0.08)
@@ -417,3 +432,12 @@ func _draw() -> void:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+
+
+func _show_body_name() -> bool:
+	return tribe_id == ""
+
+
+## Kavim görünüşü: göğüste kuşak ve başta boyun başlığı (Aşama 9'da gerçek çizimlerle değişecek).
+func _draw_tribe(h: Vector2, face: float) -> void:
+	TribeArt.draw_gear(self, h, face, headgear, accent_color, body_color)

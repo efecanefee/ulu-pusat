@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/tribe_data.gd" id="1_tribe"]
+
+[resource]
+script = ExtResource("1_tribe")
+id = "hun"
+display_name = "Hunlar"
+tagline = "Güçlü ve dayanıklı, havada hantal."
+history = "Asya Hunları (MÖ 3. yy) bozkırın ilk büyük atlı imparatorluklarından biriydi. Avrupa Hunları 5. yüzyılda Attila ile ün kazandı."
+in_game = "Obası büyük bir atlı ordugâh. Usta sabır ve güç öğretir. Ağır deri ve metal pullu zırh."
+playstyle = "Güçlü"
+recommended = false
+power = 112
+balance = 92
+air_control = 88
+defense = 110
+body_color = Color(0.56, 0.38, 0.24, 1)
+accent_color = Color(0.82, 0.56, 0.26, 1)
+headgear = 1
