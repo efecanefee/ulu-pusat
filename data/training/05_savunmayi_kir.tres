@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/training_lesson.gd" id="1_lesson"]
+
+[resource]
+script = ExtResource("1_lesson")
+id = "acigi_yakala"
+title = "5. Açığı Yakala"
+description = "Kukla artık savunuyor. Savunmaya gelen vuruş puan getirmez.
+Saldırısını karşıla, açıkta kaldığı anda vur. 3 puan topla."
+goal = 5
+goal_value = 3
+min_speed = 0.0
+dummy = 3
+dummy_reaction_time = 0.5

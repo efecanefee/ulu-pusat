@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/training_lesson.gd" id="1_lesson"]
+
+[resource]
+script = ExtResource("1_lesson")
+id = "serbest"
+title = "Serbest Çalışma"
+description = "Hedef yok. Sağdaki sayılarla vuruş hızını ve hasarı izle.
+N / B ile dersler arasında gez."
+goal = 0
+goal_value = 0
+min_speed = 0.0
+dummy = 0
+dummy_reaction_time = 0.35

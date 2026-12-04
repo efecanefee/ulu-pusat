@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/managers/movement_lab.gd" id="1_lab"]
+[ext_resource type="PackedScene" path="res://scenes/arena/arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fighter.tscn" id="3_fighter"]
+[ext_resource type="PackedScene" path="res://scenes/characters/test_body.tscn" id="4_body"]
+[ext_resource type="Script" path="res://scripts/character/character_controller.gd" id="5_ctrl"]
+
+[node name="MovementLab" type="Node2D"]
+script = ExtResource("1_lab")
+
+[node name="Arena" parent="." instance=ExtResource("2_arena")]
+
+[node name="Player" parent="." instance=ExtResource("3_fighter")]
+position = Vector2(700, 760)
+display_name = "Oyuncu"
+
+[node name="CharacterController" type="Node" parent="Player"]
+script = ExtResource("5_ctrl")
+
+[node name="Dummy" parent="." instance=ExtResource("4_body")]
+position = Vector2(1250, 760)
+mass = 70.0
+display_name = "Kukla"
+body_color = Color(0.6, 0.6, 0.62, 1)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Hud" type="Label" parent="UI"]
+offset_left = 180.0
+offset_top = 40.0
+offset_right = 1740.0
+offset_bottom = 400.0
+theme_override_font_sizes/font_size = 22
+text = "Ulu Pusat — Hareket Laboratuvarı"

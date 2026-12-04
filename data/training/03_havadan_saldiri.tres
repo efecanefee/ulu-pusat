@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/training_lesson.gd" id="1_lesson"]
+
+[resource]
+script = ExtResource("1_lesson")
+id = "havadan_saldiri"
+title = "3. Havadan Saldırı"
+description = "W ile trambolinden zıpla, havadayken vur.
+İpucu: S ile aşağı dalarken vurmak çok daha serttir."
+goal = 4
+goal_value = 3
+min_speed = 0.0
+dummy = 0
+dummy_reaction_time = 0.35

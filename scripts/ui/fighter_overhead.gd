@@ -1,0 +1,78 @@
+extends Node2D
+## Savaşçının başının üstünde küçük denge çubuğu ve saldırı uyarısı.
+## - Çubuk: denge (poise). Azaldıkça renk kırmızıya döner. Yere yığılınca kalkış süresini gösterir.
+## - Uyarı: savaşçı kılıcını kaldırdığında (hazırlık) sarı "!" çıkar; güç biriktirdikçe
+##   turuncuya döner ve büyür, tam güçte titreşir. Rakibin ne zaman vuracağını okumak için.
+## Kullanım: Overhead.new() oluşturup savaşçıya bağla: overhead.fighter = savaşçı; add_child.
+
+const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
+
+## Başın ne kadar üstünde dursun (piksel, ekran yönünde; gövde dönse de dik kalır).
+@export var offset: Vector2 = Vector2(0, -92)
+@export var bar_size: Vector2 = Vector2(84, 9)
+
+var fighter: CharacterPhysics
+## false: denge çubuğu çizilmez (temiz vuruş puanlamasında); yalnızca saldırı uyarısı görünür.
+var show_poise: bool = true
+var _time: float = 0.0
+var _font: Font
+
+
+func _ready() -> void:
+	top_level = true  # Gövdeyle birlikte dönmesin.
+	z_index = 50
+	_font = ThemeDB.fallback_font
+
+
+func _process(delta: float) -> void:
+	if fighter == null or not is_instance_valid(fighter):
+		visible = false
+		return
+	_time += delta
+	global_position = fighter.global_position + offset
+	queue_redraw()
+
+
+func _draw() -> void:
+	if fighter == null:
+		return
+	var half: Vector2 = bar_size * 0.5
+	var rect := Rect2(-half, bar_size)
+	if show_poise:
+		draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.55))
+
+	if show_poise and fighter.is_down():
+		# Yerde: gri çubuk, kalkışa kalan süre dolar.
+		var knock_time: float = maxf(fighter.knockdown_time, 0.01)
+		var t: float = 1.0 - clampf(fighter.down_time / knock_time, 0.0, 1.0)
+		draw_rect(Rect2(rect.position, Vector2(bar_size.x * t, bar_size.y)), Color(0.6, 0.6, 0.6))
+		_text("YERDE", Vector2(0, -12), 16, Color(0.85, 0.85, 0.85))
+		return
+
+	if show_poise:
+		var ratio: float = clampf(fighter.poise / maxf(fighter.max_poise, 1.0), 0.0, 1.0)
+		var col: Color = Color(0.95, 0.25, 0.2).lerp(fighter.body_color, clampf(ratio * 1.4 - 0.2, 0.0, 1.0))
+		draw_rect(Rect2(rect.position, Vector2(bar_size.x * ratio, bar_size.y)), col)
+
+	# Saldırı uyarısı.
+	var sword: Node = fighter.sword
+	if sword == null or not sword.has_method("is_winding_up") or not sword.call("is_winding_up"):
+		return
+	var charge: float = float(sword.call("get_charge")) if sword.has_method("get_charge") else 0.0
+	var warn: Color = Color(1.0, 0.9, 0.25).lerp(Color(1.0, 0.45, 0.1), charge)
+	var size: int = int(26 + 16 * charge)
+	var shake: Vector2 = Vector2.ZERO
+	if charge >= 1.0:
+		shake = Vector2(randf_range(-2, 2), randf_range(-2, 2))
+	# Güç çubuğu: dengenin hemen altında ince turuncu şerit.
+	if charge > 0.0:
+		draw_rect(Rect2(rect.position + Vector2(0, bar_size.y + 3), Vector2(bar_size.x * charge, 4)), warn)
+	var pulse: float = 0.75 + 0.25 * sin(_time * 18.0)
+	_text("!", Vector2(0, -14) + shake, size, Color(warn, pulse))
+
+
+func _text(s: String, center_bottom: Vector2, size: int, color: Color) -> void:
+	var w: float = _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var pos: Vector2 = center_bottom + Vector2(-w * 0.5, 0)
+	draw_string_outline(_font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.8))
+	draw_string(_font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

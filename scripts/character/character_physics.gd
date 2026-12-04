@@ -1,0 +1,419 @@
+extends "res://scripts/physics/test_body.gd"
+## CharacterPhysics (GDD §5.1, §9.2): karakterin fiziksel davranışı.
+##
+## Karakter bir RigidBody2D'dir; konumu ASLA doğrudan değiştirilmez. Her şey kuvvet,
+## tork ve impulsla yapılır. Kim kontrol ederse etsin (oyuncu ya da ileride yapay zekâ)
+## yalnızca şu üç girdiyi doldurur:
+##   move_input   : -1 (sol) ... +1 (sağ)
+##   jump_pressed : W'ye basıldığı fizik adımında true (tek seferlik)
+##   dive_held    : S basılı tutulduğu sürece true (aşağı dalış)
+##   aim_point    : kılıcın yöneleceği dünya noktası (fare imleci)
+##   attack_held  : sol tık (kılıçla güçlü savuruş)
+##   guard_held   : sağ tık (savunma duruşu)
+## Böylece oyuncu ve rakip aynı fizik kurallarını kullanır (GDD §7).
+
+signal balance_lost
+signal sword_hit(target: Node2D, speed: float, point: Vector2)
+## Denge çubuğu bitti, karakter yere yığıldı (Aşama 4).
+signal knocked_down
+signal got_up
+signal balance_recovered
+
+@export_group("Kılıç")
+## Boş bırakılırsa karakter kılıçsızdır (ör. kukla).
+@export var sword_scene: PackedScene
+## Elin gövde merkezine göre konumu (yerel, piksel). Kılıç buraya PinJoint2D ile bağlanır.
+@export var hand_offset: Vector2 = Vector2(0.0, -10.0)
+
+@export_group("Yerde hareket")
+## Yerdeyken A/D ile verilen yatay ivme (px/s²).
+@export var ground_accel: float = 1800.0
+## Bu hızdan sonra A/D artık hızlandırmaz (px/s).
+@export var max_ground_speed: float = 380.0
+## A/D bırakılınca yerde yavaşlama (1/s). Büyüdükçe karakter daha çabuk durur.
+@export var ground_brake: float = 5.0
+
+@export_group("Zıplama")
+## W'nin verdiği hız değişimi (px/s). Trambolinin geri itişine eklenir: doğru anda basılırsa
+## (trambolin karakteri yukarı fırlatırken) karakter her seferinde daha yükseğe çıkar.
+@export var jump_velocity: float = 560.0
+## Zıplamanın ne kadarı karakterin kendi "yukarı" yönünde olsun (0 = hep dünya yukarısı,
+## 1 = tamamen gövde ekseni). Eğik karakter çapraz zıplar.
+@export_range(0.0, 1.0) var jump_body_axis: float = 0.5
+@export var jump_cooldown: float = 0.25
+## Zıplamayla ulaşılabilecek en yüksek yukarı hız (px/s). Zamanlamalı zıplamalar
+## sonsuza kadar büyümesin, karakter tavana çarpmasın diye sınır (~600 px yükseklik).
+@export var max_launch_speed: float = 1100.0
+
+@export_group("Havada kontrol")
+## Havada A/D ile verilen küçük yatay ivme (px/s²).
+@export var air_accel: float = 450.0
+## Havada A/D ile verilen açısal ivme (rad/s²). Karakteri döndürür.
+@export var air_spin_accel: float = 22.0
+@export var max_spin_speed: float = 9.0
+
+@export_group("Dalış (S)")
+## Havadayken S basılıyken eklenen aşağı ivme (px/s²). Trambolinin üstündeyken etkisi yoktur.
+@export var dive_accel: float = 1600.0
+## Dalışla ulaşılabilecek en yüksek düşüş hızı (px/s). Tavana çarpmamak için sınır.
+@export var max_dive_speed: float = 1200.0
+
+@export_group("Denge çubuğu (dövüş)")
+## Denge çubuğunun en yüksek değeri. Vuruşlar azaltır; sıfıra inince karakter yığılır.
+@export var max_poise: float = 100.0
+## Vurulmadan poise_regen_delay sn geçince saniyede bu kadar dolar.
+@export var poise_regen: float = 20.0
+@export var poise_regen_delay: float = 1.5
+## Yere yığılınca kontrolsüz kalma süresi (sn).
+@export var knockdown_time: float = 1.5
+
+@export_group("Güvenlik")
+## Karakterin merkezi bu dikdörtgenin dışına çıkarsa (duvarı delme gibi bir fizik hatası)
+## içeri geri konur. Boyutu 0 ise kapalı.
+@export var arena_bounds: Rect2 = Rect2(170, 30, 1580, 1040)
+
+@export_group("Kafa üstü düşmeyi önleme")
+## Düşerken yere çarpmaya bu kadar süre kala (sn) karakter kendini ayaklarının üstüne çevirir.
+@export var landing_assist_enabled: bool = true
+@export var landing_assist_time: float = 0.35
+@export var landing_assist_stiffness: float = 150.0
+@export var landing_assist_damping: float = 18.0
+## Yerdeyken bu açıdan fazla ters dönmüşse (kafa yere değiyorsa) hemen doğrulur (derece).
+@export var head_flip_enabled: bool = true
+@export var head_flip_angle_deg: float = 110.0
+@export var head_flip_stiffness: float = 160.0
+@export var head_flip_damping: float = 18.0
+
+@export_group("Denge")
+## Gövde dikeyden bu açıdan fazla eğilirse "devrik" sayılır (derece). Ceza yoktur; yalnızca
+## yerdeki anlık dik durma kapanır, karakter boşta kalınca (auto_right_delay) doğrulur. (Aşama 4'te düşürme puanı
+## için kullanılabilir.)
+@export var balance_lost_angle_deg: float = 65.0
+## Yeniden dengede sayılmak için bu açının altında kalmak gerekir (derece)...
+@export var balance_ok_angle_deg: float = 20.0
+## ...ve bu kadar süre (sn).
+@export var balance_ok_time: float = 0.35
+## Dengedeyken yerde kendiliğinden dik durma gücü (açısal yay sertliği, 1/s²).
+@export var upright_stiffness: float = 70.0
+@export var upright_damping: float = 12.0
+## Bir süre hiç tuşa basılmayınca karakter kendiliğinden doğrulur (havada ve yerde).
+## Kaç saniye boşta kalınca başlasın:
+@export var auto_right_delay: float = 0.6
+## Kendiliğinden doğrulma gücü.
+@export var recover_stiffness: float = 55.0
+@export var recover_damping: float = 10.0
+
+## Yerde sayılmak için alt ucun yüzeye en fazla bu kadar uzak olması gerekir (piksel).
+@export var ground_tolerance: float = 12.0
+
+# --- Kontrol girdileri ---
+var move_input: float = 0.0
+var jump_pressed: bool = false
+var dive_held: bool = false
+var aim_point: Vector2 = Vector2.ZERO
+var attack_held: bool = false
+var guard_held: bool = false
+## Space: otomatik kılıç savuruşu (tek seferlik; kılıç okuyup sıfırlar).
+var swing_pressed: bool = false
+## Space / sol tık basılı tutuluyor mu (güç biriktirme). Yapay zekâ kullanmazsa normal savuruş.
+var swing_held: bool = false
+## true iken tüm girdiler yok sayılır (geri sayım, ara sahne vb.). Fizik çalışmaya devam eder.
+var input_locked: bool = false
+## Denge çubuğu (dövüş) ve yığılma süresi.
+var poise: float = 100.0
+var down_time: float = 0.0
+var _since_hit: float = 99.0
+
+## Son yürünen yön (+1 sağ, -1 sol).
+var facing: float = 1.0
+
+## Karakterin kılıcı (yoksa null) ve el bağlantısı.
+var sword: RigidBody2D
+var sword_joint: PinJoint2D
+var hand_anchor: Node2D
+
+# --- Durum (okunur) ---
+var is_grounded: bool = false
+var is_balanced: bool = true
+## Denge kaybından bu yana geçen süre (sn). Aşama 4'te düşürme puanı için kullanılacak.
+var unbalanced_time: float = 0.0
+
+var _upright_timer: float = 0.0
+var _jump_timer: float = 0.0
+## Hiç tuşa basılmadan geçen süre (sn).
+var _idle_time: float = 0.0
+## En son hangi fizik adımında bir trambolin bu gövdeyi itti ve o trambolinin "yukarısı".
+var _contact_frame: int = -100
+var _contact_up: Vector2 = Vector2.UP
+
+
+## Trambolinler her fizik adımında temas varsa bunu çağırır (açılı trambolinler dahil).
+func notify_trampoline_contact(up: Vector2) -> void:
+	_contact_frame = Engine.get_physics_frames()
+	_contact_up = up
+
+
+func _ready() -> void:
+	super._ready()
+	add_to_group("fighters")
+	aim_point = global_position + Vector2(100.0, 0.0)
+	poise = max_poise
+	if sword_scene:
+		_attach_sword()
+
+
+## GDD §9.3'teki yapı: HandAnchor, SwordJoint ve Sword karakterin altında oluşturulur.
+## Kılıç top_level'dır: karakterle birlikte taşınmaz, yalnızca eklem onu ele bağlar.
+func _attach_sword() -> void:
+	hand_anchor = Node2D.new()
+	hand_anchor.name = "HandAnchor"
+	hand_anchor.position = hand_offset
+	add_child(hand_anchor)
+
+	sword = sword_scene.instantiate()
+	sword.name = "Sword"
+	sword.top_level = true
+	sword.set("owner_body", self)
+	add_child(sword)
+	sword.global_transform = Transform2D(rotation, hand_anchor.global_position)
+	sword.add_collision_exception_with(self)
+	add_collision_exception_with(sword)
+	sword.connect("hit", func(t: Node2D, spd: float, pt: Vector2) -> void: sword_hit.emit(t, spd, pt))
+
+	sword_joint = PinJoint2D.new()
+	sword_joint.name = "SwordJoint"
+	sword_joint.position = hand_offset
+	sword_joint.disable_collision = true
+	add_child(sword_joint)
+	sword_joint.node_a = sword_joint.get_path_to(self)
+	sword_joint.node_b = sword_joint.get_path_to(sword)
+
+
+## Karakter ışınlanırken kılıç da aynı adımda ele ışınlanır (eklem onu savurmasın).
+func request_teleport(xf: Transform2D, linear: Vector2 = Vector2.ZERO, angular: float = 0.0) -> void:
+	super.request_teleport(xf, linear, angular)
+	if sword:
+		sword.call("request_snap", Transform2D(xf.get_rotation(), xf * hand_offset), linear)
+
+
+func _keep_inside_arena() -> void:
+	if arena_bounds.size == Vector2.ZERO or _reset_pending:
+		return
+	var p: Vector2 = global_position
+	if arena_bounds.has_point(p) and p.is_finite():
+		return
+	var inside := Vector2(
+		clampf(p.x if is_finite(p.x) else arena_bounds.get_center().x, arena_bounds.position.x + 60.0, arena_bounds.end.x - 60.0),
+		clampf(p.y if is_finite(p.y) else arena_bounds.position.y, arena_bounds.position.y + 60.0, surface_y - 120.0))
+	request_teleport(Transform2D(0.0, inside))
+
+
+## Yere yığılmış mı (kontrol yok)?
+func is_down() -> bool:
+	return down_time > 0.0
+
+
+## Dövüş sistemi çağırır. Denge çubuğunu azaltır; bitti ise yığılır ve true döner.
+func take_balance_damage(amount: float) -> bool:
+	if is_down() or amount <= 0.0:
+		return false
+	poise -= amount
+	_since_hit = 0.0
+	if poise <= 0.0:
+		poise = 0.0
+		down_time = knockdown_time
+		_idle_time = 0.0
+		knocked_down.emit()
+		return true
+	return false
+
+
+func reset_combat_state() -> void:
+	poise = max_poise
+	down_time = 0.0
+	_since_hit = 99.0
+
+
+func _on_teleported() -> void:
+	reset_combat_state()
+	is_balanced = true
+	unbalanced_time = 0.0
+	_upright_timer = 0.0
+	_jump_timer = 0.0
+	_idle_time = 0.0
+	queue_redraw()
+
+
+## Dikeyden sapma açısı (radyan, -PI..PI). 0 = dik.
+func get_tilt() -> float:
+	return wrapf(rotation, -PI, PI)
+
+
+func get_moment_of_inertia() -> float:
+	# inertia = 0 ise Godot şekilden hesaplar; dikdörtgen için aynı formül.
+	if inertia > 0.0:
+		return inertia
+	return mass * (size.x * size.x + size.y * size.y) / 12.0
+
+
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
+	_keep_inside_arena()
+	var touching_pad: bool = Engine.get_physics_frames() - _contact_frame <= 2
+	is_grounded = touching_pad or get_bottom_y() >= surface_y - ground_tolerance
+	if not touching_pad:
+		_contact_up = Vector2.UP
+	_jump_timer = maxf(_jump_timer - delta, 0.0)
+	if input_locked:
+		_clear_control_inputs()
+	if move_input != 0.0:
+		facing = signf(move_input)
+	_update_balance(delta)
+
+	# Denge çubuğu: yığılma süresi ve dolma.
+	_since_hit += delta
+	if is_down():
+		down_time -= delta
+		if down_time <= 0.0:
+			down_time = 0.0
+			poise = max_poise
+			got_up.emit()
+		else:
+			# Yığılmışken hiçbir kontrol, kendini toparlama ya da zıplama yok: gövde serbestçe savrulur.
+			jump_pressed = false
+			swing_pressed = false
+			return
+	elif _since_hit > poise_regen_delay:
+		poise = minf(poise + poise_regen * delta, max_poise)
+
+	var inertia_now: float = get_moment_of_inertia()
+	var tilt: float = get_tilt()
+
+	if is_grounded:
+		_apply_ground_move()
+		if is_balanced:
+			# Yerde, dengedeyken karakter kendini dik tutmaya çalışır (kas gücü gibi).
+			apply_torque(inertia_now * (-upright_stiffness * tilt - upright_damping * angular_velocity))
+		if jump_pressed and _jump_timer <= 0.0:
+			_jump()
+	elif _landing_assist_active(tilt):
+		# Yere çok yaklaştı ve ters: kedi gibi dönüp ayaklarının üstüne in (oyuncu dönüşünü geçersiz kılar).
+		apply_torque(inertia_now * (-landing_assist_stiffness * tilt - landing_assist_damping * angular_velocity))
+		_apply_air_control(inertia_now, false)
+	else:
+		_apply_air_control(inertia_now)
+
+	# Kafa yere değdiyse hemen ayağa çevir.
+	if head_flip_enabled and is_grounded and absf(tilt) > deg_to_rad(head_flip_angle_deg):
+		apply_torque(inertia_now * (-head_flip_stiffness * tilt - head_flip_damping * angular_velocity))
+
+	# Dalış yalnızca havada: trambolindeyken S işlevsizdir, oradan yükselmenin yolu W'dir.
+	if dive_held and not is_grounded and linear_velocity.y < max_dive_speed:
+		apply_central_force(Vector2(0.0, dive_accel * mass))
+
+	# Kendiliğinden doğrulma: oyuncu bir süre hiçbir tuşa basmazsa.
+	if move_input == 0.0 and not dive_held and not jump_pressed and not attack_held and not guard_held \
+			and not swing_pressed and not swing_held and not (sword and sword.has_method("is_swinging") and sword.call("is_swinging")):
+		_idle_time += delta
+	else:
+		_idle_time = 0.0
+	if _idle_time >= auto_right_delay and not (is_grounded and is_balanced):
+		apply_torque(inertia_now * (-recover_stiffness * tilt - recover_damping * angular_velocity))
+
+	jump_pressed = false  # Tek seferlik girdi.
+
+
+func _clear_control_inputs() -> void:
+	move_input = 0.0
+	jump_pressed = false
+	dive_held = false
+	attack_held = false
+	guard_held = false
+	swing_pressed = false
+	swing_held = false
+
+
+func _apply_ground_move() -> void:
+	var vx: float = linear_velocity.x
+	if move_input == 0.0:
+		# Ayaklar zemine basıyor: tuş bırakılınca karakter yavaşlar.
+		if is_balanced:
+			apply_central_force(Vector2(-vx * ground_brake * mass, 0.0))
+		return
+	# Hız sınırına ulaşıldıysa aynı yönde daha fazla itme yok; ters yöne her zaman izin var.
+	if signf(vx) == signf(move_input) and absf(vx) >= max_ground_speed:
+		return
+	apply_central_force(Vector2(move_input * ground_accel * mass, 0.0))
+
+
+## Düşüyor mu, yere çarpmaya landing_assist_time'dan az mı kaldı ve gövde eğik mi?
+func _landing_assist_active(tilt: float) -> bool:
+	if not landing_assist_enabled or linear_velocity.y <= 0.0 or absf(tilt) < deg_to_rad(30.0):
+		return false
+	var height: float = surface_y - get_bottom_y()
+	return height / linear_velocity.y < landing_assist_time
+
+
+func _apply_air_control(inertia_now: float, allow_spin: bool = true) -> void:
+	if move_input == 0.0:
+		return
+	apply_central_force(Vector2(move_input * air_accel * mass, 0.0))
+	if not allow_spin:
+		return
+	# Aynı yönde zaten çok hızlı dönüyorsa daha fazla tork yok.
+	if not (signf(angular_velocity) == signf(move_input) and absf(angular_velocity) >= max_spin_speed):
+		apply_torque(move_input * air_spin_accel * inertia_now)
+
+
+func _jump() -> void:
+	_jump_timer = jump_cooldown
+	var body_up: Vector2 = -global_transform.y.normalized()
+	# Düz zeminde: dünya yukarısı ile gövde ekseninin karışımı (eğik karakter çapraz zıplar).
+	var dir: Vector2 = Vector2.UP.lerp(body_up, jump_body_axis).normalized()
+	if _contact_up.dot(Vector2.UP) < 0.97:
+		# Açılı trambolindeyken zıplama tamamen trambolinin yönünde: ortaya doğru.
+		dir = _contact_up
+	var rising: float = maxf(linear_velocity.dot(dir), 0.0)
+	var boost: float = clampf(max_launch_speed - rising, 0.0, jump_velocity)
+	apply_central_impulse(dir * boost * mass)
+
+
+func _update_balance(delta: float) -> void:
+	var tilt_abs: float = absf(get_tilt())
+	if is_balanced:
+		if tilt_abs > deg_to_rad(balance_lost_angle_deg):
+			is_balanced = false
+			unbalanced_time = 0.0
+			_upright_timer = 0.0
+			balance_lost.emit()
+			queue_redraw()
+	else:
+		unbalanced_time += delta
+		if tilt_abs < deg_to_rad(balance_ok_angle_deg) and absf(angular_velocity) < 3.0:
+			_upright_timer += delta
+			if _upright_timer >= balance_ok_time:
+				is_balanced = true
+				unbalanced_time = 0.0
+				balance_recovered.emit()
+				queue_redraw()
+		else:
+			_upright_timer = 0.0
+
+
+func _draw() -> void:
+	super._draw()
+	var h: Vector2 = size * 0.5
+	# Göz: bakılan yönü gösterir.
+	var face: float = 1.0 if linear_velocity.x >= 0.0 else -1.0
+	var eye := Vector2(face * h.x * 0.45, -h.y + 20.0)
+	if is_down():
+		# Yığılmış: "x" göz.
+		var c := Color(0.05, 0.05, 0.08)
+		draw_line(eye + Vector2(-5, -5), eye + Vector2(5, 5), c, 2.5)
+		draw_line(eye + Vector2(-5, 5), eye + Vector2(5, -5), c, 2.5)
+	else:
+		draw_circle(eye, 4.0, Color(0.05, 0.05, 0.08))
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()

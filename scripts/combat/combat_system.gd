@@ -1,0 +1,149 @@
+extends Node
+## CombatSystem (GDD §4.3–4.5, §9.2): vuruşları değerlendirir, puanı ve maç sonucunu tutar.
+##
+## İki puanlama biçimi var (score_mode):
+##   CLEAN_HITS (varsayılan, Efecan'ın seçimi): savunulmayan her vuruş 1 puan, hızı strong_hit_speed
+##     ve üstü olan güçlü vuruş 2 puan. Savunmaya (sağ tık) ya da kılıca gelen vuruş puan getirmez.
+##   KNOCKDOWNS (eski): vuruşlar denge çubuğunu azaltır, çubuk biterse rakip yığılır = 1 puan.
+## Her iki biçimde: aynı saldıran-hedef çifti kısa sürede tekrar sayılmaz, yerdekine vurmak puan
+## getirmez, ilk knockdowns_to_win puana ulaşan kazanır.
+## Kılıç kılıca çarparsa (savunma/çarpışma) hasar yoktur; yalnızca efekt çıkar.
+## Savaşçılar "fighters" grubundan otomatik bulunur.
+
+signal hit_landed(attacker: Node2D, target: Node2D, damage: float, point: Vector2, speed: float)
+signal clash(point: Vector2, speed: float)
+signal knockdown_scored(attacker: Node2D, target: Node2D)
+## Puan kazanıldı (her iki biçimde). strong: güçlü vuruş (CLEAN_HITS) ya da yığılma (KNOCKDOWNS).
+signal point_scored(attacker: Node2D, target: Node2D, points: int, strong: bool)
+signal match_over(winner: Node2D)
+
+enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
+
+@export var score_mode: ScoreMode = ScoreMode.CLEAN_HITS
+## Maçı kazanmak için gereken puan.
+@export var knockdowns_to_win: int = 10
+## CLEAN_HITS: bu hız ve üstündeki vuruş "güçlü" sayılır ve strong_hit_points getirir (px/s).
+@export var strong_hit_speed: float = 750.0
+@export var strong_hit_points: int = 2
+## CLEAN_HITS: puan için en düşük vuruş hızı (kılıcı sürtmek puan getirmesin) (px/s).
+@export var clean_hit_min_speed: float = 300.0
+## CLEAN_HITS: aynı saldıran iki puan arasında en az bu kadar beklemeli (sn): tek savuruş = tek puan.
+@export var point_cooldown: float = 0.5
+## Bu hızın altındaki vuruşlar denge hasarı vermez (px/s).
+@export var min_damage_speed: float = 150.0
+## Bu hızdaki ve üstündeki vuruşlar en fazla hasarı verir (px/s).
+@export var full_damage_speed: float = 1200.0
+## Tek vuruşun en fazla denge hasarı (denge çubuğu 100).
+@export var max_damage: float = 40.0
+## Savunmadaki hedefe giden hasarın oranı.
+@export_range(0.0, 1.0) var guard_damage_factor: float = 0.3
+## Aynı saldıran aynı hedefi bu süre içinde tekrar vuramaz (sn) (GDD §4.3: tekrarlı çarpışma).
+@export var pair_cooldown: float = 0.3
+
+var scores: Dictionary = {}       # savaşçı -> puan
+var winner: Node2D = null
+
+var _fighters: Array[Node2D] = []
+var _last_pair_hit: Dictionary = {}  # "a_id:b_id" -> zaman
+var _last_point: Dictionary = {}  # saldıran id -> son puan zamanı
+var _clock: float = 0.0  # oyun zamanı (sn); hit-stop ve hızlı testlerde de doğru çalışır
+
+
+func _ready() -> void:
+	_register_all.call_deferred()
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+
+
+func _register_all() -> void:
+	for n in get_tree().get_nodes_in_group("fighters"):
+		register_fighter(n as Node2D)
+
+
+func register_fighter(f: Node2D) -> void:
+	if f == null or f in _fighters:
+		return
+	_fighters.append(f)
+	scores[f] = 0
+	f.connect("sword_hit", _on_sword_hit.bind(f))
+
+
+func is_match_over() -> bool:
+	return winner != null
+
+
+func get_score(f: Node2D) -> int:
+	return int(scores.get(f, 0))
+
+
+func restart_match() -> void:
+	winner = null
+	_last_pair_hit.clear()
+	_last_point.clear()
+	for f in _fighters:
+		scores[f] = 0
+		if f.has_method("reset_combat_state"):
+			f.call("reset_combat_state")
+
+
+## Hızdan denge hasarı (savunma hariç).
+func damage_for_speed(speed: float) -> float:
+	if speed < min_damage_speed:
+		return 0.0
+	var t: float = clampf((speed - min_damage_speed) / (full_damage_speed - min_damage_speed), 0.0, 1.0)
+	return lerpf(max_damage * 0.25, max_damage, t)
+
+
+func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2D) -> void:
+	# Kılıç kılıca çarptı: hasar yok.
+	if not (target in _fighters):
+		if target.get("owner_body") != null:
+			clash.emit(point, speed)
+		return
+	if is_match_over():
+		return
+	if target.has_method("is_down") and target.call("is_down"):
+		return  # Yerdekine vurmak puan getirmez.
+
+	var key: String = "%d:%d" % [attacker.get_instance_id(), target.get_instance_id()]
+	if _clock - float(_last_pair_hit.get(key, -10.0)) < pair_cooldown:
+		return
+	_last_pair_hit[key] = _clock
+
+	var guarded: bool = target.get("guard_held") == true
+	var damage: float = damage_for_speed(speed)
+	if guarded:
+		damage *= guard_damage_factor
+	if damage <= 0.0:
+		return
+	hit_landed.emit(attacker, target, damage, point, speed)
+
+	if score_mode == ScoreMode.CLEAN_HITS:
+		if guarded or speed < clean_hit_min_speed:
+			return  # Savunmaya gelen ya da sürtme sayılacak kadar yavaş vuruş puan getirmez.
+		var aid: int = attacker.get_instance_id()
+		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown:
+			return
+		_last_point[aid] = _clock
+		var strong: bool = speed >= strong_hit_speed
+		_add_points(attacker, target, strong_hit_points if strong else 1, strong)
+		return
+
+	var knocked: bool = target.call("take_balance_damage", damage)
+	if knocked:
+		knockdown_scored.emit(attacker, target)
+		_add_points(attacker, target, 1, true)
+
+
+func uses_poise() -> bool:
+	return score_mode == ScoreMode.KNOCKDOWNS
+
+
+func _add_points(attacker: Node2D, target: Node2D, points: int, strong: bool) -> void:
+	scores[attacker] = mini(get_score(attacker) + points, knockdowns_to_win)
+	point_scored.emit(attacker, target, points, strong)
+	if get_score(attacker) >= knockdowns_to_win:
+		winner = attacker
+		match_over.emit(attacker)

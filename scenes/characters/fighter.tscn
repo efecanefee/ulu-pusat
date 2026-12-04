@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/character/character_physics.gd" id="1_char"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_fighter"]
+friction = 0.6
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fighter"]
+size = Vector2(40, 80)
+
+[node name="Fighter" type="RigidBody2D"]
+mass = 70.0
+physics_material_override = SubResource("PhysicsMaterial_fighter")
+can_sleep = false
+continuous_cd = 2
+script = ExtResource("1_char")
+display_name = "Savaşçı"
+body_color = Color(0.3, 0.72, 0.95, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_fighter")

@@ -1,0 +1,54 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/managers/training_manager.gd" id="1_train"]
+[ext_resource type="PackedScene" path="res://scenes/arena/arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fighter.tscn" id="3_fighter"]
+[ext_resource type="PackedScene" path="res://scenes/combat/sword.tscn" id="4_sword"]
+[ext_resource type="Script" path="res://scripts/character/character_controller.gd" id="5_ctrl"]
+[ext_resource type="Script" path="res://scripts/combat/hit_feedback.gd" id="6_fx"]
+[ext_resource type="Script" path="res://scripts/combat/combat_system.gd" id="7_combat"]
+[ext_resource type="Script" path="res://scripts/ai/enemy_ai.gd" id="8_ai"]
+[ext_resource type="Resource" path="res://data/training/01_ilk_kilic.tres" id="L0"]
+[ext_resource type="Resource" path="res://data/training/02_guclu_darbe.tres" id="L1"]
+[ext_resource type="Resource" path="res://data/training/03_havadan_saldiri.tres" id="L2"]
+[ext_resource type="Resource" path="res://data/training/04_kalkan.tres" id="L3"]
+[ext_resource type="Resource" path="res://data/training/05_savunmayi_kir.tres" id="L4"]
+[ext_resource type="Resource" path="res://data/training/06_ilk_dovus.tres" id="L5"]
+[ext_resource type="Resource" path="res://data/training/07_serbest.tres" id="L6"]
+
+[node name="Training" type="Node2D"]
+script = ExtResource("1_train")
+lessons = Array[Resource]([ExtResource("L0"), ExtResource("L1"), ExtResource("L2"), ExtResource("L3"), ExtResource("L4"), ExtResource("L5"), ExtResource("L6")])
+
+[node name="Arena" parent="." instance=ExtResource("2_arena")]
+
+[node name="Player" parent="." instance=ExtResource("3_fighter")]
+position = Vector2(700, 760)
+display_name = "Oyuncu"
+sword_scene = ExtResource("4_sword")
+
+[node name="CharacterController" type="Node" parent="Player"]
+script = ExtResource("5_ctrl")
+
+[node name="Dummy" parent="." instance=ExtResource("3_fighter")]
+position = Vector2(1220, 760)
+display_name = "Kukla"
+body_color = Color(0.8, 0.68, 0.45, 1)
+sword_scene = ExtResource("4_sword")
+
+[node name="EnemyAI" type="Node" parent="Dummy"]
+script = ExtResource("8_ai")
+enabled = false
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="CombatSystem" type="Node" parent="."]
+script = ExtResource("7_combat")
+knockdowns_to_win = 9999
+
+[node name="HitFeedback" type="Node" parent="."]
+script = ExtResource("6_fx")
+camera_path = NodePath("../Camera2D")
+
+[node name="UI" type="CanvasLayer" parent="."]

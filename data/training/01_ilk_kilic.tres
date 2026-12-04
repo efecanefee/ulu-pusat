@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/training_lesson.gd" id="1_lesson"]
+
+[resource]
+script = ExtResource("1_lesson")
+id = "ilk_kilic"
+title = "1. İlk Kılıç"
+description = "Kuklaya yaklaş ve Space ya da sol tıkla vur.
+Kılıç kendiliğinden kuklaya döner, sen sadece zamanla."
+goal = 1
+goal_value = 5
+min_speed = 0.0
+dummy = 0
+dummy_reaction_time = 0.35

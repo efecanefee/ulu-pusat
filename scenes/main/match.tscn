@@ -1,0 +1,108 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/managers/match_manager.gd" id="1_match"]
+[ext_resource type="PackedScene" path="res://scenes/arena/arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fighter.tscn" id="3_fighter"]
+[ext_resource type="PackedScene" path="res://scenes/combat/sword.tscn" id="4_sword"]
+[ext_resource type="Script" path="res://scripts/character/character_controller.gd" id="5_ctrl"]
+[ext_resource type="Script" path="res://scripts/combat/hit_feedback.gd" id="6_fx"]
+[ext_resource type="Script" path="res://scripts/combat/combat_system.gd" id="7_combat"]
+[ext_resource type="Script" path="res://scripts/ai/enemy_ai.gd" id="8_ai"]
+
+[node name="Match" type="Node2D"]
+script = ExtResource("1_match")
+
+[node name="Arena" parent="." instance=ExtResource("2_arena")]
+
+[node name="Player" parent="." instance=ExtResource("3_fighter")]
+position = Vector2(700, 760)
+display_name = "Oyuncu"
+sword_scene = ExtResource("4_sword")
+
+[node name="CharacterController" type="Node" parent="Player"]
+script = ExtResource("5_ctrl")
+
+[node name="Enemy" parent="." instance=ExtResource("3_fighter")]
+position = Vector2(1220, 760)
+display_name = "Rakip"
+body_color = Color(0.85, 0.4, 0.3, 1)
+sword_scene = ExtResource("4_sword")
+
+[node name="EnemyAI" type="Node" parent="Enemy"]
+script = ExtResource("8_ai")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="CombatSystem" type="Node" parent="."]
+script = ExtResource("7_combat")
+
+[node name="HitFeedback" type="Node" parent="."]
+script = ExtResource("6_fx")
+camera_path = NodePath("../Camera2D")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="PlayerLabel" type="Label" parent="UI"]
+offset_left = 180.0
+offset_top = 36.0
+offset_right = 780.0
+offset_bottom = 66.0
+theme_override_font_sizes/font_size = 22
+text = "Oyuncu"
+
+[node name="PlayerPoise" type="ProgressBar" parent="UI"]
+modulate = Color(0.45, 0.8, 1, 1)
+offset_left = 180.0
+offset_top = 70.0
+offset_right = 780.0
+offset_bottom = 96.0
+value = 100.0
+show_percentage = false
+
+[node name="EnemyLabel" type="Label" parent="UI"]
+offset_left = 1140.0
+offset_top = 36.0
+offset_right = 1740.0
+offset_bottom = 66.0
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+text = "Rakip"
+
+[node name="EnemyPoise" type="ProgressBar" parent="UI"]
+modulate = Color(1, 0.55, 0.45, 1)
+offset_left = 1140.0
+offset_top = 70.0
+offset_right = 1740.0
+offset_bottom = 96.0
+fill_mode = 1
+value = 100.0
+show_percentage = false
+
+[node name="Score" type="Label" parent="UI"]
+offset_left = 760.0
+offset_top = 30.0
+offset_right = 1160.0
+offset_bottom = 130.0
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+text = "0  —  0"
+
+[node name="Info" type="Label" parent="UI"]
+offset_left = 180.0
+offset_top = 150.0
+offset_right = 1740.0
+offset_bottom = 210.0
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 0
+
+[node name="Result" type="Label" parent="UI"]
+offset_left = 460.0
+offset_top = 360.0
+offset_right = 1460.0
+offset_bottom = 560.0
+theme_override_font_sizes/font_size = 72
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "KAZANDIN!"

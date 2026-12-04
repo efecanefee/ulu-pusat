@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/physics/test_body.gd" id="1_body"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_body"]
+friction = 0.6
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(40, 80)
+
+[node name="TestBody" type="RigidBody2D"]
+mass = 60.0
+physics_material_override = SubResource("PhysicsMaterial_body")
+can_sleep = false
+continuous_cd = 2
+script = ExtResource("1_body")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")

@@ -1,0 +1,35 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/physics/trampoline_system.gd" id="1_tramp"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_surface"]
+friction = 0.8
+bounce = 0.8
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_surface"]
+size = Vector2(1600, 40)
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_floor"]
+friction = 0.8
+bounce = 0.1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1600, 40)
+
+[node name="Trampoline" type="Node2D"]
+script = ExtResource("1_tramp")
+
+[node name="SurfaceBody" type="StaticBody2D" parent="."]
+physics_material_override = SubResource("PhysicsMaterial_surface")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SurfaceBody"]
+position = Vector2(0, 20)
+shape = SubResource("RectangleShape2D_surface")
+
+[node name="HardFloor" type="StaticBody2D" parent="."]
+position = Vector2(0, 230)
+physics_material_override = SubResource("PhysicsMaterial_floor")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HardFloor"]
+position = Vector2(0, 20)
+shape = SubResource("RectangleShape2D_floor")

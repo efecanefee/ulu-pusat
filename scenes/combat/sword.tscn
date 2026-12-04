@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/sword.gd" id="1_sword"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_sword"]
+friction = 0.3
+bounce = 0.1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(110, 16)
+
+[node name="Sword" type="RigidBody2D"]
+mass = 4.0
+physics_material_override = SubResource("PhysicsMaterial_sword")
+can_sleep = false
+continuous_cd = 1
+script = ExtResource("1_sword")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(55, 0)
+shape = SubResource("RectangleShape2D_sword")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/training_lesson.gd" id="1_lesson"]
+
+[resource]
+script = ExtResource("1_lesson")
+id = "ilk_dovus"
+title = "6. İlk Dövüş"
+description = "Gerçek bir dövüş provası. Kukla saldırır ve savunur.
+Temiz vuruş +1, güçlü vuruş +2. 5 puan topla."
+goal = 5
+goal_value = 5
+min_speed = 0.0
+dummy = 3
+dummy_reaction_time = 0.4

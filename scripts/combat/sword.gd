@@ -1,0 +1,453 @@
+extends RigidBody2D
+## Kılıç (GDD §5.3): karakterden bağımsız fiziksel nesne.
+##
+## Kılıcın yerel +x ekseni bıçak boyuncadır; orijini (0,0) kabzadır ve karakterin eline
+## bir PinJoint2D ile bağlanır. Kılıç asla doğrudan döndürülmez: hedef açıya doğru TORK
+## uygulanır, aynı torkun tersi (reaction_factor kadar) karakterin gövdesine uygulanır.
+## Böylece kılıç momentumunu korur ve güçlü bir savuruş karakteri de döndürür.
+##
+## Kılıcı süren karakterin girdileri (CharacterPhysics):
+##   aim_point   : imlecin dünya konumu
+##   attack_held : sol tık basılı (hızlı, güçlü savuruş)
+##   guard_held  : sağ tık basılı (önde dik savunma duruşu)
+##   swing_pressed: Space'e basıldı (otomatik savuruş; kılıç bunu okuyup sıfırlar).
+##                  İmleçten bağımsızdır, rakibe odaklıdır: yay her seferinde aynı şekildedir
+##                  ama rakibin (en yakın diğer savaşçı) yönüne çevrilir; kılıç tepeden gelip
+##                  tam rakibin üstünden geçer. Rakip yoksa son yürünen yöne yatay savurur.
+
+signal hit(target: Node2D, speed: float, point: Vector2)
+
+enum Stance { IDLE, ATTACK, GUARD }
+
+@export var length: float = 110.0
+@export var blade_width: float = 8.0
+
+@export_group("Boşta (imleci yavaşça izler)")
+## Açısal yay sertliği (1/s²) ve sönüm (1/s).
+@export var idle_stiffness: float = 45.0
+@export var idle_damping: float = 9.0
+## En fazla açısal ivme (rad/s²): kol gücü sınırı.
+@export var idle_max_accel: float = 150.0
+
+@export_group("Saldırı (sol tık)")
+@export var attack_stiffness: float = 260.0
+@export var attack_damping: float = 14.0
+@export var attack_max_accel: float = 900.0
+
+@export_group("Otomatik savuruş (Space)")
+## Kılıcın arkaya-yukarı kalkma (hazırlık) süresi ve öne-aşağı savrulma süresi (sn).
+## Hazırlık: kılıç başlangıç açısına varana kadar bekler (en az / en fazla, sn). Böylece
+## kılıç nerede olursa olsun vuruş hep aynı yerden başlar.
+@export var swing_windup_min: float = 0.1
+@export var swing_windup_max: float = 0.45
+## Başlangıç açısına "vardı" sayılma toleransı (derece).
+@export var swing_windup_tolerance_deg: float = 12.0
+@export var swing_strike_time: float = 0.22
+
+@export_group("Güç biriktirme (Space / sol tık basılı tut)")
+## Basılı tutuldukça güç birikir; bu sürede tam güce ulaşır (sn).
+@export var charge_full_time: float = 0.9
+## Tam güçte vuruş süresi (daha kısa = daha hızlı, daha sert).
+@export var charged_strike_time: float = 0.11
+## Tam güçte kılıç kuvveti çarpanı.
+@export var charged_strength_mult: float = 1.8
+## Güç dolarken çıkan efektin rengi.
+@export var charge_color: Color = Color(1.0, 0.6, 0.15)
+## Vuruş başlarken rakip bu mesafedeyse karakter ona doğru küçük bir adım atar (px, 0 = kapalı).
+@export var swing_lunge_range: float = 340.0
+@export var swing_lunge_speed: float = 320.0
+## Savuruş sırasında kılıcın gücü: her seferinde aynı yayı izleyebilmesi için yüksek.
+@export var swing_stiffness: float = 420.0
+@export var swing_damping: float = 22.0
+@export var swing_max_accel: float = 1500.0
+## Savuruş rakip yönünün bu kadar gerisinden (tepeden) başlar (derece).
+@export var swing_arc_before_deg: float = 125.0
+## ...ve rakip yönünü bu kadar geçince biter (derece).
+@export var swing_arc_after_deg: float = 60.0
+## Bu mesafeden uzaktaki savaşçılar rakip sayılmaz (piksel).
+@export var swing_target_range: float = 900.0
+
+@export_group("Savunma (sağ tık)")
+@export var guard_stiffness: float = 220.0
+@export var guard_damping: float = 30.0
+@export var guard_max_accel: float = 600.0
+## Savunmada kılıcın dikeyden imleç tarafına eğimi (derece).
+@export var guard_lean_deg: float = 20.0
+
+@export_group("Fizik")
+## Kılıca verilen torkun ne kadarının karakter gövdesine ters yönde uygulanacağı (1 = tam fiziksel).
+@export_range(0.0, 1.0) var reaction_factor: float = 0.6
+## Bu uç hızının altındaki temaslar "dokunma"dır: vuruş sayılmaz, geri savurmaz (px/s).
+@export var min_hit_speed: float = 150.0
+## Geri savurma gücü: darbe = kılıç kütlesi x göreli uç hızı x bu çarpan.
+## (Gerçek 4 kg'lık kılıç 70 kg'lık gövdeyi pek itmez; oyun hissi için büyütülür.)
+@export var knockback_multiplier: float = 6.0
+## Geri savurmaya eklenen yukarı pay (0 = yalnızca vuruş yönünde).
+@export_range(0.0, 1.0) var knockback_lift: float = 0.35
+## Hedef sağ tıkla savunmadaysa geri savurma bu oranla çarpılır.
+@export_range(0.0, 1.0) var guard_knockback_factor: float = 0.35
+## Aynı hedefe art arda vuruş sayılmadan önce geçmesi gereken süre (sn).
+@export var hit_cooldown: float = 0.25
+
+var owner_body: RigidBody2D
+var stance: Stance = Stance.IDLE
+var hit_count: int = 0
+var last_hit_speed: float = 0.0
+
+var _snap_pending: bool = false
+var _snap_transform: Transform2D
+var _snap_velocity: Vector2 = Vector2.ZERO
+var _last_hit_time: Dictionary = {}
+var _clock: float = 0.0  # oyun zamanı (sn)
+var _swing_time: float = -1.0   # < 0 ise savuruş yok; aşamanın içindeki süre
+var _swing_striking: bool = false  # false = hazırlık, true = vuruş
+var _charge_time: float = 0.0       # tuşun basılı tutulduğu süre
+var _charge_ratio: float = 0.0      # 0 = normal savuruş, 1 = tam güç (vuruş başında kilitlenir)
+var _charge_particles: CPUParticles2D
+var _was_full: bool = false
+var _charge_player: AudioStreamPlayer
+var _full_flash: float = 0.0
+var _swing_side: float = 1.0
+var _swing_center: float = 0.0  # rakibe doğru açı (dünya)
+
+
+func _ready() -> void:
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(length, blade_width)
+	var cs: CollisionShape2D = $CollisionShape2D
+	cs.shape = shape
+	cs.position = Vector2(length * 0.5, 0.0)
+	contact_monitor = true
+	max_contacts_reported = 4
+	body_entered.connect(_on_body_entered)
+	_make_charge_particles()
+	queue_redraw()
+
+
+## Güç dolarken bıçaktan yükselen kıvılcımlar.
+func _make_charge_particles() -> void:
+	var p := CPUParticles2D.new()
+	p.name = "ChargeParticles"
+	p.emitting = false
+	p.amount = 32
+	p.lifetime = 0.45
+	p.local_coords = false
+	p.position = Vector2(length * 0.6, 0.0)
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(length * 0.4, 4.0)
+	p.direction = Vector2.UP
+	p.spread = 60.0
+	p.gravity = Vector2(0.0, -200.0)
+	p.initial_velocity_min = 20.0
+	p.initial_velocity_max = 90.0
+	p.scale_amount_min = 1.5
+	p.scale_amount_max = 3.5
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.95, 0.7, 1.0))
+	ramp.set_color(1, Color(charge_color.r, charge_color.g * 0.5, 0.0, 0.0))
+	p.color_ramp = ramp
+	add_child(p)
+	_charge_particles = p
+
+
+## Kabzadan bıçak ucuna doğru dünyadaki uç noktası.
+func get_tip_position() -> Vector2:
+	return global_transform * Vector2(length, 0.0)
+
+
+func get_tip_speed() -> float:
+	var r: Vector2 = get_tip_position() - global_position
+	return (linear_velocity + Vector2(-r.y, r.x) * angular_velocity).length()
+
+
+## Kılıcı verilen konuma ışınla (karakter sıfırlanırken; oynanışta kullanılmaz).
+func request_snap(xf: Transform2D, velocity: Vector2 = Vector2.ZERO) -> void:
+	_snap_transform = xf
+	_snap_velocity = velocity
+	_snap_pending = true
+
+
+func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	if _snap_pending:
+		_snap_pending = false
+		state.transform = _snap_transform
+		state.linear_velocity = _snap_velocity
+		state.angular_velocity = 0.0
+
+
+func is_swinging() -> bool:
+	return _swing_time >= 0.0
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+	if owner_body == null:
+		return
+	if owner_body.has_method("is_down") and owner_body.call("is_down"):
+		# Sahibi yere yığıldı: kılıç gevşer, savuruş iptal.
+		_swing_time = -1.0
+		owner_body.set("swing_pressed", false)
+		stance = Stance.IDLE
+		return
+	var aim: Vector2 = owner_body.get("aim_point")
+	var attack: bool = owner_body.get("attack_held")
+	var guard: bool = owner_body.get("guard_held")
+	var to_aim: Vector2 = aim - global_position
+
+	# Space: otomatik savuruş başlat (zaten savrulmuyorsa).
+	if owner_body.get("swing_pressed"):
+		owner_body.set("swing_pressed", false)
+		if not is_swinging():
+			_swing_time = 0.0
+			_swing_striking = false
+			_charge_time = 0.0
+			_charge_ratio = 0.0
+			_aim_swing_at_enemy()
+	if is_swinging():
+		_swing_time += delta
+		if not _swing_striking:
+			# Hazırlık: rakip kıpırdarsa yönü güncelle. Tuş basılıyken kılıç yukarıda bekler ve
+			# güç birikir; bırakılınca (ve kılıç başlangıca varınca) vuruş başlar.
+			_aim_swing_at_enemy()
+			var held: bool = owner_body.get("swing_held") == true
+			if held:
+				_charge_time += delta
+			var start_err: float = absf(wrapf(_swing_start_angle() - rotation, -PI, PI))
+			var can_strike: bool = (_swing_time >= swing_windup_min and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
+					or _swing_time >= swing_windup_max
+			# Tuş basılı kaldıkça vuruş yok; yalnızca bırakınca vurur.
+			if can_strike and not held:
+				_swing_striking = true
+				_swing_time = 0.0
+				# Kısa basış (~0.15 sn) normal savuruştur; ondan sonrası güç biriktirir.
+				_charge_ratio = clampf((_charge_time - 0.15) / charge_full_time, 0.0, 1.0)
+				_lunge()
+				_sfx("swing", -2.0 + 4.0 * _charge_ratio, randf_range(0.95, 1.1) - 0.15 * _charge_ratio)
+		elif _swing_time > _current_strike_time():
+			_swing_time = -1.0
+
+	stance = Stance.GUARD if guard else (Stance.ATTACK if (attack or is_swinging()) else Stance.IDLE)
+	var target: float = to_aim.angle() if to_aim.length() > 4.0 else rotation
+	# Boştayken kılıç hep rakibe dönük durur (arkada kalmaz); rakip yoksa imlece.
+	var enemy_now: Node2D = _find_enemy()
+	if enemy_now and stance == Stance.IDLE:
+		target = (enemy_now.global_position - global_position).angle()
+	if is_swinging() and not guard:
+		target = _swing_target_angle()
+	var k: float = idle_stiffness
+	var d: float = idle_damping
+	var max_a: float = idle_max_accel
+	match stance:
+		Stance.ATTACK:
+			if is_swinging():
+				var mult: float = lerpf(1.0, charged_strength_mult, _charge_ratio) if _swing_striking else 1.0
+				k = swing_stiffness * mult
+				d = swing_damping
+				max_a = swing_max_accel * mult
+			else:
+				k = attack_stiffness
+				d = attack_damping
+				max_a = attack_max_accel
+		Stance.GUARD:
+			var guard_dir: Vector2 = (enemy_now.global_position - global_position) if enemy_now else to_aim
+			var side: float = 1.0 if guard_dir.x >= 0.0 else -1.0
+			target = -PI * 0.5 + side * deg_to_rad(guard_lean_deg)
+			k = guard_stiffness
+			d = guard_damping
+			max_a = guard_max_accel
+
+	var err: float = wrapf(target - rotation, -PI, PI)
+	# Sönüm, karakterin dönüşüne göre ölçülür: karakter takla atarken kılıç onunla birlikte döner.
+	var rel_w: float = angular_velocity - owner_body.angular_velocity
+	var accel: float = clampf(k * err - d * rel_w, -max_a, max_a)
+	var inertia_c: float = mass * length * length / 12.0
+	var torque: float = accel * inertia_c
+	apply_torque(torque)
+	# Otomatik savuruşta gövdeye tepki uygulanmaz: savuruş karakteri döndürüp yayı bozmasın.
+	if not is_swinging():
+		owner_body.apply_torque(-torque * reaction_factor)
+
+
+## En yakın diğer savaşçı (yoksa null).
+func _find_enemy() -> Node2D:
+	var best: Node2D = null
+	var best_d: float = swing_target_range
+	for n in get_tree().get_nodes_in_group("fighters"):
+		var f := n as Node2D
+		if f == null or f == owner_body:
+			continue
+		var dist: float = f.global_position.distance_to(owner_body.global_position)
+		if dist < best_d:
+			best_d = dist
+			best = f
+	return best
+
+
+## Savuruşun merkez açısını (rakibe doğru) ve dönüş yönünü belirler.
+func _aim_swing_at_enemy() -> void:
+	var enemy: Node2D = _find_enemy()
+	if enemy:
+		var to_enemy: Vector2 = enemy.global_position - global_position
+		_swing_center = to_enemy.angle()
+		_swing_side = 1.0 if to_enemy.x >= 0.0 else -1.0
+	else:
+		var facing: Variant = owner_body.get("facing")
+		_swing_side = float(facing) if facing != null else 1.0
+		_swing_center = 0.0 if _swing_side > 0.0 else PI
+
+
+## Otomatik savuruşun o anki hedef açısı (dünya): rakip yönünün gerisinden (tepeden)
+## başlar, rakip yönünden geçer, biraz ötesinde biter. Sağdaki rakip için saat yönünde,
+## soldaki için ters yönde döner; böylece kılıç hep tepeden gelir.
+func _swing_target_angle() -> float:
+	var start: float = _swing_start_angle()
+	var end: float = _swing_center + _swing_side * deg_to_rad(swing_arc_after_deg)
+	if not _swing_striking:
+		return start
+	var t: float = clampf(_swing_time / _current_strike_time(), 0.0, 1.0)
+	return lerpf(start, end, t)
+
+
+## Biriken güce göre vuruş süresi.
+func _current_strike_time() -> float:
+	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio)
+
+
+## Hazırlıkta biriken güç (0..1), çizim ve arayüz için.
+func get_charge() -> float:
+	if is_swinging() and not _swing_striking:
+		return clampf((_charge_time - 0.15) / charge_full_time, 0.0, 1.0)
+	return 0.0
+
+
+func _swing_start_angle() -> float:
+	return _swing_center - _swing_side * deg_to_rad(swing_arc_before_deg)
+
+
+## Vuruş başında rakip yakınsa ona doğru küçük bir adım: vuruş daha sık isabet etsin.
+func _lunge() -> void:
+	if swing_lunge_range <= 0.0:
+		return
+	var enemy: Node2D = _find_enemy()
+	if enemy == null:
+		return
+	var dx: float = enemy.global_position.x - owner_body.global_position.x
+	if absf(dx) > swing_lunge_range:
+		return
+	var vx: float = owner_body.linear_velocity.x
+	var want: float = signf(dx) * swing_lunge_speed
+	# Zaten o yöne o hızla gidiyorsa ekleme yapma.
+	var add: float = want - vx if signf(want) * (want - vx) > 0.0 else 0.0
+	owner_body.apply_central_impulse(Vector2(add * owner_body.mass, 0.0))
+
+
+func _on_body_entered(body: Node) -> void:
+	if body == owner_body or not (body is Node2D):
+		return
+	if owner_body and owner_body.has_method("is_down") and owner_body.call("is_down"):
+		return  # Yığılmış savaşçının kılıcı vurmaz.
+	var now: float = _clock
+	var id: int = body.get_instance_id()
+	if now - float(_last_hit_time.get(id, -10.0)) < hit_cooldown:
+		return  # Aynı temasın tekrar sayılmasını önle (GDD §4.3).
+	var rel_vel: Vector2 = get_tip_speed_vector()
+	if body is RigidBody2D:
+		rel_vel -= (body as RigidBody2D).linear_velocity
+	var speed: float = rel_vel.length()
+	if speed < min_hit_speed:
+		return  # Hafif dokunma: vuruş değil.
+	_last_hit_time[id] = now
+	var point: Vector2 = _contact_point_on(body as Node2D)
+	if body is RigidBody2D:
+		var target := body as RigidBody2D
+		var dir: Vector2 = (rel_vel.normalized() + Vector2.UP * knockback_lift).normalized()
+		var impulse: Vector2 = dir * speed * mass * knockback_multiplier
+		if target.get("guard_held") == true:
+			impulse *= guard_knockback_factor
+		# Darbe, vurulan noktaya uygulanır: gövdeyi hem iter hem döndürür.
+		target.call_deferred("apply_impulse", impulse, point - target.global_position)
+	hit_count += 1
+	last_hit_speed = speed
+	hit.emit(body as Node2D, speed, point)
+
+
+## Bıçağın hedefe en yakın noktası (vuruş noktası yaklaşık olarak).
+func _contact_point_on(target: Node2D) -> Vector2:
+	var a: Vector2 = global_transform * Vector2(21.0, 0.0)
+	var b: Vector2 = get_tip_position()
+	return Geometry2D.get_closest_point_to_segment(target.global_position, a, b)
+
+
+func _sfx(sound: String, volume_db: float = 0.0, pitch: float = 1.0) -> AudioStreamPlayer:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx:
+		return sfx.call("play", sound, volume_db, pitch)
+	return null
+
+
+## Hazırlıkta mı (savuruş başladı ama vuruş henüz gelmedi)? Rakibin uyarı göstergesi için.
+func is_winding_up() -> bool:
+	return is_swinging() and not _swing_striking
+
+
+func get_tip_speed_vector() -> Vector2:
+	var r: Vector2 = get_tip_position() - global_position
+	return linear_velocity + Vector2(-r.y, r.x) * angular_velocity
+
+
+func _draw() -> void:
+	var w: float = blade_width
+	# Kabza
+	draw_rect(Rect2(Vector2(0.0, -w * 0.4), Vector2(16.0, w * 0.8)), Color(0.45, 0.3, 0.18))
+	# Balçak
+	draw_rect(Rect2(Vector2(16.0, -w * 1.6), Vector2(5.0, w * 3.2)), Color(0.8, 0.65, 0.3))
+	# Bıçak
+	var blade_color: Color = Color(0.85, 0.88, 0.92)
+	if stance == Stance.ATTACK:
+		blade_color = Color(1.0, 0.95, 0.8)
+		var c: float = get_charge()
+		if c > 0.0:
+			# Güç birikiyor: bıçak turuncuya döner.
+			blade_color = blade_color.lerp(Color(1.0, 0.55, 0.15), c)
+	elif stance == Stance.GUARD:
+		blade_color = Color(0.7, 0.8, 1.0)
+	# Güç birikirken bıçağın çevresinde parlama (tam güçte nabız gibi atar).
+	var charge: float = get_charge()
+	if charge > 0.0:
+		var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * (6.0 + 10.0 * charge))
+		var glow_a: float = 0.15 + 0.35 * charge * (0.6 + 0.4 * pulse)
+		var g: Color = Color(charge_color.r, charge_color.g, charge_color.b, glow_a)
+		for i in 3:
+			var grow: float = (3.0 + 4.0 * charge) * float(i + 1)
+			draw_rect(Rect2(Vector2(18.0, -w * 0.5 - grow), Vector2(length - 14.0, w + grow * 2.0)),
+				Color(g.r, g.g, g.b, g.a / float(i + 1)))
+	if _full_flash > 0.0:
+		var k: float = _full_flash / 0.25
+		draw_arc(Vector2(length, 0.0), 10.0 + 30.0 * (1.0 - k), 0.0, TAU, 24,
+			Color(1.0, 0.9, 0.6, k), 3.0)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(21.0, -w * 0.5), Vector2(length - 10.0, -w * 0.5),
+		Vector2(length, 0.0), Vector2(length - 10.0, w * 0.5), Vector2(21.0, w * 0.5)
+	]), blade_color)
+
+
+func _process(delta: float) -> void:
+	var c: float = get_charge()
+	if _charge_particles:
+		_charge_particles.emitting = c > 0.0
+		# Güç arttıkça kıvılcımlar hızlanır ve büyür.
+		_charge_particles.speed_scale = 0.6 + 1.4 * c
+		_charge_particles.scale_amount_max = 2.0 + 3.0 * c
+	# Güç dolma sesi: başlayınca çal, bırakınca kes.
+	if c > 0.0 and _charge_player == null:
+		_charge_player = _sfx("charge", -6.0)
+	elif c <= 0.0 and _charge_player != null:
+		_charge_player.stop()
+		_charge_player = null
+	# Tam güce ulaşıldığı an kısa bir parlama ve "çın" sesi.
+	if c >= 1.0 and not _was_full:
+		_full_flash = 0.25
+		_sfx("charge_full", -3.0)
+	_was_full = c >= 1.0
+	_full_flash = maxf(_full_flash - delta, 0.0)
+	queue_redraw()

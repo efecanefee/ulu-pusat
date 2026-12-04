@@ -1,0 +1,76 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena/trampoline.tscn" id="1_tramp"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_bounds"]
+friction = 0.3
+bounce = 0.3
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(400, 1600)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ceiling"]
+size = Vector2(2400, 400)
+
+[node name="Arena" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.09, 0.1, 0.16, 1)
+
+[node name="Decorations" type="Node2D" parent="."]
+
+[node name="Trampoline" parent="." instance=ExtResource("1_tramp")]
+position = Vector2(960, 820)
+
+[node name="LeftPad" parent="." instance=ExtResource("1_tramp")]
+position = Vector2(275, 700)
+rotation = 0.785398
+width = 280.0
+max_depth = 80.0
+floor_thickness = 120.0
+
+[node name="RightPad" parent="." instance=ExtResource("1_tramp")]
+position = Vector2(1645, 700)
+rotation = -0.785398
+width = 280.0
+max_depth = 80.0
+floor_thickness = 120.0
+
+[node name="ArenaBounds" type="StaticBody2D" parent="."]
+physics_material_override = SubResource("PhysicsMaterial_bounds")
+
+[node name="LeftWall" type="CollisionShape2D" parent="ArenaBounds"]
+position = Vector2(-40, 540)
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="CollisionShape2D" parent="ArenaBounds"]
+position = Vector2(1960, 540)
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ceiling" type="CollisionShape2D" parent="ArenaBounds"]
+position = Vector2(960, -180)
+shape = SubResource("RectangleShape2D_ceiling")
+
+[node name="LeftWallVisual" type="ColorRect" parent="ArenaBounds"]
+offset_left = 120.0
+offset_right = 160.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.2, 0.22, 0.3, 1)
+
+[node name="RightWallVisual" type="ColorRect" parent="ArenaBounds"]
+offset_left = 1760.0
+offset_right = 1800.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.2, 0.22, 0.3, 1)
+
+[node name="CeilingVisual" type="ColorRect" parent="ArenaBounds"]
+offset_left = 120.0
+offset_right = 1800.0
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.2, 0.22, 0.3, 1)

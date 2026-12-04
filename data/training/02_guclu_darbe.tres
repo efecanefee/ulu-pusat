@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/training_lesson.gd" id="1_lesson"]
+
+[resource]
+script = ExtResource("1_lesson")
+id = "guclu_darbe"
+title = "2. Güçlü Darbe"
+description = "Space'i (ya da sol tıkı) basılı tut, kılıç turuncu parlayıp halka çıkınca bırak.
+Hızı 750'yi geçen vuruşlar sayılır."
+goal = 1
+goal_value = 3
+min_speed = 750.0
+dummy = 0
+dummy_reaction_time = 0.35

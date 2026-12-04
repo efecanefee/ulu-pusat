@@ -1,0 +1,296 @@
+# ULU PUSAT — Prototip
+
+## Yeni puanlama: temiz vuruş (Efecan'ın seçimi)
+
+Denge çubuğu kalktı. **Savunulmayan her vuruş +1 puan**, hızı 750 ve üstü olan **güçlü vuruş +2 puan**
+(basılı tutup bırakma ya da havadan S ile dalarak vurma). İlk **10 puana** ulaşan kazanır.
+Sağ tık savunmasına ya da kılıca gelen vuruş puan getirmez. Kılıcı sürtmek sayılmaz (en az 300 hız),
+tek savuruş tek puan getirir (0.5 sn bekleme). Güçlü vuruşta kısa ağır çekim olur.
+
+Vuruşlar da kolaylaştı: kılıcın vuruş alanı kalınlaştı (8 → 16 px), saldırırken rakibe daha uzaktan ve
+daha hızlı atılırsın (340 px, 320 px/sn), savuruş daha aşağıya kadar iner, rakip daha seyrek savunur (%35).
+
+Eski "denge çubuğu biterse yığılır" biçimi duruyor: `CombatSystem` düğümünde `Score Mode` = Knockdowns.
+Antrenmanda 5. ders "Açığı Yakala" (3 puan) ve 6. ders "İlk Dövüş" (5 puan) oldu.
+
+---
+
+## Ekler: menü, maç akışı, sesler, okunabilirlik, antrenman modu
+
+**Esc menüsü:** oyun durur. Devam · Yeniden başla · Antrenman moduna geç (antrenmandayken: Maça geç) · Oyundan çık.
+
+**Maç akışı:** maç başında ve her yeni maçta "3 · 2 · 1 · BAŞLA!" geri sayımı; bu sırada kimse kıpırdayamaz.
+Biri yere yığılınca kısa ağır çekim olur, skor büyüyüp sararır.
+
+**Sesler (geçici):** vuruş, kılıç çarpışması, trambolin sekmesi, savuruş, güç dolma (ve tam dolma),
+yere yığılma, geri sayım. Hepsi programla üretilmiş yer tutucu seslerdir (`assets/audio/sfx/`); aynı adla
+başka bir .wav koyarsan o çalar. Asıl ses tasarımı Aşama 9'da.
+
+**Okunabilirlik:** her savaşçının başının üstünde küçük denge çubuğu var (azaldıkça kızarır, yerdeyken
+"YERDE" ve kalkış süresi). Biri kılıcını kaldırınca başında sarı **!** çıkar; güç biriktirdikçe turuncuya
+döner ve büyür, tam güçte titrer. Ne zaman savunman gerektiğini buradan okursun.
+
+**Antrenman modu** (`scenes/main/training.tscn`; Esc > Antrenman moduna geç):
+bir kuklaya karşı sırayla dersler. Her dersin hedefi solda, sayılar (vuruş hızı, hasar, seri) sağda yazar.
+
+| Ders | Hedef | Kukla |
+|---|---|---|
+| 1. İlk Kılıç | 5 vuruş | Durur |
+| 2. Güçlü Darbe | Hızı 750+ olan 3 vuruş (basılı tut, bırak) | Durur |
+| 3. Havadan Saldırı | Havadayken 3 vuruş | Durur |
+| 4. Savunma | 5 saldırıyı sağ tıkla karşıla | Saldırır, savunmaz |
+| 5. Savunmayı Kır | 1 kez yere yık | Hep savunmada |
+| 6. İlk Dövüş | 2 kez yere yık | Tam yapay zekâ |
+| Serbest Çalışma | Hedef yok | Durur |
+
+Tuşlar: **N** sonraki ders · **B** önceki · **R** dersi baştan al · **T** trambolin · **F1** yardım · **Esc** menü.
+Geçilen dersler kaydedilir (`user://progress.cfg`). Hikâye modu ileride bu dersleri "eğitim" bölümü
+olarak açacak: dersler `data/training/*.tres` dosyalarında, Godot'da çift tıklayıp metnini ve hedefini
+değiştirebilirsin.
+
+| Dosya | Görevi |
+|---|---|
+| `scripts/ui/pause_menu.gd` | Esc menüsü |
+| `scripts/ui/fighter_overhead.gd` | Baş üstü çubuk ve "!" uyarısı |
+| `scripts/managers/sfx.gd` | Ses çalar (otomatik yüklenir, adı `Sfx`) |
+| `scripts/managers/training_manager.gd` | Antrenman modu |
+| `scripts/progression/training_lesson.gd` | Ders tanımı (hedef türü, sayı, kukla davranışı) |
+
+---
+
+## Aşama 5: Rakip yapay zekâsı (maç sahnesinde, F5)
+
+Kırmızı rakip artık kendisi dövüşüyor. Hile yapmaz: senin klavyenin doldurduğu girdilerin aynısını
+doldurur (yürü, zıpla, dal, savur, güç biriktir, savun); fizik ve kurallar birebir aynıdır.
+
+| Durum | Ne yapar |
+|---|---|
+| Yaklaşıyor | Sana yürür; çok yukarıdaysan zıplar, havada üstündeyse dalar |
+| Saldırıyor | 150 px içindeyse savurur; bazen güç biriktirir |
+| Savunuyor | Sen savururken, kısa bir tepki süresinden sonra belli bir olasılıkla sağ tık savunmasına geçer |
+| Gözlüyor | Vuruştan sonra kısa süre geri çekilir |
+| Toparlanıyor | Yere yığıldıysa ya da devrildiyse tuşları bırakır, doğrulur |
+
+Rakibin o anki durumu üstteki adının yanında yazar. **K**: yapay zekâyı aç/kapat (kapalıyken **G** ile
+rakibi savunmaya alabilirsin).
+
+**Zorluk ayarları** (`Enemy > EnemyAI` düğümü, Inspector): `Reaction Time` (tepki süresi),
+`Block Chance` (savunma olasılığı), `Attack Cooldown` (saldırı sıklığı), `Charge Chance` (güç biriktirme),
+`Attack Range`.
+
+| Dosya | Görevi |
+|---|---|
+| `scripts/ai/enemy_ai.gd` | EnemyAI: durum makinesi ve zorluk ayarları |
+| `tests/gameplay/ai_test.tscn` | Otomatik test: yaklaşma, vurma, savunma, kapatma |
+
+---
+
+## Aşama 4: Maç (`scenes/main/match.tscn`)
+
+`scenes/main/match.tscn`: sen (mavi) ve kılıçlı rakip (kırmızı). Rakip şimdilik hareket etmez;
+yapay zekâ Aşama 5'te gelecek.
+
+**Kurallar:**
+- Her vuruş rakibin **denge çubuğunu** (üstteki çubuk) vuruş hızına göre azaltır. Yavaş dokunuş (250 px/s altı) hasar vermez; tam hızlı savuruş 40 götürür.
+- Çubuk biterse rakip 1.5 sn **yere yığılır** (kontrolsüz, gözleri "x") ve sen **1 düşürme puanı** alırsın. Kalkınca çubuğu dolar.
+- Yerdekine vurmak puan getirmez. Aynı saldıran aynı hedefi 0.3 sn içinde tekrar vuramaz.
+- Vurulmazsan çubuğun 1.5 sn sonra yavaşça dolar.
+- **Savunma (sağ tık):** gelen hasar %30'a, geri savrulma %35'e düşer. Kılıç kılıca çarparsa hasar yoktur (mavi kıvılcım).
+- **İlk 10 düşürme** maçı kazanır.
+- Güvenlik: duvarlar ve tabanlar kalın; bir savaşçı yine de arenanın dışına çıkarsa içeri geri konur.
+
+| Tuş | İşlev |
+|---|---|
+| K / G | Rakip yapay zekâsını aç/kapat · (kapalıyken) rakibi savunmaya al |
+| R | Yeni maç |
+| Diğerleri | Aşama 2–3'teki gibi (A/D, W, S, fare, sol tık, Space, sağ tık) |
+
+| Dosya | Görevi |
+|---|---|
+| `scripts/combat/combat_system.gd` | CombatSystem: hasar, savunma, tekrar önleme, puan, kazanma. Ayarlar Inspector'da (`Knockdowns To Win` = 10) |
+| `scripts/managers/match_manager.gd` | MatchManager: arayüz, tuşlar, sonuç |
+| `scenes/main/match.tscn` | Maç sahnesi |
+| `tests/combat/combat_test.tscn` | Otomatik test: tüm kurallar ve 10 puanda maç sonu |
+
+Denge çubuğu ayarları her savaşçının Inspector'ında: `Max Poise`, `Poise Regen`, `Knockdown Time`.
+
+**Otomatik test:** `tests/combat/combat_test.tscn` aç → F6 → `SONUÇ: TÜM KONTROLLER GEÇTİ`.
+
+---
+
+## Aşama 3: Kılıç Laboratuvarı (`scenes/main/sword_lab.tscn`)
+
+`scenes/main/sword_lab.tscn`: kılıçlı oyuncu ve kılıçsız gri bir kukla.
+
+| Girdi | İşlev |
+|---|---|
+| (boşta) | Kılıç hep rakibe dönük durur; rakip yoksa imlece döner |
+| Sol tık | Space ile aynı: rakibe kilitli otomatik savuruş |
+| Space / sol tık basılı tut | Güç biriktir: kılıç yukarıda bekler, bıçak parlar ve kıvılcım saçar (tam güçte bir parlama halkası çıkar ve parıltı nabız gibi atar). Tuşu bırakana kadar vurmaz; bırakınca daha hızlı ve sert savurur (0.9 sn'de tam güç) |
+| Space | Otomatik savuruş: her seferinde aynı hareket. Kılıç önce başlangıç noktasına varır, sonra vuruş başlar; rakip yakınsa (260 px) karakter ona doğru küçük bir adım atar. Kılıç arkaya kalkar, sonra tepeden öne-aşağı savrulur. İmleçten bağımsız, rakibe odaklı: yay rakibin konumuna (yanda, yukarıda, aşağıda) çevrilir ve kılıç tepeden gelip tam rakibin üstünden geçer. Rakip yoksa son yürüdüğün yöne |
+| Sağ tık (basılı) | Savunma: kılıç önünde dik duruşa geçer |
+| A/D · W · S | Aşama 2'deki gibi |
+| R · T · F1 · Esc | Sıfırla · trambolin modu · panel · çıkış |
+
+**Nasıl çalışır:** Kılıç ayrı bir `RigidBody2D`'dir (`scenes/combat/sword.tscn`, 4 kg, 110 px).
+Karakterin elindeki `HandAnchor` noktasına bir `PinJoint2D` ile bağlıdır. Kılıç döndürülmez; hedef
+açıya doğru tork uygulanır ve aynı torkun %60'ı ters yönde gövdeye uygulanır (`Reaction Factor`).
+Vuruş hissi: vurulan gövde, kılıcın hızına göre geriye savrulur ve döner; oyun çok kısa bir an
+yavaşlar (hit-stop), ekran sarsılır, vuruş noktasından kıvılcım çıkar. Hızlı savuruş = daha güçlü etki.
+Çok yavaş dokunuşlar (150 px/s altı) vuruş sayılmaz. Aynı temas 0.25 sn içinde tekrar sayılmaz.
+Ayarlar: kılıçta `Knockback Multiplier`, `Min Hit Speed`; sahnedeki `HitFeedback` düğümünde
+hit-stop, sarsıntı ve kıvılcım. Bu efektler geçicidir; gelişmiş görsel efektler Aşama 9'da yapılacak.
+
+| Dosya | Görevi |
+|---|---|
+| `scripts/combat/sword.gd` | Kılıç: duruşlar (boşta/saldırı/savunma), tork, vuruş algılama. Ayarlar Inspector'da |
+| `scenes/combat/sword.tscn` | Kılıç sahnesi |
+| `scripts/character/character_physics.gd` | Kılıcı ele bağlar (`Sword Scene`, `Hand Offset`) |
+| `scripts/combat/hit_feedback.gd` | Vuruş hissi: hit-stop, ekran sarsıntısı, kıvılcım |
+| `scripts/managers/sword_lab.gd` | Laboratuvar ve panel |
+| `tests/combat/sword_test.tscn` | Otomatik test: eklem, saldırı hızı, savunma, vuruş, tekrar sayma |
+
+**Elle test:**
+1. Fareyi gezdir: kılıç imleci izlemeli, elden kopmamalı, titrememeli.
+2. Kılıcı yukarı kaldır, imleci kuklanın üstüne getirip sol tıkla: kukla vurulmalı ve itilmeli.
+3. Havadayken sol tıkla savur: gövde ters yöne dönmeli.
+4. Sağ tıkı basılı tut: kılıç dik durmalı.
+
+**Otomatik test:** `tests/combat/sword_test.tscn` aç → F6 → `SONUÇ: TÜM KONTROLLER GEÇTİ`.
+
+**Önemli:** Godot'ta bir dosya açıkken ben diskte değiştirirsem Godot "dosya diskte değişti" diye sorar.
+Her zaman **Yeniden Yükle (Reload)** seç. "Kaydet / Üzerine yaz" seçilirse eski hâli geri yazılır.
+En kolayı: Godot'ta **Düzenleyici > Düzenleyici Ayarları > Text Editor > Behavior > Files** altında
+**Auto Reload Scripts on External Change** kutusunu işaretle ve betik sekmelerini kapat.
+
+---
+
+## Aşama 2: Hareket Laboratuvarı (`scenes/main/movement_lab.tscn`)
+
+`scenes/main/movement_lab.tscn`: bir oyuncu karakteri ve hareketsiz gri bir kukla.
+
+| Tuş | İşlev |
+|---|---|
+| A / D | Yerde: sağa/sola yürü. Havada: hafif yön ver ve karakteri döndür |
+| W | Trambolinden zıpla. Trambolin seni yukarı iterken basarsan daha yükseğe çıkarsın |
+| S (basılı tut) | Yalnızca havada: yere daha hızlı inersin. Trambolinin üstündeyken işlevsiz; oradan yükselmek için W |
+| (hiçbir tuş) | 0.6 sn hiçbir tuşa basmazsan karakter havada da yerde de kendiliğinden doğrulur |
+| R | Sıfırla · T trambolin modu · F1 panel · Esc çıkış |
+
+**Takla ve doğrulma:** Takla atmak serbest, cezası yok. Tuşları bıraktığında karakter
+0.6 sn sonra kendiliğinden doğrulur (süre: `Auto Right Delay`). Dikken yerde kendini anında dik tutar.
+
+**Kafa üstü düşme yok:** Düşerken yere çarpmaya ~0.35 sn kala karakter ters ise kedi gibi dönüp
+ayaklarının üstüne iner (havadaki takla serbest). Yine de kafa yere değerse hemen ayağa döner.
+Ayarlar: Player düğümünde "Kafa üstü düşmeyi önleme" grubu.
+
+**Açılı trambolinler:** Arenanın iki kenarında 45°'lik küçük trambolinler var (`Arena > LeftPad / RightPad`).
+Üstlerindeyken W'ye basınca karakter trambolinin baktığı yöne, yani ortaya doğru fırlar.
+Açıyı değiştirmek için `scenes/arena/arena.tscn` içinde LeftPad / RightPad düğümünün
+**Rotation** değerini değiştir (sol için pozitif, sağ için negatif; ör. 30 ve -30).
+
+| Dosya | Görevi |
+|---|---|
+| `scripts/character/character_physics.gd` | CharacterPhysics: hareket, zıplama, havada dönüş, denge. Tüm ayarlar Inspector'da |
+| `scripts/character/character_controller.gd` | CharacterController: klavyeyi karakter girdisine çevirir (ileride yapay zekâ da aynı girdileri kullanacak) |
+| `scenes/arena/trampoline.tscn` | Tek trambolin sahnesi; düz zemin ve açılı kenar trambolinleri bunun kopyaları |
+| `scenes/characters/fighter.tscn` | Karakter sahnesi (70 kg, 40x80 px) |
+| `scripts/managers/movement_lab.gd` | Laboratuvar: sıfırlama ve panel |
+| `tests/gameplay/movement_test.tscn` | Otomatik test: durma, yürüme, frenleme, zıplama, havada dönüş, toparlanma |
+
+**Elle test:**
+1. A/D ile yürü, tuşu bırakınca karakter durmalı.
+2. W'ye trambolin seni yukarı iterken bas: her seferinde daha yükseğe çıkmalı ama tavana çarpmamalı.
+3. Havada A ya da D'yi basılı tut: karakter takla atmalı.
+6. Kenardaki açılı trambolinin üstüne çık, W'ye bas: ortaya doğru fırlamalısın.
+4. Yan yatmışken tuşları bırak: karakter kısa süre sonra kendiliğinden doğrulmalı.
+7. Düşerken S'yi basılı tut: daha hızlı inmelisin. Trambolinin üstündeyken S hiçbir şey yapmamalı.
+5. Kuklaya doğru koşup çarp: kukla itilmeli.
+
+**Otomatik test:** `tests/gameplay/movement_test.tscn` aç → F6 → Çıktı panelinde `SONUÇ: TÜM KONTROLLER GEÇTİ`.
+
+Aşama 1 laboratuvarı hâlâ duruyor: `scenes/main/main.tscn` aç → F6.
+
+---
+
+# Aşama 1: Fizik Laboratuvarı
+
+Bu klasör, GDD v0.2 §12 ve §16'daki **Aşama 1** için hazırlanmış Godot 4 projesidir.
+Kılıç, menü, kavim ve oyuncu kontrolü bilerek **yoktur**; yalnızca fizik test edilir.
+
+## Ne var?
+
+| Dosya | Görevi |
+|---|---|
+| `project.godot` | Proje ayarları: 1920x1080 sahne (pencere 1280x720), 60 Hz fizik, yer çekimi 980 px/s² |
+| `scenes/main/main.tscn` | Laboratuvar sahnesi: arena, iki gövde, sabit kamera, ölçüm paneli |
+| `scenes/arena/arena.tscn` | Arka plan, trambolin, sert taban, duvarlar ve tavan (ArenaBounds) |
+| `scenes/characters/test_body.tscn` | Basit dikdörtgen `RigidBody2D` test gövdesi (40x80 px) |
+| `scripts/physics/trampoline_system.gd` | Trambolin: **Sekme** ve **Yay** modelleri |
+| `scripts/physics/test_body.gd` | Gövde: sıfırlama ve ölçümler (sekme, tepe, çökme) |
+| `scripts/managers/physics_lab.gd` | Tuşlar ve ölçüm paneli |
+| `tests/physics/mass_bounce_test.tscn` | Otomatik kütle ve sekme testi |
+
+Diğer boş klasörler GDD §9.4'teki yapıyı hazır tutmak içindir.
+
+## İki trambolin modeli
+
+1. **Sekme modeli:** Zemin katı ve sonsuz kütleli, `bounce = 0.8`. Kütlesi ne olursa olsun her
+   gövde aynı yüksekliğe seker. GDD §10'daki notu gözle görmeni sağlar.
+2. **Yay modeli (varsayılan):** Zemin bir yay gibi davranır. Gövdenin yüzeyin altına inen her kenar
+   noktası yukarı itilir. Ağır gövde daha derine çöker ve daha uzun süre temas eder. Eğik düşen gövde
+   dönmeye başlar. Ayarlar `Arena > Trampoline` düğümünün Inspector panelindedir
+   (sertlik, sönüm, sürtünme, en fazla derinlik).
+
+## Godot'ta açma
+
+1. Godot 4'ü indir (godotengine.org, standart sürüm, .NET gerekmez). Proje 4.7 için hazırlandı, 4.3 ve sonrasında da açılmalı.
+2. Zip'i bir klasöre çıkar.
+3. Godot'u aç → **İçe Aktar (Import)** → `ULU_PUSAT/project.godot` dosyasını seç → **İçe Aktar ve Düzenle**.
+4. Sürüm farkı uyarısı çıkarsa "Dönüştür / Tamam" de.
+5. **F5** ile çalıştır.
+
+## Tuşlar
+
+| Tuş | İşlev |
+|---|---|
+| R | İki gövdeyi başlangıç noktasına geri koy, ölçümleri sıfırla |
+| T | Trambolin modelini değiştir (Sekme ↔ Yay) ve sıfırla |
+| 1 / 2 | Hafif / Ağır gövdeyi seç (beyaz çerçeve) |
+| ↑ / ↓ | Seçili gövdenin kütlesini ±10 kg değiştir |
+| C | İki gövdeyi birbirine fırlat (çarpışma testi) |
+| J | Seçili gövdeyi zıplat (yalnızca trambolinin üstündeyken, Aşama 2'deki zıplamanın geçici taklidi) |
+| F1 | Ölçüm panelini gizle / göster |
+| Esc | Çık |
+
+## Neden zıplama bir süre sonra duruyor?
+
+Bu bir hata değil. Trambolin her sekmede biraz enerji kaybeder (sönüm), tıpkı gerçek bir trambolin gibi.
+Dışarıdan enerji gelmezse gövde birkaç sekmeden sonra durur. Oyunda zıplamayı canlı tutan şey karakterin
+kendi itişi olacak (Aşama 2). Laboratuvarda bunu J tuşuyla deneyebilirsin: gövde zemine değdiği anda J'ye basarsan
+her seferinde daha yükseğe çıkar. Sönüm miktarı `Arena > Trampoline > Damping Per Point` ayarındadır;
+0 yaparsan gövde neredeyse sonsuza kadar zıplar.
+
+## Elle yapılacak testler
+
+1. **Yer çekimi:** F5 → iki gövde aynı anda düşmeli ve aynı anda yere değmeli (kütle düşme hızını değiştirmez).
+2. **Sekme modeli:** T ile Sekme'ye geç. Paneldeki "ilk tepe" iki gövdede yaklaşık aynı olmalı.
+3. **Yay modeli:** T ile Yay'a dön. "En derin çökme" Ağır gövdede belirgin şekilde daha büyük olmalı.
+4. **Kütle:** 2 → ↑ tuşuna basarak Ağır'ı 300 kg yap, R. Daha derine çökmeli ama sert tabanı delmemeli.
+5. **Çarpışma:** C. Gövdeler havada çarpışmalı; hafif olan daha çok geri savrulmalı.
+6. **Kararlılık:** Gövdeler durulunca titremeden durmalı, duvarları ve tavanı delmemeli.
+
+## Otomatik test
+
+Editörde `tests/physics/mass_bounce_test.tscn` sahnesini aç → **F6** (Geçerli sahneyi çalıştır).
+Pencere yaklaşık 25 saniye boş kalır, sonra kendiliğinden kapanır. Sonuç tablosu alttaki **Çıktı (Output)** panelindedir.
+Son satır `SONUÇ: TÜM KONTROLLER GEÇTİ` olmalı.
+
+Komut satırından (daha hızlı):
+
+```
+godot --headless --fixed-fps 60 --path C:\yol\ULU_PUSAT res://tests/physics/mass_bounce_test.tscn
+```
+
+Test şunları kontrol eder: her kütle seker; hiçbir gövde kararsızlaşmaz veya delip geçmez;
+sekme modelinde tepe yüksekliği kütleden bağımsızdır (fark %10'dan az); yay modelinde ağır gövde daha derine çöker.
