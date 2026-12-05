@@ -53,6 +53,17 @@ static func draw_gear(ci: CanvasItem, h: Vector2, face: float, headgear: int, ac
 			ci.draw_colored_polygon(PackedVector2Array([c, c + Vector2(-16, -10), c + Vector2(-12, -2), c + Vector2(-4, 2)]), bird)
 			ci.draw_colored_polygon(PackedVector2Array([c, c + Vector2(16, -10), c + Vector2(12, -2), c + Vector2(4, 2)]), bird)
 			ci.draw_circle(c + Vector2(0, -2), 3.5, bird.darkened(0.2))
+		7:  # Kurt başlı miğfer (Göktürk pusatı; oyun için tasarlandı): sivri miğfer, tepede kurt başı.
+			var steel := Color(0.72, 0.74, 0.78)
+			var fur := Color(0.45, 0.42, 0.40)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-23, top + 2), Vector2(23, top + 2), Vector2(0, top - 22)]), steel)
+			ci.draw_line(Vector2(-23, top + 1), Vector2(23, top + 1), acc, 4.0)
+			var hc := Vector2(0, top - 26)
+			ci.draw_circle(hc, 9.0, fur)
+			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(face * 6, -3), hc + Vector2(face * 20, 2), hc + Vector2(face * 6, 6)]), fur)
+			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-6, -6), hc + Vector2(-3, -17), hc + Vector2(0, -7)]), fur.darkened(0.2))
+			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(1, -7), hc + Vector2(5, -17), hc + Vector2(7, -5)]), fur.darkened(0.2))
+			ci.draw_circle(hc + Vector2(face * 4, -2), 1.8, Color(0.95, 0.8, 0.3))
 		5:  # Karluk: kalın keçe başlık + gümüş kenar.
 			ci.draw_colored_polygon(_arc(Vector2(0, top + 2), 25.0), Color(0.84, 0.79, 0.68))
 			ci.draw_rect(Rect2(-26, top - 3, 52, 7), acc)

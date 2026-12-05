@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+id = "uygur_hafif_kabza"
+display_name = "Uygur hafif kabzası"
+slot = 1
+weight = "hafif"
+tribe_id = "uygur"
+description = "Bitig Er'in armağanı. Pusat'a takılır: kılıç hızlanır, güç çabuk dolar; ama daha az iter ve kısalır."
+style = 1
+swing_speed = 15
+charge_time = -10
+knockback_power = -15
+reach = -10

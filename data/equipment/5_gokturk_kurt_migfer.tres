@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+id = "gokturk_kurt_migfer"
+display_name = "Göktürk kurt başlı miğferi"
+slot = 2
+weight = "hafif"
+tribe_id = "gokturk"
+description = "Işbara Alp'in armağanı. Çabuk doğrulursun ve savunmaya hızlı geçersin; ama kolay savrulur, yavaş yürürsün. (Kurt başlı miğfer oyun için tasarlandı.)"
+style = 7
+recover_speed = 15
+guard_speed = 10
+knockback_resist = -15
+move_speed = -10

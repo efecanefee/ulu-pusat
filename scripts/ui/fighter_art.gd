@@ -63,6 +63,19 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	ci.draw_rect(torso, body)
 	ci.draw_rect(Rect2(-12, -17, 24, 6), body.lightened(0.3))
 	ci.draw_rect(torso, body.darkened(0.5), false, 2.0)
+	match int(look.get("armor", 0)):
+		1:  # Hafif deri zırh: kahverengi yelek ve çapraz kayışlar.
+			var leather := Color(0.55, 0.38, 0.22)
+			ci.draw_rect(Rect2(-11, -15, 22, 21), leather)
+			ci.draw_line(Vector2(-11, -15), Vector2(11, 6), leather.darkened(0.4), 2.0)
+			ci.draw_line(Vector2(11, -15), Vector2(-11, 6), leather.darkened(0.4), 2.0)
+		2:  # Ağır pullu zırh: sıra sıra metal pullar.
+			var scale_col := Color(0.62, 0.6, 0.58)
+			for row in 5:
+				for col in 4:
+					var c := Vector2(-9 + col * 6 + (row % 2) * 3, -13 + row * 4.5)
+					ci.draw_circle(c, 3.2, scale_col)
+					ci.draw_arc(c, 3.2, 0.0, PI, 6, scale_col.darkened(0.45), 1.0)
 	ci.draw_rect(Rect2(-12, 6, 24, 4), acc.darkened(0.3))  # kemer
 	if headgear >= 0:
 		ci.draw_line(Vector2(-12, -15), Vector2(12, 5), acc, 4.0)  # kavim kuşağı
@@ -110,7 +123,8 @@ static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2
 
 
 ## Seçim ekranı için dik duran figür (kılıcı önde tutar).
-static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgear: int, acc: Color, body_color: Color) -> void:
+static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgear: int, acc: Color, body_color: Color,
+		armor: int = 0, hilt: int = 0) -> void:
 	ci.draw_set_transform(center, 0.0, Vector2.ONE * scale_f)
 	var pose := {
 		"face": 1.0, "foot_back": Vector2(-8, 40), "foot_front": Vector2(9, 40),
@@ -120,6 +134,11 @@ static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgea
 	# Kılıç (çizim): elden yukarı-öne.
 	var grip := Vector2(15, -4)
 	ci.draw_line(grip, grip + Vector2(30, -44), Color(0.85, 0.87, 0.92), 4.0)
-	ci.draw_line(grip + Vector2(-5, 3), grip + Vector2(5, -3), Color(0.45, 0.35, 0.2), 4.0)
-	draw_fighter(ci, pose, {"body_color": body_color, "accent": acc, "headgear": headgear})
+	var guard_col := Color(0.8, 0.65, 0.3) if hilt != 2 else Color(0.6, 0.6, 0.66)
+	ci.draw_line(grip + Vector2(-5, 3) * (1.4 if hilt == 2 else 1.0), grip + Vector2(5, -3) * (1.4 if hilt == 2 else 1.0), guard_col, 4.0)
+	if hilt == 2:
+		ci.draw_circle(grip + Vector2(-4, 6), 4.0, Color(0.55, 0.55, 0.6))
+	elif hilt == 1:
+		ci.draw_line(grip, grip + Vector2(-4, 6), Color(0.35, 0.55, 0.45), 3.0)
+	draw_fighter(ci, pose, {"body_color": body_color, "accent": acc, "headgear": headgear, "armor": armor})
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

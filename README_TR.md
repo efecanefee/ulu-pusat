@@ -1,5 +1,39 @@
 # ULU PUSAT — Prototip
 
+## Aşama 7: Pusatlar (ekipman)
+
+Kavim seçim ekranında **Pusatlar (P)** ya da Esc menüsünde **Pusatlar**. Üç yuva var: **zırh, kabza,
+miğfer**. Kılıç her zaman Pusat'tır, yalnızca kabzası değişir. Her yuvada nötr bir "oba" parçası
+ve boyların armağanları var. Her pusat bir şeyi artırır, bir şeyi **aynı ölçüde** azaltır (+25 / −25);
+boy değerleriyle birlikte hiçbir özellik ±%25'i geçmez. Puanlar (1 / 2) hiçbir pusatla değişmez.
+
+| Pusat | Yuva | Artı | Eksi |
+|---|---|---|---|
+| Peçenek hafif deri zırhı | Zırh (hafif) | Hava +15, hareket +10 | Savrulma direnci −15, savunma sağlamlığı −10 (kütle −%8) |
+| Hun ağır pullu zırhı | Zırh (ağır) | Savrulma direnci +15, savunma sağlamlığı +10 | Hava −15, hareket −10 (kütle +%8: trambolinde daha çok çöker) |
+| Uygur hafif kabzası | Kabza (hafif) | Savuruş hızı +15, güç %10 daha çabuk dolar | İtme gücü −15, menzil −10 |
+| Karluk ağır kabzası | Kabza (ağır) | İtme gücü +15, menzil +10 | Savuruş hızı −15, güç %10 daha geç dolar |
+| Göktürk kurt başlı miğferi | Miğfer (hafif) | Doğrulma +15, savunmaya geçiş +10 | Savrulma direnci −15, hareket −10 |
+| Kıpçak yüz maskeli miğferi | Miğfer (ağır) | Savrulma direnci +15, savunmaya geçiş +10 | Doğrulma −15, hava −10 |
+| Selçuklu çakır kanatlı miğferi | Miğfer (orta) | Savunma sağlamlığı +15, savuruş hızı +10 | Hava −15, doğrulma −10 |
+
+Pusatlar görünüşü de değiştirir: deri yelek / metal pullar, ince ya da topuzlu kabza, miğfer şekli.
+**Prototip:** şimdilik bütün pusatlar açık; Aşama 8'de her pusat o boyun şampiyonu yenilince açılacak.
+Pusat'ın gizli gücü (hikâye §7.6: her tamga başına itme gücü ve doğrulma +%2) kodda hazır, ekranda görünmez.
+
+| Dosya | Görevi |
+|---|---|
+| `data/equipment/*.tres` | Pusatlar (Godot'da çift tıklayıp değerleri değiştirebilirsin) |
+| `scripts/equipment/equipment_data.gd` | Pusat tanımı |
+| `scripts/equipment/equipment.gd` | Liste, kuşanılanlar, açılanlar, tamga sayısı (kayıt) |
+| `scripts/equipment/fighter_stats.gd` | Boy + pusat + gizli güç → fizik ayarları, ±%25 sınırı |
+| `scenes/main/equipment.tscn`, `scripts/ui/equipment_screen.gd` | Pusat ekranı |
+
+Ayrıca düzeltme: kılıcın vuruş alanı artık gerçekten 16 px kalınlığında (`Hit Width`); önceki
+ayar kod tarafından eziliyordu.
+
+---
+
 ## Kol ve bacaklar (fiziksel, "aktif ragdoll")
 
 Savaşçıların artık başı, iki kolu ve iki bacağı var. Gövde ve kontroller aynı (40x80'lik fizik gövdesi);

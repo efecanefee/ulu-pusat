@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+id = "oba_zirh"
+display_name = "Oba zırhı"
+slot = 0
+weight = "orta"
+tribe_id = ""
+description = "Obanın sade keçe ve deri zırhı. Nötr."
+style = 0

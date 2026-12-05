@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+id = "pecenek_deri_zirh"
+display_name = "Peçenek hafif deri zırhı"
+slot = 0
+weight = "hafif"
+tribe_id = "pecenek"
+description = "Kangar Alp'in armağanı. Akıncı zırhı: hafif ve çevik, ama darbeye karşı kırılgan."
+style = 1
+air_control = 15
+move_speed = 10
+knockback_resist = -15
+guard_sturdiness = -10
+mass = -8

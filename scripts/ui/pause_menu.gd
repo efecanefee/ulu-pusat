@@ -14,6 +14,7 @@ var alt_scene_label: String = ""
 var title_text: String = "DURAKLATILDI"
 ## Kavim seçim ekranı (boşsa düğme gösterilmez).
 var tribe_scene_path: String = "res://scenes/main/tribe_select.tscn"
+var equipment_scene_path: String = "res://scenes/main/equipment.tscn"
 
 var _root: Control
 var _first_button: Button
@@ -91,6 +92,8 @@ func _build() -> void:
 		_button(box, alt_scene_label, func() -> void: _change_scene(alt_scene_path))
 	if tribe_scene_path != "":
 		_button(box, "Kavim değiştir", func() -> void: _change_scene(tribe_scene_path))
+	if equipment_scene_path != "":
+		_button(box, "Pusatlar", func() -> void: _change_scene(equipment_scene_path))
 	_button(box, "Oyundan çık", func() -> void: get_tree().quit())
 
 

@@ -21,6 +21,10 @@ enum Stance { IDLE, ATTACK, GUARD }
 
 @export var length: float = 110.0
 @export var blade_width: float = 8.0
+## Vuruş alanının kalınlığı (çizilen bıçaktan kalın: isabet etmek kolaylaşsın).
+@export var hit_width: float = 16.0
+## Kabza görünüşü (pusat): 0 oba, 1 hafif (Uygur), 2 ağır (Karluk).
+var hilt_style: int = 0
 
 @export_group("Boşta (imleci yavaşça izler)")
 ## Açısal yay sertliği (1/s²) ve sönüm (1/s).
@@ -112,16 +116,30 @@ var _swing_center: float = 0.0  # rakibe doğru açı (dünya)
 
 
 func _ready() -> void:
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(length, blade_width)
-	var cs: CollisionShape2D = $CollisionShape2D
-	cs.shape = shape
-	cs.position = Vector2(length * 0.5, 0.0)
+	_rebuild_shape()
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
 	_make_charge_particles()
 	queue_redraw()
+
+
+func _rebuild_shape() -> void:
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(length, hit_width)
+	var cs: CollisionShape2D = $CollisionShape2D
+	cs.shape = shape
+	cs.position = Vector2(length * 0.5, 0.0)
+	if _charge_particles:
+		_charge_particles.position = Vector2(length * 0.6, 0.0)
+		_charge_particles.emission_rect_extents = Vector2(length * 0.4, 4.0)
+	queue_redraw()
+
+
+## Menzil (pusat): bıçak boyunu değiştirir.
+func set_length(new_length: float) -> void:
+	length = new_length
+	_rebuild_shape()
 
 
 ## Güç dolarken bıçaktan yükselen kıvılcımlar.
@@ -422,10 +440,20 @@ func get_tip_speed_vector() -> Vector2:
 
 func _draw() -> void:
 	var w: float = blade_width
-	# Kabza
-	draw_rect(Rect2(Vector2(0.0, -w * 0.4), Vector2(16.0, w * 0.8)), Color(0.45, 0.3, 0.18))
-	# Balçak
-	draw_rect(Rect2(Vector2(16.0, -w * 1.6), Vector2(5.0, w * 3.2)), Color(0.8, 0.65, 0.3))
+	# Kabza ve balçak (pusata göre).
+	match hilt_style:
+		1:  # Hafif kabza: ince, sarı-yeşil iplik sargılı, küçük balçak.
+			draw_rect(Rect2(Vector2(0.0, -w * 0.3), Vector2(16.0, w * 0.6)), Color(0.35, 0.55, 0.45))
+			for i in 4:
+				draw_line(Vector2(2.0 + i * 4.0, -w * 0.3), Vector2(4.0 + i * 4.0, w * 0.3), Color(0.95, 0.8, 0.3), 1.5)
+			draw_rect(Rect2(Vector2(16.0, -w * 1.1), Vector2(4.0, w * 2.2)), Color(0.95, 0.8, 0.3))
+		2:  # Ağır kabza: kalın, iri topuz, geniş balçak.
+			draw_circle(Vector2(-3.0, 0.0), w * 0.9, Color(0.55, 0.55, 0.6))
+			draw_rect(Rect2(Vector2(0.0, -w * 0.55), Vector2(16.0, w * 1.1)), Color(0.3, 0.2, 0.12))
+			draw_rect(Rect2(Vector2(15.0, -w * 2.0), Vector2(7.0, w * 4.0)), Color(0.6, 0.6, 0.66))
+		_:
+			draw_rect(Rect2(Vector2(0.0, -w * 0.4), Vector2(16.0, w * 0.8)), Color(0.45, 0.3, 0.18))
+			draw_rect(Rect2(Vector2(16.0, -w * 1.6), Vector2(5.0, w * 3.2)), Color(0.8, 0.65, 0.3))
 	# Bıçak
 	var blade_color: Color = Color(0.85, 0.88, 0.92)
 	if stance == Stance.ATTACK:

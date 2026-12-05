@@ -2,7 +2,7 @@ extends Control
 ## Kavim seçim ekranı (GDD §3.1, Aşama 6). Oyunun açılış ekranı.
 ## Boylar kart olarak dizilir; birine tıklayınca altta değerleri, tarihte ve oyunda kim
 ## olduğu görünür. Seçim user://progress.cfg dosyasına kaydedilir; maç ve antrenman oradan okur.
-## Tuşlar: ←/→ (A/D) kavim değiştir · Enter maça başla · T antrenmana başla · Esc çık
+## Tuşlar: ←/→ (A/D) kavim değiştir · Enter maça başla · T antrenmana başla · P pusatlar · Esc çık
 
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
@@ -10,6 +10,7 @@ const FighterArt := preload("res://scripts/ui/fighter_art.gd")
 
 const MATCH_SCENE := "res://scenes/main/match.tscn"
 const TRAINING_SCENE := "res://scenes/main/training.tscn"
+const EQUIPMENT_SCENE := "res://scenes/main/equipment.tscn"
 const STAT_NAMES := ["Güç (itme)", "Denge (savrulma direnci)", "Hava kontrolü", "Savunma"]
 
 var _index: int = 0
@@ -81,6 +82,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_start(MATCH_SCENE)
 		KEY_T:
 			_start(TRAINING_SCENE)
+		KEY_P:
+			_start(EQUIPMENT_SCENE)
 		KEY_ESCAPE:
 			get_tree().quit()
 
@@ -178,9 +181,11 @@ func _build() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.modulate = Color(0.65, 0.65, 0.7)
 
-	var train := _button("Antrenmana başla  (T)", Vector2(560, 970))
+	var gear := _button("Pusatlar  (P)", Vector2(360, 970))
+	gear.pressed.connect(func() -> void: _start(EQUIPMENT_SCENE))
+	var train := _button("Antrenmana başla  (T)", Vector2(770, 970))
 	train.pressed.connect(func() -> void: _start(TRAINING_SCENE))
-	var fight := _button("Maça başla  (Enter)", Vector2(980, 970))
+	var fight := _button("Maça başla  (Enter)", Vector2(1180, 970))
 	fight.pressed.connect(func() -> void: _start(MATCH_SCENE))
 
 

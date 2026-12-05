@@ -132,6 +132,8 @@ var guard_push_taken: float = 1.0
 var tribe_id: String = ""
 var headgear: int = 0
 var accent_color: Color = Color(0.8, 0.7, 0.3)
+## Zırh görünüşü (pusat): 0 oba, 1 hafif deri, 2 ağır pullu.
+var armor_style: int = 0
 ## Kol ve bacak çizimi (görünüş). false: eski dikdörtgen.
 @export var limbs_enabled: bool = true
 ## Kol ve bacaklar fiziksel parçalar olsun (ragdoll). false: yalnızca çizim.
@@ -451,7 +453,7 @@ func _draw() -> void:
 		"no_limbs": ragdoll != null,
 	}, {
 		"body_color": body_color, "accent": accent_color,
-		"headgear": headgear if tribe_id != "" else -1,
+		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style,
 	})
 	if tribe_id == "":
 		var font: Font = ThemeDB.fallback_font

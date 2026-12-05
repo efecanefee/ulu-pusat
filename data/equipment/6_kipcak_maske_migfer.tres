@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/equipment/equipment_data.gd" id="1_eq"]
+
+[resource]
+script = ExtResource("1_eq")
+id = "kipcak_maske_migfer"
+display_name = "Kıpçak yüz maskeli miğferi"
+slot = 2
+weight = "ağır"
+tribe_id = "kipcak"
+description = "Kurtbay'ın armağanı. Zor savrulursun, savunmaya hızlı geçersin; ama yavaş doğrulursun, havada ağırsın."
+style = 3
+knockback_resist = 15
+guard_speed = 10
+recover_speed = -15
+air_control = -10

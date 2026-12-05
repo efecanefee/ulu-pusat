@@ -13,6 +13,8 @@ const EnemyAI := preload("res://scripts/ai/enemy_ai.gd")
 const Overhead := preload("res://scripts/ui/fighter_overhead.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
+const Equipment := preload("res://scripts/equipment/equipment.gd")
+const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -48,8 +50,8 @@ func _ready() -> void:
 	# Kavimler: oyuncu seçtiğini, rakip başka bir boydan rastgele birini alır.
 	var mine := Tribes.get_selected()
 	var theirs := Tribes.random_opponent(mine.id)
-	mine.apply_to(player)
-	theirs.apply_to(enemy)
+	FighterStats.apply(player, mine, Equipment.get_equipped_items(), Equipment.get_tamga_count())
+	FighterStats.apply(enemy, theirs, [])
 	player.display_name = "Sen (%s)" % mine.display_name
 	enemy.display_name = theirs.display_name
 	player.surface_y = trampoline.get_surface_y()
