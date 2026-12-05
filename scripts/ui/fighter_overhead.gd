@@ -8,7 +8,7 @@ extends Node2D
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
 
 ## Başın ne kadar üstünde dursun (piksel, ekran yönünde; gövde dönse de dik kalır).
-@export var offset: Vector2 = Vector2(0, -92)
+@export var offset: Vector2 = Vector2(0, -112)
 @export var bar_size: Vector2 = Vector2(84, 9)
 
 var fighter: CharacterPhysics

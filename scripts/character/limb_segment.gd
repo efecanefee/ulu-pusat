@@ -19,6 +19,8 @@ var end_radius: float = 4.0
 var target_angle: float = PI * 0.5
 var muscle: float = 1.0
 var stiffness: float = 260.0
+## false: parça çizilmez (yalnızca isabet alanı, örn. baş).
+var draw_enabled: bool = true
 var damping: float = 22.0
 
 var _snap_pending: bool = false
@@ -75,6 +77,8 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	if not draw_enabled:
+		return
 	draw_line(Vector2.ZERO, Vector2(length, 0.0), color, width)
 	draw_circle(Vector2.ZERO, width * 0.5, color)
 	draw_circle(Vector2(length, 0.0), width * 0.5 - 0.5, color)

@@ -394,7 +394,7 @@ func _on_body_entered(body: Node) -> void:
 			impulse *= guard_knockback_factor
 		if limb:
 			# Kol/bacağa gelen darbe: parça savrulur (sınırlı, eklemler kopmasın), gerisi gövdeye.
-			var limb_part: Vector2 = impulse.limit_length(limb.mass * 900.0)
+			var limb_part: Vector2 = impulse.limit_length(limb.mass * 1500.0)
 			limb.call_deferred("apply_impulse", limb_part, point - limb.global_position)
 			target.call_deferred("apply_impulse", impulse * 0.8, point - target.global_position)
 		else:

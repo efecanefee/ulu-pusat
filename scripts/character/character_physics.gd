@@ -449,7 +449,7 @@ func _draw() -> void:
 		return
 	FighterArt.draw_fighter(self, {
 		"face": _look_face, "foot_back": _foot_back, "foot_front": _foot_front,
-		"hand_main": _hand_main, "hand_free": _hand_free, "down": is_down(),
+		"hand_main": FighterArt.unvis(_hand_main), "hand_free": _hand_free, "down": is_down(),
 		"no_limbs": ragdoll != null,
 	}, {
 		"body_color": body_color, "accent": accent_color,

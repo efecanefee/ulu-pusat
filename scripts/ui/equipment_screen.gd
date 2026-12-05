@@ -188,7 +188,7 @@ func _draw_preview() -> void:
 				if e.style >= 0:
 					hg = e.style
 	var bob: float = sin(_time * 3.0) * 5.0
-	FighterArt.draw_figure(_preview, Vector2(180, 250 + bob), 3.0, hg, _tribe.get("accent_color"),
+	FighterArt.draw_figure(_preview, Vector2(180, 290 + bob), 2.8, hg, _tribe.get("accent_color"),
 		_tribe.get("body_color"), armor, hilt)
 
 

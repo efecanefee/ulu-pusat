@@ -18,6 +18,24 @@ const LIMB_W := 7.0
 const HEAD_C := Vector2(0, -28)
 const HEAD_R := 11.0
 const DEFAULT_SKIN := Color(0.92, 0.76, 0.60)
+## Çizim büyütmesi: figür fizik kutusundan (40x80) büyük çizilir; ayaklar kutunun altında kalır,
+## baş kutunun üstüne taşar. Fizik değişmez.
+const VIS_SCALE := 1.3
+const FOOT_Y := 40.0
+
+
+## Çizim uzayındaki (ölçeksiz) noktayı gövdenin gerçek yerel koordinatına çevirir.
+static func vis(p: Vector2) -> Vector2:
+	return Vector2(p.x * VIS_SCALE, FOOT_Y + (p.y - FOOT_Y) * VIS_SCALE)
+
+
+## vis'in tersi.
+static func unvis(p: Vector2) -> Vector2:
+	return Vector2(p.x / VIS_SCALE, FOOT_Y + (p.y - FOOT_Y) / VIS_SCALE)
+
+
+static func vis_xf() -> Transform2D:
+	return Transform2D(0.0, Vector2.ONE * VIS_SCALE, 0.0, Vector2(0.0, FOOT_Y - FOOT_Y * VIS_SCALE))
 
 
 ## İki kemikli uzanma: [eklem (diz/dirsek), uç] döndürür. bend: eklemin hangi yöne kıvrılacağı.
@@ -41,14 +59,17 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	var skin: Color = look.get("skin", DEFAULT_SKIN)
 	var headgear: int = look.get("headgear", -1)
 	var down: bool = pose.get("down", false)
+	var base: Transform2D = pose.get("xf", Transform2D.IDENTITY)
+	var drawn: Transform2D = base * vis_xf()
+	ci.draw_set_transform_matrix(drawn)
 	var cloth: Color = body.darkened(0.25)
 	var cloth_back: Color = body.darkened(0.45)
 	var boot := Color(0.17, 0.13, 0.11)
 
 	var hip_back := Vector2(-face * 4.0, HIP_Y)
 	var hip_front := Vector2(face * 4.0, HIP_Y)
-	var sh_free := Vector2(-face * 5.0, SHOULDER_Y)
-	var sh_main := Vector2(face * 5.0, SHOULDER_Y)
+	var sh_free := Vector2(-face * 6.0, SHOULDER_Y)
+	var sh_main := Vector2(face * 6.0, SHOULDER_Y)
 	var knee_dir := Vector2(face, 0.0)
 
 	var limbs: bool = not pose.get("no_limbs", false)
@@ -59,36 +80,35 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 		_arm(ci, sh_free, pose.get("hand_free", Vector2(-face * 8, 4)), Vector2(-face * 0.3, 1.0), cloth_back, skin)
 
 	# Gövde.
-	var torso := Rect2(-12, -17, 24, 29)
+	var torso := Rect2(-14, -17, 28, 29)
 	ci.draw_rect(torso, body)
-	ci.draw_rect(Rect2(-12, -17, 24, 6), body.lightened(0.3))
+	ci.draw_rect(Rect2(-14, -17, 28, 6), body.lightened(0.3))
 	ci.draw_rect(torso, body.darkened(0.5), false, 2.0)
 	match int(look.get("armor", 0)):
 		1:  # Hafif deri zırh: kahverengi yelek ve çapraz kayışlar.
 			var leather := Color(0.55, 0.38, 0.22)
-			ci.draw_rect(Rect2(-11, -15, 22, 21), leather)
-			ci.draw_line(Vector2(-11, -15), Vector2(11, 6), leather.darkened(0.4), 2.0)
-			ci.draw_line(Vector2(11, -15), Vector2(-11, 6), leather.darkened(0.4), 2.0)
+			ci.draw_rect(Rect2(-13, -15, 26, 21), leather)
+			ci.draw_line(Vector2(-13, -15), Vector2(13, 6), leather.darkened(0.4), 2.0)
+			ci.draw_line(Vector2(13, -15), Vector2(-13, 6), leather.darkened(0.4), 2.0)
 		2:  # Ağır pullu zırh: sıra sıra metal pullar.
 			var scale_col := Color(0.62, 0.6, 0.58)
 			for row in 5:
 				for col in 4:
-					var c := Vector2(-9 + col * 6 + (row % 2) * 3, -13 + row * 4.5)
+					var c := Vector2(-10 + col * 6.5 + (row % 2) * 3, -13 + row * 4.5)
 					ci.draw_circle(c, 3.2, scale_col)
 					ci.draw_arc(c, 3.2, 0.0, PI, 6, scale_col.darkened(0.45), 1.0)
-	ci.draw_rect(Rect2(-12, 6, 24, 4), acc.darkened(0.3))  # kemer
+	ci.draw_rect(Rect2(-14, 6, 28, 4), acc.darkened(0.3))  # kemer
 	if headgear >= 0:
-		ci.draw_line(Vector2(-12, -15), Vector2(12, 5), acc, 4.0)  # kavim kuşağı
+		ci.draw_line(Vector2(-14, -15), Vector2(14, 5), acc, 4.0)  # kavim kuşağı
 
 	# Baş.
 	ci.draw_circle(HEAD_C, HEAD_R, skin)
 	ci.draw_arc(HEAD_C, HEAD_R, 0.0, TAU, 20, skin.darkened(0.4), 1.5)
 	if headgear >= 0:
 		# Başlıklar 40 px'lik eski kutuya göre çizildi: başa oturacak şekilde daralt.
-		var base: Transform2D = pose.get("xf", Transform2D.IDENTITY)
-		ci.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(0.6, 0.7), 0.0, Vector2(0, -11)))
+		ci.draw_set_transform_matrix(drawn * Transform2D(0.0, Vector2(0.6, 0.7), 0.0, Vector2(0, -11)))
 		TribeArt.draw_gear(ci, Vector2(20, 40), face, headgear, acc, body, false)
-		ci.draw_set_transform_matrix(base)
+		ci.draw_set_transform_matrix(drawn)
 	var eye := Vector2(face * 5.0, -29.0)
 	var ink := Color(0.05, 0.05, 0.08)
 	if down:
@@ -99,9 +119,11 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 
 	# Öndeki bacak ve kılıç kolu.
 	if not limbs:
+		ci.draw_set_transform_matrix(base)
 		return
 	_leg(ci, hip_front, pose.get("foot_front", Vector2(7, 40)), knee_dir, cloth, boot)
 	_arm(ci, sh_main, pose.get("hand_main", Vector2(face * 12, -6)), Vector2(face * 0.2, 1.0), cloth, skin)
+	ci.draw_set_transform_matrix(base)
 
 
 static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col: Color, boot: Color) -> void:
@@ -133,6 +155,7 @@ static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgea
 	}
 	# Kılıç (çizim): elden yukarı-öne.
 	var grip := Vector2(15, -4)
+	ci.draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center) * vis_xf())
 	ci.draw_line(grip, grip + Vector2(30, -44), Color(0.85, 0.87, 0.92), 4.0)
 	var guard_col := Color(0.8, 0.65, 0.3) if hilt != 2 else Color(0.6, 0.6, 0.66)
 	ci.draw_line(grip + Vector2(-5, 3) * (1.4 if hilt == 2 else 1.0), grip + Vector2(5, -3) * (1.4 if hilt == 2 else 1.0), guard_col, 4.0)

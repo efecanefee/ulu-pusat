@@ -14,13 +14,16 @@ const FighterArt := preload("res://scripts/ui/fighter_art.gd")
 @export var limp_recover_time: float = 0.6
 ## Yere yığılınca kas gücü.
 @export var down_muscle: float = 0.03
-## Parçaların yerçekimi çarpanı (1 = tam). Düşük tutulur ki toplam ağırlık hareketi bozmasın.
-@export var limb_gravity: float = 0.4
+## Parçaların yerçekimi çarpanı. 0: kol/bacak gövdeyi aşağı çekmez (zıplama hissi değişmesin).
+@export var limb_gravity: float = 0.0
+## Her parçanın kütlesi (kg). Gövde 70 kg; çok hafif tutulur ki zıplamayı ve taklayı bozmasın.
+@export var limb_mass: float = 0.15
 
 var fighter: RigidBody2D
 var segments: Array = []   # tüm parçalar (çarpışma istisnaları için)
 var _limbs: Dictionary = {}  # ad -> {upper, lower, root, l1, l2, side, kind}
 var _limp: float = 0.0       # 0 = tam kas, 1 = en gevşek
+var _head: Dictionary = {}
 
 
 func _ready() -> void:
@@ -32,8 +35,8 @@ func _build() -> void:
 	var cloth: Color = Color(fighter.get("body_color")).darkened(0.25)
 	var skin: Color = FighterArt.DEFAULT_SKIN
 	var boot := Color(0.17, 0.13, 0.11)
-	_make_limb("arm_l", Vector2(-5, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, cloth, skin, 3.5)
-	_make_limb("arm_r", Vector2(5, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, cloth, skin, 3.5)
+	_make_limb("arm_l", Vector2(-6, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, cloth, skin, 3.5)
+	_make_limb("arm_r", Vector2(6, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, cloth, skin, 3.5)
 	_make_limb("leg_l", Vector2(-4, FighterArt.HIP_Y), -1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, cloth, boot, 4.5)
 	_make_limb("leg_r", Vector2(4, FighterArt.HIP_Y), 1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, cloth, boot, 4.5)
 	var sword: Variant = fighter.get("sword")
@@ -51,6 +54,7 @@ func _build() -> void:
 
 func _make_limb(limb_name: String, root: Vector2, side: float, kind: String, seg_len: float,
 		w1: float, w2: float, m1: float, m2: float, cloth: Color, end_col: Color, end_r: float) -> void:
+	root = FighterArt.vis(root)
 	var xf: Transform2D = fighter.global_transform
 	var down_angle: float = xf.get_rotation() + PI * 0.5
 	var upper := _segment(limb_name + "_upper", seg_len, w1, m1, cloth, Color(0, 0, 0, 0), 0.0)
@@ -61,6 +65,20 @@ func _make_limb(limb_name: String, root: Vector2, side: float, kind: String, seg
 	_pin(upper, lower, upper.get_end_position())
 	_limbs[limb_name] = {"upper": upper, "lower": lower, "root": root, "side": side, "kind": kind,
 		"len": seg_len}
+
+
+## Baş: çizilmez (baş gövdeyle çizilir), yalnızca kılıcın başa isabet edebilmesi için.
+## Çizim kutunun üstüne taştığı için başı ayrı, ağırlıksız bir parça olarak boyuna bağlarız.
+func _make_head() -> void:
+	var xf: Transform2D = fighter.global_transform
+	var neck: Vector2 = FighterArt.vis(Vector2(0, -17))
+	var head_len: float = (FighterArt.HEAD_R * 2.0 - 4.0) * FighterArt.VIS_SCALE * 0.5
+	var head := _segment("head", head_len, FighterArt.HEAD_R * 2.0 * FighterArt.VIS_SCALE, limb_mass,
+		Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0.0)
+	head.set("draw_enabled", false)
+	head.global_transform = Transform2D(xf.get_rotation() - PI * 0.5, xf * neck)
+	_pin(fighter, head, xf * neck)
+	_head = {"seg": head, "neck": neck, "len": head_len}
 
 
 func _segment(seg_name: String, seg_len: float, w: float, m: float, col: Color, end_col: Color, end_r: float) -> RigidBody2D:
@@ -106,6 +124,8 @@ func snap(xf: Transform2D, linear: Vector2 = Vector2.ZERO) -> void:
 		upper.call("request_snap", Transform2D(down_angle, root_w), linear)
 		var knee_w: Vector2 = root_w + Vector2.from_angle(down_angle) * float(L["len"])
 		lower.call("request_snap", Transform2D(down_angle, knee_w), linear)
+	if not _head.is_empty():
+		_head["seg"].call("request_snap", Transform2D(xf.get_rotation() - PI * 0.5, xf * Vector2(_head["neck"])), linear)
 
 
 func _physics_process(delta: float) -> void:
@@ -127,6 +147,8 @@ func _physics_process(delta: float) -> void:
 		var front: bool = signf(float(L["side"])) == signf(face)
 		var key: String = String(L["kind"]) + ("_front" if front else "_back")
 		var target: Vector2 = targets[key]
+		if key != "arm_front":
+			target = FighterArt.vis(target)
 		var root: Vector2 = L["root"]
 		var bend: Vector2
 		if L["kind"] == "leg":
@@ -148,3 +170,7 @@ func _physics_process(delta: float) -> void:
 		var shade: float = 1.0 if front else 0.75
 		upper.modulate = Color(shade, shade, shade)
 		lower.modulate = Color(shade, shade, shade)
+	if not _head.is_empty():
+		var hs: RigidBody2D = _head["seg"]
+		hs.set("target_angle", rot - PI * 0.5)
+		hs.set("muscle", maxf(muscle, 0.5))

@@ -42,6 +42,9 @@ Her parçanın "kası" onu duruşa çeker: yürürken adım atar, havada dizler 
 boştaki kol havada dengeye açılır, savunmada iki el kabzaya gelir. **Vurulunca kaslar 0.6 sn gevşer**:
 kol ve bacaklar savrulur. Kılıç kola ya da bacağa gelirse vuruş sayılır (puan kuralları aynı).
 Parçalar zemine değmez; yalnızca kılıçlar onlara çarpar.
+Kol ve bacaklar neredeyse ağırlıksızdır (0.15 kg, yerçekimi yok): zıplama ve takla hissi eskisi gibi kalır.
+Figür fizik kutusundan %30 büyük çizilir (ayaklar kutunun altında, baş üstüne taşar; başa gelen kılıç da
+vuruş sayılır). Büyüklük: `scripts/ui/fighter_art.gd` > `VIS_SCALE`.
 
 Ayarlar: `Fighter` > `Ragdoll Enabled` (kapalıysa kol/bacak yalnızca çizim olur), `Limbs Enabled`
 (kapalıysa eski dikdörtgen). Gevşeme gücü ve süresi `scripts/character/ragdoll.gd` başında.
