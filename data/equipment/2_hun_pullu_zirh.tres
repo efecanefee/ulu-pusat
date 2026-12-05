@@ -15,4 +15,4 @@ knockback_resist = 15
 guard_sturdiness = 10
 air_control = -15
 move_speed = -10
-mass = 8
+mass = 15

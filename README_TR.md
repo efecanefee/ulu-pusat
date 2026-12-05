@@ -1,5 +1,17 @@
 # ULU PUSAT — Prototip
 
+## Ağırlık ve boy farkları oynanışta hissedilir
+
+- **Zıplama hissi temel hâlinde** (kol-bacak düzeltmesindeki gibi). Boy değerleri ve hafif zırh zıplamayı,
+  yerçekimini ve trambolin fırlatmasını **değiştirmez**; kimse eskisinden yükseğe uçmaz.
+- **Yalnızca ağır zırh ağırlaştırır:** Hun pullu zırhı (kütle +%15) trambolinde daha çok çöker, yaklaşık
+  %22 daha hızlı düşer, yaklaşık %15 daha alçak zıplar ve havada daha az döner/yön değiştirir.
+- **Boy ve pusat değerlerinin etkisi 2 katı** (`FEEL = 2.0`): hava kontrolü, dönüş, hareket hızı, savrulma,
+  itme gücü vb. Örn. hava 88 olan Hun havada yaklaşık %24 daha az kontrol eder.
+- Ayarlar `scripts/equipment/fighter_stats.gd` başında: `FEEL`, `WEIGHT_GRAVITY`, `WEIGHT_JUMP`.
+
+---
+
 ## Aşama 7: Pusatlar (ekipman)
 
 Kavim seçim ekranında **Pusatlar (P)** ya da Esc menüsünde **Pusatlar**. Üç yuva var: **zırh, kabza,
@@ -9,8 +21,8 @@ boy değerleriyle birlikte hiçbir özellik ±%25'i geçmez. Puanlar (1 / 2) hi�
 
 | Pusat | Yuva | Artı | Eksi |
 |---|---|---|---|
-| Peçenek hafif deri zırhı | Zırh (hafif) | Hava +15, hareket +10 | Savrulma direnci −15, savunma sağlamlığı −10 (kütle −%8) |
-| Hun ağır pullu zırhı | Zırh (ağır) | Savrulma direnci +15, savunma sağlamlığı +10 | Hava −15, hareket −10 (kütle +%8: trambolinde daha çok çöker) |
+| Peçenek hafif deri zırhı | Zırh (hafif) | Hava +15, hareket +10 | Savrulma direnci −15, savunma sağlamlığı −10 (kütle −%15: trambolinde daha az çöker) |
+| Hun ağır pullu zırhı | Zırh (ağır) | Savrulma direnci +15, savunma sağlamlığı +10 | Hava −15, hareket −10 (kütle +%15: daha çok çöker, hızlı düşer, alçak zıplar) |
 | Uygur hafif kabzası | Kabza (hafif) | Savuruş hızı +15, güç %10 daha çabuk dolar | İtme gücü −15, menzil −10 |
 | Karluk ağır kabzası | Kabza (ağır) | İtme gücü +15, menzil +10 | Savuruş hızı −15, güç %10 daha geç dolar |
 | Göktürk kurt başlı miğferi | Miğfer (hafif) | Doğrulma +15, savunmaya geçiş +10 | Savrulma direnci −15, hareket −10 |

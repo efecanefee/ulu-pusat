@@ -20,6 +20,14 @@ const MIN_PCT := 75
 const MAX_PCT := 125
 ## Pusat'ın gizli gücü: her tamga başına itme gücü ve doğrulma hızı (yüzde puan). Ekranda gösterilmez.
 const HIDDEN_PER_TAMGA := 2
+## Hissedilirlik: değerlerin fiziğe etkisi bu kat büyütülür (örn. hava 88 → %24 daha az hava kontrolü).
+## Ekranda gösterilen değerler (75–125) değişmez; yalnızca oyundaki etki güçlenir.
+const FEEL := 2.0
+## Ağır zırh: yerçekimini artırır (havada daha az kalır), zıplamayı kısaltır.
+## YALNIZCA ağırlaştırır: hafif zırh ve boy değerleri zıplamayı/yerçekimini değiştirmez,
+## böylece temel zıplama hissi her zaman aynı kalır (Efecan, 2026-12-05).
+const WEIGHT_GRAVITY := 1.5
+const WEIGHT_JUMP := 1.0
 
 
 ## Son değerleri (yüzde, 100 = nötr) hesaplar. tribe null olabilir (nötr).
@@ -56,27 +64,37 @@ static func compute(tribe: Resource, items: Array, tamgas: int = 0) -> Dictionar
 
 static func apply(fighter: Node, tribe: Resource, items: Array = [], tamgas: int = 0) -> Dictionary:
 	var s := compute(tribe, items, tamgas)
+	# m: ham oran (1.12 gibi); f: hissedilir etki (1 + (m - 1) * FEEL).
 	var m := func(key: String) -> float: return float(s[key]) / 100.0
-	fighter.set("knockback_dealt", m.call("power"))
-	fighter.set("knockback_taken", 1.0 / m.call("resist"))
-	fighter.set("guard_push_taken", 1.0 / m.call("sturdy"))
-	_scale(fighter, "upright_stiffness", m.call("recover"))
-	_scale(fighter, "recover_stiffness", m.call("recover"))
-	_scale(fighter, "air_accel", m.call("air"))
-	_scale(fighter, "air_spin_accel", m.call("air"))
-	_scale(fighter, "ground_accel", m.call("move"))
-	_scale(fighter, "max_ground_speed", m.call("move"))
-	_scale(fighter, "mass", m.call("mass"))
+	var f := func(key: String) -> float: return maxf(1.0 + (float(s[key]) / 100.0 - 1.0) * FEEL, 0.3)
+	fighter.set("knockback_dealt", f.call("power"))
+	fighter.set("knockback_taken", 1.0 / f.call("resist"))
+	fighter.set("guard_push_taken", 1.0 / f.call("sturdy"))
+	_scale(fighter, "upright_stiffness", f.call("recover"))
+	_scale(fighter, "recover_stiffness", f.call("recover"))
+	_scale(fighter, "air_accel", f.call("air"))
+	_scale(fighter, "air_spin_accel", f.call("air"))
+	_scale(fighter, "max_spin_speed", f.call("air"))
+	_scale(fighter, "ground_accel", f.call("move"))
+	_scale(fighter, "max_ground_speed", f.call("move"))
+	# Ağırlık: kütle artar (trambolinde daha çok çöker). Yalnızca fazla kütle yerçekimini artırır
+	# ve zıplamayı kısaltır; hiçbir şey zıplamayı temelin üstüne çıkarmaz.
+	var w: float = m.call("mass")
+	_scale(fighter, "mass", w)
+	var heavy: float = maxf(w - 1.0, 0.0)
+	_scale(fighter, "gravity_scale", 1.0 + heavy * WEIGHT_GRAVITY)
+	_scale(fighter, "jump_velocity", maxf(1.0 - heavy * WEIGHT_JUMP, 0.5))
+	_scale(fighter, "max_launch_speed", maxf(1.0 - heavy * WEIGHT_JUMP * 0.6, 0.5))
 	var sword: Variant = fighter.get("sword")
 	if sword is Object and sword != null:
-		_scale(sword, "guard_stiffness", m.call("guard_speed"))
-		_scale(sword, "guard_max_accel", m.call("guard_speed"))
-		var sw: float = m.call("swing")
+		_scale(sword, "guard_stiffness", f.call("guard_speed"))
+		_scale(sword, "guard_max_accel", f.call("guard_speed"))
+		var sw: float = f.call("swing")
 		_scale(sword, "swing_strike_time", 1.0 / sw)
 		_scale(sword, "charged_strike_time", 1.0 / sw)
 		_scale(sword, "swing_stiffness", sw)
 		_scale(sword, "swing_max_accel", sw)
-		_scale(sword, "charge_full_time", m.call("charge"))
+		_scale(sword, "charge_full_time", f.call("charge"))
 		var base_len: float = _base(sword, "length")
 		if sword.has_method("set_length"):
 			sword.call("set_length", base_len * m.call("reach"))
