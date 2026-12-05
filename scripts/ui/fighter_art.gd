@@ -77,8 +77,6 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	var knee_dir := Vector2(face, 0.0)
 
 	var limbs: bool = not pose.get("no_limbs", false)
-	var hurt: float = look.get("hurt", 0.0)
-	var red := Color(1.0, 0.12, 0.08, hurt)
 	# Gövde ve baş BODY_LIFT kadar yukarıda çizilir (uzun bacaklar için).
 	var up: Transform2D = drawn * Transform2D(0.0, Vector2(0.0, -BODY_LIFT))
 	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında).
@@ -125,10 +123,6 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 		ci.draw_line(eye + Vector2(-4, 4), eye + Vector2(4, -4), ink, 2.2)
 	else:
 		ci.draw_circle(eye, 2.8, ink)
-	if hurt > 0.0:
-		# Vurulunca yalnızca dış kenarlar kırmızı yanar.
-		ci.draw_rect(torso.grow(1.0), red, false, 3.0)
-		ci.draw_arc(HEAD_C0, HEAD_R + 1.0, 0.0, TAU, 24, red, 3.0)
 	ci.draw_set_transform_matrix(drawn)
 
 	# Öndeki bacak ve kılıç kolu.

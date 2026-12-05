@@ -156,6 +156,7 @@ func _spawn_sparks(point: Vector2, strength: float, color: Color = Color(0, 0, 0
 	ramp.set_color(1, Color(col.r, col.g * 0.4, col.b * 0.4, 0.0))
 	p.color_ramp = ramp
 	p.position = point
+	p.z_index = 30  # Savaşçıların (z 10) önünde.
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(1.0, true, false, true).timeout.connect(p.queue_free)

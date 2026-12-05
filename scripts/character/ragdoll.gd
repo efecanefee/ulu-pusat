@@ -109,12 +109,6 @@ func _pin(a: PhysicsBody2D, b: PhysicsBody2D, at: Vector2) -> void:
 
 
 ## Vuruş alındı: kaslar gevşer, kol ve bacaklar savrulur.
-## Kırmızı vurulma kenarı (0..1) bütün parçalara.
-func set_hurt(amount: float) -> void:
-	for s in segments:
-		s.set("hurt", amount)
-
-
 func go_limp() -> void:
 	_limp = 1.0
 

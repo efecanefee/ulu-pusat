@@ -6,8 +6,10 @@
 - **Bacaklar ve kollar uzun:** bacak parçası 16 → 21, kol parçası 13 → 16. Ayaklar yine fizik kutusunun
   altında; gövde ve baş 10 birim yukarıda çizilir (`FighterArt.BODY_LIFT`). Fizik gövdesi değişmedi,
   zıplama aynı. Kol ve bacak parçaları ağırlıksız olduğu için zıplamayı etkilemez.
-- **Vurulunca yalnızca dış kenarlar kırmızı** yanar (gövde, baş, kol ve bacak çizgileri), 0.45 sn.
+- **Vurulunca yalnızca dış silüet kırmızı** yanar, 0.45 sn: bütün parçaların arkasına biraz büyütülmüş
+  kırmızı bir kopya çizilir (`HurtOutline`), parçaların iç çizgileri ve birleşme yerleri kırmızı olmaz.
   Savunmayla karşılanan vuruşta yanmaz.
+- Savaşçılar artık arenanın önünde çizilir (z 10); arkadaki kol ve bacak arka planın arkasında kaybolmaz.
 - **Ağır çekim daha uzun:** düşürme 1.8 sn, güçlü vuruş yaklaşık 1.1 sn (ilk hâlinin 3 katı).
 
 ---

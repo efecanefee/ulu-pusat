@@ -144,6 +144,7 @@ var armor_style: int = 0
 @export var ragdoll_enabled: bool = true
 var ragdoll: Node2D
 var _hurt: float = 0.0
+var _hurt_outline: Node2D
 var _look_face: float = 1.0
 var _walk_phase: float = 0.0
 var _air_blend: float = 0.0
@@ -193,6 +194,16 @@ func _ready() -> void:
 	aim_point = global_position + Vector2(100.0, 0.0)
 	poise = max_poise
 	gravity_scale *= gravity_multiplier
+	# Savaşçılar arenanın (arka plan z 0) önünde çizilsin; arkadaki kol/bacak (-1) ve kırmızı
+	# silüet (-5) de böylece arka planın arkasında kaybolmaz.
+	z_index = 10
+	# Vurulma silüeti: bütün parçaların arkasında, biraz büyütülmüş kırmızı kopya.
+	_hurt_outline = Node2D.new()
+	_hurt_outline.name = "HurtOutline"
+	_hurt_outline.z_index = -5
+	_hurt_outline.visible = false
+	_hurt_outline.draw.connect(_draw_hurt_outline)
+	add_child(_hurt_outline)
 	if sword_scene:
 		_attach_sword()
 	if limbs_enabled and ragdoll_enabled:
@@ -470,11 +481,36 @@ func _draw() -> void:
 	}, {
 		"body_color": body_color, "accent": accent_color,
 		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style,
-		"hurt": get_hurt(),
 	})
 	if tribe_id == "":
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(-30, -46), display_name, HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color.WHITE)
+
+
+## Kırmızı silüet: gövde, baş ve kol/bacak parçaları kalınlaştırılarak arkaya çizilir; üstlerine
+## normal parçalar gelince yalnızca dış kenar kırmızı görünür. Saydamlık düğümün modulate'iyle verilir.
+func _draw_hurt_outline() -> void:
+	var o: Node2D = _hurt_outline
+	var red := Color(1.0, 0.12, 0.08)
+	var pad: float = 3.0
+	o.draw_set_transform_matrix(FighterArt.vis_xf() * Transform2D(0.0, Vector2(0.0, -FighterArt.BODY_LIFT)))
+	o.draw_rect(Rect2(-14, -17, 28, 29).grow(pad / FighterArt.VIS_SCALE), red)
+	o.draw_circle(FighterArt.HEAD_C0, FighterArt.HEAD_R + pad / FighterArt.VIS_SCALE, red)
+	o.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if ragdoll == null:
+		return
+	for seg in ragdoll.get("segments"):
+		if not seg.get("draw_enabled"):
+			continue
+		var w: float = seg.get("width")
+		var a: Vector2 = to_local(seg.global_position)
+		var b: Vector2 = to_local(seg.global_transform * Vector2(float(seg.get("length")), 0.0))
+		o.draw_line(a, b, red, w + pad * 2.0)
+		o.draw_circle(a, w * 0.5 + pad, red)
+		var end_r: float = w * 0.5
+		if Color(seg.get("end_color")).a > 0.0:
+			end_r = maxf(end_r, float(seg.get("end_radius")))
+		o.draw_circle(b, end_r + pad, red)
 
 
 ## Eski kutu görünüşü (limbs_enabled = false).
@@ -499,8 +535,11 @@ func _draw_box() -> void:
 func _process(delta: float) -> void:
 	if _hurt > 0.0:
 		_hurt = maxf(_hurt - delta, 0.0)
-		if ragdoll:
-			ragdoll.call("set_hurt", get_hurt())
+	if _hurt_outline:
+		_hurt_outline.visible = _hurt > 0.0 and limbs_enabled
+		if _hurt_outline.visible:
+			_hurt_outline.modulate.a = get_hurt()
+			_hurt_outline.queue_redraw()
 	if limbs_enabled:
 		_update_limb_pose(delta)
 	queue_redraw()
