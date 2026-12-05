@@ -21,6 +21,8 @@ var muscle: float = 1.0
 var stiffness: float = 260.0
 ## false: parça çizilmez (yalnızca isabet alanı, örn. baş).
 var draw_enabled: bool = true
+## Vurulunca kırmızı kenar (0..1), Ragdoll.set_hurt ayarlar.
+var hurt: float = 0.0
 var damping: float = 22.0
 
 var _snap_pending: bool = false
@@ -79,6 +81,11 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if not draw_enabled:
 		return
+	if hurt > 0.0:
+		var red := Color(1.0, 0.12, 0.08, hurt)
+		draw_line(Vector2.ZERO, Vector2(length, 0.0), red, width + 5.0)
+		draw_circle(Vector2.ZERO, width * 0.5 + 2.5, red)
+		draw_circle(Vector2(length, 0.0), maxf(width * 0.5, end_radius) + 2.5, red)
 	draw_line(Vector2.ZERO, Vector2(length, 0.0), color, width)
 	draw_circle(Vector2.ZERO, width * 0.5, color)
 	draw_circle(Vector2(length, 0.0), width * 0.5 - 0.5, color)

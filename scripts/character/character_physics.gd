@@ -48,6 +48,10 @@ signal balance_recovered
 ## Zıplamayla ulaşılabilecek en yüksek yukarı hız (px/s). Zamanlamalı zıplamalar
 ## sonsuza kadar büyümesin, karakter tavana çarpmasın diye sınır (~600 px yükseklik).
 @export var max_launch_speed: float = 1100.0
+## Savaşçıya özel yerçekimi çarpanı (proje yerçekimi 980 × bu). Süzülme hissini azaltır.
+@export var gravity_multiplier: float = 1.2
+## Vurulunca kenarların kırmızı yandığı süre (sn).
+@export var hurt_flash_time: float = 0.45
 
 @export_group("Havada kontrol")
 ## Havada A/D ile verilen küçük yatay ivme (px/s²).
@@ -139,6 +143,7 @@ var armor_style: int = 0
 ## Kol ve bacaklar fiziksel parçalar olsun (ragdoll). false: yalnızca çizim.
 @export var ragdoll_enabled: bool = true
 var ragdoll: Node2D
+var _hurt: float = 0.0
 var _look_face: float = 1.0
 var _walk_phase: float = 0.0
 var _air_blend: float = 0.0
@@ -187,6 +192,7 @@ func _ready() -> void:
 	add_to_group("fighters")
 	aim_point = global_position + Vector2(100.0, 0.0)
 	poise = max_poise
+	gravity_scale *= gravity_multiplier
 	if sword_scene:
 		_attach_sword()
 	if limbs_enabled and ragdoll_enabled:
@@ -243,6 +249,16 @@ func _keep_inside_arena() -> void:
 		clampf(p.x if is_finite(p.x) else arena_bounds.get_center().x, arena_bounds.position.x + 60.0, arena_bounds.end.x - 60.0),
 		clampf(p.y if is_finite(p.y) else arena_bounds.position.y, arena_bounds.position.y + 60.0, surface_y - 120.0))
 	request_teleport(Transform2D(0.0, inside))
+
+
+## Dövüş sistemi çağırır: savunmasız vuruş aldı, kenarlar kısa süre kırmızı yanar.
+func flash_hurt() -> void:
+	_hurt = hurt_flash_time
+
+
+## Kırmızı parlamanın gücü (0..1).
+func get_hurt() -> float:
+	return clampf(_hurt / maxf(hurt_flash_time, 0.001), 0.0, 1.0)
 
 
 ## Kılıç bu savaşçıya (gövde, kol ya da bacak) değdi: kaslar kısa süre gevşer.
@@ -454,6 +470,7 @@ func _draw() -> void:
 	}, {
 		"body_color": body_color, "accent": accent_color,
 		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style,
+		"hurt": get_hurt(),
 	})
 	if tribe_id == "":
 		var font: Font = ThemeDB.fallback_font
@@ -462,6 +479,9 @@ func _draw() -> void:
 
 ## Eski kutu görünüşü (limbs_enabled = false).
 func _draw_box() -> void:
+	if _hurt > 0.0:
+		var g: Vector2 = size * 0.5 + Vector2(4.0, 4.0)
+		draw_rect(Rect2(-g, g * 2.0), Color(1.0, 0.12, 0.08, get_hurt()))
 	super._draw()
 	var h: Vector2 = size * 0.5
 	var face: float = 1.0 if linear_velocity.x >= 0.0 else -1.0
@@ -477,6 +497,10 @@ func _draw_box() -> void:
 
 
 func _process(delta: float) -> void:
+	if _hurt > 0.0:
+		_hurt = maxf(_hurt - delta, 0.0)
+		if ragdoll:
+			ragdoll.call("set_hurt", get_hurt())
 	if limbs_enabled:
 		_update_limb_pose(delta)
 	queue_redraw()

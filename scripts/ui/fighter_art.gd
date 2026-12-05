@@ -73,6 +73,16 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	var knee_dir := Vector2(face, 0.0)
 
 	var limbs: bool = not pose.get("no_limbs", false)
+	var hurt: float = look.get("hurt", 0.0)
+	var red := Color(1.0, 0.12, 0.08, hurt)
+	if hurt > 0.0:
+		# Vurulunca: gövde ve başın etrafında kırmızı kenar.
+		ci.draw_rect(Rect2(-17, -20, 34, 35), red)
+		ci.draw_circle(HEAD_C, HEAD_R + 3.0, red)
+		if limbs:
+			for leg in [[hip_back, pose.get("foot_back", Vector2(-7, 40))], [hip_front, pose.get("foot_front", Vector2(7, 40))]]:
+				var jl: Array[Vector2] = ik(leg[0], leg[1], LEG_LEN, LEG_LEN, knee_dir)
+				ci.draw_polyline(PackedVector2Array([leg[0], jl[0], jl[1]]), red, LIMB_W + 5.0)
 	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında).
 	if limbs:
 		_leg(ci, hip_back, pose.get("foot_back", Vector2(-7, 40)), knee_dir, cloth_back, boot)

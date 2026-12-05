@@ -1,5 +1,14 @@
 # ULU PUSAT — Prototip
 
+## Daha ağır yerçekimi, vurulana kırmızı kenar
+
+- Savaşçıların yerçekimi **%20 arttı** (`Gravity Multiplier = 1.2`, karakterde). Daha az süzülür,
+  zıplama ve trambolin yüksekliği biraz azalır. Fazla gelirse 1.1'e, az gelirse 1.3'e çek.
+- **Savunmasız vuruş alan** savaşçının gövdesi, başı, kol ve bacakları 0.45 sn kırmızı kenarla yanar
+  (`Hurt Flash Time`). Savunmayla karşılanan vuruşta kırmızı yanmaz.
+
+---
+
 ## Ağır çekim ve kamera yakınlaşması
 
 - Güçlü vuruştan ve düşürmeden sonraki **ağır çekim 2 kat uzun** (maçta ve antrenmanda).

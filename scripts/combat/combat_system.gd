@@ -119,6 +119,8 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	if damage <= 0.0:
 		return
 	hit_landed.emit(attacker, target, damage, point, speed)
+	if not guarded and target.has_method("flash_hurt"):
+		target.call("flash_hurt")
 
 	if score_mode == ScoreMode.CLEAN_HITS:
 		if guarded or speed < clean_hit_min_speed:
