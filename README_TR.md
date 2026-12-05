@@ -1,5 +1,25 @@
 # ULU PUSAT — Prototip
 
+## Kol ve bacaklar (fiziksel, "aktif ragdoll")
+
+Savaşçıların artık başı, iki kolu ve iki bacağı var. Gövde ve kontroller aynı (40x80'lik fizik gövdesi);
+kol ve bacaklar gövdeye eklemle bağlı **ayrı fizik parçalarıdır** (üst kol + ön kol, uyluk + baldır).
+Her parçanın "kası" onu duruşa çeker: yürürken adım atar, havada dizler toplanır, bir kol kılıcı tutar,
+boştaki kol havada dengeye açılır, savunmada iki el kabzaya gelir. **Vurulunca kaslar 0.6 sn gevşer**:
+kol ve bacaklar savrulur. Kılıç kola ya da bacağa gelirse vuruş sayılır (puan kuralları aynı).
+Parçalar zemine değmez; yalnızca kılıçlar onlara çarpar.
+
+Ayarlar: `Fighter` > `Ragdoll Enabled` (kapalıysa kol/bacak yalnızca çizim olur), `Limbs Enabled`
+(kapalıysa eski dikdörtgen). Gevşeme gücü ve süresi `scripts/character/ragdoll.gd` başında.
+
+| Dosya | Görevi |
+|---|---|
+| `scripts/character/ragdoll.gd` | Parçaları ve eklemleri kurar, kaslara hedef açıyı verir |
+| `scripts/character/limb_segment.gd` | Tek parça: kas torku, çizim |
+| `scripts/ui/fighter_art.gd` | Baş, gövde ve (ragdoll kapalıyken) çizilen kol/bacak |
+
+---
+
 ## Aşama 6: Kavim seçimi (oyunun açılış ekranı, F5)
 
 Oyun artık **kavim seçim ekranıyla** açılır. Yedi boy kart olarak dizilir: Göktürk, Hun, Uygur, Kıpçak,
@@ -27,7 +47,7 @@ Antrenmandaki kukla nötrdür.
 | Kıpçak | 105 | 94 | 103 | 95 | Yüz maskeli miğfer |
 | Peçenek | 90 | 105 | 112 | 90 | Alın bandı |
 | Karluk | 96 | 112 | 90 | 108 | Keçe başlık |
-| Selçuklu | 104 | 100 | 94 | 102 | Sarıklı sivri miğfer |
+| Selçuklu | 104 | 100 | 94 | 102 | Çakır kuşu tepelikli sivri miğfer, örgülü saç |
 
 Değerleri değiştirmek için `data/tribes/*.tres` dosyasına Godot'da çift tıkla (Inspector'da Power,
 Balance, Air Control, Defense). Görünüşler geçicidir; gerçek çizimler Aşama 9'da.

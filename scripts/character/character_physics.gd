@@ -13,6 +13,8 @@ extends "res://scripts/physics/test_body.gd"
 ## Böylece oyuncu ve rakip aynı fizik kurallarını kullanır (GDD §7).
 
 const TribeArt := preload("res://scripts/ui/tribe_art.gd")
+const FighterArt := preload("res://scripts/ui/fighter_art.gd")
+const Ragdoll := preload("res://scripts/character/ragdoll.gd")
 
 signal balance_lost
 signal sword_hit(target: Node2D, speed: float, point: Vector2)
@@ -130,6 +132,18 @@ var guard_push_taken: float = 1.0
 var tribe_id: String = ""
 var headgear: int = 0
 var accent_color: Color = Color(0.8, 0.7, 0.3)
+## Kol ve bacak çizimi (görünüş). false: eski dikdörtgen.
+@export var limbs_enabled: bool = true
+## Kol ve bacaklar fiziksel parçalar olsun (ragdoll). false: yalnızca çizim.
+@export var ragdoll_enabled: bool = true
+var ragdoll: Node2D
+var _look_face: float = 1.0
+var _walk_phase: float = 0.0
+var _air_blend: float = 0.0
+var _foot_back := Vector2(-6, 40)
+var _foot_front := Vector2(7, 40)
+var _hand_main := Vector2(12, -6)
+var _hand_free := Vector2(-8, 4)
 ## true iken tüm girdiler yok sayılır (geri sayım, ara sahne vb.). Fizik çalışmaya devam eder.
 var input_locked: bool = false
 ## Denge çubuğu (dövüş) ve yığılma süresi.
@@ -173,6 +187,10 @@ func _ready() -> void:
 	poise = max_poise
 	if sword_scene:
 		_attach_sword()
+	if limbs_enabled and ragdoll_enabled:
+		ragdoll = Ragdoll.new()
+		ragdoll.name = "Ragdoll"
+		add_child(ragdoll)
 
 
 ## GDD §9.3'teki yapı: HandAnchor, SwordJoint ve Sword karakterin altında oluşturulur.
@@ -190,6 +208,8 @@ func _attach_sword() -> void:
 	add_child(sword)
 	sword.global_transform = Transform2D(rotation, hand_anchor.global_position)
 	sword.add_collision_exception_with(self)
+	# Kılıç rakiplerin kol ve bacaklarına da çarpsın (katman 5).
+	sword.collision_mask |= 1 << 4
 	add_collision_exception_with(sword)
 	sword.connect("hit", func(t: Node2D, spd: float, pt: Vector2) -> void: sword_hit.emit(t, spd, pt))
 
@@ -205,6 +225,8 @@ func _attach_sword() -> void:
 ## Karakter ışınlanırken kılıç da aynı adımda ele ışınlanır (eklem onu savurmasın).
 func request_teleport(xf: Transform2D, linear: Vector2 = Vector2.ZERO, angular: float = 0.0) -> void:
 	super.request_teleport(xf, linear, angular)
+	if ragdoll:
+		ragdoll.call("snap", xf, linear)
 	if sword:
 		sword.call("request_snap", Transform2D(xf.get_rotation(), xf * hand_offset), linear)
 
@@ -219,6 +241,12 @@ func _keep_inside_arena() -> void:
 		clampf(p.x if is_finite(p.x) else arena_bounds.get_center().x, arena_bounds.position.x + 60.0, arena_bounds.end.x - 60.0),
 		clampf(p.y if is_finite(p.y) else arena_bounds.position.y, arena_bounds.position.y + 60.0, surface_y - 120.0))
 	request_teleport(Transform2D(0.0, inside))
+
+
+## Kılıç bu savaşçıya (gövde, kol ya da bacak) değdi: kaslar kısa süre gevşer.
+func notify_hit() -> void:
+	if ragdoll:
+		ragdoll.call("go_limp")
 
 
 ## Yere yığılmış mı (kontrol yok)?
@@ -414,15 +442,31 @@ func _update_balance(delta: float) -> void:
 
 
 func _draw() -> void:
+	if not limbs_enabled:
+		_draw_box()
+		return
+	FighterArt.draw_fighter(self, {
+		"face": _look_face, "foot_back": _foot_back, "foot_front": _foot_front,
+		"hand_main": _hand_main, "hand_free": _hand_free, "down": is_down(),
+		"no_limbs": ragdoll != null,
+	}, {
+		"body_color": body_color, "accent": accent_color,
+		"headgear": headgear if tribe_id != "" else -1,
+	})
+	if tribe_id == "":
+		var font: Font = ThemeDB.fallback_font
+		draw_string(font, Vector2(-30, -46), display_name, HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color.WHITE)
+
+
+## Eski kutu görünüşü (limbs_enabled = false).
+func _draw_box() -> void:
 	super._draw()
 	var h: Vector2 = size * 0.5
-	# Göz: bakılan yönü gösterir.
 	var face: float = 1.0 if linear_velocity.x >= 0.0 else -1.0
 	var eye := Vector2(face * h.x * 0.45, -h.y + 20.0)
 	if tribe_id != "":
 		_draw_tribe(h, face)
 	if is_down():
-		# Yığılmış: "x" göz.
 		var c := Color(0.05, 0.05, 0.08)
 		draw_line(eye + Vector2(-5, -5), eye + Vector2(5, 5), c, 2.5)
 		draw_line(eye + Vector2(-5, 5), eye + Vector2(5, -5), c, 2.5)
@@ -430,12 +474,60 @@ func _draw() -> void:
 		draw_circle(eye, 4.0, Color(0.05, 0.05, 0.08))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if limbs_enabled:
+		_update_limb_pose(delta)
 	queue_redraw()
 
 
+## Kol ve bacakların nereye uzanacağını hesaplar (yalnızca görünüş; fiziğe etkisi yok).
+func _update_limb_pose(delta: float) -> void:
+	# Kılıcın gösterdiği yöne bak (kılıç boştayken rakibe döner).
+	if sword and sword.has_method("get_tip_position"):
+		var tip_local: Vector2 = to_local(sword.call("get_tip_position"))
+		if absf(tip_local.x) > 6.0:
+			_look_face = signf(tip_local.x)
+	var face: float = _look_face
+	var vx: float = linear_velocity.x
+	var speed_k: float = clampf(absf(vx) / 160.0, 0.0, 1.0)
+	_walk_phase = fmod(_walk_phase + vx * delta / 18.0, TAU)
+	var on_ground: bool = is_grounded and absf(get_tilt()) < 0.7
+	_air_blend = move_toward(_air_blend, 0.0 if on_ground else 1.0, delta * 7.0)
+
+	var foot_y: float = size.y * 0.5
+	var stride: float = 9.0 * speed_k
+	var lift_a: float = maxf(0.0, cos(_walk_phase)) * 6.0 * speed_k
+	var lift_b: float = maxf(0.0, -cos(_walk_phase)) * 6.0 * speed_k
+	var g_back := Vector2(-face * 6.0 + sin(_walk_phase) * stride, foot_y - lift_a)
+	var g_front := Vector2(face * 7.0 - sin(_walk_phase) * stride, foot_y - lift_b)
+	# Havada: dizler öne toplanır.
+	var a_back := Vector2(face * 2.0, foot_y - 12.0)
+	var a_front := Vector2(face * 9.0, foot_y - 15.0)
+	_foot_back = g_back.lerp(a_back, _air_blend)
+	_foot_front = g_front.lerp(a_front, _air_blend)
+
+	# Kılıç eli: kılıcın kabzası (bıçağın başından biraz içeri).
+	if sword:
+		var grip: Vector2 = sword.global_position + Vector2.from_angle(sword.global_rotation) * 6.0
+		_hand_main = to_local(grip)
+	else:
+		_hand_main = Vector2(face * 12.0, -6.0)
+	# Boştaki el: yürürken sallanır, havada dengeye açılır, savunmada kabzaya gelir.
+	var g_free := Vector2(-face * 8.0 - sin(_walk_phase) * 5.0 * speed_k, 4.0)
+	var a_free := Vector2(-face * 22.0, -22.0)
+	var free: Vector2 = g_free.lerp(a_free, _air_blend)
+	if guard_held:
+		free = _hand_main + Vector2(-face * 4.0, 5.0)
+	_hand_free = _hand_free.lerp(free, clampf(delta * 14.0, 0.0, 1.0))
+
+	if is_down():
+		_foot_back = Vector2(-14.0, foot_y - 2.0)
+		_foot_front = Vector2(15.0, foot_y - 4.0)
+		_hand_free = Vector2(-face * 20.0, 8.0)
+
+
 func _show_body_name() -> bool:
-	return tribe_id == ""
+	return tribe_id == "" and not limbs_enabled
 
 
 ## Kavim görünüşü: göğüste kuşak ve başta boyun başlığı (Aşama 9'da gerçek çizimlerle değişecek).

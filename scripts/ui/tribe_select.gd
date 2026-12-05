@@ -6,7 +6,7 @@ extends Control
 
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
-const TribeArt := preload("res://scripts/ui/tribe_art.gd")
+const FighterArt := preload("res://scripts/ui/fighter_art.gd")
 
 const MATCH_SCENE := "res://scenes/main/match.tscn"
 const TRAINING_SCENE := "res://scenes/main/training.tscn"
@@ -193,13 +193,13 @@ func _draw_card(b: Button, i: int) -> void:
 	if t.recommended:
 		b.draw_string(ThemeDB.fallback_font, Vector2(14, 34), "Önerilen", HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			Color(1.0, 0.85, 0.35))
-	TribeArt.draw_figure(b, Vector2(b.size.x * 0.5, 138), 1.6, int(t.headgear), t.accent_color, t.body_color)
+	FighterArt.draw_figure(b, Vector2(b.size.x * 0.5, 138), 1.6, int(t.headgear), t.accent_color, t.body_color)
 
 
 func _draw_preview() -> void:
 	var t := _tribe(_index)
 	var bob: float = sin(_time * 3.0) * 6.0
-	TribeArt.draw_figure(_preview, Vector2(130, 190 + bob), 2.6, int(t.headgear), t.accent_color, t.body_color)
+	FighterArt.draw_figure(_preview, Vector2(130, 190 + bob), 2.6, int(t.headgear), t.accent_color, t.body_color)
 
 
 func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int) -> Label:

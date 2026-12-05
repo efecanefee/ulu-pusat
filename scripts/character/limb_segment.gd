@@ -1,0 +1,82 @@
+extends RigidBody2D
+## Kol ya da bacağın tek parçası (üst kol, ön kol, uyluk, baldır). Ragdoll oluşturur.
+## Parça yerel +x yönünde uzanır: (0,0) eklem, (length,0) uç.
+## "Kas": her fizik adımında hedef açıya doğru tork uygular. muscle 0 iken tamamen gevşektir
+## (vurulunca, yere yığılınca). Parça yalnızca kılıçlarla çarpışır (katman 5); zemine,
+## gövdelere ve diğer parçalara değmez. Kılıç parçaya gelirse vuruş sahibine sayılır
+## (meta "fighter").
+
+const LIMB_LAYER := 1 << 4
+
+var fighter: Node2D
+var length: float = 16.0
+var width: float = 7.0
+var color: Color = Color.GRAY
+## Uçta el ya da çizme çizilsin mi (renk alfa 0 ise çizilmez).
+var end_color: Color = Color(0, 0, 0, 0)
+var end_radius: float = 4.0
+## Hedef açı (dünya, radyan) ve kas gücü (0..1).
+var target_angle: float = PI * 0.5
+var muscle: float = 1.0
+var stiffness: float = 260.0
+var damping: float = 22.0
+
+var _snap_pending: bool = false
+var _snap_xf: Transform2D
+var _snap_vel: Vector2
+
+
+func _ready() -> void:
+	collision_layer = LIMB_LAYER
+	collision_mask = 0
+	can_sleep = false
+	continuous_cd = RigidBody2D.CCD_MODE_CAST_RAY
+	if fighter:
+		set_meta("fighter", fighter)
+	var cap := CapsuleShape2D.new()
+	cap.radius = width * 0.5
+	cap.height = length + width
+	var cs := CollisionShape2D.new()
+	cs.shape = cap
+	cs.rotation = PI * 0.5
+	cs.position = Vector2(length * 0.5, 0.0)
+	add_child(cs)
+
+
+func get_end_position() -> Vector2:
+	return global_transform * Vector2(length, 0.0)
+
+
+func request_snap(xf: Transform2D, velocity: Vector2 = Vector2.ZERO) -> void:
+	_snap_xf = xf
+	_snap_vel = velocity
+	_snap_pending = true
+
+
+func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	if _snap_pending:
+		_snap_pending = false
+		state.transform = _snap_xf
+		state.linear_velocity = _snap_vel
+		state.angular_velocity = 0.0
+
+
+func _physics_process(_delta: float) -> void:
+	if muscle <= 0.001:
+		return
+	var err: float = wrapf(target_angle - global_rotation, -PI, PI)
+	# Çubuğun ucuna göre eylemsizlik momenti (yaklaşık): m * L² / 3.
+	var inertia_est: float = mass * length * length / 3.0
+	apply_torque(inertia_est * (stiffness * err - damping * angular_velocity) * muscle)
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_line(Vector2.ZERO, Vector2(length, 0.0), color, width)
+	draw_circle(Vector2.ZERO, width * 0.5, color)
+	draw_circle(Vector2(length, 0.0), width * 0.5 - 0.5, color)
+	if end_color.a > 0.0:
+		draw_circle(Vector2(length, 0.0), end_radius, end_color)

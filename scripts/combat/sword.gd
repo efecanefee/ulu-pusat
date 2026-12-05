@@ -344,6 +344,13 @@ func _lunge() -> void:
 func _on_body_entered(body: Node) -> void:
 	if body == owner_body or not (body is Node2D):
 		return
+	# Kol ya da bacak parçası: vuruş parçanın sahibine sayılır.
+	var limb: RigidBody2D = null
+	if body.has_meta("fighter"):
+		limb = body as RigidBody2D
+		body = body.get_meta("fighter")
+		if body == owner_body or body == null:
+			return
 	if owner_body and owner_body.has_method("is_down") and owner_body.call("is_down"):
 		return  # Yığılmış savaşçının kılıcı vurmaz.
 	var now: float = _clock
@@ -357,7 +364,7 @@ func _on_body_entered(body: Node) -> void:
 	if speed < min_hit_speed:
 		return  # Hafif dokunma: vuruş değil.
 	_last_hit_time[id] = now
-	var point: Vector2 = _contact_point_on(body as Node2D)
+	var point: Vector2 = _contact_point_on(limb if limb else body as Node2D)
 	if body is RigidBody2D:
 		var target := body as RigidBody2D
 		var dir: Vector2 = (rel_vel.normalized() + Vector2.UP * knockback_lift).normalized()
@@ -367,8 +374,16 @@ func _on_body_entered(body: Node) -> void:
 		impulse *= _num(target, "guard_push_taken" if target.get("guard_held") == true else "knockback_taken")
 		if target.get("guard_held") == true:
 			impulse *= guard_knockback_factor
-		# Darbe, vurulan noktaya uygulanır: gövdeyi hem iter hem döndürür.
-		target.call_deferred("apply_impulse", impulse, point - target.global_position)
+		if limb:
+			# Kol/bacağa gelen darbe: parça savrulur (sınırlı, eklemler kopmasın), gerisi gövdeye.
+			var limb_part: Vector2 = impulse.limit_length(limb.mass * 900.0)
+			limb.call_deferred("apply_impulse", limb_part, point - limb.global_position)
+			target.call_deferred("apply_impulse", impulse * 0.8, point - target.global_position)
+		else:
+			# Darbe, vurulan noktaya uygulanır: gövdeyi hem iter hem döndürür.
+			target.call_deferred("apply_impulse", impulse, point - target.global_position)
+		if target.has_method("notify_hit"):
+			target.call_deferred("notify_hit")
 	hit_count += 1
 	last_hit_speed = speed
 	hit.emit(body as Node2D, speed, point)

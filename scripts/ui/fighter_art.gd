@@ -1,0 +1,125 @@
+extends RefCounted
+## Savaşçının geçici çizimi: baş, gövde, iki kol, iki bacak (yalnızca görünüş).
+## Fizik tek gövdedir (40x80 dikdörtgen); kol ve bacaklar bu kutunun içinde çizilir ve
+## ters kinematik (iki kemik) ile istenen el/ayak noktasına uzanır. Aşama 9'da gerçek çizimler gelecek.
+##
+## pose sözlüğü (gövdenin yerel koordinatlarında, y aşağı):
+##   face: +1 sağa / -1 sola bakar   foot_back, foot_front: ayak noktaları
+##   hand_main: kılıcı tutan el   hand_free: boştaki el   down: yere yığıldı mı
+## look sözlüğü: body_color, accent, headgear (-1 = başlık yok), skin
+
+const TribeArt := preload("res://scripts/ui/tribe_art.gd")
+
+const HIP_Y := 10.0
+const SHOULDER_Y := -13.0
+const LEG_LEN := 16.0      # üst ve alt bacak
+const ARM_LEN := 13.0      # üst kol ve ön kol
+const LIMB_W := 7.0
+const HEAD_C := Vector2(0, -28)
+const HEAD_R := 11.0
+const DEFAULT_SKIN := Color(0.92, 0.76, 0.60)
+
+
+## İki kemikli uzanma: [eklem (diz/dirsek), uç] döndürür. bend: eklemin hangi yöne kıvrılacağı.
+static func ik(root: Vector2, target: Vector2, l1: float, l2: float, bend: Vector2) -> Array[Vector2]:
+	var to: Vector2 = target - root
+	var d: float = clampf(to.length(), 0.001, l1 + l2 - 0.001)
+	var along: Vector2 = to.normalized() if to.length() > 0.001 else Vector2.DOWN
+	var x: float = (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var hgt: float = sqrt(maxf(l1 * l1 - x * x, 0.0))
+	var perp := Vector2(-along.y, along.x)
+	if perp.dot(bend) < 0.0:
+		perp = -perp
+	var joint: Vector2 = root + along * x + perp * hgt
+	return [joint, root + along * d]
+
+
+static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> void:
+	var face: float = pose.get("face", 1.0)
+	var body: Color = look.get("body_color", Color(0.3, 0.6, 0.9))
+	var acc: Color = look.get("accent", Color(0.9, 0.75, 0.3))
+	var skin: Color = look.get("skin", DEFAULT_SKIN)
+	var headgear: int = look.get("headgear", -1)
+	var down: bool = pose.get("down", false)
+	var cloth: Color = body.darkened(0.25)
+	var cloth_back: Color = body.darkened(0.45)
+	var boot := Color(0.17, 0.13, 0.11)
+
+	var hip_back := Vector2(-face * 4.0, HIP_Y)
+	var hip_front := Vector2(face * 4.0, HIP_Y)
+	var sh_free := Vector2(-face * 5.0, SHOULDER_Y)
+	var sh_main := Vector2(face * 5.0, SHOULDER_Y)
+	var knee_dir := Vector2(face, 0.0)
+
+	var limbs: bool = not pose.get("no_limbs", false)
+	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında).
+	if limbs:
+		_leg(ci, hip_back, pose.get("foot_back", Vector2(-7, 40)), knee_dir, cloth_back, boot)
+	if limbs:
+		_arm(ci, sh_free, pose.get("hand_free", Vector2(-face * 8, 4)), Vector2(-face * 0.3, 1.0), cloth_back, skin)
+
+	# Gövde.
+	var torso := Rect2(-12, -17, 24, 29)
+	ci.draw_rect(torso, body)
+	ci.draw_rect(Rect2(-12, -17, 24, 6), body.lightened(0.3))
+	ci.draw_rect(torso, body.darkened(0.5), false, 2.0)
+	ci.draw_rect(Rect2(-12, 6, 24, 4), acc.darkened(0.3))  # kemer
+	if headgear >= 0:
+		ci.draw_line(Vector2(-12, -15), Vector2(12, 5), acc, 4.0)  # kavim kuşağı
+
+	# Baş.
+	ci.draw_circle(HEAD_C, HEAD_R, skin)
+	ci.draw_arc(HEAD_C, HEAD_R, 0.0, TAU, 20, skin.darkened(0.4), 1.5)
+	if headgear >= 0:
+		# Başlıklar 40 px'lik eski kutuya göre çizildi: başa oturacak şekilde daralt.
+		var base: Transform2D = pose.get("xf", Transform2D.IDENTITY)
+		ci.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(0.6, 0.7), 0.0, Vector2(0, -11)))
+		TribeArt.draw_gear(ci, Vector2(20, 40), face, headgear, acc, body, false)
+		ci.draw_set_transform_matrix(base)
+	var eye := Vector2(face * 5.0, -29.0)
+	var ink := Color(0.05, 0.05, 0.08)
+	if down:
+		ci.draw_line(eye + Vector2(-4, -4), eye + Vector2(4, 4), ink, 2.2)
+		ci.draw_line(eye + Vector2(-4, 4), eye + Vector2(4, -4), ink, 2.2)
+	else:
+		ci.draw_circle(eye, 2.8, ink)
+
+	# Öndeki bacak ve kılıç kolu.
+	if not limbs:
+		return
+	_leg(ci, hip_front, pose.get("foot_front", Vector2(7, 40)), knee_dir, cloth, boot)
+	_arm(ci, sh_main, pose.get("hand_main", Vector2(face * 12, -6)), Vector2(face * 0.2, 1.0), cloth, skin)
+
+
+static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col: Color, boot: Color) -> void:
+	var j: Array[Vector2] = ik(hip, foot, LEG_LEN, LEG_LEN, bend)
+	ci.draw_line(hip, j[0], col, LIMB_W)
+	ci.draw_line(j[0], j[1], col, LIMB_W - 1.0)
+	ci.draw_circle(j[0], (LIMB_W - 1.0) * 0.5, col)
+	ci.draw_circle(hip, LIMB_W * 0.5, col)
+	ci.draw_circle(j[1], 4.5, boot)
+
+
+static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2, col: Color, skin: Color) -> void:
+	var j: Array[Vector2] = ik(shoulder, hand, ARM_LEN, ARM_LEN, bend)
+	ci.draw_line(shoulder, j[0], col, LIMB_W - 1.0)
+	ci.draw_line(j[0], j[1], col, LIMB_W - 2.0)
+	ci.draw_circle(j[0], (LIMB_W - 2.0) * 0.5, col)
+	ci.draw_circle(shoulder, (LIMB_W - 1.0) * 0.5, col)
+	ci.draw_circle(j[1], 3.5, skin)
+
+
+## Seçim ekranı için dik duran figür (kılıcı önde tutar).
+static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgear: int, acc: Color, body_color: Color) -> void:
+	ci.draw_set_transform(center, 0.0, Vector2.ONE * scale_f)
+	var pose := {
+		"face": 1.0, "foot_back": Vector2(-8, 40), "foot_front": Vector2(9, 40),
+		"hand_main": Vector2(15, -4), "hand_free": Vector2(-9, 5), "down": false,
+		"xf": Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center),
+	}
+	# Kılıç (çizim): elden yukarı-öne.
+	var grip := Vector2(15, -4)
+	ci.draw_line(grip, grip + Vector2(30, -44), Color(0.85, 0.87, 0.92), 4.0)
+	ci.draw_line(grip + Vector2(-5, 3), grip + Vector2(5, -3), Color(0.45, 0.35, 0.2), 4.0)
+	draw_fighter(ci, pose, {"body_color": body_color, "accent": acc, "headgear": headgear})
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
