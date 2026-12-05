@@ -121,6 +121,9 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	hit_landed.emit(attacker, target, damage, point, speed)
 	if not guarded and target.has_method("flash_hurt"):
 		target.call("flash_hurt")
+	# Kollar/bacaklar yalnızca puanlık (savunmasız, yeterince hızlı) vuruşta kısa süre gevşer.
+	if not guarded and speed >= clean_hit_min_speed and target.has_method("notify_hit"):
+		target.call_deferred("notify_hit")
 
 	if score_mode == ScoreMode.CLEAN_HITS:
 		if guarded or speed < clean_hit_min_speed:

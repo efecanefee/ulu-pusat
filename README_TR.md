@@ -1,5 +1,19 @@
 # ULU PUSAT — Prototip
 
+## Oyun hissi iyileştirmeleri
+
+1. **Tuş hafızası:** W yere değmeden 0.15 sn önce basılsa da yere değince zıplar (`Jump Buffer Time`);
+   kenardan/trambolinden ayrıldıktan 0.1 sn sonrasına kadar hâlâ zıplanır (`Coyote Time`).
+   Savuruş sürerken basılan Space/sol tık 0.2 sn hatırlanır, savuruş bitince sıradaki başlar (`Swing Buffer Time`).
+2. **Daha çabuk savuruş:** hazırlık en fazla 0.25 sn (önce 0.45), vuruş 0.18 sn (önce 0.22), kılıç daha sert döner.
+3. **Gevşeme:** kollar/bacaklar yalnızca puanlık vuruşta (savunmasız, ≥300 px/s) ve 0.3 sn gevşer (önce her değişte 0.6 sn).
+4. **Takla:** havada dönüş daha hızlı (tork 22→30, en yüksek dönüş 9→11.5); iniş yardımı daha geç
+   (0.35→0.22 sn) ve kendiliğinden doğrulma 0.8 sn sonra, böylece taklayı sen bitirirsin.
+5. **Rakibe çeşit** (`EnemyAI` → Çeşitlilik): aldatma (adım atıp geri çıkar, %20), havadan saldırı (%20),
+   savuruşundan geri kaçıp karşı vuruş (%50), savunduktan sonra hemen karşı vuruş (%60).
+
+---
+
 ## Uzun bacaklar, kırmızı kenar, uzun ağır çekim
 
 - **Yerçekimi eski hâlinde** (`Gravity Multiplier = 1.0`).

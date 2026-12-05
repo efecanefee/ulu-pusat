@@ -11,7 +11,7 @@ const FighterArt := preload("res://scripts/ui/fighter_art.gd")
 
 ## Vurulunca kas gücünün düştüğü değer ve tekrar toparlanma süresi (sn).
 @export var limp_muscle: float = 0.12
-@export var limp_recover_time: float = 0.6
+@export var limp_recover_time: float = 0.3
 ## Yere yığılınca kas gücü.
 @export var down_muscle: float = 0.03
 ## Parçaların yerçekimi çarpanı. 0: kol/bacak gövdeyi aşağı çekmez (zıplama hissi değişmesin).

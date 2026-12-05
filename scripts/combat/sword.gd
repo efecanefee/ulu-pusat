@@ -25,6 +25,7 @@ enum Stance { IDLE, ATTACK, GUARD }
 @export var hit_width: float = 16.0
 ## Kabza görünüşü (pusat): 0 oba, 1 hafif (Uygur), 2 ağır (Karluk).
 var hilt_style: int = 0
+var _swing_buffer: float = 0.0
 
 @export_group("Boşta (imleci yavaşça izler)")
 ## Açısal yay sertliği (1/s²) ve sönüm (1/s).
@@ -42,11 +43,11 @@ var hilt_style: int = 0
 ## Kılıcın arkaya-yukarı kalkma (hazırlık) süresi ve öne-aşağı savrulma süresi (sn).
 ## Hazırlık: kılıç başlangıç açısına varana kadar bekler (en az / en fazla, sn). Böylece
 ## kılıç nerede olursa olsun vuruş hep aynı yerden başlar.
-@export var swing_windup_min: float = 0.1
-@export var swing_windup_max: float = 0.45
+@export var swing_windup_min: float = 0.06
+@export var swing_windup_max: float = 0.25
 ## Başlangıç açısına "vardı" sayılma toleransı (derece).
-@export var swing_windup_tolerance_deg: float = 12.0
-@export var swing_strike_time: float = 0.22
+@export var swing_windup_tolerance_deg: float = 25.0
+@export var swing_strike_time: float = 0.18
 
 @export_group("Güç biriktirme (Space / sol tık basılı tut)")
 ## Basılı tutuldukça güç birikir; bu sürede tam güce ulaşır (sn).
@@ -61,9 +62,9 @@ var hilt_style: int = 0
 @export var swing_lunge_range: float = 340.0
 @export var swing_lunge_speed: float = 320.0
 ## Savuruş sırasında kılıcın gücü: her seferinde aynı yayı izleyebilmesi için yüksek.
-@export var swing_stiffness: float = 420.0
-@export var swing_damping: float = 22.0
-@export var swing_max_accel: float = 1500.0
+@export var swing_stiffness: float = 520.0
+@export var swing_damping: float = 24.0
+@export var swing_max_accel: float = 1900.0
 ## Savuruş rakip yönünün bu kadar gerisinden (tepeden) başlar (derece).
 @export var swing_arc_before_deg: float = 125.0
 ## ...ve rakip yönünü bu kadar geçince biter (derece).
@@ -92,6 +93,9 @@ var hilt_style: int = 0
 @export_range(0.0, 1.0) var guard_knockback_factor: float = 0.35
 ## Aynı hedefe art arda vuruş sayılmadan önce geçmesi gereken süre (sn).
 @export var hit_cooldown: float = 0.25
+## Tuş hafızası: savuruş sürerken basılan Space/sol tık bu kadar süre hatırlanır,
+## savuruş biter bitmez sıradaki başlar (sn).
+@export var swing_buffer_time: float = 0.2
 
 var owner_body: RigidBody2D
 var stance: Stance = Stance.IDLE
@@ -204,6 +208,7 @@ func _physics_process(delta: float) -> void:
 	if owner_body.has_method("is_down") and owner_body.call("is_down"):
 		# Sahibi yere yığıldı: kılıç gevşer, savuruş iptal.
 		_swing_time = -1.0
+		_swing_buffer = 0.0
 		owner_body.set("swing_pressed", false)
 		stance = Stance.IDLE
 		return
@@ -212,10 +217,14 @@ func _physics_process(delta: float) -> void:
 	var guard: bool = owner_body.get("guard_held")
 	var to_aim: Vector2 = aim - global_position
 
-	# Space: otomatik savuruş başlat (zaten savrulmuyorsa).
+	# Space: otomatik savuruş başlat. Savuruş sürüyorsa basış kısa süre hatırlanır.
 	if owner_body.get("swing_pressed"):
 		owner_body.set("swing_pressed", false)
+		_swing_buffer = swing_buffer_time
+	_swing_buffer = maxf(_swing_buffer - delta, 0.0) if _swing_buffer > 0.0 else 0.0
+	if _swing_buffer > 0.0:
 		if not is_swinging():
+			_swing_buffer = 0.0
 			_swing_time = 0.0
 			_swing_striking = false
 			_charge_time = 0.0
@@ -400,8 +409,6 @@ func _on_body_entered(body: Node) -> void:
 		else:
 			# Darbe, vurulan noktaya uygulanır: gövdeyi hem iter hem döndürür.
 			target.call_deferred("apply_impulse", impulse, point - target.global_position)
-		if target.has_method("notify_hit"):
-			target.call_deferred("notify_hit")
 	hit_count += 1
 	last_hit_speed = speed
 	hit.emit(body as Node2D, speed, point)

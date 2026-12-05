@@ -45,6 +45,10 @@ signal balance_recovered
 ## 1 = tamamen gövde ekseni). Eğik karakter çapraz zıplar.
 @export_range(0.0, 1.0) var jump_body_axis: float = 0.5
 @export var jump_cooldown: float = 0.25
+## Tuş hafızası: W yere değmeden bu kadar önce basılsa da, yere değince zıplar (sn).
+@export var jump_buffer_time: float = 0.15
+## Kenar payı: yerden ayrıldıktan bu kadar sonrasına kadar hâlâ zıplanabilir (sn).
+@export var coyote_time: float = 0.1
 ## Zıplamayla ulaşılabilecek en yüksek yukarı hız (px/s). Zamanlamalı zıplamalar
 ## sonsuza kadar büyümesin, karakter tavana çarpmasın diye sınır (~600 px yükseklik).
 @export var max_launch_speed: float = 1100.0
@@ -57,8 +61,8 @@ signal balance_recovered
 ## Havada A/D ile verilen küçük yatay ivme (px/s²).
 @export var air_accel: float = 450.0
 ## Havada A/D ile verilen açısal ivme (rad/s²). Karakteri döndürür.
-@export var air_spin_accel: float = 22.0
-@export var max_spin_speed: float = 9.0
+@export var air_spin_accel: float = 30.0
+@export var max_spin_speed: float = 11.5
 
 @export_group("Dalış (S)")
 ## Havadayken S basılıyken eklenen aşağı ivme (px/s²). Trambolinin üstündeyken etkisi yoktur.
@@ -83,7 +87,7 @@ signal balance_recovered
 @export_group("Kafa üstü düşmeyi önleme")
 ## Düşerken yere çarpmaya bu kadar süre kala (sn) karakter kendini ayaklarının üstüne çevirir.
 @export var landing_assist_enabled: bool = true
-@export var landing_assist_time: float = 0.35
+@export var landing_assist_time: float = 0.22
 @export var landing_assist_stiffness: float = 150.0
 @export var landing_assist_damping: float = 18.0
 ## Yerdeyken bu açıdan fazla ters dönmüşse (kafa yere değiyorsa) hemen doğrulur (derece).
@@ -106,7 +110,7 @@ signal balance_recovered
 @export var upright_damping: float = 12.0
 ## Bir süre hiç tuşa basılmayınca karakter kendiliğinden doğrulur (havada ve yerde).
 ## Kaç saniye boşta kalınca başlasın:
-@export var auto_right_delay: float = 0.6
+@export var auto_right_delay: float = 0.8
 ## Kendiliğinden doğrulma gücü.
 @export var recover_stiffness: float = 55.0
 @export var recover_damping: float = 10.0
@@ -175,6 +179,9 @@ var unbalanced_time: float = 0.0
 
 var _upright_timer: float = 0.0
 var _jump_timer: float = 0.0
+var _jump_buffer: float = 0.0
+var _air_time: float = 0.0
+var _coyote_used: bool = false
 ## Hiç tuşa basılmadan geçen süre (sn).
 var _idle_time: float = 0.0
 ## En son hangi fizik adımında bir trambolin bu gövdeyi itti ve o trambolinin "yukarısı".
@@ -334,6 +341,11 @@ func _physics_process(delta: float) -> void:
 	if not touching_pad:
 		_contact_up = Vector2.UP
 	_jump_timer = maxf(_jump_timer - delta, 0.0)
+	if is_grounded:
+		_air_time = 0.0
+		_coyote_used = false
+	else:
+		_air_time += delta
 	if input_locked:
 		_clear_control_inputs()
 	if move_input != 0.0:
@@ -364,14 +376,22 @@ func _physics_process(delta: float) -> void:
 		if is_balanced:
 			# Yerde, dengedeyken karakter kendini dik tutmaya çalışır (kas gücü gibi).
 			apply_torque(inertia_now * (-upright_stiffness * tilt - upright_damping * angular_velocity))
-		if jump_pressed and _jump_timer <= 0.0:
-			_jump()
 	elif _landing_assist_active(tilt):
 		# Yere çok yaklaştı ve ters: kedi gibi dönüp ayaklarının üstüne in (oyuncu dönüşünü geçersiz kılar).
 		apply_torque(inertia_now * (-landing_assist_stiffness * tilt - landing_assist_damping * angular_velocity))
 		_apply_air_control(inertia_now, false)
 	else:
 		_apply_air_control(inertia_now)
+
+	# Zıplama: basış kısa süre hatırlanır; kenardan düşer düşmez de zıplanabilir.
+	if jump_pressed:
+		_jump_buffer = jump_buffer_time
+	var can_jump: bool = is_grounded or (_air_time < coyote_time and not _coyote_used)
+	if _jump_buffer > 0.0 and _jump_timer <= 0.0 and can_jump:
+		_jump_buffer = 0.0
+		_coyote_used = true
+		_jump()
+	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
 
 	# Kafa yere değdiyse hemen ayağa çevir.
 	if head_flip_enabled and is_grounded and absf(tilt) > deg_to_rad(head_flip_angle_deg):
