@@ -1,21 +1,24 @@
 # ULU PUSAT — Prototip
 
-## Daha ağır yerçekimi, vurulana kırmızı kenar
+## Uzun bacaklar, kırmızı kenar, uzun ağır çekim
 
-- Savaşçıların yerçekimi **%20 arttı** (`Gravity Multiplier = 1.2`, karakterde). Daha az süzülür,
-  zıplama ve trambolin yüksekliği biraz azalır. Fazla gelirse 1.1'e, az gelirse 1.3'e çek.
-- **Savunmasız vuruş alan** savaşçının gövdesi, başı, kol ve bacakları 0.45 sn kırmızı kenarla yanar
-  (`Hurt Flash Time`). Savunmayla karşılanan vuruşta kırmızı yanmaz.
+- **Yerçekimi eski hâlinde** (`Gravity Multiplier = 1.0`).
+- **Bacaklar ve kollar uzun:** bacak parçası 16 → 21, kol parçası 13 → 16. Ayaklar yine fizik kutusunun
+  altında; gövde ve baş 10 birim yukarıda çizilir (`FighterArt.BODY_LIFT`). Fizik gövdesi değişmedi,
+  zıplama aynı. Kol ve bacak parçaları ağırlıksız olduğu için zıplamayı etkilemez.
+- **Vurulunca yalnızca dış kenarlar kırmızı** yanar (gövde, baş, kol ve bacak çizgileri), 0.45 sn.
+  Savunmayla karşılanan vuruşta yanmaz.
+- **Ağır çekim daha uzun:** düşürme 1.8 sn, güçlü vuruş yaklaşık 1.1 sn (ilk hâlinin 3 katı).
 
 ---
 
 ## Ağır çekim ve kamera yakınlaşması
 
-- Güçlü vuruştan ve düşürmeden sonraki **ağır çekim 2 kat uzun** (maçta ve antrenmanda).
+- Güçlü vuruştan ve düşürmeden sonraki ağır çekim uzatıldı (güncel süreler yukarıda).
 - **Her vuruşta kamera biraz yakınlaşır** ve vuruş noktasına doğru kayar, sonra yavaşça geri açılır.
   Ağır çekimde daha çok yakınlaşır (%20). Kamera arena dışını göstermez.
 - Ayarlar: `HitFeedback` düğümünde **Yakınlaşma** grubu (`Zoom Hit`, `Zoom Slowmo`, `Zoom Follow`),
-  maç süresi `MatchManager` → `Knockdown Slowmo Time` (1.2 sn).
+  maç süresi `MatchManager` → `Knockdown Slowmo Time`.
 
 ---
 

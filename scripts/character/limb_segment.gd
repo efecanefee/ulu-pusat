@@ -81,13 +81,17 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if not draw_enabled:
 		return
-	if hurt > 0.0:
-		var red := Color(1.0, 0.12, 0.08, hurt)
-		draw_line(Vector2.ZERO, Vector2(length, 0.0), red, width + 5.0)
-		draw_circle(Vector2.ZERO, width * 0.5 + 2.5, red)
-		draw_circle(Vector2(length, 0.0), maxf(width * 0.5, end_radius) + 2.5, red)
 	draw_line(Vector2.ZERO, Vector2(length, 0.0), color, width)
 	draw_circle(Vector2.ZERO, width * 0.5, color)
 	draw_circle(Vector2(length, 0.0), width * 0.5 - 0.5, color)
 	if end_color.a > 0.0:
 		draw_circle(Vector2(length, 0.0), end_radius, end_color)
+	if hurt > 0.0:
+		# Vurulunca yalnızca dış kenar kırmızı (kapsül çizgisi).
+		var red := Color(1.0, 0.12, 0.08, hurt)
+		var r: float = width * 0.5 + 1.0
+		draw_line(Vector2(0.0, -r), Vector2(length, -r), red, 2.5)
+		draw_line(Vector2(0.0, r), Vector2(length, r), red, 2.5)
+		draw_arc(Vector2.ZERO, r, PI * 0.5, PI * 1.5, 10, red, 2.5)
+		var er: float = maxf(r, end_radius + 1.0) if end_color.a > 0.0 else r
+		draw_arc(Vector2(length, 0.0), er, -PI * 0.5, PI * 0.5, 10, red, 2.5)

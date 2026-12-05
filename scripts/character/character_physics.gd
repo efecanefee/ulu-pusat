@@ -49,7 +49,7 @@ signal balance_recovered
 ## sonsuza kadar büyümesin, karakter tavana çarpmasın diye sınır (~600 px yükseklik).
 @export var max_launch_speed: float = 1100.0
 ## Savaşçıya özel yerçekimi çarpanı (proje yerçekimi 980 × bu). Süzülme hissini azaltır.
-@export var gravity_multiplier: float = 1.2
+@export var gravity_multiplier: float = 1.0
 ## Vurulunca kenarların kırmızı yandığı süre (sn).
 @export var hurt_flash_time: float = 0.45
 
@@ -537,10 +537,10 @@ func _update_limb_pose(delta: float) -> void:
 		var grip: Vector2 = sword.global_position + Vector2.from_angle(sword.global_rotation) * 6.0
 		_hand_main = to_local(grip)
 	else:
-		_hand_main = Vector2(face * 12.0, -6.0)
+		_hand_main = Vector2(face * 12.0, -6.0 - FighterArt.BODY_LIFT)
 	# Boştaki el: yürürken sallanır, havada dengeye açılır, savunmada kabzaya gelir.
-	var g_free := Vector2(-face * 8.0 - sin(_walk_phase) * 5.0 * speed_k, 4.0)
-	var a_free := Vector2(-face * 22.0, -22.0)
+	var g_free := Vector2(-face * 8.0 - sin(_walk_phase) * 5.0 * speed_k, 4.0 - FighterArt.BODY_LIFT)
+	var a_free := Vector2(-face * 22.0, -22.0 - FighterArt.BODY_LIFT)
 	var free: Vector2 = g_free.lerp(a_free, _air_blend)
 	if guard_held:
 		free = _hand_main + Vector2(-face * 4.0, 5.0)
@@ -549,7 +549,7 @@ func _update_limb_pose(delta: float) -> void:
 	if is_down():
 		_foot_back = Vector2(-14.0, foot_y - 2.0)
 		_foot_front = Vector2(15.0, foot_y - 4.0)
-		_hand_free = Vector2(-face * 20.0, 8.0)
+		_hand_free = Vector2(-face * 20.0, 8.0 - FighterArt.BODY_LIFT)
 
 
 func _show_body_name() -> bool:

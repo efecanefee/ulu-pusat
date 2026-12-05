@@ -71,7 +71,7 @@ func _make_limb(limb_name: String, root: Vector2, side: float, kind: String, seg
 ## Çizim kutunun üstüne taştığı için başı ayrı, ağırlıksız bir parça olarak boyuna bağlarız.
 func _make_head() -> void:
 	var xf: Transform2D = fighter.global_transform
-	var neck: Vector2 = FighterArt.vis(Vector2(0, -17))
+	var neck: Vector2 = FighterArt.vis(Vector2(0, -17 - FighterArt.BODY_LIFT))
 	var head_len: float = (FighterArt.HEAD_R * 2.0 - 4.0) * FighterArt.VIS_SCALE * 0.5
 	var head := _segment("head", head_len, FighterArt.HEAD_R * 2.0 * FighterArt.VIS_SCALE, limb_mass,
 		Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0.0)
