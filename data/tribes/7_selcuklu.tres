@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/tribe_data.gd" id="1_tribe"]
+
+[resource]
+script = ExtResource("1_tribe")
+id = "selcuklu"
+display_name = "Selçuklular"
+tagline = "Disiplinli: güçlü ve sağlam, havada biraz ağır."
+history = "Oğuzların Kınık boyundan çıktılar. Tuğrul ve Çağrı Beyler önderliğinde 1040'ta Dandanakan'da Gaznelileri yenerek devlet oldular. 1071'de Alp Arslan Malazgirt'te Bizans'ı yendi ve Anadolu'nun kapıları açıldı. Anadolu Selçuklu Devleti (1077–1308) bunun devamıdır."
+in_game = "Obası bir kervansarayın çevresine kurulmuş düzenli bir ordugâh. Usta disiplin ve sabır öğretir. Sivri miğfer, sarık, zincir zırh, firuze çiniler."
+playstyle = "Disiplinli"
+recommended = false
+power = 104
+balance = 100
+air_control = 94
+defense = 102
+body_color = Color(0.16, 0.50, 0.56, 1)
+accent_color = Color(0.93, 0.76, 0.28, 1)
+headgear = 6

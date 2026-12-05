@@ -1,6 +1,6 @@
 extends Control
 ## Kavim seçim ekranı (GDD §3.1, Aşama 6). Oyunun açılış ekranı.
-## Altı boy kart olarak dizilir; birine tıklayınca altta değerleri, tarihte ve oyunda kim
+## Boylar kart olarak dizilir; birine tıklayınca altta değerleri, tarihte ve oyunda kim
 ## olduğu görünür. Seçim user://progress.cfg dosyasına kaydedilir; maç ve antrenman oradan okur.
 ## Tuşlar: ←/→ (A/D) kavim değiştir · Enter maça başla · T antrenmana başla · Esc çık
 
@@ -106,9 +106,9 @@ func _build() -> void:
 	sub.modulate = Color(0.8, 0.8, 0.85)
 
 	# Kartlar.
-	var card_w: float = 260.0
-	var gap: float = 24.0
 	var n: int = Tribes.ALL.size()
+	var gap: float = 20.0
+	var card_w: float = minf(260.0, (1760.0 - gap * (n - 1)) / n)
 	var x0: float = (1920.0 - (card_w * n + gap * (n - 1))) * 0.5
 	for i in n:
 		var t := _tribe(i)

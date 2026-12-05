@@ -2,12 +2,12 @@
 
 ## Aşama 6: Kavim seçimi (oyunun açılış ekranı, F5)
 
-Oyun artık **kavim seçim ekranıyla** açılır. Altı boy kart olarak dizilir: Göktürk, Hun, Uygur, Kıpçak,
-Peçenek, Karluk. Bir karta tıklayınca (ya da ←/→) altta boyun değerleri, **Tarihte** (gerçek bilgi) ve
+Oyun artık **kavim seçim ekranıyla** açılır. Yedi boy kart olarak dizilir: Göktürk, Hun, Uygur, Kıpçak,
+Peçenek, Karluk, Selçuklu. Bir karta tıklayınca (ya da ←/→) altta boyun değerleri, **Tarihte** (gerçek bilgi) ve
 **Oyunda** (kurgu) yazıları görünür. **Maça başla (Enter)** ya da **Antrenmana başla (T)**.
 Seçim kaydedilir; Esc menüsündeki **Kavim değiştir** ile geri dönebilirsin.
 
-Maçta rakip, senin boyun dışındaki beş boydan rastgele biridir (adı sağ üstte yazar).
+Maçta rakip, senin boyun dışındaki boylardan rastgele biridir (adı sağ üstte yazar).
 Antrenmandaki kukla nötrdür.
 
 **Değerler** (GDD §3.3, 100 = Göktürk). Puanlar (1 / 2) hiçbir boyda değişmez; farklar fizikte:
@@ -27,6 +27,7 @@ Antrenmandaki kukla nötrdür.
 | Kıpçak | 105 | 94 | 103 | 95 | Yüz maskeli miğfer |
 | Peçenek | 90 | 105 | 112 | 90 | Alın bandı |
 | Karluk | 96 | 112 | 90 | 108 | Keçe başlık |
+| Selçuklu | 104 | 100 | 94 | 102 | Sarıklı sivri miğfer |
 
 Değerleri değiştirmek için `data/tribes/*.tres` dosyasına Godot'da çift tıkla (Inspector'da Power,
 Balance, Air Control, Defense). Görünüşler geçicidir; gerçek çizimler Aşama 9'da.

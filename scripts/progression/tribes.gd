@@ -14,6 +14,7 @@ const ALL := [
 	preload("res://data/tribes/4_kipcak.tres"),
 	preload("res://data/tribes/5_pecenek.tres"),
 	preload("res://data/tribes/6_karluk.tres"),
+	preload("res://data/tribes/7_selcuklu.tres"),
 ]
 
 

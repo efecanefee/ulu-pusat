@@ -36,6 +36,13 @@ static func draw_gear(ci: CanvasItem, h: Vector2, face: float, headgear: int, ac
 			var back := Vector2(-face * 21.0, top + 9)
 			ci.draw_line(back, back + Vector2(-face * 16.0, 6.0), acc, 4.0)
 			ci.draw_line(back, back + Vector2(-face * 13.0, 12.0), acc, 3.0)
+		6:  # Selçuklu: sivri tepeli miğfer, alt kısmına sarık sarılı.
+			var steel := Color(0.74, 0.75, 0.80)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-20, top - 4), Vector2(20, top - 4),
+				Vector2(9, top - 22), Vector2(0, top - 36), Vector2(-9, top - 22)]), steel)
+			ci.draw_rect(Rect2(-24, top - 6, 48, 10), Color(0.93, 0.91, 0.84))
+			ci.draw_line(Vector2(-24, top - 1), Vector2(24, top - 1), acc, 3.0)
+			ci.draw_circle(Vector2(0, top - 37), 3.0, acc)
 		5:  # Karluk: kalın keçe başlık + gümüş kenar.
 			ci.draw_colored_polygon(_arc(Vector2(0, top + 2), 25.0), Color(0.84, 0.79, 0.68))
 			ci.draw_rect(Rect2(-26, top - 3, 52, 7), acc)

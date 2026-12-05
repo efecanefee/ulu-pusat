@@ -7,7 +7,7 @@ extends Resource
 ##   Savunma      → savunurken ne kadar itildiğin ve kılıcı savunmaya kaldırma hızı.
 ## Hiçbir değer ±%25'i geçmemeli (hikâye taslağı §7.5).
 
-enum Headgear { POINTED_HELMET, FUR_CAP, ORNATE_CAP, MASK_HELMET, HEADBAND, FELT_HELMET }
+enum Headgear { POINTED_HELMET, FUR_CAP, ORNATE_CAP, MASK_HELMET, HEADBAND, FELT_HELMET, TURBAN_HELMET }
 
 @export var id: String = "gokturk"
 @export var display_name: String = "Göktürkler"
