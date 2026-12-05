@@ -1,5 +1,15 @@
 # ULU PUSAT — Prototip
 
+## Ağır çekim ve kamera yakınlaşması
+
+- Güçlü vuruştan ve düşürmeden sonraki **ağır çekim 2 kat uzun** (maçta ve antrenmanda).
+- **Her vuruşta kamera biraz yakınlaşır** ve vuruş noktasına doğru kayar, sonra yavaşça geri açılır.
+  Ağır çekimde daha çok yakınlaşır (%20). Kamera arena dışını göstermez.
+- Ayarlar: `HitFeedback` düğümünde **Yakınlaşma** grubu (`Zoom Hit`, `Zoom Slowmo`, `Zoom Follow`),
+  maç süresi `MatchManager` → `Knockdown Slowmo Time` (1.2 sn).
+
+---
+
 ## Ağırlık ve boy farkları oynanışta hissedilir
 
 - **Zıplama hissi temel hâlinde** (kol-bacak düzeltmesindeki gibi). Boy değerleri ve hafif zırh zıplamayı,

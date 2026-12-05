@@ -20,7 +20,7 @@ const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
 @export var countdown_step: float = 0.7
 ## Düşürmede ağır çekim: hız ve gerçek süre (sn).
 @export var knockdown_slowmo_scale: float = 0.3
-@export var knockdown_slowmo_time: float = 0.6
+@export var knockdown_slowmo_time: float = 1.2
 
 @onready var trampoline: Trampoline = $Arena/Trampoline
 @onready var player: CharacterPhysics = $Player

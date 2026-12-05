@@ -172,7 +172,7 @@ func _count_block() -> void:
 
 
 func _on_knockdown(attacker: Node2D, _target: Node2D) -> void:
-	feedback.call("slowmo", 0.3, 0.6)
+	feedback.call("slowmo", 0.3, 1.2)
 	_sfx("knockdown", 0.0, 1.0)
 	var l := get_lesson()
 	if attacker == player and l and l.goal == Lesson.Goal.KNOCKDOWNS:
@@ -183,7 +183,7 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 	if attacker != player:
 		return
 	if strong:
-		feedback.call("slowmo", 0.3, 0.35)
+		feedback.call("slowmo", 0.3, 0.7)
 	var l := get_lesson()
 	if l and l.goal == Lesson.Goal.POINTS:
 		_add_progress(points)

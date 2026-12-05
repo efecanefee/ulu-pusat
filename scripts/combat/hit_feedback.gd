@@ -18,14 +18,33 @@ extends Node
 @export_group("Kıvılcım")
 @export var spark_max: int = 40
 @export var spark_color: Color = Color(1.0, 0.8, 0.35)
+@export_group("Yakınlaşma")
+## Her vuruşta kamera bu kadar yakınlaşır (0.06 = %6, vuruş gücüyle ölçeklenir).
+@export var zoom_hit: float = 0.06
+## Ağır çekimde (güçlü vuruş, düşürme) yakınlaşma.
+@export var zoom_slowmo: float = 0.2
+## Kamera vuruş noktasına ne kadar kayar (0 = hiç, 1 = tam ortalar).
+@export var zoom_follow: float = 0.6
+@export var zoom_in_speed: float = 12.0
+@export var zoom_out_speed: float = 3.0
 
 var _camera: Camera2D
 var _shake: float = 0.0
 var _hitstop_left: float = 0.0
+var _base_zoom: Vector2 = Vector2.ONE
+var _base_pos: Vector2 = Vector2.ZERO
+var _focus: Vector2 = Vector2.ZERO
+var _zoom_extra: float = 0.0
+var _zoom_target: float = 0.0
+var _zoom_hold: float = 0.0
 
 
 func _ready() -> void:
 	_camera = get_node_or_null(camera_path) as Camera2D
+	if _camera:
+		_base_zoom = _camera.zoom
+		_base_pos = _camera.global_position
+		_focus = _base_pos
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
@@ -34,6 +53,8 @@ func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:
 	_start_hitstop(hitstop_max * strength)
 	_shake = maxf(_shake, shake_max * strength)
 	_spawn_sparks(point, strength)
+	_focus = point
+	_kick_zoom(zoom_hit * strength, 0.2)
 	_sfx("hit", -8.0 + 8.0 * strength, randf_range(0.9, 1.1) - 0.15 * strength)
 
 
@@ -50,6 +71,14 @@ func on_clash(point: Vector2, speed: float) -> void:
 func slowmo(scale: float, duration: float) -> void:
 	_hitstop_left = maxf(_hitstop_left, duration)
 	Engine.time_scale = scale
+	_kick_zoom(zoom_slowmo, duration)
+
+
+## Kamerayı "amount" kadar yakınlaştırır, "hold" saniye (gerçek zaman) tutar, sonra yavaşça geri açar.
+func _kick_zoom(amount: float, hold: float) -> void:
+	if _zoom_hold <= 0.0 or amount >= _zoom_target:
+		_zoom_target = amount
+	_zoom_hold = maxf(_zoom_hold, hold)
 
 
 func _sfx(sound: String, volume_db: float, pitch: float) -> void:
@@ -71,15 +100,39 @@ func _process(delta: float) -> void:
 		if _hitstop_left <= 0.0:
 			Engine.time_scale = 1.0
 	if _camera:
+		var shake := Vector2.ZERO
 		if _shake > 0.0:
 			_shake = maxf(_shake - shake_decay * real_delta, 0.0)
-			_camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake
-		else:
-			_camera.offset = Vector2.ZERO
+			shake = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake
+		_camera.offset = _update_zoom(real_delta) + shake
+
+
+## Yakınlaşmayı ilerletir; kameranın kayma miktarını döndürür (arena dışını göstermez).
+func _update_zoom(real_delta: float) -> Vector2:
+	if _zoom_hold > 0.0:
+		_zoom_hold -= real_delta
+	else:
+		_zoom_target = 0.0
+	var speed: float = zoom_in_speed if _zoom_target > _zoom_extra else zoom_out_speed
+	_zoom_extra = lerpf(_zoom_extra, _zoom_target, 1.0 - exp(-speed * real_delta))
+	if _zoom_extra < 0.001 and _zoom_target == 0.0:
+		_zoom_extra = 0.0
+	var z: Vector2 = _base_zoom * (1.0 + _zoom_extra)
+	_camera.zoom = z
+	var frac: float = clampf(_zoom_extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
+	var center: Vector2 = _base_pos.lerp(_focus, zoom_follow * frac)
+	var view: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	var room: Vector2 = view / _base_zoom - view / z  # Yakınlaşınca açılan pay.
+	center.x = clampf(center.x, _base_pos.x - room.x, _base_pos.x + room.x)
+	center.y = clampf(center.y, _base_pos.y - room.y, _base_pos.y + room.y)
+	return center - _base_pos
 
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	if _camera:
+		_camera.zoom = _base_zoom
+		_camera.offset = Vector2.ZERO
 
 
 func _spawn_sparks(point: Vector2, strength: float, color: Color = Color(0, 0, 0, 0)) -> void:
