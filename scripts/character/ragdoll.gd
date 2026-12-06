@@ -8,6 +8,7 @@ extends Node2D
 
 const LimbSegment := preload("res://scripts/character/limb_segment.gd")
 const FighterArt := preload("res://scripts/ui/fighter_art.gd")
+const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 
 ## Vurulunca kas gücünün düştüğü değer ve tekrar toparlanma süresi (sn).
 @export var limp_muscle: float = 0.12
@@ -51,6 +52,7 @@ func _build() -> void:
 	_make_limb("arm_r", Vector2(6, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
 	_make_limb("leg_l", Vector2(-4, FighterArt.HIP_Y), -1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
 	_make_limb("leg_r", Vector2(4, FighterArt.HIP_Y), 1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
+	apply_sprites(String(fighter.call("get_sprite_id")))
 	var sword: Variant = fighter.get("sword")
 	for s in segments:
 		var seg: RigidBody2D = s
@@ -119,6 +121,19 @@ func _pin(a: PhysicsBody2D, b: PhysicsBody2D, at: Vector2) -> void:
 	j.global_position = at
 	j.node_a = j.get_path_to(a)
 	j.node_b = j.get_path_to(b)
+
+
+## Boyalı parça resimlerini kol ve bacaklara verir (id boşsa ya da resim yoksa kodla çizilir).
+func apply_sprites(id: String) -> void:
+	var sp: Dictionary = FighterSprites.get_set(id)
+	for k in _limbs:
+		var L: Dictionary = _limbs[k]
+		var arm: bool = L["kind"] == "arm"
+		var upper: Node = L["upper"]
+		var lower: Node = L["lower"]
+		upper.set("sprite", sp.get("upper_arm" if arm else "thigh"))
+		lower.set("sprite", sp.get("forearm" if arm else "shin"))
+		lower.set("sprite_lower", true)
 
 
 ## Vuruş alındı: kaslar gevşer, kol ve bacaklar savrulur.

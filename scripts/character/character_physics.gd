@@ -141,6 +141,10 @@ var tribe_id: String = ""
 var headgear: int = 0
 ## Aşama 9: kişiye özel saç ve sakal (FighterArt look anahtarları). 0 yok, 1 kısa, 2 uzun, 3 örgü / 0, 1 bıyık, 2 sakal.
 var hair_style: int = 1
+## Boyalı parçalı görünüş: assets/fighters/<id>. Boşsa kavim kimliği (tribe_id) kullanılır.
+var sprite_set: String = ""
+## Boyalı resimlerin renk tonu (aynı boydan rakip koyu görünsün).
+var sprite_tint: Color = Color.WHITE
 var hair_color: Color = Color(0.12, 0.09, 0.07)
 var beard_style: int = 0
 var beard_color: Color = Color(0.12, 0.09, 0.07)
@@ -528,10 +532,24 @@ func _draw() -> void:
 		"body_color": body_color, "accent": accent_color,
 		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style,
 		"hair": hair_style, "hair_color": hair_color, "beard": beard_style, "beard_color": beard_color,
+		"sprite_id": get_sprite_id(), "sprite_tint": sprite_tint,
 	})
 	if tribe_id == "":
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(-30, -46), display_name, HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color.WHITE)
+
+
+func get_sprite_id() -> String:
+	return sprite_set if sprite_set != "" else tribe_id
+
+
+## Görünüşü değiştirir (kol ve bacak resimleri de güncellenir).
+func set_sprite_set(id: String, tint: Color = Color.WHITE) -> void:
+	sprite_set = id
+	sprite_tint = tint
+	if ragdoll and ragdoll.has_method("apply_sprites"):
+		ragdoll.call("apply_sprites", get_sprite_id())
+	queue_redraw()
 
 
 ## Kırmızı silüet: gövde, baş ve kol/bacak parçaları kalınlaştırılarak arkaya çizilir; üstlerine

@@ -7,6 +7,7 @@ extends RigidBody2D
 ## (meta "fighter").
 
 const LIMB_LAYER := 1 << 4
+const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 
 var fighter: Node2D
 var length: float = 16.0
@@ -22,6 +23,9 @@ var stiffness: float = 260.0
 ## false: parça çizilmez (yalnızca isabet alanı, örn. baş).
 var draw_enabled: bool = true
 var damping: float = 22.0
+## Boyalı parça resmi (varsa kodla çizilen çubuk yerine bu çizilir). lower: el/çizme ucu taşar.
+var sprite: Texture2D
+var sprite_lower: bool = false
 
 var _snap_pending: bool = false
 var _snap_xf: Transform2D
@@ -78,6 +82,16 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	if not draw_enabled:
+		return
+	if sprite:
+		var face: float = 1.0
+		var tint := Color.WHITE
+		if fighter:
+			face = float(fighter.get("_look_face"))
+			var t: Variant = fighter.get("sprite_tint")
+			if t is Color:
+				tint = t
+		FighterSprites.draw_limb(self, Transform2D.IDENTITY, sprite, Vector2.ZERO, Vector2(length, 0.0), face, sprite_lower, tint)
 		return
 	# Aşama 9: koyu kenar çizgisi + gövdeyle aynı ışıkta ince parlak şerit.
 	var ink: Color = color.darkened(0.6)

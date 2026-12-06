@@ -6,6 +6,7 @@ extends Node2D
 ## Maç akışı: "3-2-1 BAŞLA!" geri sayımı (bu sırada kimse hareket edemez), düşürmede kısa
 ## ağır çekim ve skor animasyonu. Esc duraklatma menüsünü açar.
 
+const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 const Trampoline := preload("res://scripts/physics/trampoline_system.gd")
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
 const CombatSystem := preload("res://scripts/combat/combat_system.gd")
@@ -93,6 +94,9 @@ func _ready() -> void:
 	else:
 		var who: String = str(_cm.get("name", "")) if _campaign else "%s%d" % [theirs.id, randi()]
 		_person_look(enemy, who)
+		# Boyalı görünüş: kadın savaşçının kendi resim seti varsa onu giyer (Karluk: Aybike, Bilgesu).
+		if Campaign.FEMALE_NAMES.has(who) and not FighterSprites.get_set(theirs.id + "_kadin").is_empty():
+			enemy.call("set_sprite_set", theirs.id + "_kadin", enemy.get("sprite_tint"))
 	player.display_name = ("Kayra (%s)" if _campaign else "Sen (%s)") % mine.display_name
 	enemy.display_name = theirs.display_name
 	if _campaign:
@@ -341,6 +345,7 @@ func _rival_look(f: Node, seed_text: String, same_tribe: bool) -> void:
 	if same_tribe:
 		body = body.darkened(0.35)
 		acc = Color(0.82, 0.84, 0.9)
+		f.call("set_sprite_set", String(f.get("sprite_set")), Color(0.68, 0.7, 0.8))  # boyalı resim koyu, soğuk ton
 	f.set("body_color", body)
 	f.set("accent_color", acc)
 
