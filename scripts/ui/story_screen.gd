@@ -25,6 +25,8 @@ var _ending_shown: bool = false
 var _art_id: String = ""
 var _art_info: Dictionary = {}
 var _picture: TextureRect
+var _shade: TextureRect
+var _edge: ColorRect
 
 
 func _ready() -> void:
@@ -145,16 +147,39 @@ func _build() -> void:
 	add_child(_backdrop)
 
 	# Gerçek çizim varsa (assets/story/<ad>.png) kodla çizilen sahnenin yerine o gösterilir.
+	# Resim tüm ekranı kaplar; yazının arkasına aşağı doğru koyulaşan gölge gelir.
 	_picture = TextureRect.new()
-	_picture.position = ART_RECT.position
-	_picture.size = ART_RECT.size
+	_picture.position = Vector2.ZERO
+	_picture.size = Vector2(1920, 1080)
+	_picture.pivot_offset = Vector2(960, 400)
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_picture.visible = false
 	add_child(_picture)
 
-	var edge := ColorRect.new()
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.45, 0.62, 1.0])
+	grad.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.02, 0.02, 0.03, 0.82),
+		Color(0.02, 0.02, 0.03, 0.94)])
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill_from = Vector2(0, 0)
+	gtex.fill_to = Vector2(0, 1)
+	gtex.width = 4
+	gtex.height = 256
+	_shade = TextureRect.new()
+	_shade.texture = gtex
+	_shade.position = Vector2.ZERO
+	_shade.size = Vector2(1920, 1080)
+	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.visible = false
+	add_child(_shade)
+
+	_edge = ColorRect.new()
+	var edge := _edge
 	edge.color = Color(0.75, 0.6, 0.3)
 	edge.position = Vector2(0, ART_RECT.end.y)
 	edge.size = Vector2(1920, 4)
@@ -199,12 +224,19 @@ func _set_art(id: String) -> void:
 	if id == _art_id:
 		return
 	_art_id = id
-	var path: String = "res://assets/story/%s.png" % id
-	if id != "" and ResourceLoader.exists(path):
-		_picture.texture = load(path) as Texture2D
-		_picture.visible = _picture.texture != null
-	else:
-		_picture.visible = false
+	_picture.visible = false
+	for ext in ["png", "jpg"]:
+		var path: String = "res://assets/story/%s.%s" % [id, ext]
+		if id != "" and ResourceLoader.exists(path):
+			_picture.texture = load(path) as Texture2D
+			_picture.visible = _picture.texture != null
+			break
+	_backdrop.visible = not _picture.visible
+	_shade.visible = _picture.visible
+	_edge.visible = not _picture.visible
+	if _picture.visible:  # yavaş yakınlaşma (resme hayat verir)
+		_picture.scale = Vector2.ONE
+		create_tween().tween_property(_picture, "scale", Vector2.ONE * 1.06, 14.0).set_trans(Tween.TRANS_SINE)
 	_backdrop.modulate.a = 0.0
 	_picture.modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)

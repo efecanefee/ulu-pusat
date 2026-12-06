@@ -1,5 +1,15 @@
 # ULU PUSAT — Prototip
 
+## Aşama 9 başladı: kitap resimleri hikâyede, karakterler daha özenli
+
+- **Hikâye resimleri:** kitap için Figma'da yapılan 14 resim `assets/story/*.jpg` olarak hikâye sahnelerine kondu.
+  Resimli sayfada resim tüm ekranı kaplar, yavaşça yakınlaşır; yazı altta koyu gölgenin üstünde durur.
+  Resmi olmayan sahneler kodla çizilmeye devam eder.
+- **Karakterler:** kol ve bacaklarda kenar çizgisi ve ışık, omuzdan bele daralan gölgeli gövde, yüzde göz, kaş,
+  burun, kulak ve ağız. Fizik değişmedi.
+
+---
+
 ## Yeni hikâye (v1.0), 17 yeni sahne, Gizli Son
 
 - **Yeni metin:** `data/story/hikaye.txt` artık onaylanan v1.0 hikâye (Gizli Son sahneleri `intro_gizli` ve

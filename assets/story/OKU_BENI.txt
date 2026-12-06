@@ -1,6 +1,6 @@
 Hikâye çizimleri için klasör.
 
-Buraya PNG koyarsan hikâye ekranı o sayfada kodla çizilmiş sahne yerine senin resmini gösterir.
+Buraya PNG ya da JPG koyarsan hikâye ekranı o sayfada kodla çizilmiş sahne yerine senin resmini gösterir.
 Dosya adı sahnenin adı olmalı (önerilen boyut 1920x650):
 
 ozan.png      Ozan anlatır (açılış)
@@ -43,3 +43,7 @@ ozan_bos.png            Ozanın yeri boş, kopuz yerde
 yeni_uyuyan.png         Başka bir yerde uyuyan biri ve tamgalı taş
 
 Resmi koyduktan sonra Godot'ya bir kez geçmen yeterli (otomatik içe aktarır).
+
+Şu an buradaki JPG'ler kitap için Figma'da yapılan resimlerdir (14 sahne). Resmi olan sahnede resim tüm ekranı
+kaplar ve yazı altta koyu gölgenin üstünde durur; resmi olmayan sahnelerde kodla çizilen sahne üstte görünür.
+Aynı adla hem .png hem .jpg varsa .png kullanılır.
