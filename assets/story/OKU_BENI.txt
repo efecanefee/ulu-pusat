@@ -21,4 +21,25 @@ gizli.png     Gizli güç / son seçimi
 son_a.png     Destan Sonu
 son_b.png     Karanlık Son
 
+Yeni hikâye (v1.0) sahneleri:
+kirik_hatira.png        Kırık hatıra (açılış, rüya tonu, yüzler görünmez)
+kirik_hatira_tam.png    Kırık hatıranın tamamı (gerçek renkler: Umay ve zırhlı Kayra)
+ruya.png                Karanlıkta uyuyan Kayra, ses
+ruya_hatira.png         Nehir kenarında genç usta ve eli yaralı genç alp
+ruya_yedi_boy.png       Yedi boyun savaşı (kızıl rüya)
+yoldaki_adam.png        Sisli yolda atlı yaşlı adam
+baskam.png              Ateş başında Kutluğ, gölgesi kam
+itiraf.png              Çadırda Kutluğ'un itirafı
+tolun_yuzu.png          Miğferi düşen Kara Tolun'un yüzü
+umay_karsi.png          Umay yayını Kayra'nın mührüne doğrultur
+ozan_kayra.png          Ozan: yaşlı Kayra ve torunları (Destan Sonu)
+ozan_umay.png           Ozan: yaşlı Umay tek başına (Karanlık Son)
+muhur_parlar.png        Buz dağında mühürlü kılıç, tek tamga parlar
+
+Gizli Son sahneleri:
+kirik_hatira_kunay.png  Kırık hatıra: Künay ve genç Kara Tolun
+tamga_iade.png          Kayra yedi tamgayı beylere geri verir
+ozan_bos.png            Ozanın yeri boş, kopuz yerde
+yeni_uyuyan.png         Başka bir yerde uyuyan biri ve tamgalı taş
+
 Resmi koyduktan sonra Godot'ya bir kez geçmen yeterli (otomatik içe aktarır).

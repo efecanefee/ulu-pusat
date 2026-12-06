@@ -95,6 +95,11 @@ const SCENES := {
 ## Son seçimi bu sahneden sonra sorulur.
 const CHOICE_AFTER := "final_win"
 const CHOICES := [
-	["Töreye teslim et (Destan Sonu)", "ending_a"],
-	["Kılıcı ve zırhı kuşan (Karanlık Son)", "ending_b"],
+	["Gücü bırak (Destan Sonu)", "ending_a"],
+	["Gücü kuşan (Karanlık Son)", "ending_b"],
 ]
+## Destan ve Karanlık Son görüldükten sonra açılan üçüncü düğme (Gizli Son).
+const SECRET_CHOICE := ["Tahtı da bırak", "ending_c"]
+## Gizli yol açıkken yeni destanda intro'nun ilk iki sayfası yerine bu sahne gösterilir.
+const SECRET_INTRO := "intro_gizli"
+const SECRET_INTRO_REPLACES := 2

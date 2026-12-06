@@ -37,6 +37,10 @@ func _ready() -> void:
 
 func _load_scene(id: String) -> void:
 	_pages = StoryData.get_scene(id)
+	if id == "intro" and Campaign.secret_unlocked():
+		var secret: Array = StoryData.get_scene(StoryData.SECRET_INTRO)
+		if not secret.is_empty():
+			_pages = secret + _pages.slice(StoryData.SECRET_INTRO_REPLACES)
 	_page = 0
 	if _pages.is_empty():
 		_finish()
@@ -82,15 +86,15 @@ func _finish() -> void:
 func _show_choice() -> void:
 	_choosing = true
 	_set_art("gizli")
-	_title.text = "Güç mü, sevgi mi?"
-	_body.text = "Kayra'nın elinde birleşmiş Ulu Pusat. Karar senin."
+	_title.text = "Ulu Pusat elinde"
+	_body.text = "İnsanları korumak için onların özgürlüğünü elinden almaya hakkın var mı?"
 	_hint.text = ""
 	_choice_box.visible = true
 	(_choice_box.get_child(0) as Button).grab_focus()
 
 
 func _choose(ending_id: String) -> void:
-	Campaign.set_ending("A" if ending_id == "ending_a" else "B")
+	Campaign.set_ending({"ending_a": "A", "ending_b": "B", "ending_c": "C"}.get(ending_id, "A"))
 	_choosing = false
 	_choice_box.visible = false
 	_ending_shown = true
@@ -165,11 +169,14 @@ func _build() -> void:
 	_hint.modulate = Color(0.75, 0.75, 0.8)
 
 	_choice_box = VBoxContainer.new()
-	_choice_box.position = Vector2(560, 820)
+	_choice_box.position = Vector2(560, 790)
 	_choice_box.add_theme_constant_override("separation", 16)
 	_choice_box.visible = false
 	add_child(_choice_box)
-	for c in StoryData.CHOICES:
+	var choices: Array = StoryData.CHOICES.duplicate()
+	if Campaign.secret_unlocked():
+		choices.append(StoryData.SECRET_CHOICE)
+	for c in choices:
 		var b := Button.new()
 		b.text = str(c[0])
 		b.custom_minimum_size = Vector2(800, 72)

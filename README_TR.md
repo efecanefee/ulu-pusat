@@ -1,5 +1,20 @@
 # ULU PUSAT — Prototip
 
+## Yeni hikâye (v1.0), 17 yeni sahne, Gizli Son
+
+- **Yeni metin:** `data/story/hikaye.txt` artık onaylanan v1.0 hikâye (Gizli Son sahneleri `intro_gizli` ve
+  `ending_c` dahil).
+- **Yeni sahneler (kodla çizildi):** kırık hatıra (rüya ve tam hâli), rüya, ustanın hatırası, yedi boyun savaşı,
+  yoldaki adam, Baş-Kam'ın gölgesi, itiraf, Kara Tolun'un yüzü, Umay'ın oku, iki ozan sonu, buzdaki mühür ve
+  Gizli Son'un 4 sahnesi. Rüya ve hatıra sahneleri soluk mavi-mor, dalgalı ve kenarları kararmış.
+  Küçük ekler: ozanın yüzü gölgede, ocak taşlarında izler, kurdun boynunda kiriş düğümü, zırhta çatlak mühür.
+- **Son seçimi:** başlık "Ulu Pusat elinde"; düğmeler "Gücü bırak (Destan Sonu)" ve "Gücü kuşan (Karanlık Son)".
+- **Gizli Son:** görülen sonlar `[meta] seen_endings` içinde saklanır ve yeni destanda silinmez. Destan ve
+  Karanlık Son'un ikisi de görüldüyse yeni destanda açılışın ilk iki sayfası yerine `intro_gizli` gelir ve
+  seçim ekranında üçüncü düğme **"Tahtı da bırak"** çıkar.
+
+---
+
 ## Daha sakin tempo, ölçülü savrulma
 
 - **Tempo:** maç ve antrenman %85 hızda akar (`scripts/managers/game_speed.gd` → `SCALE`). Her şey birlikte

@@ -9,55 +9,165 @@
 //   // ile başlayan satırlar     Not; oyunda görünmez.
 //
 // Bir sahneye sayfa ekleyebilir ya da silebilirsin. Sahnenin en az bir sayfası kalsın.
-// Sahneler: intro (açılış), after_tribe (boy seçince), ara_1..ara_6 (turnuvalar arası),
-//           before_final, final_win (zafer, sonra son seçimi), ending_a (Destan Sonu), ending_b (Karanlık Son).
+// Sahneler: intro (açılış), after_tribe (boy seçince), ara_1..ara_6 (turnuvalar arası; 5. turnuvadan sonra bilinçli olarak sahne yok),
+//           before_final, final_win (zafer, sonra son seçimi), ending_a (Destan Sonu), ending_b (Karanlık Son),
+//           intro_gizli (iki son görülünce yeni oyunda intro'nun ilk iki sayfası yerine), ending_c (Gizli Son).
+//
+// Hikâye sürümü: v1.0 (6 Aralık 2026). Plan: hikaye/hikaye_analizi_ve_anlati_plani_v0.1.md
+// Yeni görseller (çizilene kadar gece gökyüzü görünür): kirik_hatira, kirik_hatira_tam, ruya, ruya_hatira, ruya_yedi_boy,
+//   yoldaki_adam, baskam, itiraf, tolun_yuzu, umay_karsi, ozan_kayra, ozan_umay, muhur_parlar.
 
 
 === intro ===
 
+>>> Kırık hatıra | kirik_hatira
+Kut Arenası'nın derisi kanla gerilmiş. Yedi boyun sancağı yerde, çamurun içinde.
+
+Kara duman artık birinin etrafında dönmüyor. Onun içinden çıkıyor.
+
+Bir kadın yaklaşıyor. Yüzünü görmüyorsun; yalnızca sesini duyuyorsun.
+
+— Bu sen değilsin.
+
+— Seni korumak için yaptım.
+
+— Beni korumadın. Beni
+
+>>> Bu kez | ruya
+Karanlık.
+
+Uzun bir sessizlik.
+
+Sonra, kimin olduğu belli olmayan bir ses. Belki senin.
+
+"Bu kez farklı olacak."
+
 >>> Ozan anlatır | ozan
-Ulu Bozkır'da yedi Türk boyu ile kadim düşmanları Kuzeyin Demir Ordusu arasında eski bir sınır töresi vardır:
+Zamanın olmadığı bir çağda, Ulu Bozkır'da yedi boy aynı göğün altında yaşardı.
 
-"Ordu yürütülmez. Ancak yedi boyun turnuvasını kazanan Ulu Başbuğ, düşman komutanını Kut Arenası'nda düelloya çağırabilir."
+Kuzeyde ise Demir Ordu beklerdi. Sınırda eski bir töre vardı: "Ordu yürütülmez. Yedi boyun turnuvasını kazanan Ulu Başbuğ, Kara Tolun'u Kut Arenası'nda teke tek düelloya çağırabilir."
 
-Yıllardır kimse yedi turnuvayı kazanamadı. Demir Ordu'nun komutanı Kara Tolun bu yüzden yenilmez kaldı.
+Yıllardır kimse yedi turnuvayı kazanamadı.
 
->>> Sakin hayat | oba
-Kayra ile Umay iki komşu obanın gençleridir. Bahar şenliğinde nişanlanacaklardır.
+Ozan burada kopuzunu bir an susturur. Sonra devam eder.
 
-Günler at sürmekle, şenlik hazırlığıyla, ok ve kılıç üzerine şakalaşmakla geçer. Umay'ın babası Bilge İnal, eski bir kılıcı herkesten gizli, sandığında saklar.
+>>> Bahar sabahı | oba
+Kayra uyandığında ağzında demir tadı vardı. Ne gördüğünü hatırlamadı. Yalnızca bir şey kaybetmiş gibi, uzun süre çadırın tepesindeki tündüğe baktı.
+
+Dışarıda kımız tulumları taşınıyor, atların yeleleri örülüyordu. Bugün bahar şenliğiydi. Bu akşam Umay'la and içeceklerdi.
+
+Umay çadırın kapısından başını uzattı.
+
+— Kalk. Bütün oba senin uykunu konuşuyor.
+
+— Ne diyorlarmış?
+
+— Gelin çadırına bu kadar ağır giden damat görmemişler.
+
+>>> Bir soru | oba
+Öğleden sonra ok attılar. Umay her zamanki gibi kazandı.
+
+Yayını gevşetirken, Kayra'ya bakmadan sordu:
+
+— Bir gün seçmen gerekse... beni mi seçersin, doğruyu mu?
+
+— İkisi ayrı mı?
+
+Umay güldü, ama gözleri gülmedi.
+
+— Şimdilik değil.
+
+>>> Bekçinin sandığı | oba
+Akşama doğru Kayra, Umay'ın babası Bilge İnal'e yardım etmek için çadırına girdi.
+
+Köşede, keçeyle örtülü eski bir sandık duruyordu. Kayra yanından geçerken sandığın içinden bir tıkırtı geldi. Demirin demire değdiği bir ses.
+
+Bilge İnal başını kaldırdı. Kayra'ya değil, sandığa baktı.
+
+— Fare, dedi. Bu yıl çok fare var.
 
 >>> Baskın | baskin
-Şenlik gecesi Kara Tolun'un akıncıları, Kara Tamgalılar, obayı basar. Kayra o gece avdadır.
+Şenlik gecesi Kayra avdaydı. Umay'a bir tilki postu getirecekti.
 
-Döndüğünde çadırlar yanmış, Umay götürülmüştür. Yerde Umay'ın kırık bıçağı ve demir bir tamga kalmıştır.
+Döndüğünde gökyüzü kızıldı. Obaya ulaştığında çadırlar küle dönmüştü.
 
-Kara Tolun'un Bilge İnal'e bıraktığı söz: "Bekçilerin sakladığı kılıcı bana getir, kızını al."
+Umay yoktu.
+
+Yerde onun kırık bıçağı duruyordu. Yanında, toprağa çakılmış demir bir tamga.
+
+Kayra uzun süre orada diz çöktü. Aklında tek bir düşünce vardı ve o düşünce, ömrü boyunca onu bırakmayacaktı:
+
+Orada olsaydım.
+
+>>> Fidye | baskin
+Bilge İnal'in çadırının direğine bir söz kazınmıştı:
+
+"Bekçilerin sakladığı kılıcı bana getir. Kızını al."
+
+Altında imza yoktu. Gerek de yoktu.
+
+Bilge İnal o gece hiç konuşmadı. Yalnızca sandığın başında oturdu.
 
 >>> Ustanın yolu | usta
-Kayra öfkeyle Demir Ordu'nun peşine düşmek ister. Obanın yaşlı ustası Ak Sakal Kutluğ onu durdurur:
+Kayra atını eğerlerken Ak Sakal Kutluğ dizginlere yapıştı.
 
-"Tek başına gidersen ölürsün. Ama töre açıktır: yedi boyun turnuvasını kazanırsan Ulu Başbuğ olursun ve Kara Tolun'u teke tek düelloya çağırabilirsin. O da reddedemez."
+— Nereye?
+
+— Kuzeye.
+
+— Tek başına Demir Ordu'ya gidersen ölürsün. Ölü bir damat kimseyi kurtarmaz.
+
+Kayra dizginleri çekti. Yaşlı adam bırakmadı.
+
+— Töre açık, oğul. Yedi boyun turnuvasını kazan. Ulu Başbuğ ol. Kara Tolun'u Kut Arenası'na çağır. O reddedemez.
+
+— Neden reddedemez?
+
+Kutluğ bir an sustu.
+
+— Çünkü töreyi herkesten iyi bilir.
 
 >>> Kayınpederin armağanı | kilic
-Bilge İnal kılıcı Kara Tolun'a vermez, Kayra'ya verir:
+Şafak sökerken Bilge İnal, Kayra'nın önüne paslı bir kılıç koydu.
 
-"Bu, atalarımdan kalma eski bir kılıç. Kızımı bununla kurtar."
+— Atalarımdan kalma eski bir kılıç. Kızımı bununla kurtar.
 
-Kılıç paslı ve sıradan görünür. Adı Pusat'tır. Kabzasında silik bir işaret vardır; Kayra fark etmez.
+Kayra kılıcı aldı. Ağırdı; olması gerekenden biraz daha ağır.
 
-Turnuvaya girmek için Kayra önce bir boyun adına yemin etmelidir.
+Bilge İnal bir şey daha söyleyecekmiş gibi ağzını açtı. Sonra kapadı.
+
+Kılıcın adı Pusat'tı. Kabzasında, pasın altında silik bir işaret vardı. Kayra fark etmedi.
+
+Turnuvaya girmek için önce bir boyun adına and içmesi gerekiyordu.
 
 
 === after_tribe ===
 
->>> Yemin | yemin
-Kayra {boy} boyunun beyinin önünde diz çöker ve boyunun adına yemin eder.
+>>> And | yemin
+Kayra {boy} beyinin önünde diz çöktü. Kılıcını beyin ayağının dibine koydu ve boyunun adına and içti.
 
-Başbuğluk Toyu önce kendi boyunda başlayacak, sonra diğer altı boyun turnuvasına uzanacaktır. Diğer boylar düşman değildir: bu turnuvalar, Kara Tolun'a meydan okuyacak Ulu Başbuğ'u seçme töresidir.
+Bey kılıca baktı, sonra Kayra'ya.
+
+— Başbuğluk Toyu önce bizde başlayacak. Sonra öteki altı boya gideceksin. Onlar düşman değil, oğul. Kara Tolun'un karşısına çıkacak olanı birlikte seçiyoruz.
+
+Bir an durdu.
+
+— Son seçtiğimiz adamı hâlâ hatırlıyorum.
+
+Kim olduğunu söylemedi.
 
 >>> Eğitim | egitim
-Ak Sakal Kutluğ, Kayra'yı Pusat'la eğitmeye başlar. Usta kılıca ara sıra uzun uzun bakar ama bir şey söylemez.
+Ak Sakal Kutluğ, Kayra'yı Pusat'la eğitmeye başladı. Her gün aynı hareketler. Her gün aynı sözler.
+
+Bir akşam, Kayra kılıcı tam istediği gibi savurduğunda, yaşlı adam gülümsedi:
+
+— Güzel, To...
+
+Durdu. Öksürdü.
+
+— Güzel, Kayra.
+
+O günden sonra kılıca bir daha uzun uzun bakmadı. Bakmamaya çalıştı.
 
 (İpucu: Turnuva haritasından istediğin zaman Antrenman'a girebilirsin.)
 
@@ -65,103 +175,604 @@ Ak Sakal Kutluğ, Kayra'yı Pusat'la eğitmeye başlar. Usta kılıca ara sıra 
 === ara_1 ===
 
 >>> Boyun arkanda | yemin
-{boy} boyunun beyi Kayra'yı uğurlar:
+{boy} beyi Kayra'yı obanın çıkışına kadar uğurladı. Atının boynunu sıvazladı, bir şey söylemeden uzun süre yürüdü yanında.
 
-"Artık bütün boyumuz senin arkanda. Git, öteki boyların da güvenini kazan."
+Sonunda durdu.
+
+— Artık bütün boyumuz senin arkanda. Git, öteki boyların da güvenini kazan.
+
+Kayra atını sürerken arkasına baktı. Bey hâlâ oradaydı. Ama ona değil, kılıca bakıyordu.
+
+>>> Rüya: Hatıra | ruya_hatira
+O gece Kayra rüyasında kendini genç bir alp olarak gördü.
+
+Kara sakallı bir usta.
+Tahta kılıçlar.
+Bir obanın kenarında, hiç görmediği bir ırmak.
+
+Usta güldü. Kayra o gülüşü tanıdı.
+
+— Güzel, dedi usta. Bir daha.
+
+Kayra kılıcı kaldırdı. Sağ elinin üstünde eski bir ok yarası vardı.
+
+>>> Sabah | yemin
+Kayra uyandığında rüya hâlâ sıcaktı. Çocukluğum, diye düşündü. Ustamla ilk idmanım.
+
+Elini kaldırıp baktı. Yara yoktu.
+
+Hiç olmamıştı.
+
+Uzun süre bunu düşünmedi. Önünde kazanılacak altı turnuva vardı.
 
 
 === ara_2 ===
 
 >>> İz | iz
-Kayra yolda Kara Tamgalıların izini bulur: söndürülmüş bir ocak, kırık bir zincir.
+Kara Tamgalıların geçtiği yolda söndürülmüş bir ocak buldu. Küller hâlâ ılıktı.
 
-Umay yaşıyor. Ve kaçmaya çalışmış.
+Ocağın yanında kırık bir zincir. Ve ocağı çevreleyen taşlarda, bir bıçak ucuyla kazınmış küçük işaretler.
+
+Kayra işaretleri tanımadı. Ama zinciri tanıdı: kırılmıştı, kesilmemişti.
+
+Kaçmaya çalışmış, diye düşündü. Beni bekliyor.
+
+Taşlardaki işaretleri bir kez daha saydı. Yedi tane. Hepsi kuzeyi değil, geldiği yolu, güneyi gösteriyordu.
+
+Kayra bunu önemsemedi.
+
+>>> Rüya: Uzak | ruya
+O gece rüyasında Umay'ı gördü.
+
+Bozkırın ortasında, sırtı ona dönük.
+Kayra koştu.
+Ne kadar koşarsa Umay o kadar uzaklaştı.
+
+Bir düşünce geçti aklından. Kendi düşüncesiydi. Kendi sesiyle.
+
+Ben yetişemedim.
+
+Bir daha yetişemezsem?
+
+>>> Uyanış | kilic
+Kayra uyandığında elleri Pusat'ın kabzasındaydı. Uykusunda kılıcı çekmişti.
+
+Kabzadaki pas biraz daha incelmişti. Altındaki işaret biraz daha belirginleşmişti.
+
+Kayra bunu fark etmedi. Fark ettiği tek şey, artık daha hızlı gitmesi gerektiğiydi.
 
 
 === ara_3 ===
 
 >>> Pusat parlıyor | parlama
-Gece ateşin başında Pusat ilk kez parlar. Kazanılan tamgalar kılıcın üzerinde harf gibi belirmeye başlamıştır.
+Gece ateşin başında Pusat ilk kez parladı.
 
-Kayra bunu yorgunluğa yorar ve uyur.
+Kılıcın üstünde, kazanılan üç tamga harf gibi belirmişti. Biri soluk, biri daha parlak, sonuncusu hâlâ sıcak.
+
+Kayra gözlerini ovuşturdu. Yorgunluktan, dedi kendine.
+
+Kılıcı kınına soktu. Işık kınının ağzından hâlâ sızıyordu.
+
+>>> Yoldaki adam | yoldaki_adam
+Sabah, sisin içinden bir atlı çıktı. Kara zırhlı, yaşlı, tek başına.
+
+Kayra elini kılıcına götürdü. Atlı durdu. Kılıcına dokunmadı bile.
+
+— Demek o sensin.
+
+— Umay nerede?
+
+— Güvende. Bizden güvende olabileceği kadar.
+
+Atlı bir süre Pusat'ın kınına baktı. Sonra Kayra'nın yüzüne. Sesi değişti; daha yorgun, daha alçak.
+
+— Kılıcı toprağa göm, çocuk. Ve evine dön.
+
+>>> Kibir | yoldaki_adam
+— Kızı fidye diye kaçırıp kılıcı isteyen sendin, dedi Kayra. Şimdi neden gömmemi istiyorsun?
+
+Kara Tolun cevap vermedi. Atını çevirdi.
+
+Sisin içinde kaybolmadan önce bir şey söyledi. Kayra ancak yarısını duydu:
+
+— ...ben de böyle bakardım.
+
+Kayra onun arkasından tükürdü. Korkuyor, diye düşündü. Benden korkuyor.
+
+>>> Rüya: Şüphe | ruya
+O gece ses yine geldi. Ama bu kez Kayra'nın sesi değildi tam olarak. Biraz daha derin. Biraz daha yakın.
+
+Onu öldürebilirdik.
+Orada, sisin içinde.
+Neden beklemeliyiz?
+
+Kayra rüyasında cevap verdi:
+
+— Töre.
+
+Ses bir süre sustu. Sonra, neredeyse nazikçe:
+
+Töre Umay'ı geri getirmedi.
+Biz getireceğiz.
+
+Kayra sabah uyandığında "biz" kelimesini hatırlamadı.
 
 
 === ara_4 ===
 
->>> Büyük Sır | sir
-Bilge İnal gelir ve gerçeği anlatır: Kayra'nın taşıdığı kılıç Ulu Pusat'ın ta kendisidir. Umay da Pusat Bekçileri soyundandır.
+>>> Baba | sir
+Dördüncü tamganın gecesi Bilge İnal, Kayra'nın ateşine geldi. Yolculuk onu yaşlandırmıştı.
 
-Kara Tolun'un giydiği zırh, Ulu Pusat'ın diğer parçasıdır: Ulu Zırh.
+Uzun süre oturdular. Sonra İnal kılıcı istedi. Kabzadaki pası başparmağıyla sildi. Altından bir tamga çıktı.
 
-Aynı gece Ak Sakal Kutluğ'un gerçek kimliği ortaya çıkar: o, yıllar önce Pusat'ı mühürleyen Baş-Kam'dır. İkisi de iki parça birleşince ne olacağını söylemez. Kutluğ yalnızca uyarır:
+— Bu, Ulu Pusat. Kara Tolun'un istediği kılıç. Benim soyum, Bekçiler, onu bir ömür boyu sakladı.
 
-"Zırha dokunma."
+— Umay da mı?
+
+— Umay da.
+
+>>> Söz | sir
+Kayra ona yoldaki taşları anlattı. Yedi işaret, hepsi güneyi gösteren.
+
+İnal'in yüzü bir an karardı.
+
+— Bekçi işareti. "Yaşıyor" demek.
+
+Sonra, ateşe bakarak, Kayra'nın sormadığı bir şeyi anlattı:
+
+— Kılıcı sana ben vermedim, oğul. Umay verdi. Baskından bir ay önce benden söz aldı: "Bana bir şey olursa kılıcı Kayra'ya ver." Ben istemedim. Sen çocukken sandık senin yanında tıkırdardı. Bunu bilirdim.
+
+— Neden istedi?
+
+İnal kılıcı ona geri uzattı.
+
+— Seni korumak için.
+
+>>> Usta | baskam
+Aynı gece Ak Sakal Kutluğ ateşin öbür yanına oturdu. Yüzünde her zamanki şaka yoktu.
+
+— İnal sana yarısını söyledi. Ötekini ben söyleyeyim.
+
+Kutluğ'un sesi değişti. Bir kamın sesiydi bu: davul derisi gibi gergin.
+
+— Pusat'ı mühürleyen bendim. Bir zamanlar Baş-Kam derlerdi bana. Kara Tolun'un sırtındaki zırh, Pusat'ın öteki yarısıdır. Ulu Zırh.
+
+— Kara Tolun'u tanıyor musun?
+
+Kutluğ ateşe bir dal attı.
+
+— Bozkırda kim tanımaz.
+
+Kalkarken yalnızca bir şey söyledi:
+
+— Zırha dokunma.
+
+>>> Rüya yok | ruya
+O gece Kayra rüya görmedi.
+
+Haftalardır ilk kez. Uyudu ve uyandı; arada hiçbir şey yoktu.
+
+Sabah, sessizliğin içinde uzun süre oturdu. Dinlendiğini hissetmesi gerekiyordu.
+
+Hissetmedi.
+
+Bir şeyi özlediğini fark etti ve ne olduğunu kendine söylemedi.
 
 
 === ara_5 ===
 
 >>> Bozkurt | bozkurt
-Sisli bir sabah bir bozkurt Kayra'nın yolunda belirir. Bir süre bakışırlar. Sonra kurt yürümeye başlar.
+Altıncı tamganın sabahı sis yere çökmüştü. Sisin içinden bir bozkurt çıktı.
 
-Kayra onu izler. Kurt onu son turnuvanın yapılacağı yere götürür.
+Kayra'yla bakıştılar. Kurt korkmadı. Kayra da.
+
+Kurdun boynunda ince bir kiriş parçası düğümlüydü. Kayra o düğümü tanıdı. Umay yay kirişini hep böyle bağlardı.
+
+Kurt yürümeye başladı. Kayra onu izledi.
+
+>>> Rüya: Yedi boy | ruya_yedi_boy
+O gece ses geri döndü. Bekleyen biri gibi, sabırla.
+
+Yanan obalar.
+Yedi sancak, birbirine karşı.
+Kardeş kardeşe kılıç çekiyor.
+Kut Arenası'nda tek bir taht. Oturanın yüzü yok.
+
+Ölülerin arasında genç bir kam, kırık bir davulu göğsüne bastırmış, ağlıyor.
+
+Kara Tolun düştüğünde ne olacak sanıyorsun?
+Onları bir arada tutan senin turnuvan değil.
+Ortak bir korku.
+Korku gidince ne kalacak?
+
+>>> Rüya: Teklif | ruya
+Kayra rüyasında dumanın içinde durdu.
+
+Birini kurtarmak için savaştın.
+
+— Herkesi kurtarmak istiyorum.
+
+O hâlde neden hâlâ yalnızca bir kılıç taşıyorsun?
+
+Kayra cevap veremedi. Ses beklemedi de.
+
+Biz yetişebiliriz.
+Bu kez herkese.
+
+>>> Uyanış | bozkurt
+Kayra uyandığında kurt gitmişti. Sis kalkmıştı. Uzakta, son turnuvanın davul arenası görünüyordu.
+
+İlk kez Umay'dan başka bir şey için savaşacağını düşündü.
+
+Bu düşünce onu korkutmadı. Asıl korkutucu olan da buydu.
 
 
 === ara_6 ===
 
 >>> Ulu Başbuğ | basbug
-Yedi boyun tamgası Pusat'ın üzerinde parlar. Kayra Ulu Başbuğ ilan edilir.
+Yedinci tamga Pusat'ın üzerinde yandı. Yedi boyun beyi Kayra'nın önünde diz çöktü.
 
-Gökyüzü kararır. Kara Tolun kara bir duman içinde görünür:
+Kayra Ulu Başbuğ ilan edildi. Davullar çaldı. Kimse gülmedi.
 
-"Kılıcı bana kendi elinle getiriyorsun, Başbuğ. Töre ne der, bilirsin: kazanan, yenilenin pusatını alır."
+Kayra kalabalığın içinde yaşlı bir yüz aradı. {boy} beyi oradaydı. Kayra'ya değil, gökyüzüne bakıyordu.
+
+>>> Kara duman | basbug
+Gökyüzü karardı. Kara bir duman arenanın ortasına çöktü ve dumanın içinde Kara Tolun belirdi.
+
+— Kılıcı bana kendi elinle getiriyorsun, Başbuğ. Töre ne der, bilirsin: kazanan, yenilenin pusatını alır.
+
+Duman dağılmadan önce son bir şey söyledi. Bu kez sesi o kadar alçaktı ki Kayra yanlış duyduğunu düşündü:
+
+— Çabuk gel.
+
+>>> Kutluğ'un itirafı | itiraf
+O gece Kutluğ, Kayra'nın çadırına geldi. Yere oturdu, uzun süre konuşmadı.
+
+— Kara Tolun'u tanıyorum, dedi sonunda. Ben yetiştirdim onu. Senin gibi bir oba çocuğuydu. Senin gibi yedi turnuvayı kazandı. Senden önceki son Ulu Başbuğ oydu.
+
+Kayra'nın eli kılıcın kabzasına gitti.
+
+— Boylar birbirine düşmek üzereydi. Pusat'ı ve zırhı birleştirdi, savaşı durduracaktı. Zırhı giyerken bana ne dedi, biliyor musun?
+
+Kutluğ'un sesi kırıldı.
+
+— "Bu kez farklı olacak."
+
+>>> Neden şimdi | itiraf
+— Neden şimdi söylüyorsun?
+
+— Çünkü ona baştan söylemiştim. Her şeyi. "Ben farklıyım, usta" dedi.
+
+Kutluğ ayağa kalktı.
+
+— Sonra savaş çıktı. Ben kılıcı ondan söktüm. Zırhı sökemedim.
+
+Kapıda durdu, dönmeden konuştu:
+
+— Bilmek kimseyi durdurmaz, Kayra. Ben yalnızca sen de bilesin istedim.
+
+>>> Rüya: Teslim | ruya
+O gece ses Kayra'nın en yakınındaydı. Neredeyse kulağının dibinde.
+
+Kutluğ bizi ondan ayırdı.
+Ve savaş bitti mi?
+Bitmedi.
+Yarım bıraktığı için bitmedi.
+
+Bırakırsan yine yarım kalacak.
+
+Kayra sabah uyandığında bunun kimin düşüncesi olduğunu artık bilmiyordu.
 
 
 === before_final ===
 
 >>> Kut Arenası | kut
-Kayra bulutların üstündeki dev kam davuluna, Kut Arenası'na çıkar.
+Kayra bulutların üstündeki dev kam davuluna, Kut Arenası'na çıktı.
 
-Kara Tolun Ulu Zırh'ı kuşanmıştır. Pusat zırha yaklaştıkça kılıç Kayra'nın elinde titrer.
+Kara Tolun ortada bekliyordu. Ulu Zırh'ın göğsündeki mühür yavaşça nefes alır gibi parlıyordu. Pusat zırha yaklaştıkça kılıç Kayra'nın elinde titredi. Korkudan değil. Açlıktan.
 
-Arenanın kenarında, demir bir kafeste Umay vardır.
+Arenanın kenarında, demir bir kafeste Umay vardı.
+
+>>> Umay | kut
+Haftalardır ilk kez göz göze geldiler.
+
+Kayra bir şey söylemek istedi. Ama önce Umay konuştu:
+
+— Neden geldin?
+
+— Seni almaya.
+
+Umay'ın gözü kılıca kaydı.
+
+— Kılıcı getirdin.
+
+Teşekkür etmedi. Ağlamadı. Sonra gözlerini Kayra'dan çekti ve zırhın göğsündeki mühre dikti. Bir daha oradan ayırmadı.
+
+>>> Fısıltı | kut
+Kara Tolun kılıcını çekti. Davul gerildi. Yedi boy, bulutların altında bekliyordu.
+
+Dövüş başlamadan, yalnızca Kayra'nın duyabileceği bir sesle konuştu:
+
+— Kazanınca dokunma.
+
+Kutluğ'un sözünün aynısı. Kayra bunu bir tuzak sandı.
 
 
 === final_win ===
 
 >>> Zafer | zafer
-Kara Tolun dizlerinin üstüne çöker. Töreye göre Ulu Zırh kazanana geçer.
+Kara Tolun dizlerinin üstüne çöktü. Ulu Zırh'ın göğsündeki mühür, Umay'ın okunun açtığı yerden çatlamıştı. Çatlaktan kara duman sızıyordu.
 
-Zırh Pusat'a dokunduğu an iki parça birleşir, mühür çözülür. Kayra ilk kez büyük gücü hisseder.
+Davulun derisi sustu. Bulutların altında yedi boy nefesini tuttu.
 
->>> Gizli güç | gizli
-Ve anlar: bütün turnuva boyunca Pusat ona sessizce yardım etmişti. Her tamgayla biraz daha.
+Kayra kılıcını indirdi. Kazanmıştı.
 
-Şimdi Kutluğ'un neden "Zırha dokunma" dediğini de anlar.
+Bir süre buna inanamadı.
 
-Güç mü, sevgi mi?
+>>> Tolun'un yüzü | tolun_yuzu
+Kara Tolun'un miğferi yuvarlanıp düştü. Altından yaşlı, yorgun bir yüz çıktı.
+
+Kayra o yüzü tanıdı. İlk rüyasındaki genç alpın yüzüydü bu, yıllar sonra.
+
+Kara Tolun miğferi almak için sağ elini uzattı. Elinin üstünde eski bir ok yarası vardı.
+
+— O anılar, dedi Kayra. Irmak. Kara sakallı usta...
+
+— Benimdi, dedi Kara Tolun. Hepsi.
+
+>>> Künay | tolun_yuzu
+Kara Tolun kafese, Umay'a baktı. Uzun süre baktı.
+
+— Künay da böyle bakardı. Zırhı ilk giydiğim gün.
+
+Gülmeye çalıştı, beceremedi.
+
+— Ben de duydum o sesi, çocuk. Her gece. Kendi sesimle. Yetişemediğim her şeyi bana tek tek saydı.
+
+>>> Töre | gizli
+Ulu Zırh'ın kayışları kendiliğinden çözüldü. Zırh, Kara Tolun'un sırtından bir deri gibi soyuldu.
+
+Töre buydu: kazanan, yenilenin pusatını alır.
+
+Zırh Pusat'a dokunduğu an iki parça birbirine kenetlendi. Mühür çözüldü.
+
+Kayra'nın içinden bir ışık geçti. Ve bir anda her şeyi anladı. Yedi turnuvanın her vuruşunda, her doğruluşunda kılıç ona yardım etmişti. Her tamgayla biraz daha.
+
+Zaferlerinin hiçbiri yalnızca onun değildi.
+
+>>> Ses | ruya_yedi_boy
+Ve ses geldi. Bu kez uyurken değil. Gözleri açıkken.
+
+Yedi boyun savaşını yeniden gördü. Ama şimdi her şey berraktı: sancaklar eskiydi. Ölülerin arasında ağlayan genç kam Kutluğ'du. Tahtta oturan yüzsüz adam Kara Tolun'du.
+
+Bu bir kehanet değildi. Bir hatıraydı.
+
+Evet, dedi ses. Hiç saklamadan.
+Geçmişti.
+Ama sen bırakırsan, gelecek de olacak.
+
+>>> Bu kez | tolun_yuzu
+Kara Tolun yere uzandı. Zırhsız, küçücük görünüyordu.
+
+Kayra'nın bileğini tuttu. Parmakları buz gibiydi.
+
+— Ben de öyle dedim. "Bu kez farklı olacak."
+
+Son nefesinde bunu bir söz gibi değil, bir yalvarış gibi söyledi:
+
+— Bu kez... farklı olsun.
+
+>>> Umay | umay_karsi
+Umay kafesin kırık kapısından çıktı. Yayını gerdi. Okun ucu Kayra'nın göğsüne değil, birleşmiş zırhın göğsündeki mühre bakıyordu.
+
+— Kılıcı sana ben verdirdim, dedi. Seni korumak için. Senin yerine karar verdim.
+
+Sesi titremedi. Eli titredi.
+
+— Yanlış yaptım.
+
+>>> Yerine yaşayamazsın | umay_karsi
+— Savaş çıkacak, Umay. Gördüm.
+
+— Belki.
+
+— Durdurabilirim.
+
+— Biliyorum. Herkesin korkusunu ortadan kaldırabilirsin, Kayra. Ama onların yerine yaşayamazsın.
+
+Okunu indirmedi. Kaldırmadı da.
+
+— Savaş çıkarsa onların savaşı olur. Barış gelirse, onların barışı.
+
+>>> Seçim | gizli
+Pusat elinde ılık ve sabırlıydı. Ses artık hiçbir şey söylemiyordu. Söylemesine gerek yoktu.
+
+Kayra'nın bütün korkuları, kendi sesiyle, içinde bekliyordu.
+
+İnsanları korumak için onların özgürlüğünü elinden almaya hakkın var mı?
 
 
 === ending_a ===
 
->>> Destan Sonu | son_a
-Kayra birleşen gücün çekimine direnir. Kılıcı ve zırhı Pusat Bekçisi Umay'a, töreye teslim eder. İki parça yeniden ayrı ayrı mühürlenip saklanır.
+>>> Ayrılık | son_a
+Kayra zırhın kayışlarını çözmeye çalıştı. Parmakları dinlemedi. Umay yayını yere bıraktı ve yardım etti. Birlikte, kayış kayış.
 
-Kayra ile Umay obalarına döner. Yedi boyun katıldığı büyük bir toyla evlenirler.
+Zırh yere düştüğünde Pusat ilk kez gerçekten sustu.
 
->>> Ozan | son_a
+Kutluğ ve Umay, Bekçi töresiyle iki parçayı ayrı ayrı mühürlediler. Pusat'ı kuzeyin buzlu dağlarına götürdüler. Ulu Zırh'ı güneyin unutulmuş taş mabedine.
+
+İkisinin arasına bütün bozkırı koydular.
+
+>>> Yıllar | son_a
+Boylar iki kez savaşın eşiğine geldi. İkisinde de kendi aralarında konuşup geri döndüler. Güvende değillerdi. Ama kararları kendilerinindi.
+
+Kayra ile Umay, yedi boyun katıldığı büyük bir toyla evlendiler.
+
+Kayra bir daha rüyasında ses duymadı. Yine de bazı geceler uyanıp karanlıkta uzun süre dinledi.
+
+Hiçbir şey duymamak için.
+
+>>> Ozan | ozan_kayra
+Yıllar sonra, bir ateşin başında, yaşlı bir adam kopuzunu akort ediyordu. Torunları çevresine toplanmıştı.
+
+Sesini tanıyorsun. Oyunun başından beri bu hikâyeyi sana anlatan ses.
+
+— Bir zamanlar bozkırın üstünde öyle bir güç vardı ki, onu taşıyan bütün dünyayı değiştirebilirdi.
+
+En küçük torunu sordu:
+
+— O güç hâlâ orada mı?
+
+Yaşlı Kayra cevap vermedi. Kopuzunu çalmaya devam etti.
+
 "Pusat bileğe değil, töreye boyun eğer."
+
+>>> Mühür | muhur_parlar
+Çok uzakta, kuzeyin buzlu dağlarının derinliğinde, mühürlü bir kılıcın üstündeki tamga bir an parladı.
+
+Kimsenin duymadığı bir ses:
+
+"Bu kez farklı olacak."
 
 — SON —
 
 
 === ending_b ===
 
->>> Karanlık Son | son_b
-Zafer sarhoşluğuna ve Pusat'ın kudretine yenik düşen Kayra, kılıcı ve zırhı birlikte kuşanır. Kara Tolun'un etrafındaki kara duman bu kez Kayra'nın üzerine siner.
+>>> Kırık hatıra | kirik_hatira_tam
+Kut Arenası'nın derisi kanla gerilmiş. Yedi boyun sancağı yerde, çamurun içinde.
 
-Umay hayal kırıklığıyla geri çekilir; Bekçi soyunun görevini sürdürecektir. Kayra ise Kut Arenası'nın yeni yenilmez, yalnız ve korkulan hükümdarı olur.
+Kara duman artık birinin etrafında dönmüyor. Onun içinden çıkıyor.
 
->>> Ozan | son_b
-"Bazen ejderhayı yenen alp, onun tahtına oturur..."
+Umay yaklaşıyor. Bu kez yüzünü görüyorsun.
+
+— Bu sen değilsin.
+
+— Seni korumak için yaptım.
+
+— Beni korumadın. Beni kaybettin.
+
+Umay yayını yere bıraktı. Arkasını döndü ve gitti. Bir kez bile dönüp bakmadı.
+
+>>> Demir barış | son_b
+Savaşlar bitti. Boylar itaat etti. Kimse aç kalmadı, kimse yetişemediği için ağlamadı.
+
+Her isyan biraz daha güç istedi. Kayra her seferinde verdi.
+
+Demir Ordu büyüdü. Saflarında yeni yüzler vardı: bir zamanlar Kayra'nın davul arenalarında yendiği şampiyonlar. Gözleri boştu. Korkmuyorlardı artık.
+
+Hiçbir şey hissetmiyorlardı.
+
+>>> Ozan | ozan_umay
+Bir ateşin başında, yaşlı bir kadın kopuzunu akort ediyordu. Saçları ağarmış, sağ elinde eski bir kiriş yarası.
+
+Sesini tanıyorsun. Oyunun başından beri bu hikâyeyi sana anlatan ses.
+
+— Zamanın olmadığı bir çağda, Ulu Bozkır'da yedi boy aynı göğün altında yaşardı.
+
+Yaşardı.
+
+>>> Taht | son_b
+Kut Arenası'nda, tek bir tahtta, artık genç olmayan bir adam oturuyor. Zırhı her yıl biraz daha ağır.
+
+Geceleri bir ses duyuyor. Kendi sesiyle.
+
+Çok uzakta, küçük bir obada, bir çocuk uykusunda gülümsüyor.
+
+— SON —
+
+
+// ---------------- GİZLİ SON (Destan + Karanlık Son görüldükten sonra yeni oyunda açılır) ----------------
+
+=== intro_gizli ===
+
+>>> Kırık hatıra | kirik_hatira_kunay
+Kut Arenası'nın derisi kanla gerilmiş. Yedi boyun sancağı yerde, çamurun içinde.
+
+Kara duman artık birinin etrafında dönmüyor. Onun içinden çıkıyor.
+
+Bir kadın yaklaşıyor. Bu kez yüzünü görüyorsun. Umay değil.
+
+— Bu sen değilsin.
+
+— Seni korumak için yaptım.
+
+— Beni korumadın. Beni
+
+>>> Bu kez | ruya
+Karanlık.
+
+Uzun bir sessizlik.
+
+Sonra o ses. Bu kez kime konuştuğunu biliyorsun.
+
+"Bu kez farklı olacak."
+
+
+=== ending_c ===
+
+>>> Ayrılık | son_a
+Kayra zırhın kayışlarını çözdü. Umay yardım etti. Kayış kayış.
+
+Zırh yere düştüğünde Pusat sustu. Ama Kayra bu sessizliğe artık güvenmiyordu.
+
+>>> Yedi tamga | tamga_iade
+Kayra kılıcı dizine dayadı ve yedi tamgayı Pusat'ın üstünden tek tek kazıdı. Her tamga, bir boyun beyinin avucuna düştü.
+
+Beyler ne yapacaklarını bilemediler.
+
+— Bundan sonra Kara Tolun'a karşı birini seçmeyeceksiniz, dedi Kayra. Birbirinizi seçeceksiniz. Her seferinde. Yeniden.
+
+Bulutların altında kimse konuşmadı. Sonra, kalabalığın arkasında, Ak Sakal Kutluğ güldü. Yıllardır ilk kez gerçekten.
+
+>>> Ulu Başbuğ olmayacak | umay_karsi
+— Ya korkarlarsa? dedi Umay.
+
+— Korkacaklar.
+
+— Ve sana gelecekler.
+
+— Gelmesinler. Birbirlerine gitsinler.
+
+Umay uzun süre ona baktı. Sonra yayını omzuna astı.
+
+— Bekçiler bunu nesillerdir yapmaya çalışıyor, dedi. Kılıcı saklayarak.
+
+— Kılıç hiç mesele değildi.
+
+>>> Ses | ruya
+O gece Kayra rüya görmedi. Ertesi gece de.
+
+Ama bir sabah, bir obada bir çocuğun ağladığını duyduğunda, içinden bir düşünce geçti. Kendi sesiyle.
+
+Onu koruyabilirdin.
+
+Kayra durdu. Ve anladı. Ses kılıçta değildi. Hiç olmamıştı. Kılıç yalnızca bir kapıydı. Ses, o korktukça konuşuyordu.
+
+Kılıcı gömebilirdin. Zırhı mühürleyebilirdin.
+
+Korkuyu gömemezdin.
+
+>>> Ozan | ozan_bos
+Bir ateşin başında, kopuz yerde duruyor. Ozanın yeri boş.
+
+Bu hikâyeyi sana kim anlattı?
+
+Belki Kayra. Belki Umay.
+
+Belki de bu hikâyeyi her anlatan, onu biraz daha kendi korkusuna benzetti.
+
+>>> Başka bir yerde | yeni_uyuyan
+Çok uzakta, başka bir zamanda, başka biri uykuya daldı.
+
+Rüyasında karanlık bir bozkır gördü. Uzakta bir savaşçı duruyordu.
+
+— Korkmana gerek yok.
+
+Bir süre sessizlik.
+
+— Ben seni koruyabilirim.
+
+Uyandığında rüyasını hatırlamadı. Ama yatağının yanında duran eski taşın üstünde, daha önce hiç fark etmediği bir tamga vardı.
 
 — SON —

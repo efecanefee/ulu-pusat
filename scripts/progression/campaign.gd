@@ -7,6 +7,7 @@ extends RefCounted
 ## Kayıt: user://progress.cfg
 ##   [campaign] active, tribe, t (turnuva 0..7; 7 = final), m (maç 0..3), beaten (boy id listesi), ending
 ##   [unlocks] <pusat id> = true      [progress] tamgas = yenilen şampiyon sayısı
+##   [meta] seen_endings = ["A", "B", "C"]  (yeni destanda silinmez; A ve B görülünce Gizli Son yolu açılır)
 ## Kullanım: const Campaign := preload("res://scripts/progression/campaign.gd")
 ## Öncü adları kurgudur (tarihî kişi değildir). Şampiyonlar hikâye taslağı §7.3'ten.
 
@@ -107,7 +108,21 @@ static func start_new(tribe_id: String) -> void:
 static func set_ending(ending: String) -> void:
 	var cfg := _load()
 	cfg.set_value("campaign", "ending", ending)
+	var seen: Array = Array(cfg.get_value("meta", "seen_endings", []))
+	if not seen.has(ending):
+		seen.append(ending)
+	cfg.set_value("meta", "seen_endings", seen)
 	cfg.save(PROGRESS_PATH)
+
+
+static func seen_endings() -> Array:
+	return Array(_load().get_value("meta", "seen_endings", []))
+
+
+## Gizli Son yolu: Destan (A) ve Karanlık (B) sonlarının ikisi de görüldüyse açık.
+static func secret_unlocked() -> bool:
+	var seen := seen_endings()
+	return seen.has("A") and seen.has("B")
 
 
 # ------------------------------------------------------------------ sıra ve maçlar
