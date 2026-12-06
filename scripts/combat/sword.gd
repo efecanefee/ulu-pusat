@@ -123,6 +123,11 @@ var _charge_player: AudioStreamPlayer
 var _full_flash: float = 0.0
 var _swing_side: float = 1.0
 var _swing_center: float = 0.0  # rakibe doğru açı (dünya)
+## Aşama 9: kılıç izi (savuruşta bıçağın arkasında solan şerit).
+@export var trail_enabled: bool = true
+@export var trail_points: int = 9
+@export var trail_min_speed: float = 420.0
+var _trail: Array = []  # [[kök (dünya), uç (dünya)], ...] eskiden yeniye
 
 
 func _ready() -> void:
@@ -456,7 +461,38 @@ func get_tip_speed_vector() -> Vector2:
 	return linear_velocity + Vector2(-r.y, r.x) * angular_velocity
 
 
+func _update_trail() -> void:
+	if not trail_enabled:
+		_trail.clear()
+		return
+	var fast: bool = get_tip_speed() >= trail_min_speed and (is_swinging() or stance == Stance.ATTACK)
+	if fast:
+		_trail.append([to_global(Vector2(length * 0.45, 0.0)), get_tip_position()])
+		while _trail.size() > trail_points:
+			_trail.pop_front()
+	elif not _trail.is_empty():
+		_trail.pop_front()  # hız düşünce iz yavaşça kısalır
+
+
+func _draw_trail() -> void:
+	var n: int = _trail.size()
+	if n < 2:
+		return
+	var col: Color = Color(1.0, 0.95, 0.85)
+	if _charge_ratio > 0.5:
+		col = Color(1.0, 0.65, 0.25)
+	for i in range(n - 1):
+		var a0: Vector2 = to_local(_trail[i][0])
+		var t0: Vector2 = to_local(_trail[i][1])
+		var a1: Vector2 = to_local(_trail[i + 1][0])
+		var t1: Vector2 = to_local(_trail[i + 1][1])
+		var k: float = float(i + 1) / float(n)
+		draw_colored_polygon(PackedVector2Array([a0, t0, t1, a1]), Color(col.r, col.g, col.b, 0.38 * k * k))
+		draw_line(t0, t1, Color(1, 1, 1, 0.6 * k), 2.0)
+
+
 func _draw() -> void:
+	_draw_trail()
 	var w: float = blade_width
 	# Kabza ve balçak (pusata göre).
 	match hilt_style:
@@ -521,4 +557,5 @@ func _process(delta: float) -> void:
 		_sfx("charge_full", -3.0)
 	_was_full = c >= 1.0
 	_full_flash = maxf(_full_flash - delta, 0.0)
+	_update_trail()
 	queue_redraw()

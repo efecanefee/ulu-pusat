@@ -173,6 +173,9 @@ var hand_anchor: Node2D
 
 # --- Durum (okunur) ---
 var is_grounded: bool = false
+## Aşama 9: sert inişte ayakların altından toz kalkar (yalnızca görüntü).
+@export var landing_dust_speed: float = 520.0
+var _fall_speed: float = 0.0
 var is_balanced: bool = true
 ## Denge kaybından bu yana geçen süre (sn). Aşama 4'te düşürme puanı için kullanılacak.
 var unbalanced_time: float = 0.0
@@ -351,7 +354,11 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_keep_inside_arena()
 	var touching_pad: bool = Engine.get_physics_frames() - _contact_frame <= 2
+	var was_grounded: bool = is_grounded
 	is_grounded = touching_pad or get_bottom_y() >= surface_y - ground_tolerance
+	if is_grounded and not was_grounded and _fall_speed >= landing_dust_speed:
+		_spawn_dust(Vector2(global_position.x, get_bottom_y()), clampf(_fall_speed / 1200.0, 0.3, 1.0))
+	_fall_speed = maxf(linear_velocity.y, 0.0)
 	if not touching_pad:
 		_contact_up = Vector2.UP
 	_jump_timer = maxf(_jump_timer - delta, 0.0)
@@ -632,3 +639,32 @@ func _show_body_name() -> bool:
 ## Kavim görünüşü: göğüste kuşak ve başta boyun başlığı (Aşama 9'da gerçek çizimlerle değişecek).
 func _draw_tribe(h: Vector2, face: float) -> void:
 	TribeArt.draw_gear(self, h, face, headgear, accent_color, body_color)
+
+
+func _spawn_dust(point: Vector2, strength: float) -> void:
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = int(10 + 14 * strength)
+	p.lifetime = 0.55
+	p.direction = Vector2.UP
+	p.spread = 80.0
+	p.initial_velocity_min = 60.0
+	p.initial_velocity_max = 140.0 + 160.0 * strength
+	p.gravity = Vector2(0.0, 120.0)
+	p.damping_min = 120.0
+	p.damping_max = 220.0
+	p.scale_amount_min = 4.0
+	p.scale_amount_max = 9.0 + 6.0 * strength
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.85, 0.78, 0.65, 0.55))
+	ramp.set_color(1, Color(0.75, 0.68, 0.55, 0.0))
+	p.color_ramp = ramp
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(22.0, 2.0)
+	p.top_level = true
+	p.global_position = point
+	p.z_index = 12
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.2, true, false, true).timeout.connect(p.queue_free)

@@ -1,5 +1,19 @@
 # ULU PUSAT — Prototip
 
+## Aşama 9 devam: vuruş efektleri, boy arenaları, menü görünümü
+
+- **Kılıç izi:** hızlı savuruşta bıçağın arkasında solan beyaz şerit (dolu güçte turuncu). Kapatmak için kılıçta
+  `Trail Enabled`.
+- **Vuruş parlaması:** isabette genişleyen halka ve dört köşeli ışık (kılıç kılıca çarpınca mavi).
+- **İniş tozu:** sert yere inişte ayakların altından toz kalkar (`Landing Dust Speed`).
+- **Boylara özel arenalar** (`scripts/arena/arena_backdrop.gd`): Göktürk yazıt taşları, Uygur fenerli şehir
+  meydanı, Hun atlı ordugâhı, Kıpçak taş heykelli tepe, Peçenek nehir geçidi, Karluk dağ kalesi, Selçuklu
+  çinili avlu; final bulutların üstünde Kut Arenası; antrenman gece obası. Destan'da turnuvanın boyu,
+  serbest maçta rakibin boyu. Çarpışma ve oynanış aynı.
+- **Ana menü:** kitap kapağı sağda, bulanık hâli arka planda.
+- **Menü görünümü:** tüm düğmeler koyu zemin, altın kenarlı; yazılar gölgeli (`assets/ui/ulu_theme.tres`,
+  Proje Ayarları > GUI > Theme).
+
 ## Aşama 9 başladı: kitap resimleri hikâyede, karakterler daha özenli
 
 - **Hikâye resimleri:** kitap için Figma'da yapılan 14 resim `assets/story/*.jpg` olarak hikâye sahnelerine kondu.

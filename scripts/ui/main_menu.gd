@@ -34,12 +34,13 @@ func _build() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg.draw.connect(_draw_bg)
 	add_child(_bg)
+	_build_cover()
 
 	var title := Label.new()
 	title.text = "ULU PUSAT"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.position = Vector2(0, 150)
-	title.size = Vector2(1920, 140)
+	title.size = Vector2(_menu_w(), 140)
 	title.add_theme_font_size_override("font_size", 120)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
 	title.add_theme_constant_override("outline_size", 16)
@@ -49,13 +50,13 @@ func _build() -> void:
 	sub.text = "Başbuğluk Toyu"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 290)
-	sub.size = Vector2(1920, 50)
+	sub.size = Vector2(_menu_w(), 50)
 	sub.add_theme_font_size_override("font_size", 34)
 	sub.modulate = Color(0.85, 0.85, 0.9)
 	add_child(sub)
 
 	var box := VBoxContainer.new()
-	box.position = Vector2(730, 400)
+	box.position = Vector2(_menu_w() * 0.5 - 230.0, 400)
 	box.add_theme_constant_override("separation", 16)
 	add_child(box)
 
@@ -74,7 +75,7 @@ func _build() -> void:
 		_first = _button(box, "Destan" if not Campaign.is_finished() else "Yeni destan", _new_campaign)
 		if Campaign.is_finished():
 			var e := Label.new()
-			e.text = "Destanı bitirdin (%s)." % ("Destan Sonu" if Campaign.get_ending() == "A" else "Karanlık Son")
+			e.text = "Destanı bitirdin (%s)." % {"A": "Destan Sonu", "B": "Karanlık Son", "C": "Gizli Son"}.get(Campaign.get_ending(), "Destan Sonu")
 			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			e.add_theme_font_size_override("font_size", 20)
 			e.modulate = Color(0.8, 0.8, 0.7)
@@ -83,6 +84,58 @@ func _build() -> void:
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
 	_button(box, "Oyundan çık", func() -> void: get_tree().quit())
+
+
+## Kapak resmi (Figma kitap kapağı): bulanık hâli tüm ekran, net hâli sağda dikey. Yoksa eski çizim kalır.
+const COVER := "res://assets/ui/kapak.jpg"
+const COVER_BG := "res://assets/ui/kapak_bg.jpg"
+const COVER_W := 720.0
+var _has_cover: bool = false
+
+
+func _menu_w() -> float:
+	return 1920.0 - COVER_W if _has_cover else 1920.0
+
+
+func _build_cover() -> void:
+	if not (ResourceLoader.exists(COVER) and ResourceLoader.exists(COVER_BG)):
+		return
+	_has_cover = true
+	var bg := TextureRect.new()
+	bg.texture = load(COVER_BG) as Texture2D
+	bg.position = Vector2.ZERO
+	bg.size = Vector2(1920, 1080)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var art := TextureRect.new()
+	art.texture = load(COVER) as Texture2D
+	art.position = Vector2(1920.0 - COVER_W, 0)
+	art.size = Vector2(COVER_W, 1080)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(art)
+	# Resmin sol kenarı arka plana yumuşakça karışır.
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.03, 0.03, 0.05, 1.0))
+	grad.set_color(1, Color(0.03, 0.03, 0.05, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.width = 256
+	gt.height = 4
+	var fade := TextureRect.new()
+	fade.texture = gt
+	fade.position = Vector2(1920.0 - COVER_W - 2.0, 0)
+	fade.size = Vector2(260, 1080)
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.stretch_mode = TextureRect.STRETCH_SCALE
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fade)
+	var tw := create_tween().set_loops()
+	tw.tween_property(art, "modulate", Color(1.06, 1.02, 0.96), 3.0).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(art, "modulate", Color(1, 1, 1), 3.0).set_trans(Tween.TRANS_SINE)
 
 
 func _continue() -> void:
@@ -123,6 +176,8 @@ func _process(delta: float) -> void:
 
 
 func _draw_bg() -> void:
+	if _has_cover:
+		return
 	_bg.draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.07, 0.1))
 	# Dev kam davulu (arena) silüeti.
 	var c := Vector2(960, 1250)

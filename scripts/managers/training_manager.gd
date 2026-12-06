@@ -22,6 +22,7 @@ const Overhead := preload("res://scripts/ui/fighter_overhead.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const Equipment := preload("res://scripts/equipment/equipment.gd")
+const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
 const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
 
 const PROGRESS_PATH := "user://progress.cfg"
@@ -79,6 +80,7 @@ static func load_completed() -> Dictionary:
 func _ready() -> void:
 	# Kukla nötr kalır.
 	FighterStats.apply(player, Tribes.get_selected(), Equipment.get_equipped_items(), Equipment.get_tamga_count())
+	ArenaBackdrop.attach(get_node_or_null("Arena"), "oba")  # antrenman: obanın gece talim yeri
 	player.surface_y = trampoline.get_surface_y()
 	dummy.surface_y = trampoline.get_surface_y()
 	_default_block_chance = ai.block_chance

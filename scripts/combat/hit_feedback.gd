@@ -56,6 +56,7 @@ func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:
 	_start_hitstop(hitstop_max * strength)
 	_shake = maxf(_shake, shake_max * strength)
 	_spawn_sparks(point, strength)
+	_spawn_impact(point, strength, Color(1.0, 0.9, 0.6))
 	_focus = point
 	_kick_zoom(zoom_hit * strength, 0.2)
 	_sfx("hit", -8.0 + 8.0 * strength, randf_range(0.9, 1.1) - 0.15 * strength)
@@ -67,6 +68,7 @@ func on_clash(point: Vector2, speed: float) -> void:
 	_start_hitstop(hitstop_max * strength)
 	_shake = maxf(_shake, shake_max * strength)
 	_spawn_sparks(point, strength, Color(0.75, 0.85, 1.0))
+	_spawn_impact(point, strength * 0.7, Color(0.75, 0.85, 1.0))
 	_sfx("clash", -6.0 + 6.0 * strength, randf_range(0.9, 1.15))
 
 
@@ -163,3 +165,46 @@ func _spawn_sparks(point: Vector2, strength: float, color: Color = Color(0, 0, 0
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(1.0, true, false, true).timeout.connect(p.queue_free)
+
+
+## Aşama 9: vuruş noktasında genişleyen halka ve dört köşeli parlama (gerçek zamanla söner, ağır çekimden etkilenmez).
+func _spawn_impact(point: Vector2, strength: float, col: Color) -> void:
+	var f := ImpactFlash.new()
+	f.strength = strength
+	f.color = col
+	f.position = point
+	f.z_index = 31
+	add_child(f)
+
+
+class ImpactFlash extends Node2D:
+	var strength: float = 1.0
+	var color: Color = Color.WHITE
+	var _age: float = 0.0
+	var _start_ms: int = 0
+	const LIFE := 0.28
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		rotation = randf() * TAU
+		_start_ms = Time.get_ticks_msec()
+
+	func _process(_delta: float) -> void:
+		_age = (Time.get_ticks_msec() - _start_ms) / 1000.0
+		if _age >= LIFE:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var k: float = _age / LIFE
+		var a: float = 1.0 - k
+		var r: float = (14.0 + 46.0 * strength) * (0.3 + 0.7 * sqrt(k))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(color.r, color.g, color.b, a * 0.9), 2.0 + 4.0 * strength * a)
+		var len_: float = (24.0 + 60.0 * strength) * (1.0 - 0.5 * k)
+		var wid: float = (4.0 + 6.0 * strength) * a
+		for i in 4:
+			var d := Vector2.RIGHT.rotated(i * PI * 0.5)
+			var side := d.orthogonal() * wid
+			draw_colored_polygon(PackedVector2Array([side, d * len_, -side]), Color(1, 1, 1, a))
+		draw_circle(Vector2.ZERO, (6.0 + 8.0 * strength) * a, Color(1, 1, 1, a))

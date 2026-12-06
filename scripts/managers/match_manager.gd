@@ -17,6 +17,7 @@ const Equipment := preload("res://scripts/equipment/equipment.gd")
 const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
+const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -75,6 +76,11 @@ func _ready() -> void:
 			theirs = Tribes.get_by_id(str(_cm["tribe_id"]))
 	FighterStats.apply(player, mine, Equipment.get_equipped_items(), Equipment.get_tamga_count())
 	FighterStats.apply(enemy, theirs, their_items)
+	# Arena görünümü: Destan'da turnuvanın boyu (finalde Kut Arenası), serbest maçta rakibin boyu.
+	var arena_theme: String = theirs.id
+	if _campaign:
+		arena_theme = "kut" if _cm["kind"] == "final" else str(_cm["tribe_id"])
+	ArenaBackdrop.attach(get_node_or_null("Arena"), arena_theme)
 	# Aynı boydan rakip birebir aynı görünmesin: koyu ton + gümüş süsler. Destan'da her rakibin
 	# adından gelen küçük bir renk farkı da olur (öncüler birbirinden ayrılsın).
 	var seed_text: String = str(_cm.get("name", "")) if _campaign else ""
