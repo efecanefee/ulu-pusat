@@ -46,7 +46,28 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Boyalı arka plan: res://assets/arena/<tema>.png varsa kod çizimi yerine o gösterilir (zemin resmin alt beşte biri).
+var _picture: Texture2D
+var _picture_checked: bool = false
+
+
+func _picture_for_theme() -> Texture2D:
+	if not _picture_checked:
+		_picture_checked = true
+		for ext in ["png", "jpg"]:
+			var path := "res://assets/arena/%s.%s" % [theme, ext]
+			if ResourceLoader.exists(path):
+				_picture = load(path) as Texture2D
+				break
+	return _picture
+
+
 func _draw() -> void:
+	var pic := _picture_for_theme()
+	if pic:
+		draw_texture_rect(pic, Rect2(0, 0, W, H), false)
+		_vignette()
+		return
 	match theme:
 		"gokturk":
 			_sky([Color(0.16, 0.12, 0.25), Color(0.85, 0.5, 0.3)])
