@@ -100,3 +100,4 @@ Peçenekler = Pechenegs
 Karluklar = Karluks
 Selçuklular = Seljuks
 Kut Arenası = Kut Arena
+Devam  (Enter · Space · tık)      Atla  (Esc) = Continue  (Enter · Space · click)      Skip  (Esc)

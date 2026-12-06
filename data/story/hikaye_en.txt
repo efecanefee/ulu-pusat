@@ -1,0 +1,781 @@
+// ULU PUSAT — Story text (English). Same format and scene keys as hikaye.txt. Used when the language is English.
+// {boy} is replaced with the name of the player's tribe.
+
+
+=== intro ===
+
+>>> A broken memory | kirik_hatira
+The skin of the Kut Arena is stretched taut with blood. The banners of the seven tribes lie in the mud.
+
+The black smoke no longer circles around someone. It pours out of him.
+
+A woman approaches. You cannot see her face; you only hear her voice.
+
+— This is not you.
+
+— I did it to protect you.
+
+— You didn't protect me. You
+
+>>> This time | ruya
+Darkness.
+
+A long silence.
+
+Then a voice, whose you cannot tell. Perhaps yours.
+
+"This time it will be different."
+
+>>> The bard tells | ozan
+In an age without time, seven tribes lived beneath one sky on the Great Steppe.
+
+In the north, the Iron Army waited. On the border there was an old custom, the töre: "No army shall march. The Ulu Başbuğ, who wins the tournaments of all seven tribes, may challenge Kara Tolun to single combat in the Kut Arena."
+
+For years, no one had won all seven tournaments.
+
+Here the bard silences his kopuz for a moment. Then he goes on.
+
+>>> Spring morning | oba
+When Kayra woke, there was a taste of iron in his mouth. He did not remember what he had dreamed. Only, as if he had lost something, he stared for a long time at the smoke hole at the top of the yurt.
+
+Outside, skins of kumis were being carried and the horses' manes braided. Today was the spring festival. Tonight he and Umay would swear their vows.
+
+Umay poked her head through the yurt's doorway.
+
+— Get up. The whole camp is talking about how long you sleep.
+
+— What are they saying?
+
+— They've never seen a groom walk so slowly to his bride's tent.
+
+>>> A question | oba
+In the afternoon they shot arrows. Umay won, as always.
+
+As she unstrung her bow, she asked without looking at Kayra:
+
+— If one day you had to choose... would you choose me, or what is right?
+
+— Are they different?
+
+Umay laughed, but her eyes did not.
+
+— Not yet.
+
+>>> The Keeper's chest | oba
+Toward evening Kayra went into the tent of Umay's father, Bilge İnal, to help him.
+
+In the corner stood an old chest covered in felt. As Kayra passed it, something clinked inside. The sound of iron touching iron.
+
+Bilge İnal raised his head. He looked not at Kayra, but at the chest.
+
+— Mice, he said. There are many mice this year.
+
+>>> The raid | baskin
+On the night of the festival Kayra was out hunting. He was going to bring Umay a fox pelt.
+
+When he returned, the sky was red. By the time he reached the camp, the yurts had turned to ash.
+
+Umay was gone.
+
+On the ground lay her broken knife. Beside it, an iron tamga driven into the earth.
+
+Kayra knelt there for a long time. A single thought filled his mind, and that thought would never leave him for the rest of his life:
+
+If only I had been there.
+
+>>> Ransom | baskin
+Words had been carved into the pole of Bilge İnal's tent:
+
+"Bring me the sword the Keepers hide. Take back your daughter."
+
+There was no name beneath it. There was no need for one.
+
+Bilge İnal did not speak at all that night. He only sat beside the chest.
+
+>>> The master's way | usta
+As Kayra saddled his horse, Ak Sakal Kutluğ seized the reins.
+
+— Where are you going?
+
+— North.
+
+— If you ride alone against the Iron Army, you will die. A dead groom saves no one.
+
+Kayra pulled at the reins. The old man did not let go.
+
+— The töre is clear, son. Win the tournaments of the seven tribes. Become Ulu Başbuğ. Call Kara Tolun to the Kut Arena. He cannot refuse.
+
+— Why can't he refuse?
+
+Kutluğ was silent for a moment.
+
+— Because he knows the töre better than anyone.
+
+>>> A father's gift | kilic
+At daybreak Bilge İnal laid a rusty sword before Kayra.
+
+— An old sword from my ancestors. Save my daughter with it.
+
+Kayra took the sword. It was heavy; a little heavier than it should have been.
+
+Bilge İnal opened his mouth as if to say something more. Then he closed it.
+
+The sword's name was Pusat. On its hilt, beneath the rust, was a faded mark. Kayra did not notice it.
+
+To enter the tournament, he first had to swear an oath in the name of a tribe.
+
+
+=== after_tribe ===
+
+>>> The oath | yemin
+Kayra knelt before the bey of the {boy}. He laid his sword at the bey's feet and swore an oath in the name of the tribe.
+
+The bey looked at the sword, then at Kayra.
+
+— The Chieftain's Gathering will begin with us. Then you will go to the other six tribes. They are not enemies, son. Together we choose the one who will stand against Kara Tolun.
+
+He paused.
+
+— I still remember the last man we chose.
+
+He did not say who it was.
+
+>>> Training | egitim
+Ak Sakal Kutluğ began to train Kayra with Pusat. The same moves every day. The same words every day.
+
+One evening, when Kayra swung the sword exactly as he wanted, the old man smiled:
+
+— Good, To...
+
+He stopped. Coughed.
+
+— Good, Kayra.
+
+From that day on he never looked at the sword for long again. He tried not to.
+
+(Tip: You can enter Training from the tournament map at any time.)
+
+
+=== ara_1 ===
+
+>>> Your tribe behind you | yemin
+The bey of the {boy} rode with Kayra to the edge of the camp. He stroked the neck of Kayra's horse and walked beside him for a long time without a word.
+
+At last he stopped.
+
+— Now our whole tribe stands behind you. Go, and win the trust of the other tribes too.
+
+As Kayra rode off, he looked back. The bey was still there. But he was looking not at Kayra, but at the sword.
+
+>>> Dream: A memory | ruya_hatira
+That night Kayra dreamed he was a young alp.
+
+A black-bearded master.
+
+Wooden swords.
+
+A river he had never seen, at the edge of a camp.
+
+The master laughed. Kayra knew that laugh.
+
+— Good, said the master. Again.
+
+Kayra raised the sword. On the back of his right hand was an old arrow scar.
+
+>>> Morning | yemin
+When Kayra woke, the dream was still warm. My childhood, he thought. My first training with my master.
+
+He raised his hand and looked. There was no scar.
+
+There never had been.
+
+He did not think about it for long. Six tournaments still lay ahead of him.
+
+
+=== ara_2 ===
+
+>>> The trail | iz
+On the road the Black Tamgas had taken, he found a doused campfire. The ashes were still warm.
+
+Beside the fire, a broken chain. And on the stones ringing the fire, small marks scratched with the tip of a knife.
+
+Kayra did not recognize the marks. But he recognized the chain: it had been broken, not cut.
+
+She tried to escape, he thought. She is waiting for me.
+
+He counted the marks on the stones once more. Seven of them. None pointed north. All pointed back the way he had come, to the south.
+
+Kayra paid it no mind.
+
+>>> Dream: Far away | ruya
+That night he dreamed of Umay.
+
+In the middle of the steppe, her back to him.
+
+Kayra ran.
+
+The faster he ran, the farther away she drifted.
+
+A thought crossed his mind. It was his own thought. In his own voice.
+
+I could not reach her.
+
+What if I can't reach her again?
+
+>>> Waking | kilic
+When Kayra woke, his hands were on Pusat's hilt. He had drawn the sword in his sleep.
+
+The rust on the hilt had thinned a little more. The mark beneath it had grown a little clearer.
+
+Kayra did not notice. All he noticed was that he had to go faster now.
+
+
+=== ara_3 ===
+
+>>> Pusat glows | parlama
+That night by the fire, Pusat glowed for the first time.
+
+On the blade, the three tamgas he had won appeared like letters. One faint, one brighter, the last still hot.
+
+Kayra rubbed his eyes. Just tired, he told himself.
+
+He slid the sword into its sheath. Light still seeped from the sheath's mouth.
+
+>>> The man on the road | yoldaki_adam
+In the morning, a rider came out of the mist. Black-armored, old, alone.
+
+Kayra reached for his sword. The rider stopped. He did not even touch his own.
+
+— So it is you.
+
+— Where is Umay?
+
+— Safe. As safe as she can be from us.
+
+The rider stared at Pusat's sheath for a while. Then at Kayra's face. His voice changed; wearier, lower.
+
+— Bury the sword, boy. And go home.
+
+>>> Pride | yoldaki_adam
+— You took the girl for ransom and demanded the sword, said Kayra. Why do you want me to bury it now?
+
+Kara Tolun did not answer. He turned his horse.
+
+Before he vanished into the mist, he said something. Kayra only heard half of it:
+
+— ...I used to look like that too.
+
+Kayra spat after him. He's afraid, he thought. He's afraid of me.
+
+>>> Dream: Doubt | ruya
+That night the voice came again. But this time it was not quite Kayra's voice. A little deeper. A little closer.
+
+We could have killed him.
+
+There, in the mist.
+
+Why should we wait?
+
+In his dream Kayra answered:
+
+— The töre.
+
+The voice was silent for a while. Then, almost gently:
+
+The töre did not bring Umay back.
+
+We will.
+
+When Kayra woke in the morning, he did not remember the word "we".
+
+
+=== ara_4 ===
+
+>>> Father | sir
+On the night of the fourth tamga, Bilge İnal came to Kayra's fire. The journey had aged him.
+
+They sat for a long time. Then İnal asked for the sword. He wiped the rust from the hilt with his thumb. A tamga appeared beneath it.
+
+— This is the Ulu Pusat. The sword Kara Tolun wants. My bloodline, the Keepers, hid it for a lifetime.
+
+— Umay too?
+
+— Umay too.
+
+>>> The promise | sir
+Kayra told him about the stones on the road. Seven marks, all pointing south.
+
+For a moment İnal's face darkened.
+
+— A Keeper's sign. It means "she lives".
+
+Then, staring into the fire, he told Kayra something he had not asked:
+
+— It wasn't I who gave you the sword, son. It was Umay. A month before the raid she made me promise: "If anything happens to me, give the sword to Kayra." I didn't want to. When you were a child, the chest would clink whenever you were near. I knew what that meant.
+
+— Why did she want it?
+
+İnal handed the sword back to him.
+
+— To protect you.
+
+>>> The master | baskam
+That same night Ak Sakal Kutluğ sat down on the other side of the fire. The usual jest was gone from his face.
+
+— İnal told you half. Let me tell you the rest.
+
+Kutluğ's voice changed. It was the voice of a kam, a shaman: taut as a drum skin.
+
+— It was I who sealed Pusat. Once they called me the Baş-Kam. The armor on Kara Tolun's back is Pusat's other half. The Ulu Zırh.
+
+— Do you know Kara Tolun?
+
+Kutluğ threw a branch onto the fire.
+
+— Who on the steppe doesn't?
+
+As he rose, he said only one thing:
+
+— Do not touch the armor.
+
+>>> No dream | ruya
+That night Kayra did not dream.
+
+For the first time in weeks. He slept and he woke; there was nothing in between.
+
+In the morning he sat for a long time in the silence. He should have felt rested.
+
+He did not.
+
+He realized he missed something, and he did not tell himself what it was.
+
+
+=== ara_5 ===
+
+>>> The grey wolf | bozkurt
+On the morning of the sixth tamga, mist had settled on the ground. A grey wolf stepped out of it.
+
+He and Kayra looked at each other. The wolf was not afraid. Neither was Kayra.
+
+Around the wolf's neck a thin piece of bowstring was knotted. Kayra knew that knot. Umay always tied her bowstrings that way.
+
+The wolf began to walk. Kayra followed.
+
+>>> Dream: Seven tribes | ruya_yedi_boy
+That night the voice returned. Patiently, like someone who had been waiting.
+
+Burning camps.
+
+Seven banners, facing one another.
+
+Brother drawing sword against brother.
+
+A single throne in the Kut Arena. The one seated on it has no face.
+
+Among the dead, a young kam clutches a broken drum to his chest, weeping.
+
+What do you think will happen when Kara Tolun falls?
+
+It is not your tournament that holds them together.
+
+It is a shared fear.
+
+What will be left when the fear is gone?
+
+>>> Dream: The offer | ruya
+In his dream Kayra stood in the smoke.
+
+You fought to save one person.
+
+— I want to save everyone.
+
+Then why do you still carry only a sword?
+
+Kayra could not answer. The voice did not wait.
+
+We can reach them.
+
+This time, all of them.
+
+>>> Waking | bozkurt
+When Kayra woke, the wolf was gone. The mist had lifted. In the distance stood the drum arena of the last tournament.
+
+For the first time he thought he would fight for something other than Umay.
+
+The thought did not frighten him. That was the frightening part.
+
+
+=== ara_6 ===
+
+>>> Ulu Başbuğ | basbug
+The seventh tamga burned on Pusat. The beys of the seven tribes knelt before Kayra.
+
+Kayra was proclaimed Ulu Başbuğ. The drums beat. No one smiled.
+
+In the crowd, Kayra searched for an old face. The bey of the {boy} was there. He was looking not at Kayra, but at the sky.
+
+>>> Black smoke | basbug
+The sky darkened. A black smoke fell into the middle of the arena, and within it Kara Tolun appeared.
+
+— You bring me the sword with your own hand, Başbuğ. You know what the töre says: the victor takes the vanquished one's pusat.
+
+Before the smoke cleared, he said one last thing. This time his voice was so low that Kayra thought he had misheard:
+
+— Come quickly.
+
+>>> Kutluğ's confession | itiraf
+That night Kutluğ came to Kayra's tent. He sat on the floor and said nothing for a long time.
+
+— I know Kara Tolun, he said at last. I raised him. He was a camp boy, like you. Like you, he won seven tournaments. He was the last Ulu Başbuğ before you.
+
+Kayra's hand went to the hilt of his sword.
+
+— The tribes were about to turn on each other. He joined Pusat and the armor; he was going to stop the war. Do you know what he said to me as he put on the armor?
+
+Kutluğ's voice broke.
+
+— "This time it will be different."
+
+>>> Why now | itiraf
+— Why are you telling me now?
+
+— Because I told him from the start. Everything. "I'm different, master," he said.
+
+Kutluğ stood up.
+
+— Then the war came. I tore the sword from him. I could not tear away the armor.
+
+He stopped at the door and spoke without turning:
+
+— Knowing stops no one, Kayra. I only wanted you to know as well.
+
+>>> Dream: Surrender | ruya
+That night the voice was closer to Kayra than ever. Almost at his ear.
+
+Kutluğ separated us from him.
+
+And did the war end?
+
+It did not.
+
+It did not end because he left it half done.
+
+If you let go, it will be left half done again.
+
+When Kayra woke in the morning, he no longer knew whose thought that was.
+
+
+=== before_final ===
+
+>>> The Kut Arena | kut
+Kayra climbed onto the giant kam drum above the clouds: the Kut Arena.
+
+Kara Tolun waited in the middle. The seal on the chest of the Ulu Zırh glowed slowly, as if breathing. The closer Pusat came to the armor, the more the sword trembled in Kayra's hand. Not from fear. From hunger.
+
+At the edge of the arena, in an iron cage, was Umay.
+
+>>> Umay | kut
+For the first time in weeks, their eyes met.
+
+Kayra wanted to say something. But Umay spoke first:
+
+— Why did you come?
+
+— To take you home.
+
+Umay's eyes slid to the sword.
+
+— You brought the sword.
+
+She did not thank him. She did not cry. Then she took her eyes off Kayra and fixed them on the seal on the armor's chest. She never looked away from it again.
+
+>>> A whisper | kut
+Kara Tolun drew his sword. The drum grew taut. Beneath the clouds, the seven tribes waited.
+
+Before the duel began, he spoke in a voice only Kayra could hear:
+
+— When you win, don't touch it.
+
+The very same words as Kutluğ. Kayra thought it was a trap.
+
+
+=== final_win ===
+
+>>> Victory | zafer
+Kara Tolun fell to his knees. The seal on the chest of the Ulu Zırh had cracked where Umay's arrow had struck. Black smoke seeped from the crack.
+
+The drum skin fell silent. Beneath the clouds, the seven tribes held their breath.
+
+Kayra lowered his sword. He had won.
+
+For a while he could not believe it.
+
+>>> Tolun's face | tolun_yuzu
+Kara Tolun's helmet rolled to the ground. Beneath it was an old, weary face.
+
+Kayra knew that face. It was the face of the young alp from his first dream, years later.
+
+Kara Tolun reached out his right hand for the helmet. On the back of his hand was an old arrow scar.
+
+— Those memories, said Kayra. The river. The black-bearded master...
+
+— They were mine, said Kara Tolun. All of them.
+
+>>> Künay | tolun_yuzu
+Kara Tolun looked at the cage, at Umay. He looked for a long time.
+
+— Künay used to look at me like that. The day I first put on the armor.
+
+He tried to laugh and failed.
+
+— I heard that voice too, boy. Every night. In my own voice. It counted, one by one, everything I could not reach in time.
+
+>>> The töre | gizli
+The straps of the Ulu Zırh came undone by themselves. The armor peeled from Kara Tolun's back like a skin.
+
+This was the töre: the victor takes the vanquished one's pusat.
+
+The moment the armor touched Pusat, the two pieces locked together. The seal broke.
+
+A light passed through Kayra. And all at once he understood everything. In every strike of the seven tournaments, every time he rose again, the sword had helped him. A little more with every tamga.
+
+None of his victories had been his alone.
+
+>>> The voice | ruya_yedi_boy
+And the voice came. Not in sleep this time. With his eyes open.
+
+He saw the war of the seven tribes again. But now everything was clear: the banners were old. The young kam weeping among the dead was Kutluğ. The faceless man on the throne was Kara Tolun.
+
+It was not a prophecy. It was a memory.
+
+Yes, said the voice. Hiding nothing.
+
+It was the past.
+
+But if you let go, it will be the future too.
+
+>>> This time | tolun_yuzu
+Kara Tolun lay down on the ground. Without the armor, he looked tiny.
+
+He took Kayra's wrist. His fingers were ice cold.
+
+— I said it too. "This time it will be different."
+
+With his last breath he said it not as a promise, but as a plea:
+
+— This time... let it be different.
+
+>>> Umay | umay_karsi
+Umay stepped out through the cage's broken door. She drew her bow. The arrowhead was aimed not at Kayra's chest, but at the seal on the chest of the joined armor.
+
+— I made them give you the sword, she said. To protect you. I decided for you.
+
+Her voice did not tremble. Her hand did.
+
+— I was wrong.
+
+>>> You can't live for them | umay_karsi
+— There will be war, Umay. I've seen it.
+
+— Maybe.
+
+— I can stop it.
+
+— I know. You can take away everyone's fear, Kayra. But you can't live their lives for them.
+
+She did not lower her arrow. Nor did she raise it.
+
+— If war comes, it will be their war. If peace comes, their peace.
+
+>>> The choice | gizli
+Pusat was warm and patient in his hand. The voice said nothing anymore. It did not need to.
+
+All of Kayra's fears waited inside him, in his own voice.
+
+Do you have the right to take away people's freedom in order to protect them?
+
+
+=== ending_a ===
+
+>>> Parting | son_a
+Kayra tried to undo the armor's straps. His fingers would not obey. Umay laid her bow on the ground and helped him. Together, strap by strap.
+
+When the armor hit the ground, Pusat fell truly silent for the first time.
+
+Kutluğ and Umay sealed the two pieces apart by the Keepers' töre. They carried Pusat to the icy mountains of the north. The Ulu Zırh to a forgotten stone temple in the south.
+
+They put the whole steppe between them.
+
+>>> The years | son_a
+Twice the tribes came to the brink of war. Both times they talked among themselves and turned back. They were not safe. But their choices were their own.
+
+Kayra and Umay married at a great feast attended by all seven tribes.
+
+Kayra never heard the voice in his dreams again. Still, some nights he woke and listened in the dark for a long time.
+
+To hear nothing.
+
+>>> The bard | ozan_kayra
+Years later, by a fire, an old man was tuning his kopuz. His grandchildren had gathered around him.
+
+You know that voice. The voice that has been telling you this story since the beginning.
+
+— Once, above the steppe, there was a power so great that whoever carried it could change the whole world.
+
+His youngest grandchild asked:
+
+— Is that power still out there?
+
+Old Kayra did not answer. He kept playing his kopuz.
+
+"Pusat bows not to the wrist, but to the töre."
+
+>>> The seal | muhur_parlar
+Far away, deep in the icy mountains of the north, the tamga on a sealed sword glowed for an instant.
+
+A voice no one heard:
+
+"This time it will be different."
+
+— THE END —
+
+
+=== ending_b ===
+
+>>> A broken memory | kirik_hatira_tam
+The skin of the Kut Arena is stretched taut with blood. The banners of the seven tribes lie in the mud.
+
+The black smoke no longer circles around someone. It pours out of him.
+
+Umay approaches. This time you see her face.
+
+— This is not you.
+
+— I did it to protect you.
+
+— You didn't protect me. You lost me.
+
+Umay laid her bow on the ground. She turned and walked away. She never once looked back.
+
+>>> Iron peace | son_b
+The wars ended. The tribes obeyed. No one went hungry; no one wept for someone they could not reach in time.
+
+Every rebellion asked for a little more power. Each time, Kayra gave it.
+
+The Iron Army grew. There were new faces in its ranks: champions Kayra had once defeated in the drum arenas. Their eyes were empty. They were no longer afraid.
+
+They felt nothing at all.
+
+>>> The bard | ozan_umay
+By a fire, an old woman was tuning her kopuz. Her hair had gone white; on her right hand was an old bowstring scar.
+
+You know that voice. The voice that has been telling you this story since the beginning.
+
+— In an age without time, seven tribes lived beneath one sky on the Great Steppe.
+
+Lived.
+
+>>> The throne | son_b
+In the Kut Arena, on a single throne, sits a man who is no longer young. Every year his armor grows a little heavier.
+
+At night he hears a voice. In his own voice.
+
+Far away, in a small camp, a child smiles in its sleep.
+
+— THE END —
+
+
+// ---------------- SECRET ENDING (unlocks on a new game after seeing both the Epic and the Dark ending) ----------------
+
+=== intro_gizli ===
+
+>>> A broken memory | kirik_hatira_kunay
+The skin of the Kut Arena is stretched taut with blood. The banners of the seven tribes lie in the mud.
+
+The black smoke no longer circles around someone. It pours out of him.
+
+A woman approaches. This time you see her face. It is not Umay.
+
+— This is not you.
+
+— I did it to protect you.
+
+— You didn't protect me. You
+
+>>> This time | ruya
+Darkness.
+
+A long silence.
+
+Then that voice. This time you know who it is speaking to.
+
+"This time it will be different."
+
+
+=== ending_c ===
+
+>>> Parting | son_a
+Kayra undid the armor's straps. Umay helped him. Strap by strap.
+
+When the armor hit the ground, Pusat fell silent. But Kayra no longer trusted that silence.
+
+>>> Seven tamgas | tamga_iade
+Kayra rested the sword on his knee and scraped the seven tamgas from Pusat one by one. Each tamga fell into the palm of a tribe's bey.
+
+The beys did not know what to do.
+
+— From now on you will not choose one person to stand against Kara Tolun, said Kayra. You will choose each other. Every time. Again and again.
+
+Beneath the clouds, no one spoke. Then, at the back of the crowd, Ak Sakal Kutluğ laughed. Truly, for the first time in years.
+
+>>> No more Ulu Başbuğ | umay_karsi
+— What if they're afraid? said Umay.
+
+— They will be.
+
+— And they'll come to you.
+
+— Let them not. Let them go to each other.
+
+Umay looked at him for a long time. Then she slung her bow over her shoulder.
+
+— The Keepers have tried to do this for generations, she said. By hiding the sword.
+
+— The sword was never the point.
+
+>>> The voice | ruya
+That night Kayra did not dream. Nor the next night.
+
+But one morning, when he heard a child crying in a camp, a thought crossed his mind. In his own voice.
+
+You could have protected it.
+
+Kayra stopped. And he understood. The voice was not in the sword. It never had been. The sword was only a door. The voice spoke whenever he was afraid.
+
+You could bury the sword. You could seal the armor.
+
+You could not bury the fear.
+
+>>> The bard | ozan_bos
+By a fire, a kopuz lies on the ground. The bard's seat is empty.
+
+Who told you this story?
+
+Maybe Kayra. Maybe Umay.
+
+Or maybe everyone who told this story made it a little more like their own fear.
+
+>>> Somewhere else | yeni_uyuyan
+Far away, in another time, someone else fell asleep.
+
+In the dream they saw a dark steppe. A warrior stood in the distance.
+
+— You don't need to be afraid.
+
+A moment of silence.
+
+— I can protect you.
+
+When they woke, they did not remember the dream. But on the old stone beside their bed was a tamga they had never noticed before.
+
+— THE END —

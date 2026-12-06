@@ -11,6 +11,14 @@ const StoryArt := preload("res://scripts/ui/story_art.gd")
 
 ## Görsel alanı (üst) ve yazı alanı (alt).
 const ART_RECT := Rect2(0, 0, 1920, 650)
+## Yazı paneli: okunaklı genişlik, sayfaya sığmayan metin otomatik olarak sonraki sayfaya geçer.
+const PANEL_RECT := Rect2(250, 662, 1420, 352)
+const BODY_POS := Vector2(300, 738)
+const BODY_W := 1320.0
+const BODY_MAX_H := 262.0
+const BODY_FONT := 27
+const LINE_SPACING := 7
+const PARA_SPACING := 14
 
 var _pages: Array = []
 var _page: int = 0
@@ -43,11 +51,44 @@ func _load_scene(id: String) -> void:
 		var secret: Array = StoryData.get_scene(StoryData.SECRET_INTRO)
 		if not secret.is_empty():
 			_pages = secret + _pages.slice(StoryData.SECRET_INTRO_REPLACES)
+	_pages = _paginate(_pages)
 	_page = 0
 	if _pages.is_empty():
 		_finish()
 		return
 	_show_page()
+
+
+## Uzun sayfaları paragraf paragraf böler: her parça yazı paneline sığar.
+func _paginate(pages: Array) -> Array:
+	var font: Font = _body.get_theme_font("font")
+	var fh: float = font.get_height(BODY_FONT) + LINE_SPACING
+	var out: Array = []
+	for p in pages:
+		var paras: PackedStringArray = []
+		for para in str(p[1]).split("\n"):
+			if para.strip_edges() != "":
+				paras.append(para.strip_edges())
+		var chunk: Array = []
+		var h: float = 0.0
+		for para in paras:
+			var lines: float = maxf(1.0, round(font.get_multiline_string_size(para, HORIZONTAL_ALIGNMENT_LEFT,
+				BODY_W, BODY_FONT).y / font.get_height(BODY_FONT)))
+			var cost: float = lines * fh + PARA_SPACING
+			if not chunk.is_empty() and h + cost > BODY_MAX_H:
+				out.append(_page_with(p, chunk))
+				chunk = []
+				h = 0.0
+			chunk.append(para)
+			h += cost
+		out.append(_page_with(p, chunk))
+	return out
+
+
+func _page_with(p: Array, paras: Array) -> Array:
+	var q: Array = p.duplicate()
+	q[1] = "\n".join(PackedStringArray(paras))
+	return q
 
 
 func _show_page() -> void:
@@ -57,7 +98,7 @@ func _show_page() -> void:
 	_set_art(str(p[2]) if p.size() > 2 else "")
 	_title.text = str(p[0])
 	_body.text = str(p[1]).replace("{boy}", boy)
-	_hint.text = "Devam  (Enter · Space · tık)      Atla  (Esc)      %d / %d" % [_page + 1, _pages.size()]
+	_hint.text = tr("Devam  (Enter · Space · tık)      Atla  (Esc)") + "      %d / %d" % [_page + 1, _pages.size()]
 	_body.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(_body, "modulate:a", 1.0, 0.4)
@@ -185,13 +226,33 @@ func _build() -> void:
 	edge.size = Vector2(1920, 4)
 	add_child(edge)
 
-	_title = _label(Vector2(200, 672), Vector2(1520, 64), 44)
+	var panel := Panel.new()
+	panel.position = PANEL_RECT.position
+	panel.size = PANEL_RECT.size
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.025, 0.03, 0.74)
+	sb.border_color = Color(0.8, 0.63, 0.32, 0.55)
+	sb.border_width_top = 2
+	sb.set_corner_radius_all(12)
+	sb.shadow_color = Color(0, 0, 0, 0.4)
+	sb.shadow_size = 18
+	panel.add_theme_stylebox_override("panel", sb)
+	add_child(panel)
+
+	_title = _label(Vector2(BODY_POS.x, 676), Vector2(BODY_W, 56), 40)
 	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	_body = _label(Vector2(200, 740), Vector2(1520, 280), 25)
+	_body = _label(BODY_POS, Vector2(BODY_W, BODY_MAX_H), BODY_FONT)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint = _label(Vector2(200, 1030), Vector2(1520, 36), 19)
+	_body.add_theme_constant_override("line_spacing", LINE_SPACING)
+	_body.add_theme_constant_override("paragraph_spacing", PARA_SPACING)
+	_body.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
+	_hint = _label(Vector2(200, 1026), Vector2(1520, 36), 19)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.modulate = Color(0.75, 0.75, 0.8)
+	for lb in [_title, _body, _hint]:
+		lb.add_theme_constant_override("outline_size", 5)
+		lb.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 
 	_choice_box = VBoxContainer.new()
 	_choice_box.position = Vector2(560, 790)
