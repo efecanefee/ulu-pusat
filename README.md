@@ -69,14 +69,15 @@ Ayarlar hazır (`export_presets.cfg`): tek dosyalık `build/windows/UluPusat.exe
 ## Kendi müziğini ve seslendirmeni ekle
 
 **Müzik** `assets/audio/music` klasöründedir. Bir parçayı değiştirmek için kendi dosyanı aynı adla koy
-(.ogg, .mp3 ya da .wav):
+(.ogg, .mp3 ya da .wav). İkinci sürüm `<ad>_2` diye eklenirse oyun sürümleri sırayla çalar.
 
 | Dosya | Nerede çalar |
 |---|---|
-| `bozkir` | Ana menü, boy seçimi, harita, teçhizat |
-| `savas` | Maçlar ve antrenman |
+| `bozkir` | Ana menü, boy seçimi, harita, teçhizat, antrenman |
+| `savas`, `savas_2` | Maçlar (sırayla) |
 | `kut` | Final maçı |
 | `hikaye` | Hikâye sayfaları |
+| `hikaye_huzunlu` | Hüzünlü sahneler: itiraf, final zaferi ve sonlar |
 
 **Seslendirme:** hikâyenin bir sayfasını `assets/voice/<sahne>_<sayfa>.ogg` adıyla kaydedersen
 (örneğin `intro_1.ogg`), o sayfa açılınca kendiliğinden çalar ve müzik biraz kısılır. Dosyası olmayan

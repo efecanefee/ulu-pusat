@@ -41,13 +41,16 @@ var _edge: ColorRect
 var _voice: AudioStreamPlayer
 var _voice_key: String = ""
 
+## Hüzünlü hikâye müziği (assets/audio/music/hikaye_huzunlu) çalan sahneler; diğerlerinde "hikaye".
+const SAD_SCENES: Array[String] = ["ara_6", "final_win", "ending_a", "ending_b", "ending_c"]
+
 const VOICE_DIR := "res://assets/voice/"
 const VOICE_EXT: Array[String] = ["ogg", "mp3", "wav"]
 
 
 func _ready() -> void:
 	if get_node_or_null("/root/Sfx"):
-		get_node("/root/Sfx").call("play_music", "hikaye")
+		get_node("/root/Sfx").call("play_music", _music_for(Campaign.story_id))
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -74,6 +77,13 @@ func _load_scene(id: String) -> void:
 		_finish()
 		return
 	_show_page()
+
+
+func _music_for(id: String) -> String:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if id in SAD_SCENES and sfx and sfx.has_method("has_music") and sfx.call("has_music", "hikaye_huzunlu"):
+		return "hikaye_huzunlu"
+	return "hikaye"
 
 
 ## Her sayfaya seslendirme anahtarını ekler: "<sahne>_<sayfa no>" (1'den başlar). Önbelleği bozmamak için kopyalar.
@@ -217,6 +227,9 @@ func _choose(ending_id: String) -> void:
 	_choosing = false
 	_choice_box.visible = false
 	_ending_shown = true
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx:
+		sfx.call("play_music", _music_for(ending_id))
 	_load_scene(ending_id)
 
 

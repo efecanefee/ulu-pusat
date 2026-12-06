@@ -1,22 +1,21 @@
 ULU PUSAT — MÜZİKLER
 
-Kendi müziğini koymak için mevcut dosyanın yerine AYNI ADLA kendi dosyanı koy (eskisini sil ya da başka yere taşı).
-Tür: .ogg (önerilen), .mp3 ya da .wav. Müzik döngüde çalar, bitince baştan başlar.
+Şu anki parçalar (Efecan'ın Suno şarkıları):
+  bozkir.mp3          →  Ana menü, boy seçimi, harita, teçhizat, antrenman  (Gırtlak Ezgisi)
+  savas.mp3           →  Maçlar, 1. sürüm  (Savaş - Gırtlak)
+  savas_2.mp3         →  Maçlar, 2. sürüm  (Savaş - Instrumental)
+  kut.mp3             →  Final maçı, Kut Arenası  (Final Savaşı)
+  hikaye.mp3          →  Hikâye sayfaları  (Hikaye V1 - Etkileyici)
+  hikaye_huzunlu.mp3  →  Hüzünlü hikâye sahneleri: 6. turnuva sonrası (itiraf), final zaferi ve üç son  (Hikaye V2 - Hüzünlü)
 
-  bozkir   →  Ana menü, boy seçimi, harita, teçhizat ekranı
-  savas    →  Maçlar ve antrenman
-  kut      →  Final maçı (Kut Arenası, Kara Tolun)
-  hikaye   →  Hikâye sayfaları
+İKİ SÜRÜM: Bir parçanın ikinci sürümünü <ad>_2 diye koyarsan (savas_2 gibi), oyun her maçta sırayla
+birini çalar, şarkı bitince de öbürüne geçer. Üçüncü sürüm için <ad>_3 vb. Her parçaya ekleyebilirsin.
 
-Örnek: kendi savaş müziğin "benim_sarkim.mp3" ise adını "savas.mp3" yap, buraya koy, savas.ogg'u sil.
-Aynı adın hem .ogg hem .mp3 hali varsa oyun .ogg'u çalar.
+DEĞİŞTİRMEK: Kendi dosyanı aynı adla koy, eskisini sil. Tür: .ogg, .mp3 ya da .wav.
+Aynı adın hem .ogg hem .mp3 hali varsa oyun .ogg'u çalar. Şarkı bitince baştan (ya da öbür sürümden) başlar.
+Hangi hikâye sahnesinin hüzünlü müzik çalacağı: scripts/ui/story_screen.gd → SAD_SCENES.
 
-NEREDEN MÜZİK BULURSUN / YAPARSIN:
-  - Yapay zekâ ile: Suno ya da Udio gibi sitelerde "dark Turkic steppe music, kopuz, throat singing,
-    war drums, loop" gibi bir tarif yazıp üretebilirsin. Steam'de satacaksan sitenin ücretli planının
-    ticari kullanıma izin verdiğinden emin ol.
-  - Telifsiz kütüphaneler: lisansı "ticari kullanım serbest" olanları seç, lisans metnini sakla.
-  - Bir müzisyenle çalışmak: en özgün sonuç. Kopuz, dombra, kam davulu, gırtlak sesi bu oyuna çok yakışır.
-  - Döngü ipucu: parçanın sonu başına yumuşak bağlansın; Audacity ile baş ve sona kısa geçiş ekleyebilirsin.
+Steam için: Suno'da şarkıları ücretli plandayken ürettiysen ticari kullanım hakkı sende. Ücretsiz planda
+üretilenler ticari kullanılamaz; gerekirse ücretli planda yeniden üret.
 
-Ses seviyesini oyundaki Ayarlar > Müzik ayarından değiştirebilirsin.
+Ses seviyesi: oyundaki Ayarlar > Müzik.

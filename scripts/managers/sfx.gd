@@ -6,6 +6,7 @@ extends Node
 ## yumuşak geçişli; aynı parça zaten çalıyorsa baştan başlamaz. Müzik "Music" veri yolundan çalar.
 ## Kendi müziğini koymak için: aynı adla .ogg, .mp3 ya da .wav dosyası (bkz. assets/audio/music/OKU_BENI.txt).
 ## Aynı adın birden çok türü varsa sıra: .ogg, .mp3, .wav.
+## İkinci sürüm için <ad>_2 (ör. savas_2.mp3): parça her açılışta ve şarkı bitince sürümler arasında döner.
 ##
 ## Başka betikler bu düğüme doğrudan değil, şöyle ulaşır (ses yoksa sessizce geçer):
 ##   var sfx := get_node_or_null("/root/Sfx"); if sfx: sfx.play("hit")
@@ -30,6 +31,8 @@ var _last_play: Dictionary = {}
 var _music: Array[AudioStreamPlayer] = []
 var _music_name: String = ""
 var _music_cur: int = 0
+## Birden çok sürümlü parçalarda sıradaki sürüm.
+var _music_turn: Dictionary = {}
 ## Hikâye seslendirmesi sırasında müzik bu kadar kısılır (dB).
 @export var duck_db: float = -10.0
 var _ducked: bool = false
@@ -86,19 +89,46 @@ func play_music(track: String, fade: float = 1.2) -> void:
 		tw.tween_callback(old.stop)
 	if track == "":
 		return
-	var path: String = ""
-	for ext in ["ogg", "mp3", "wav"]:
-		var try_path := "res://assets/audio/music/%s.%s" % [track, ext]
-		if ResourceLoader.exists(try_path):
-			path = try_path
-			break
-	if path == "":
+	var variants: Array[String] = _music_variants(track)
+	if variants.is_empty():
 		return
+	# Birden çok sürümü olan parça (savas, savas_2...) her açılışta sıradakiyle çalar.
+	var turn: int = int(_music_turn.get(track, -1)) + 1
+	_music_turn[track] = turn
+	_start_music(variants[turn % variants.size()], fade)
+
+
+## Parçanın dosyaları: <ad>, <ad>_2, <ad>_3 ... (her biri .ogg / .mp3 / .wav).
+func _music_variants(track: String) -> Array[String]:
+	var out: Array[String] = []
+	for i in range(1, 10):
+		var nm: String = track if i == 1 else "%s_%d" % [track, i]
+		var found: String = ""
+		for ext in ["ogg", "mp3", "wav"]:
+			var try_path := "res://assets/audio/music/%s.%s" % [nm, ext]
+			if ResourceLoader.exists(try_path):
+				found = try_path
+				break
+		if found == "":
+			if i > 1:
+				break
+			continue
+		out.append(found)
+	return out
+
+
+## Parçanın en az bir dosyası var mı?
+func has_music(track: String) -> bool:
+	return not _music_variants(track).is_empty()
+
+
+func _start_music(path: String, fade: float) -> void:
 	var stream: AudioStream = load(path)
+	# Döngü kapalı: şarkı bitince _on_music_finished sıradaki sürümü (ya da aynısını) baştan çalar.
 	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
+		(stream as AudioStreamOggVorbis).loop = false
 	elif stream is AudioStreamMP3:
-		(stream as AudioStreamMP3).loop = true
+		(stream as AudioStreamMP3).loop = false
 	_music_cur = 1 - _music_cur
 	var p: AudioStreamPlayer = _music[_music_cur]
 	p.stream = stream
@@ -113,10 +143,17 @@ func _music_target_db() -> float:
 	return music_db + (duck_db if _ducked else 0.0)
 
 
-## Döngü bilgisi olmayan dosyalar (ör. .wav) bitince baştan çalar.
+## Şarkı bitince: parçanın başka sürümü varsa ona geçer, yoksa aynısını baştan çalar.
 func _on_music_finished(m: AudioStreamPlayer) -> void:
-	if m == _music[_music_cur] and _music_name != "":
+	if m != _music[_music_cur] or _music_name == "":
+		return
+	var variants: Array[String] = _music_variants(_music_name)
+	if variants.size() <= 1:
 		m.play()
+		return
+	var turn: int = int(_music_turn.get(_music_name, 0)) + 1
+	_music_turn[_music_name] = turn
+	_start_music(variants[turn % variants.size()], 1.5)
 
 
 ## Konuşma sırasında müziği kısar (on = true) ya da eski seviyesine getirir.
