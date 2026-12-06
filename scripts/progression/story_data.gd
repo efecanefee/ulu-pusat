@@ -4,6 +4,61 @@ extends RefCounted
 ## Metinler geçicidir; Aşama 9'da çizimler ve seslendirme gelince kısaltılabilir.
 ## {boy} yazan yer oyuncunun boyunun adıyla değişir.
 
+## Efecan'ın düzenlediği metin dosyası. Varsa oyun metinleri buradan okur; yoksa aşağıdaki SCENES kullanılır.
+## (Dışa aktarırken Proje > Dışa Aktar > Kaynaklar > "Kaynak olmayan dosyalar" kutusuna data/story/*.txt yaz.)
+const TEXT_PATH := "res://data/story/hikaye.txt"
+
+static var _cache: Dictionary = {}
+
+
+## Sahnenin sayfaları: [[başlık, metin, görsel], ...]. Önce hikaye.txt, yoksa yedek SCENES.
+static func get_scene(id: String) -> Array:
+	if _cache.is_empty():
+		_cache = _load_text()
+	if _cache.has(id):
+		return _cache[id]
+	return SCENES.get(id, [])
+
+
+static func _load_text() -> Dictionary:
+	var out := {}
+	var f := FileAccess.open(TEXT_PATH, FileAccess.READ)
+	if f == null:
+		return out
+	var scene: String = ""
+	var page: Array = []
+	var lines: PackedStringArray = []
+	for raw in f.get_as_text().split("\n"):
+		var line: String = raw.trim_suffix("\r")
+		if line.begins_with("//"):
+			continue
+		var st: String = line.strip_edges()
+		if st.begins_with("===") and st.ends_with("===") and st.length() > 6:
+			_flush(out, scene, page, lines)
+			page = []
+			lines = []
+			scene = st.trim_prefix("===").trim_suffix("===").strip_edges()
+			out[scene] = []
+		elif st.begins_with(">>>"):
+			_flush(out, scene, page, lines)
+			var head: String = st.trim_prefix(">>>")
+			var parts: PackedStringArray = head.split("|")
+			page = [parts[0].strip_edges(), "", parts[1].strip_edges() if parts.size() > 1 else ""]
+			lines = []
+		elif not page.is_empty():
+			lines.append(line)
+	_flush(out, scene, page, lines)
+	return out
+
+
+static func _flush(out: Dictionary, scene: String, page: Array, lines: PackedStringArray) -> void:
+	if scene == "" or page.is_empty():
+		return
+	page[1] = "\n".join(lines).strip_edges()
+	(out[scene] as Array).append(page)
+
+
+## Yedek metinler (hikaye.txt bulunamazsa).
 const SCENES := {
 	"intro": [
 		["Ozan anlatır", "Ulu Bozkır'da yedi Türk boyu ile kadim düşmanları Kuzeyin Demir Ordusu arasında eski bir sınır töresi vardır:\n\n\"Ordu yürütülmez. Ancak yedi boyun turnuvasını kazanan Ulu Başbuğ, düşman komutanını Kut Arenası'nda düelloya çağırabilir.\"\n\nYıllardır kimse yedi turnuvayı kazanamadı. Demir Ordu'nun komutanı Kara Tolun bu yüzden yenilmez kaldı.", "ozan"],

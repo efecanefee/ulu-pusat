@@ -36,7 +36,7 @@ func _ready() -> void:
 
 
 func _load_scene(id: String) -> void:
-	_pages = StoryData.SCENES.get(id, [])
+	_pages = StoryData.get_scene(id)
 	_page = 0
 	if _pages.is_empty():
 		_finish()

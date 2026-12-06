@@ -5,6 +5,8 @@
 - **Hikâye ekranları artık görsel:** üstte sahne (Kayra, Umay, Kutluğ, Bilge İnal, Kara Tolun, obalar, ateş,
   bozkurt, Kut Arenası...), altta yazı. Çizimler kodla yapılır (`scripts/ui/story_art.gd`). Kendi çizimini
   koymak istersen `assets/story/` klasörüne sahne adıyla PNG koy (liste: `assets/story/OKU_BENI.txt`).
+- **Hikâye metinleri `data/story/hikaye.txt` dosyasında.** Oyun bu dosyayı doğrudan okur: Not Defteri ile aç,
+  değiştir, kaydet, F5. Kurallar dosyanın başında yazıyor.
 - **Antrenman:** ders geçilince 2.5 sn sonra kendiliğinden sonraki derse geçer (N'ye basmak gerekmez).
 - **Oyuncu ve rakip karışmaz:** oyuncunun başında altın renkli **SEN** ve ok; rakibin başında adı.
   Rakip aynı boydansa daha koyu tonda ve gümüş süslü; Destan'da her rakibin rengi adına göre biraz farklı.
