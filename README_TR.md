@@ -7,6 +7,9 @@
   Kayıt `user://settings.cfg`. Kod: `scripts/managers/settings.gd` (otomatik yüklenir), `scripts/ui/settings_panel.gd`.
 - **Gamepad:** sol çubuk ya da yön tuşları hareket, A zıpla, B ya da çubuk aşağı dalış, X ya da sağ tetik savur
   (basılı tut = güç topla), RB ya da sol tetik savun, Start duraklat. Menülerde A seç, yön tuşları gezin.
+- **Dil / Language:** Ayarlar'da Türkçe / English. Arayüz çevirisi `data/lang/en.txt` ("Türkçe = English" satırları,
+  ekledikçe oyun kendiliğinden kullanır). Hikâye için `data/story/hikaye_en.txt` varsa İngilizcede o okunur
+  (henüz yok). Kalan: sayı içeren yazılar, ders/teçhizat/boy açıklamaları ve hikâyenin çevirisi.
 - **Boyalı arenalar:** `assets/arena/<boy>.png` varsa arena o resmi gösterir.
 
 ## Saç ve sakal: karakterler birbirinden ayrılır

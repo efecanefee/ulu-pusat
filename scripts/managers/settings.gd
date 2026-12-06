@@ -32,6 +32,7 @@ var sfx: float = 0.9
 var fullscreen: bool = false
 var resolution: int = 0
 var vsync: bool = true
+var language: String = "tr"  # "tr" ya da "en"
 var keys: Dictionary = {}  # eylem -> physical_keycode (birincil tuş)
 
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 	Controller._ensure_actions()
 	_ensure_gamepad()
 	load_settings()
+	_load_translations()
 	apply_all()
 
 
@@ -54,6 +56,7 @@ func load_settings() -> void:
 	fullscreen = bool(cfg.get_value("video", "fullscreen", fullscreen))
 	resolution = int(cfg.get_value("video", "resolution", resolution))
 	vsync = bool(cfg.get_value("video", "vsync", vsync))
+	language = str(cfg.get_value("general", "language", language))
 	if cfg.has_section("keys"):
 		for a in cfg.get_section_keys("keys"):
 			keys[a] = int(cfg.get_value("keys", a))
@@ -67,16 +70,41 @@ func save_settings() -> void:
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "resolution", resolution)
 	cfg.set_value("video", "vsync", vsync)
+	cfg.set_value("general", "language", language)
 	for a in keys:
 		cfg.set_value("keys", a, keys[a])
 	cfg.save(PATH)
 
 
 func apply_all() -> void:
+	apply_language()
 	apply_audio()
 	apply_video()
 	for a in keys:
 		_set_primary_key(a, int(keys[a]))
+
+
+func apply_language() -> void:
+	TranslationServer.set_locale(language)
+
+
+## data/lang/<dil>.txt dosyalarından çeviri yükler ("Türkçe = English" satırları). Türkçe metin anahtardır.
+func _load_translations() -> void:
+	for lang in ["en"]:
+		var f := FileAccess.open("res://data/lang/%s.txt" % lang, FileAccess.READ)
+		if f == null:
+			continue
+		var t := Translation.new()
+		t.locale = lang
+		for raw in f.get_as_text().split("\n"):
+			var line: String = raw.strip_edges()
+			if line == "" or line.begins_with("//"):
+				continue
+			var i := line.find(" = ")
+			if i <= 0:
+				continue
+			t.add_message(line.substr(0, i).replace("\\n", "\n"), line.substr(i + 3).replace("\\n", "\n"))
+		TranslationServer.add_translation(t)
 
 
 func apply_audio() -> void:

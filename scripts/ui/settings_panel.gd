@@ -54,6 +54,19 @@ func _build() -> void:
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
 	box.add_child(title)
 
+	var lr := _row(box, "Dil / Language")
+	var lang := OptionButton.new()
+	lang.custom_minimum_size = Vector2(300, 48)
+	lang.add_item("Türkçe")
+	lang.add_item("English")
+	lang.select(1 if st and st.language == "en" else 0)
+	lang.item_selected.connect(func(i: int) -> void:
+		_change("language", "en" if i == 1 else "tr", false)
+		var s2 = _settings()
+		if s2:
+			s2.apply_language())
+	lr.add_child(lang)
+
 	_section(box, "Ses")
 	_first = _slider(box, "Genel ses", st.master if st else 1.0, func(v: float) -> void: _change("master", v, true))
 	_slider(box, "Müzik", st.music if st else 0.8, func(v: float) -> void: _change("music", v, true))

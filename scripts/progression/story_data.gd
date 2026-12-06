@@ -12,8 +12,13 @@ static var _cache: Dictionary = {}
 
 
 ## Sahnenin sayfaları: [[başlık, metin, görsel], ...]. Önce hikaye.txt, yoksa yedek SCENES.
+static var _cache_locale: String = ""
+
+
 static func get_scene(id: String) -> Array:
-	if _cache.is_empty():
+	var loc: String = TranslationServer.get_locale().substr(0, 2)
+	if _cache.is_empty() or loc != _cache_locale:
+		_cache_locale = loc
 		_cache = _load_text()
 	if _cache.has(id):
 		return _cache[id]
@@ -22,7 +27,12 @@ static func get_scene(id: String) -> Array:
 
 static func _load_text() -> Dictionary:
 	var out := {}
-	var f := FileAccess.open(TEXT_PATH, FileAccess.READ)
+	# İngilizce seçiliyse ve çevirisi varsa data/story/hikaye_en.txt okunur.
+	var path: String = TEXT_PATH
+	var en_path: String = TEXT_PATH.replace(".txt", "_en.txt")
+	if _cache_locale == "en" and FileAccess.file_exists(en_path):
+		path = en_path
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return out
 	var scene: String = ""
