@@ -175,6 +175,8 @@ var ragdoll: Node2D
 var _hurt: float = 0.0
 ## Savunma durumu (dövüş sistemi ve kılıç okur).
 var attack_lock: float = 0.0
+## Şampiyon gücü kalkanı: "" yok, "dome" hasar almaz, "counter" karşı duruş (champion_power.gd).
+var power_shield: String = ""
 var stun_time: float = 0.0
 var guard_cooldown: float = 0.0
 var _guard_age: float = 99.0

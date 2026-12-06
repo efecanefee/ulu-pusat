@@ -426,7 +426,7 @@ func _on_body_entered(body: Node) -> void:
 		return  # Hafif dokunma: vuruş değil.
 	_last_hit_time[id] = now
 	var point: Vector2 = _contact_point_on(limb if limb else body as Node2D)
-	if body is RigidBody2D:
+	if body is RigidBody2D and body.get("power_shield") != "dome":
 		var target := body as RigidBody2D
 		var dir: Vector2 = (rel_vel.normalized() + Vector2.UP * knockback_lift).normalized()
 		var impulse: Vector2 = dir * speed * mass * knockback_multiplier

@@ -22,6 +22,7 @@ const Campaign := preload("res://scripts/progression/campaign.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
 const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
 const ArenaLayout := preload("res://scripts/arena/arena_layout.gd")
+const ChampionPower := preload("res://scripts/ai/champion_power.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -60,6 +61,7 @@ var _won: bool = false
 var _lost: bool = false
 var _win_result: Dictionary = {}
 var _phase2: bool = false
+var _power: Node2D
 var _arrow_timer: float = -1.0
 var _stun_left: float = 0.0
 var _smoke: CPUParticles2D
@@ -252,6 +254,10 @@ func _record_match_stats(player_won: bool) -> void:
 func _restart() -> void:
 	if _campaign and _won:
 		return  # Kazanılan Destan maçı tekrar oynanmaz (ilerleme kaydedildi).
+	if _campaign and _cm["kind"] in ["champion", "final"] and _power == null:
+		var pk: String = "kara_tolun" if _cm["kind"] == "final" else str(_cm["tribe_id"])
+		_power = ChampionPower.attach(self, pk, enemy, player, combat, feedback)
+		enemy.set_meta("power", _power)
 	player.request_reset()
 	enemy.request_reset()
 	combat.restart_match()
@@ -464,6 +470,8 @@ func _update_final(delta: float) -> void:
 		return
 	if not _phase2 and combat.get_score(player) >= 10:
 		_phase2 = true
+		if _power:
+			_power.set("phase2", true)
 		_announce = "KARA DUMAN! Kara Tolun öfkelendi"
 		_announce_time = 2.5
 		_sfx("knockdown", 0.0, 0.6)
@@ -524,6 +532,8 @@ func _fire_umay_arrow() -> void:
 
 
 func _reset_final() -> void:
+	if _power:
+		_power.call("reset")
 	_won = false
 	_phase2 = false
 	_arrow_timer = -1.0

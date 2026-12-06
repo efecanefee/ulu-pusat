@@ -118,6 +118,18 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		return
 	if target.has_method("is_down") and target.call("is_down"):
 		return  # Yerdekine vurmak puan getirmez.
+	# Şampiyon gücü: kalkan küresi vuruşu yutar, karşı duruş saldıranı sersemletir.
+	var shield: Variant = target.get("power_shield")
+	if shield == "dome":
+		clash.emit(point, speed)
+		return
+	if shield == "counter" and target.has_meta("power"):
+		var sw: Variant = attacker.get("sword")
+		var ch: float = 0.0
+		if sw is Object and sw != null and (sw as Object).has_method("get_strike_charge"):
+			ch = (sw as Object).call("get_strike_charge")
+		if target.get_meta("power").call("on_counter_hit", attacker, ch, point):
+			return
 
 	var key: String = "%d:%d" % [attacker.get_instance_id(), target.get_instance_id()]
 	if _clock - float(_last_pair_hit.get(key, -10.0)) < pair_cooldown:
