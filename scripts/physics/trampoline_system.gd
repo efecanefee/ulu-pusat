@@ -164,15 +164,19 @@ func _sag_at(x: float) -> float:
 
 func _draw() -> void:
 	var hw: float = width * 0.5
-	var frame_color := Color(0.75, 0.6, 0.35)
-	# Sert taban
-	draw_rect(Rect2(-hw, max_depth, width, 14.0), Color(0.28, 0.28, 0.34))
+	# Boyalı arenalara uysun: koyu ahşap çerçeve, gerili deri yüzey (arenalar dev kam davullarıdır).
+	var wood := Color(0.16, 0.1, 0.06)
+	var wood_hi := Color(0.46, 0.31, 0.17)
+	# Sert taban (yarı saydam gölge)
+	draw_rect(Rect2(-hw, max_depth, width, 14.0), Color(0.05, 0.035, 0.025, 0.55))
 	# Çerçeve direkleri
-	draw_line(Vector2(-hw, -6.0), Vector2(-hw, max_depth), frame_color, 8.0)
-	draw_line(Vector2(hw, -6.0), Vector2(hw, max_depth), frame_color, 8.0)
+	draw_line(Vector2(-hw, -6.0), Vector2(-hw, max_depth), wood, 9.0)
+	draw_line(Vector2(hw, -6.0), Vector2(hw, max_depth), wood, 9.0)
+	draw_line(Vector2(-hw, -4.0), Vector2(-hw, max_depth - 2.0), wood_hi, 3.0)
+	draw_line(Vector2(hw, -4.0), Vector2(hw, max_depth - 2.0), wood_hi, 3.0)
 
 	if mode == Mode.RESTITUTION:
-		draw_rect(Rect2(-hw, 0.0, width, 10.0), Color(0.55, 0.75, 1.0))
+		draw_rect(Rect2(-hw, 0.0, width, 10.0), Color(0.62, 0.47, 0.3, 0.92))
 		return
 
 	var pts := PackedVector2Array()
@@ -180,4 +184,9 @@ func _draw() -> void:
 	for i in steps + 1:
 		var x: float = -hw + width * float(i) / float(steps)
 		pts.append(Vector2(x, _sag_at(x)))
-	draw_polyline(pts, Color(0.92, 0.86, 0.68), 5.0, true)
+	var hide_col := Color(0.6, 0.45, 0.28, 0.9)
+	var down := Vector2(0.0, 10.0)
+	for i in pts.size() - 1:  # deri şerit: parça parça dörtgen (düz yüzeyde de güvenli)
+		draw_colored_polygon(PackedVector2Array([pts[i], pts[i + 1], pts[i + 1] + down, pts[i] + down]), hide_col)
+	draw_polyline(pts, Color(0.1, 0.065, 0.04), 7.0, true)
+	draw_polyline(pts, Color(0.88, 0.74, 0.52), 3.0, true)

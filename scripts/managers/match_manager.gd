@@ -7,6 +7,7 @@ extends Node2D
 ## ağır çekim ve skor animasyonu. Esc duraklatma menüsünü açar.
 
 const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const Trampoline := preload("res://scripts/physics/trampoline_system.gd")
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
 const CombatSystem := preload("res://scripts/combat/combat_system.gd")
@@ -112,6 +113,13 @@ func _ready() -> void:
 	combat.point_scored.connect(_on_point)
 	combat.match_over.connect(_on_match_over)
 	result_label.visible = false
+	# Okunurluk: boyalı arka plan üstünde koyu konturlu yazılar; sonuç yazısı ortada, panelli, satır kaydırmalı.
+	UiStyle.banner(result_label, 54)
+	score_label.position.x = 360.0
+	score_label.size.x = 1200.0
+	score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for lb in [player_label, enemy_label, score_label, info_label]:
+		UiStyle.outline(lb)
 
 	for f in [player, enemy]:
 		var oh := Overhead.new()

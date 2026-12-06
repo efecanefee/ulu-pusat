@@ -16,6 +16,10 @@ const REBINDABLE := [
 	["dive", "Dalış (havada)", "Dive (in air)"],
 	["swing", "Savur (basılı: güç topla)", "Swing (hold: charge)"],
 ]
+## Türkçe seçiliyken tuş adları da Türkçe görünsün.
+const KEY_NAMES_TR := {"Space": "Boşluk", "Shift": "Shift", "Ctrl": "Ctrl", "Enter": "Enter", "Escape": "Esc",
+	"Left": "Sol ok", "Right": "Sağ ok", "Up": "Yukarı ok", "Down": "Aşağı ok", "Tab": "Tab",
+	"Backspace": "Geri sil", "Alt": "Alt"}
 const RESOLUTIONS := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 
 func rebindable() -> Array:
@@ -33,6 +37,8 @@ var fullscreen: bool = false
 var resolution: int = 0
 var vsync: bool = true
 var language: String = "tr"  # "tr" ya da "en"
+var _translations: Array = []
+var _added: Dictionary = {}
 var keys: Dictionary = {}  # eylem -> physical_keycode (birincil tuş)
 
 
@@ -85,6 +91,18 @@ func apply_all() -> void:
 
 
 func apply_language() -> void:
+	# Godot, seçili dilde çeviri bulamazsa yedek dile (İngilizce) düşer; Türkçe seçiliyken
+	# İngilizce yazılar çıkmasın diye İngilizce çeviri yalnızca İngilizce seçiliyken yüklü kalır.
+	for t in _translations:
+		var tr_res: Translation = t
+		var want: bool = tr_res.locale == language
+		var has: bool = _added.has(tr_res.locale)
+		if want and not has:
+			TranslationServer.add_translation(tr_res)
+			_added[tr_res.locale] = true
+		elif not want and has:
+			TranslationServer.remove_translation(tr_res)
+			_added.erase(tr_res.locale)
 	TranslationServer.set_locale(language)
 
 
@@ -104,7 +122,7 @@ func _load_translations() -> void:
 			if i <= 0:
 				continue
 			t.add_message(line.substr(0, i).replace("\\n", "\n"), line.substr(i + 3).replace("\\n", "\n"))
-		TranslationServer.add_translation(t)
+		_translations.append(t)
 
 
 func apply_audio() -> void:
@@ -145,7 +163,10 @@ func key_name(action: String) -> String:
 	for ev in InputMap.action_get_events(action):
 		var k := ev as InputEventKey
 		if k:
-			return OS.get_keycode_string(k.physical_keycode)
+			var n: String = OS.get_keycode_string(k.physical_keycode)
+			if language == "tr":
+				n = KEY_NAMES_TR.get(n, n)
+			return n
 	return "-"
 
 

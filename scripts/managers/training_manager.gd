@@ -12,6 +12,7 @@ extends Node2D
 signal lesson_completed(lesson_id: String)
 signal all_lessons_completed
 
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const Trampoline := preload("res://scripts/physics/trampoline_system.gd")
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
@@ -335,9 +336,7 @@ func _build_ui() -> void:
 	_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_help_label.text = "A/D yürü · W zıpla · S dalış (havada) · Space/Sol tık vur (basılı tut: güç) · Sağ tık savunma · N sonraki ders · B önceki · R baştan · T trambolin · F1 · Esc menü"
 	_banner = _label(ui, Vector2(460, 330), Vector2(1000, 260), 72)
-	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_banner.pivot_offset = _banner.size * 0.5
+	UiStyle.banner(_banner, 60, 1300.0)
 
 
 func _label(parent: Node, pos: Vector2, size: Vector2, font_size: int) -> Label:
@@ -345,8 +344,7 @@ func _label(parent: Node, pos: Vector2, size: Vector2, font_size: int) -> Label:
 	lb.position = pos
 	lb.size = size
 	lb.add_theme_font_size_override("font_size", font_size)
-	lb.add_theme_constant_override("outline_size", 6)
-	lb.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	UiStyle.outline(lb)
 	parent.add_child(lb)
 	return lb
 

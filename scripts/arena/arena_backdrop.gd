@@ -22,6 +22,9 @@ static func attach(arena: Node, theme_id: String) -> Node2D:
 	(deco if deco else arena).add_child(b)
 	# Duvar ve tavan görselleri temaya uyan koyu ahşap/taş rengine döner.
 	var wall_col: Color = b.call("wall_color")
+	# Boyalı resim varsa düz renkli duvar şeritleri gizlenir; sınırı arka plan koyu kenarlarla gösterir.
+	if b.call("_picture_for_theme") != null:
+		wall_col = Color(0, 0, 0, 0)
 	for n in ["ArenaBounds/LeftWallVisual", "ArenaBounds/RightWallVisual", "ArenaBounds/CeilingVisual"]:
 		var cr := arena.get_node_or_null(n) as ColorRect
 		if cr:
@@ -65,8 +68,11 @@ func _picture_for_theme() -> Texture2D:
 func _draw() -> void:
 	var pic := _picture_for_theme()
 	if pic:
+		if material == null:
+			material = _calm_material()
 		draw_texture_rect(pic, Rect2(0, 0, W, H), false)
 		_vignette()
+		_arena_edges()
 		return
 	match theme:
 		"gokturk":
@@ -178,6 +184,44 @@ func _ground(col: Color) -> void:
 	for i in 40:
 		var x := fmod(i * 223.0, W)
 		draw_line(Vector2(x, FLOOR_Y + 20 + (i % 5) * 40), Vector2(x + 30, FLOOR_Y + 20 + (i % 5) * 40), col.darkened(0.2), 2.0)
+
+
+## Boyalı resmi biraz soluk ve koyu gösterir: savaşçılar arka plandan ayrışsın.
+const CALM_SHADER := """
+shader_type canvas_item;
+uniform float saturation = 0.62;
+uniform float brightness = 0.66;
+void fragment() {
+	vec4 c = COLOR;
+	float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+	c.rgb = mix(vec3(g), c.rgb, saturation) * brightness;
+	COLOR = c;
+}
+"""
+
+
+func _calm_material() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = CALM_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
+
+
+## Arena sınırları: duvarların dışı koyu, iç kenarda ince sıcak çizgi.
+func _arena_edges() -> void:
+	var dark := Color(0.02, 0.015, 0.01, 0.75)
+	draw_rect(Rect2(0, 0, 160, H), dark)
+	draw_rect(Rect2(1760, 0, 160, H), dark)
+	draw_rect(Rect2(160, 0, 1600, 20), dark)
+	for k in 6:  # içe doğru yumuşak geçiş
+		var a: float = 0.32 * (1.0 - k / 6.0)
+		draw_rect(Rect2(160 + k * 8, 20, 8, H - 20), Color(0.02, 0.015, 0.01, a))
+		draw_rect(Rect2(1752 - k * 8, 20, 8, H - 20), Color(0.02, 0.015, 0.01, a))
+	var line := Color(0.95, 0.78, 0.45, 0.4)
+	draw_line(Vector2(160, 20), Vector2(160, H), line, 2.0)
+	draw_line(Vector2(1760, 20), Vector2(1760, H), line, 2.0)
+	draw_line(Vector2(160, 20), Vector2(1760, 20), line, 2.0)
 
 
 func _vignette() -> void:

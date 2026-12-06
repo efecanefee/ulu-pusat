@@ -19,7 +19,21 @@ const HEAD_SIZE := 27.0      # kafatası kutusunun uzun kenarı bu boya ölçekl
 const LIMB_WIDTH_MUL := 1.15 # kol/bacak resimlerinin kalınlık çarpanı
 const LOWER_EXTRA := 1.32    # ön kol/baldır resmi parçadan bu kadar uzun (el ve çizme taşar)
 
+## Koyu dış kontur kalınlığı (çizim birimi): savaşçı boyalı arka plandan ayrışsın.
+const OUTLINE := 1.3
+const OUTLINE_COLOR := Color(0.03, 0.02, 0.015, 0.95)
+const OUTLINE_DIRS := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1),
+	Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]
+
 static var _cache: Dictionary = {}
+
+
+## Resmi koyu konturla çizer.
+static func _tex(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color) -> void:
+	var oc := Color(OUTLINE_COLOR.r, OUTLINE_COLOR.g, OUTLINE_COLOR.b, OUTLINE_COLOR.a * tint.a)
+	for d in OUTLINE_DIRS:
+		ci.draw_texture_rect(tex, Rect2(r.position + Vector2(d) * OUTLINE, r.size), false, oc)
+	ci.draw_texture_rect(tex, r, false, tint)
 
 
 ## id için parça sözlüğü döndürür ({} = resim yok, kodla çiz).
@@ -60,7 +74,7 @@ static func draw_limb(ci: CanvasItem, base: Transform2D, tex: Texture2D, a: Vect
 	# Resim uzayında aşağı (+y) yönü uzvun yönüne döner; sola bakarken yatay aynalanır.
 	var xf: Transform2D = base * Transform2D(d.angle() - PI * 0.5, a) * Transform2D(0.0, Vector2(signf(flip) if flip != 0.0 else 1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(xf)
-	ci.draw_texture_rect(tex, Rect2(-w * 0.5, start, w, h), false, tint)
+	_tex(ci, tex, Rect2(-w * 0.5, start, w, h), tint)
 	ci.draw_set_transform_matrix(base)
 
 
@@ -71,7 +85,7 @@ static func draw_body(ci: CanvasItem, up: Transform2D, s: Dictionary, face: floa
 	ci.draw_set_transform_matrix(mirror)
 	var torso: Texture2D = s["torso"]
 	var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
-	ci.draw_texture_rect(torso, Rect2(-tw * 0.5, TORSO_TOP, tw, TORSO_H), false, tint)
+	_tex(ci, torso, Rect2(-tw * 0.5, TORSO_TOP, tw, TORSO_H), tint)
 	var head: Texture2D = s["head"]
 	var sk: Rect2 = s["skull"]
 	var k: float = HEAD_SIZE / maxf(maxf(sk.size.x, sk.size.y), 1.0)
@@ -79,5 +93,5 @@ static func draw_body(ci: CanvasItem, up: Transform2D, s: Dictionary, face: floa
 	if down:  # yere yığılınca baş hafif öne düşer
 		ci.draw_set_transform_matrix(mirror * Transform2D(0.35, hc) * Transform2D(0.0, -hc))
 	var pos: Vector2 = hc - (sk.position + sk.size * 0.5) * k
-	ci.draw_texture_rect(head, Rect2(pos, Vector2(head.get_width(), head.get_height()) * k), false, tint)
+	_tex(ci, head, Rect2(pos, Vector2(head.get_width(), head.get_height()) * k), tint)
 	ci.draw_set_transform_matrix(up)
