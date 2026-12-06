@@ -115,6 +115,26 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	if headgear >= 0:
 		ci.draw_line(Vector2(-14, -15), Vector2(14, 5), acc, 4.0)  # kavim kuşağı
 
+	# Saç ve sakal (look: "hair" 0 yok/1 kısa/2 uzun/3 örgü, "hair_color", "beard" 0/1 bıyık/2 sakal, "beard_color").
+	var hair: int = int(look.get("hair", 1))
+	var hair_col: Color = look.get("hair_color", Color(0.12, 0.09, 0.07))
+	var sway: float = sin(Time.get_ticks_msec() * 0.003) * 1.2
+	if hair == 2:  # uzun saç: başın arkasından omuzların altına iner (başın arkasında kalır)
+		var hp := PackedVector2Array([HEAD_C0 + Vector2(-face * 2, -11), HEAD_C0 + Vector2(-face * 11, -6),
+			HEAD_C0 + Vector2(-face * 14, 6), Vector2(-face * (15 + sway), -2), Vector2(-face * (11 + sway), 2),
+			Vector2(-face * 5, -6), HEAD_C0 + Vector2(-face * 2, 4)])
+		ci.draw_colored_polygon(hp, hair_col)
+		ci.draw_polyline(hp + PackedVector2Array([hp[0]]), hair_col.darkened(0.45), 1.2)
+		ci.draw_line(HEAD_C0 + Vector2(-face * 9, -2), Vector2(-face * (12 + sway), -3), hair_col.lightened(0.2), 1.0)
+	elif hair == 3:  # örgü: başın arkasından sallanan tek örgü
+		var prev := HEAD_C0 + Vector2(-face * 9, 2)
+		for i in 5:
+			var q := HEAD_C0 + Vector2(-face * (11 + i * 1.2 + sway * i * 0.4), 6 + i * 5.0)
+			ci.draw_circle(q, 3.0 - i * 0.25, hair_col)
+			ci.draw_arc(q, 3.0 - i * 0.25, 0.0, TAU, 8, hair_col.darkened(0.45), 1.0)
+			prev = q
+		ci.draw_line(prev + Vector2(-2, 3), prev + Vector2(2, 3), acc, 2.0)  # örgü bağı
+
 	# Baş.
 	ci.draw_rect(Rect2(-3.5, -20, 7, 5), skin.darkened(0.2))  # boyun
 	ci.draw_circle(HEAD_C0, HEAD_R + 1.0, skin.darkened(0.55))
@@ -126,6 +146,21 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 		HEAD_C0 + Vector2(face * 10.5, 3.5)]), skin.darkened(0.06))
 	ci.draw_circle(HEAD_C0 + Vector2(-face * 2.5, 1.5), 2.4, skin.darkened(0.2))
 	ci.draw_line(HEAD_C0 + Vector2(face * 5, 6.5), HEAD_C0 + Vector2(face * 8.5, 6), skin.darkened(0.45), 1.2)
+	if hair >= 1:  # saç tepesi ve kâkül (başlık varsa üstü kapanır)
+		ci.draw_arc(HEAD_C0 + Vector2(-face * 0.5, 0.5), HEAD_R - 1.0, PI * 1.02, TAU * 0.99, 14, hair_col, 5.0)
+		ci.draw_colored_polygon(PackedVector2Array([HEAD_C0 + Vector2(-face * 10, -3), HEAD_C0 + Vector2(-face * 11, 5),
+			HEAD_C0 + Vector2(-face * 6, 1), HEAD_C0 + Vector2(-face * 4, -8)]), hair_col)
+		if hair == 2:  # yüzün yanına düşen tutam
+			ci.draw_line(HEAD_C0 + Vector2(face * 4, -10), HEAD_C0 + Vector2(face * 3, 4), hair_col, 2.5)
+	var beard: int = int(look.get("beard", 0))
+	var beard_col: Color = look.get("beard_color", hair_col)
+	if beard == 1:  # bıyık: iki yana sarkan
+		ci.draw_polyline(PackedVector2Array([HEAD_C0 + Vector2(face * 2, 7.5), HEAD_C0 + Vector2(face * 7, 4.5),
+			HEAD_C0 + Vector2(face * 11, 8)]), beard_col, 2.2)
+	elif beard == 2:  # sakal
+		ci.draw_colored_polygon(PackedVector2Array([HEAD_C0 + Vector2(-face * 3, 3), HEAD_C0 + Vector2(face * 2, 5),
+			HEAD_C0 + Vector2(face * 7, 4.5), HEAD_C0 + Vector2(face * 11, 6), HEAD_C0 + Vector2(face * 7, 15),
+			HEAD_C0 + Vector2(face * 1, 15), HEAD_C0 + Vector2(-face * 3, 9)]), beard_col)
 	if headgear >= 0:
 		# Başlıklar 40 px'lik eski kutuya göre çizildi: başa oturacak şekilde daralt.
 		ci.draw_set_transform_matrix(up * Transform2D(0.0, Vector2(0.6, 0.7), 0.0, Vector2(0, -11)))

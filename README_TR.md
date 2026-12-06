@@ -1,5 +1,14 @@
 # ULU PUSAT — Prototip
 
+## Saç ve sakal: karakterler birbirinden ayrılır
+
+- Her savaşçının saçı (kısa, uzun, örgü) ve sakalı (yok, bıyık, sakal) olabilir; renkler de değişir.
+- **Kayra** örgülü (kitap kapağındaki gibi). **Kadınlar** (Umay, Künay, şampiyon Aybike, öncü Bilgesu) uzun saçlı
+  ya da örgülü, sakalsız. **Kara Tolun** ak saçlı ve sakallı. Diğer rakiplerin saçı/sakalı adına göre sabit;
+  serbest maçta her maç rastgele.
+- Hikâye çizimlerinde de: Kutluğ ak sakallı, Bilge İnal kır sakallı, beyler bıyıklı.
+- Kadın adları listesi: `scripts/progression/campaign.gd` → `FEMALE_NAMES`.
+
 ## Aşama 9 devam: vuruş efektleri, boy arenaları, menü görünümü
 
 - **Kılıç izi:** hızlı savuruşta bıçağın arkasında solan beyaz şerit (dolu güçte turuncu). Kapatmak için kılıçta

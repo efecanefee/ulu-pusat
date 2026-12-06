@@ -18,20 +18,28 @@ const WHITE_HAIR := Color(0.92, 0.92, 0.9)
 const SHADOW_SKIN := Color(0.1, 0.09, 0.12)
 
 # Kişilerin görünüşü.
-const UMAY := {"body_color": Color(0.55, 0.2, 0.3), "accent": Color(0.95, 0.8, 0.4), "headgear": 4}
-const KUTLUG := {"body_color": Color(0.75, 0.74, 0.7), "accent": Color(0.4, 0.55, 0.75), "headgear": 1}
+const UMAY := {"body_color": Color(0.55, 0.2, 0.3), "accent": Color(0.95, 0.8, 0.4), "headgear": 4, "hair": 2,
+	"hair_color": Color(0.1, 0.06, 0.05)}
+const KUTLUG := {"body_color": Color(0.75, 0.74, 0.7), "accent": Color(0.4, 0.55, 0.75), "headgear": 1, "hair": 2,
+	"hair_color": Color(0.9, 0.9, 0.88), "beard": 2, "beard_color": Color(0.92, 0.92, 0.9)}
 const KAM := {"body_color": Color(0.2, 0.3, 0.5), "accent": Color(0.95, 0.85, 0.4), "headgear": 2}
-const INAL := {"body_color": Color(0.35, 0.3, 0.22), "accent": Color(0.75, 0.6, 0.3), "headgear": 5}
-const TOLUN := {"body_color": Color(0.13, 0.12, 0.15), "accent": Color(0.75, 0.16, 0.1), "headgear": 3, "armor": 2}
+const INAL := {"body_color": Color(0.35, 0.3, 0.22), "accent": Color(0.75, 0.6, 0.3), "headgear": 5, "hair": 1,
+	"hair_color": Color(0.5, 0.48, 0.45), "beard": 2, "beard_color": Color(0.55, 0.53, 0.5)}
+const TOLUN := {"body_color": Color(0.13, 0.12, 0.15), "accent": Color(0.75, 0.16, 0.1), "headgear": 3, "armor": 2, "hair": 2,
+	"hair_color": Color(0.75, 0.75, 0.73), "beard": 2, "beard_color": Color(0.75, 0.75, 0.73)}
 const RAIDER := {"body_color": Color(0.1, 0.08, 0.1), "accent": Color(0.6, 0.12, 0.08), "headgear": 3}
-const KUNAY := {"body_color": Color(0.25, 0.4, 0.38), "accent": Color(0.85, 0.85, 0.9), "headgear": 1}
-const BEY := {"body_color": Color(0.3, 0.25, 0.2), "accent": Color(0.9, 0.75, 0.3), "headgear": 2}
+const KUNAY := {"body_color": Color(0.25, 0.4, 0.38), "accent": Color(0.85, 0.85, 0.9), "headgear": 1, "hair": 3,
+	"hair_color": Color(0.35, 0.16, 0.08)}
+const BEY := {"body_color": Color(0.3, 0.25, 0.2), "accent": Color(0.9, 0.75, 0.3), "headgear": 2, "hair": 3,
+	"beard": 1}
 
 
 static func draw_scene(ci: CanvasItem, id: String, r: Rect2, t: float, info: Dictionary) -> void:
 	var kayra := {"body_color": info.get("tribe_body", Color(0.3, 0.6, 0.9)),
-		"accent": info.get("tribe_acc", Color(0.9, 0.75, 0.3)), "headgear": int(info.get("tribe_headgear", 0))}
-	var neutral_kayra := {"body_color": Color(0.32, 0.4, 0.5), "accent": Color(0.8, 0.7, 0.45), "headgear": -1}
+		"accent": info.get("tribe_acc", Color(0.9, 0.75, 0.3)), "headgear": int(info.get("tribe_headgear", 0)), "hair": 3,
+		"hair_color": Color(0.1, 0.07, 0.05)}
+	var neutral_kayra := {"body_color": Color(0.32, 0.4, 0.5), "accent": Color(0.8, 0.7, 0.45), "headgear": -1, "hair": 3,
+		"hair_color": Color(0.1, 0.07, 0.05)}
 	var g: float = r.position.y + r.size.y * 0.82  # yer çizgisi
 	var cx: float = r.position.x + r.size.x * 0.5
 	match id:
@@ -215,7 +223,7 @@ static func draw_scene(ci: CanvasItem, id: String, r: Rect2, t: float, info: Dic
 			var hp := Vector2(cx + 280, g)
 			_horse(ci, hp, 1.6, 0.0)
 			_person(ci, hp + Vector2(-6, -80), 2.0, {"body_color": TOLUN["body_color"], "accent": TOLUN["accent"],
-				"headgear": -1, "armor": 2}, {"face": -1.0, "sit": true, "sheath": true, "hair": WHITE_HAIR, "beard": Color(0.75, 0.75, 0.72)})
+				"headgear": -1, "armor": 2, "hair": 2}, {"face": -1.0, "sit": true, "sheath": true, "hair": WHITE_HAIR, "beard": Color(0.75, 0.75, 0.72)})
 			_person(ci, Vector2(cx - 260, g), 2.4, kayra, {"face": 1.0, "hilt": true, "sheath": true})
 			_mist(ci, r, t)
 			ci.draw_circle(Vector2(cx, g - 60), 220, Color(1, 1, 1, 0.1))
@@ -238,7 +246,7 @@ static func draw_scene(ci: CanvasItem, id: String, r: Rect2, t: float, info: Dic
 			_drum(ci, Vector2(cx, g + 40), 620.0, Color(0.35, 0.22, 0.18))
 			_smoke(ci, Vector2(cx + 140, g - 120), 0.6, t * 0.4)
 			_person(ci, Vector2(cx + 140, g), 2.4, {"body_color": TOLUN["body_color"], "accent": TOLUN["accent"], "headgear": -1,
-				"armor": 2}, {"face": -1.0, "kneel": true, "wound": true, "hair": WHITE_HAIR, "beard": Color(0.7, 0.7, 0.68)})
+				"armor": 2, "hair": 2}, {"face": -1.0, "kneel": true, "wound": true, "hair": WHITE_HAIR, "beard": Color(0.7, 0.7, 0.68)})
 			_helmet(ci, Vector2(cx + 280, g + 28), 1.6, 0.9)
 			_person(ci, Vector2(cx - 140, g), 2.5, kayra, {"face": 1.0, "hilt": true})
 			_pusat_in_hand(ci, _pt(Vector2(cx - 140, g), 2.5, Vector2(9, 2 - FighterArt.BODY_LIFT)), PI * 0.75, 0.75, 0.3, 7)
@@ -432,15 +440,10 @@ static func _person(ci: CanvasItem, feet: Vector2, s: float, look: Dictionary, o
 	FighterArt.draw_fighter(ci, {"face": face, "foot_back": foot_b, "foot_front": foot_f,
 		"hand_main": hand_main, "hand_free": hand_free, "down": false, "xf": xf},
 		{"body_color": look["body_color"], "accent": look["accent"], "headgear": look.get("headgear", -1),
-		"armor": look.get("armor", 0), "skin": look.get("skin", FighterArt.DEFAULT_SKIN)})
+		"armor": look.get("armor", 0), "skin": look.get("skin", FighterArt.DEFAULT_SKIN),
+		"hair": look.get("hair", 1 if opt.has("hair") else 0), "hair_color": opt.get("hair", look.get("hair_color", Color(0.12, 0.09, 0.07))),
+		"beard": 2 if opt.has("beard") else int(look.get("beard", 0)), "beard_color": opt.get("beard", look.get("beard_color", Color(0.12, 0.09, 0.07)))})
 	ci.draw_set_transform_matrix(vx)
-	var head: Vector2 = FighterArt.HEAD_C
-	if opt.has("hair"):
-		ci.draw_arc(head + Vector2(-face, 0), FighterArt.HEAD_R, PI * 1.05, TAU * 0.98, 12, opt["hair"], 4.0)
-		ci.draw_line(head + Vector2(-face * 10, -2), head + Vector2(-face * 11, 8), opt["hair"], 3.5)
-	if opt.has("beard"):
-		ci.draw_colored_polygon(PackedVector2Array([head + Vector2(-face * 3, 5), head + Vector2(face * 10, 3),
-			head + Vector2(face * 6, 16), head + Vector2(0, 13)]), opt["beard"])
 	if opt.get("wound", false):
 		ci.draw_circle(hand_main, 3.2, Color(0.75, 0.05, 0.05))
 		ci.draw_line(hand_main + Vector2(-4, -3), hand_main + Vector2(4, 3), Color(0.4, 0.02, 0.02), 1.6)
@@ -662,9 +665,7 @@ static func _broken_memory(ci: CanvasItem, r: Rect2, t: float, g: float, cx: flo
 	_pusat_in_hand(ci, _pt(af, 2.6, Vector2(-6, -40 - FighterArt.BODY_LIFT)), -0.15, 0.9, 0.6 + 0.4 * sin(t * 3.0), 7)
 	var uf := Vector2(cx - 120, g)
 	if mode == 2:
-		_person(ci, uf, 2.4, KUNAY, {"face": 1.0, "hair": Color(0.2, 0.12, 0.08)})
-		ci.draw_line(_pt(uf, 2.4, Vector2(-10, -36 - FighterArt.BODY_LIFT)), _pt(uf, 2.4, Vector2(-14, -4 - FighterArt.BODY_LIFT)),
-			Color(0.2, 0.12, 0.08), 7.0)  # uzun örgü
+		_person(ci, uf, 2.4, KUNAY, {"face": 1.0})
 		_dream(ci, r, t, DREAM_TINT, 0.12)
 	elif full:
 		_person(ci, uf, 2.4, UMAY, {"face": 1.0})

@@ -47,6 +47,8 @@ const INFO := {
 }
 
 ## Turnuva sonrası hikâye sahnesi (story_data.gd anahtarı). 4. boydan sonra sahne yok.
+## Kadın karakterler (uzun saç, sakalsız). Öncü adları kurgudur.
+const FEMALE_NAMES := ["Aybike", "Bilgesu", "Umay", "Künay"]
 const AFTER_TOURNAMENT_STORY := {0: "ara_1", 1: "ara_2", 2: "ara_3", 3: "ara_4", 5: "ara_5", 6: "ara_6"}
 
 ## Sahneler arası geçici bilgi (statik: sahne değişince kaybolmaz).

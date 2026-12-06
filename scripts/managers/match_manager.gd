@@ -86,6 +86,13 @@ func _ready() -> void:
 	var seed_text: String = str(_cm.get("name", "")) if _campaign else ""
 	if theirs.id == mine.id or seed_text != "":
 		_rival_look(enemy, seed_text, theirs.id == mine.id)
+	# Saç ve sakal: Kayra örgülü; rakipler adına göre farklı; kadınlar uzun saçlı; Kara Tolun ak saçlı, sakallı.
+	_set_hair(player, 3, Color(0.1, 0.07, 0.05), 0)
+	if _campaign and _cm["kind"] == "final":
+		_set_hair(enemy, 2, Color(0.78, 0.78, 0.76), 2)
+	else:
+		var who: String = str(_cm.get("name", "")) if _campaign else "%s%d" % [theirs.id, randi()]
+		_person_look(enemy, who)
 	player.display_name = ("Kayra (%s)" if _campaign else "Sen (%s)") % mine.display_name
 	enemy.display_name = theirs.display_name
 	if _campaign:
@@ -303,6 +310,27 @@ func _process(delta: float) -> void:
 
 
 ## Rakibin görünüşünü oyuncudan ayırır (yalnızca renk; fizik değişmez).
+const HAIR_COLORS := [Color(0.1, 0.07, 0.05), Color(0.2, 0.12, 0.07), Color(0.32, 0.18, 0.1), Color(0.05, 0.05, 0.06),
+	Color(0.45, 0.3, 0.16)]
+
+
+func _set_hair(f: Node, style: int, col: Color, beard: int) -> void:
+	f.set("hair_style", style)
+	f.set("hair_color", col)
+	f.set("beard_style", beard)
+	f.set("beard_color", col)
+
+
+## Ada göre sabit saç/sakal; kadın adlarında uzun saç ve sakal yok.
+func _person_look(f: Node, who: String) -> void:
+	var h: int = absi(who.hash())
+	var col: Color = HAIR_COLORS[h % HAIR_COLORS.size()]
+	if Campaign.FEMALE_NAMES.has(who):
+		_set_hair(f, 2 + int(h / 7.0) % 2, col, 0)  # uzun saç ya da örgü
+	else:
+		_set_hair(f, [1, 3, 1, 2][int(h / 3.0) % 4], col, int(h / 11.0) % 3)
+
+
 func _rival_look(f: Node, seed_text: String, same_tribe: bool) -> void:
 	var body: Color = f.get("body_color")
 	var acc: Color = f.get("accent_color")

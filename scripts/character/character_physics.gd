@@ -139,6 +139,11 @@ var guard_push_taken: float = 1.0
 ## Kavim kimliği ve başlık şekli (çizim için).
 var tribe_id: String = ""
 var headgear: int = 0
+## Aşama 9: kişiye özel saç ve sakal (FighterArt look anahtarları). 0 yok, 1 kısa, 2 uzun, 3 örgü / 0, 1 bıyık, 2 sakal.
+var hair_style: int = 1
+var hair_color: Color = Color(0.12, 0.09, 0.07)
+var beard_style: int = 0
+var beard_color: Color = Color(0.12, 0.09, 0.07)
 var accent_color: Color = Color(0.8, 0.7, 0.3)
 ## Zırh görünüşü (pusat): 0 oba, 1 hafif deri, 2 ağır pullu.
 var armor_style: int = 0
@@ -522,6 +527,7 @@ func _draw() -> void:
 	}, {
 		"body_color": body_color, "accent": accent_color,
 		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style,
+		"hair": hair_style, "hair_color": hair_color, "beard": beard_style, "beard_color": beard_color,
 	})
 	if tribe_id == "":
 		var font: Font = ThemeDB.fallback_font
