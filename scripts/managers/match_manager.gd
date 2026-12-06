@@ -15,6 +15,8 @@ const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const Equipment := preload("res://scripts/equipment/equipment.gd")
 const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
+const Campaign := preload("res://scripts/progression/campaign.gd")
+const TribeData := preload("res://scripts/progression/tribe_data.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -44,16 +46,41 @@ var _countdown_shown: int = -1
 var _go_time: float = 0.0
 var _countdown_label: Label
 var _pause: PauseMenu
+# Destan (Aşama 8)
+var _campaign: bool = false
+var _cm: Dictionary = {}
+var _won: bool = false
+var _lost: bool = false
+var _win_result: Dictionary = {}
+var _phase2: bool = false
+var _arrow_timer: float = -1.0
+var _stun_left: float = 0.0
+var _smoke: CPUParticles2D
 
 
 func _ready() -> void:
 	# Kavimler: oyuncu seçtiğini, rakip başka bir boydan rastgele birini alır.
+	_campaign = Campaign.in_match and Campaign.is_active() and not Campaign.is_finished()
 	var mine := Tribes.get_selected()
 	var theirs := Tribes.random_opponent(mine.id)
+	var their_items: Array = []
+	if _campaign:
+		_cm = Campaign.current_match()
+		mine = Tribes.get_by_id(Campaign.player_tribe_id())
+		if _cm["kind"] == "final":
+			theirs = _kara_tolun()
+			# "Güçlü olması daha iyi yapay zekâ ve ekipmanla sağlanır" (hikâye §8): ağır zırh + ağır kabza.
+			their_items = [Equipment.get_by_id("hun_pullu_zirh"), Equipment.get_by_id("karluk_agir_kabza")]
+		else:
+			theirs = Tribes.get_by_id(str(_cm["tribe_id"]))
 	FighterStats.apply(player, mine, Equipment.get_equipped_items(), Equipment.get_tamga_count())
-	FighterStats.apply(enemy, theirs, [])
-	player.display_name = "Sen (%s)" % mine.display_name
+	FighterStats.apply(enemy, theirs, their_items)
+	player.display_name = ("Kayra (%s)" if _campaign else "Sen (%s)") % mine.display_name
 	enemy.display_name = theirs.display_name
+	if _campaign:
+		enemy.display_name = str(_cm["name"]) if _cm["kind"] == "final" else "%s (%s)" % [_cm["name"], theirs.display_name]
+		combat.knockdowns_to_win = int(_cm["points"])
+		Campaign.apply_ai(ai, Campaign.ai_settings(float(_cm["level"]), str(_cm["style"])))
 	player.surface_y = trampoline.get_surface_y()
 	enemy.surface_y = trampoline.get_surface_y()
 	combat.hit_landed.connect(func(_a: Node2D, t: Node2D, _d: float, p: Vector2, s: float) -> void:
@@ -75,6 +102,11 @@ func _ready() -> void:
 	_pause = PauseMenu.new()
 	_pause.alt_scene_path = "res://scenes/main/training.tscn"
 	_pause.alt_scene_label = "Antrenman moduna geç"
+	if _campaign:
+		_pause.alt_scene_path = Campaign.MAP_SCENE
+		_pause.alt_scene_label = "Turnuva haritası"
+		_pause.tribe_scene_path = ""
+		_pause.equipment_scene_path = ""
 	add_child(_pause)
 	_pause.restart_requested.connect(_restart)
 
@@ -120,6 +152,9 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 func _on_match_over(winner: Node2D) -> void:
 	ai.enabled = false
 	result_label.visible = true
+	if _campaign:
+		_campaign_over(winner == player)
+		return
 	if winner == player:
 		result_label.text = "KAZANDIN!\nR: yeni maç"
 	else:
@@ -129,6 +164,9 @@ func _on_match_over(winner: Node2D) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
+		return
+	if _campaign:
+		_campaign_input(key)
 		return
 	match key.physical_keycode:
 		KEY_R:
@@ -146,12 +184,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _restart() -> void:
+	if _campaign and _won:
+		return  # Kazanılan Destan maçı tekrar oynanmaz (ilerleme kaydedildi).
 	player.request_reset()
 	enemy.request_reset()
 	combat.restart_match()
 	ai.enabled = true
 	_manual_guard = false
 	result_label.visible = false
+	if _campaign:
+		_reset_final()
 	_announce_time = 0.0
 	_start_countdown()
 
@@ -210,6 +252,8 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_countdown(delta / maxf(Engine.time_scale, 0.001))
+	if _campaign and _cm.get("kind", "") == "final":
+		_update_final(delta)
 	# Yapay zekâ kapalıysa rakip yalnızca G ile savunur.
 	if not ai.enabled and not combat.is_match_over():
 		enemy.guard_held = _manual_guard
@@ -232,5 +276,159 @@ func _process(delta: float) -> void:
 
 	var rule: String = "İlk %d puan kazanır · Savunulmayan vuruş +1, güçlü vuruş (basılı tut / dalış) +2 · Savunmaya gelen vuruş puan getirmez\n" \
 		if not combat.uses_poise() else "İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır\n"
+	if _campaign:
+		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win \
+			+ "Sol tık/Space saldırı (basılı tut: güçlü) · Sağ tık savunma · A/D · W · S · R maçı baştan başlat · F1 · Esc menü"
+		return
 	info_label.text = rule % combat.knockdowns_to_win \
 		+ "Fare/Sol tık/Space saldırı · Sağ tık savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü"
+
+
+# ---------------------------------------------------------------- Destan (Aşama 8)
+
+## Kara Tolun: Kuzeyin Demir Ordusu'nun komutanı (kurgu). Değerler boylardan biraz yüksek;
+## asıl güç yapay zekâdan ve ağır teçhizattan gelir (hile yok, aynı fizik).
+func _kara_tolun() -> TribeData:
+	var t := TribeData.new()
+	t.id = "kara_tolun"
+	t.display_name = "Kuzeyin Demir Ordusu"
+	t.power = 110
+	t.balance = 112
+	t.air_control = 100
+	t.defense = 108
+	t.body_color = Color(0.13, 0.12, 0.15)
+	t.accent_color = Color(0.75, 0.16, 0.1)
+	t.headgear = TribeData.Headgear.MASK_HELMET
+	return t
+
+
+func _campaign_over(player_won: bool) -> void:
+	if player_won:
+		_won = true
+		_win_result = Campaign.record_win()
+		var text := "KAZANDIN!"
+		if str(_win_result["champion"]) != "":
+			var tribe := Tribes.get_by_id(str(_win_result["champion"]))
+			var item = Equipment.get_by_id(str(_win_result["reward"]))
+			text += "\n%s tamgası ve %s senin!" % [tribe.display_name, item.display_name if item else "teçhizat"]
+			_sfx("knockdown", 0.0, 0.8)
+		result_label.text = text + "\nEnter: devam"
+	else:
+		_lost = true
+		result_label.text = "%s KAZANDI\nEnter: tekrar dene · M: turnuva haritası" % str(_cm["name"])
+
+
+func _campaign_input(key: InputEventKey) -> void:
+	match key.physical_keycode:
+		KEY_ENTER, KEY_KP_ENTER:
+			if _won:
+				_continue_after_win()
+			elif _lost:
+				_lost = false
+				_restart()
+		KEY_M:
+			if _lost:
+				get_tree().change_scene_to_file(Campaign.MAP_SCENE)
+		KEY_R:
+			if not _won:
+				_lost = false
+				_restart()
+		KEY_F1:
+			info_label.visible = not info_label.visible
+
+
+func _continue_after_win() -> void:
+	Engine.time_scale = 1.0
+	Campaign.in_match = false
+	var story: String = str(_win_result.get("story", ""))
+	if story != "":
+		Campaign.story_id = story
+		Campaign.story_next = Campaign.MAP_SCENE
+		get_tree().change_scene_to_file(Campaign.STORY_SCENE)
+	else:
+		get_tree().change_scene_to_file(Campaign.MAP_SCENE)
+
+
+## Final: oyuncu 10 puana ulaşınca 2. evre (kara duman, daha saldırgan), biraz sonra Umay'ın oku.
+func _update_final(delta: float) -> void:
+	if combat.is_match_over():
+		return
+	if not _phase2 and combat.get_score(player) >= 10:
+		_phase2 = true
+		_announce = "KARA DUMAN! Kara Tolun öfkelendi"
+		_announce_time = 2.5
+		_sfx("knockdown", 0.0, 0.6)
+		Campaign.apply_ai(ai, Campaign.ai_settings(1.35, "aggressive"))
+		_smoke = CPUParticles2D.new()
+		_smoke.amount = 40
+		_smoke.lifetime = 1.2
+		_smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		_smoke.emission_rect_extents = Vector2(30, 50)
+		_smoke.direction = Vector2.UP
+		_smoke.spread = 40.0
+		_smoke.gravity = Vector2(0, -60)
+		_smoke.initial_velocity_min = 20.0
+		_smoke.initial_velocity_max = 60.0
+		_smoke.scale_amount_min = 6.0
+		_smoke.scale_amount_max = 14.0
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(0.1, 0.08, 0.1, 0.8))
+		ramp.set_color(1, Color(0.05, 0.03, 0.05, 0.0))
+		_smoke.color_ramp = ramp
+		_smoke.z_index = -1
+		_smoke.local_coords = false
+		enemy.add_child(_smoke)
+		_arrow_timer = 5.0
+	if _arrow_timer > 0.0:
+		_arrow_timer -= delta
+		if _arrow_timer <= 0.0:
+			_fire_umay_arrow()
+	if _stun_left > 0.0:
+		_stun_left -= delta
+		if _stun_left <= 0.0:
+			enemy.input_locked = false
+
+
+## Umay kafesinden kurtulur, arenanın kenarından ok atar; Kara Tolun birkaç saniye sersemler.
+func _fire_umay_arrow() -> void:
+	var from := Vector2(60.0 if enemy.global_position.x > 960.0 else 1860.0, 120.0)
+	var arrow := UmayArrow.new()
+	arrow.position = from
+	arrow.rotation = (enemy.global_position - from).angle()
+	arrow.z_index = 40
+	add_child(arrow)
+	_announce = "UMAY KAFESTEN KURTULDU!"
+	_announce_time = 1.5
+	var tw := create_tween()
+	tw.tween_property(arrow, "position", enemy.global_position, 0.45)
+	tw.tween_callback(func() -> void:
+		arrow.queue_free()
+		if combat.is_match_over():
+			return
+		_stun_left = 2.5
+		enemy.input_locked = true
+		enemy.call("flash_hurt")
+		enemy.call("notify_hit")
+		feedback.call("on_hit", enemy, 900.0, enemy.global_position)
+		_announce = "UMAY'IN OKU! Kara Tolun sersemledi"
+		_announce_time = 2.0)
+
+
+func _reset_final() -> void:
+	_won = false
+	_phase2 = false
+	_arrow_timer = -1.0
+	_stun_left = 0.0
+	if _smoke:
+		_smoke.queue_free()
+		_smoke = null
+	Campaign.apply_ai(ai, Campaign.ai_settings(float(_cm.get("level", 0.0)), str(_cm.get("style", ""))))
+
+
+## Umay'ın oku (basit çizim).
+class UmayArrow extends Node2D:
+	func _draw() -> void:
+		draw_line(Vector2(-40, 0), Vector2(0, 0), Color(0.75, 0.55, 0.3), 3.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(8, 0), Vector2(-4, -5), Vector2(-4, 5)]), Color(0.85, 0.85, 0.9))
+		draw_line(Vector2(-40, 0), Vector2(-48, -6), Color(0.9, 0.3, 0.25), 2.0)
+		draw_line(Vector2(-40, 0), Vector2(-48, 6), Color(0.9, 0.3, 0.25), 2.0)

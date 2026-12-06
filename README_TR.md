@@ -1,5 +1,34 @@
 # ULU PUSAT — Prototip
 
+## Aşama 8: Destan (Başbuğluk Toyu) ve hikâye
+
+Oyun artık **ana menüyle** açılır: **Destan**, Serbest maç, Antrenman, Teçhizat.
+
+- **Destan:** ozanın anlattığı açılış (Perde 0–4) → yemin edeceğin boyu seç → **turnuva haritası**.
+  7 turnuva: önce kendi boyun, sonra Peçenek → Uygur → Kıpçak → Hun → Karluk → Göktürk → Selçuklu
+  (senin boyun listeden çıkar). Her turnuvada 3 öncü (10 puan) + Boy Şampiyonu (20 puan). En sonda
+  **Kara Tolun** (20 puan). Toplam 29 maç. Kaybedersen aynı maçı tekrar oynarsın.
+- **Şampiyonu yenince:** o boyun tamgası + teçhizatı açılır. Teçhizat **her yerde** yalnızca böyle açılır
+  (test için `equipment.gd` → `PROTOTYPE_ALL_UNLOCKED = true`). Tamgalar Pusat'ın gizli gücünü artırır.
+- **"Pusat"** yalnızca Bilge İnal'in verdiği efsanevi kılıçtır; ödüllerin adı **teçhizat**.
+- **Zorluk** turnuva sırasıyla artar (rakibin boyuyla değil). Şampiyonların tarzı farklı: Kangar Alp zıplar,
+  Bitig Er karşı vurur, Kurtbay saldırgan, Dağbars güç biriktirir, Aybike savunur, Işbara Alp dengeli,
+  Ilgaz Bey havadan gelir. Ayarlar: `scripts/progression/campaign.gd` → `ai_settings()`.
+- **Hikâye ekranları** turnuvalar arasında (ara olaylar, 4. boydan sonra Büyük Sır), finalden önce ve sonra.
+  Final: 10 puandan sonra kara duman (daha saldırgan), 5 sn sonra **Umay'ın oku** Kara Tolun'u 2.5 sn sersemletir.
+  Zaferden sonra seçim: **Destan Sonu** ya da **Karanlık Son**.
+- Kayıt `user://progress.cfg` içinde `[campaign]`. Ana menüdeki "Yeni destan" ilerlemeyi ve açılan teçhizatı sıfırlar.
+
+| Dosya | Görevi |
+|---|---|
+| `scripts/progression/campaign.gd` | Maç zinciri, şampiyonlar, öncüler, zorluk, kayıt |
+| `scripts/progression/story_data.gd` | Hikâye metinleri (değiştirmesi kolay) |
+| `scenes/main/main_menu.tscn`, `scripts/ui/main_menu.gd` | Ana menü |
+| `scenes/main/story.tscn`, `scripts/ui/story_screen.gd` | Hikâye ekranı ve son seçimi |
+| `scenes/main/campaign_map.tscn`, `scripts/ui/campaign_map.gd` | Turnuva haritası |
+
+---
+
 ## Oyun hissi iyileştirmeleri
 
 1. **Tuş hafızası:** W yere değmeden 0.15 sn önce basılsa da yere değince zıplar (`Jump Buffer Time`);

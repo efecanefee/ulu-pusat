@@ -1,7 +1,8 @@
 extends Control
-## Pusat ekranı (Aşama 7): üç yuvaya (zırh, kabza, miğfer) pusat kuşan.
+## Teçhizat ekranı (Aşama 7): üç yuvaya (zırh, kabza, miğfer) teçhizat kuşan.
+## "Pusat" yalnızca efsanevi kılıçtır (Bilge İnal'in armağanı); ödüllerin adı "teçhizat" (Efecan, 2026-12-06).
 ## Seçim user://progress.cfg dosyasına yazılır; maç ve antrenman oradan okur.
-## Her pusat bir şeyi artırır, bir şeyi aynı ölçüde azaltır; boy + pusat toplamı ±%25'i geçmez.
+## Her teçhizat bir şeyi artırır, bir şeyi aynı ölçüde azaltır; boy + teçhizat toplamı ±%25'i geçmez.
 ## Tuşlar: Esc geri (kavim seçimi) · Enter maça başla · T antrenmana başla
 
 const Tribes := preload("res://scripts/progression/tribes.gd")
@@ -9,6 +10,7 @@ const Equipment := preload("res://scripts/equipment/equipment.gd")
 const EquipmentData := preload("res://scripts/equipment/equipment_data.gd")
 const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
 const FighterArt := preload("res://scripts/ui/fighter_art.gd")
+const Campaign := preload("res://scripts/progression/campaign.gd")
 
 const MATCH_SCENE := "res://scenes/main/match.tscn"
 const TRAINING_SCENE := "res://scenes/main/training.tscn"
@@ -70,7 +72,7 @@ func _refresh() -> void:
 			fx.append("%s  %s%d%%%s" % [e[0], "+" if v > 0 else "", v, note])
 		_detail_fx.text = "\n".join(fx) if not fx.is_empty() else "Nötr: hiçbir değeri değiştirmez."
 	var s: Dictionary = FighterStats.compute(_tribe, _equipped, 0)
-	var t := "[b]Toplam (boy + pusatlar)[/b]   100 = nötr, sınır 75–125\n"
+	var t := "[b]Toplam (boy + teçhizat)[/b]   100 = nötr, sınır 75–125\n"
 	for row in STAT_ROWS:
 		var v: int = s[row[0]]
 		var col := "white"
@@ -89,9 +91,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.physical_keycode:
 		KEY_ESCAPE:
-			get_tree().change_scene_to_file(TRIBE_SCENE)
+			get_tree().change_scene_to_file(_back_scene())
 		KEY_ENTER, KEY_KP_ENTER:
-			get_tree().change_scene_to_file(MATCH_SCENE)
+			get_tree().change_scene_to_file(_fight_scene())
 		KEY_T:
 			get_tree().change_scene_to_file(TRAINING_SCENE)
 
@@ -106,17 +108,17 @@ func _build() -> void:
 	bg.color = Color(0.07, 0.08, 0.11)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var title := _label("PUSATLAR", Vector2(0, 30), Vector2(1920, 80), 60)
+	var title := _label("TEÇHİZAT", Vector2(0, 30), Vector2(1920, 80), 60)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub := _label("Boyun: %s · Her pusat bir şeyi artırır, bir şeyi aynı ölçüde azaltır. Puanlar (1 / 2) değişmez." % _tribe.get("display_name"),
+	var sub := _label("Boyun: %s · Her teçhizat bir şeyi artırır, bir şeyi aynı ölçüde azaltır. Puanlar (1 / 2) değişmez." % _tribe.get("display_name"),
 		Vector2(0, 108), Vector2(1920, 30), 21)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.modulate = Color(0.8, 0.8, 0.85)
-	if Equipment.PROTOTYPE_ALL_UNLOCKED:
-		var proto := _label("Prototip: şimdilik bütün pusatlar açık. Hikâyede her pusat, o boyun şampiyonunu yenince kazanılır.",
-			Vector2(0, 140), Vector2(1920, 28), 18)
-		proto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		proto.modulate = Color(1.0, 0.85, 0.4)
+	var proto := _label("Test: bütün teçhizat açık (equipment.gd PROTOTYPE_ALL_UNLOCKED)." if Equipment.PROTOTYPE_ALL_UNLOCKED \
+		else "Kılıcın her zaman Pusat'tır. Teçhizat, Destan'da o boyun şampiyonunu yenince açılır.",
+		Vector2(0, 140), Vector2(1920, 28), 18)
+	proto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	proto.modulate = Color(1.0, 0.85, 0.4)
 
 	_preview = Control.new()
 	_preview.position = Vector2(120, 190)
@@ -165,11 +167,20 @@ func _build() -> void:
 	add_child(_stats_label)
 
 	var back := _button("Geri  (Esc)", Vector2(360, 970))
-	back.pressed.connect(func() -> void: get_tree().change_scene_to_file(TRIBE_SCENE))
+	back.pressed.connect(func() -> void: get_tree().change_scene_to_file(_back_scene()))
 	var train := _button("Antrenmana başla  (T)", Vector2(770, 970))
 	train.pressed.connect(func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
-	var fight := _button("Maça başla  (Enter)", Vector2(1180, 970))
-	fight.pressed.connect(func() -> void: get_tree().change_scene_to_file(MATCH_SCENE))
+	var fight := _button("Turnuva haritası  (Enter)" if Campaign.from_map else "Maça başla  (Enter)", Vector2(1180, 970))
+	fight.pressed.connect(func() -> void: get_tree().change_scene_to_file(_fight_scene()))
+
+
+## Destan haritasından gelindiyse geri ve ileri haritaya döner.
+func _back_scene() -> String:
+	return Campaign.MAP_SCENE if Campaign.from_map else TRIBE_SCENE
+
+
+func _fight_scene() -> String:
+	return Campaign.MAP_SCENE if Campaign.from_map else MATCH_SCENE
 
 
 func _draw_preview() -> void:

@@ -2,11 +2,12 @@ extends Control
 ## Kavim seçim ekranı (GDD §3.1, Aşama 6). Oyunun açılış ekranı.
 ## Boylar kart olarak dizilir; birine tıklayınca altta değerleri, tarihte ve oyunda kim
 ## olduğu görünür. Seçim user://progress.cfg dosyasına kaydedilir; maç ve antrenman oradan okur.
-## Tuşlar: ←/→ (A/D) kavim değiştir · Enter maça başla · T antrenmana başla · P pusatlar · Esc çık
+## Tuşlar: ←/→ (A/D) kavim değiştir · Enter maça başla · T antrenmana başla · P teçhizat · Esc çık
 
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
 const FighterArt := preload("res://scripts/ui/fighter_art.gd")
+const Campaign := preload("res://scripts/progression/campaign.gd")
 
 const MATCH_SCENE := "res://scenes/main/match.tscn"
 const TRAINING_SCENE := "res://scenes/main/training.tscn"
@@ -64,6 +65,10 @@ func _select(i: int) -> void:
 
 
 func _start(scene: String) -> void:
+	if Campaign.choosing_tribe:
+		if scene == MATCH_SCENE:
+			_swear()
+		return
 	Tribes.save_selected(_tribe(_index).id)
 	_sfx("go", -4.0, 1.0)
 	get_tree().change_scene_to_file(scene)
@@ -85,7 +90,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P:
 			_start(EQUIPMENT_SCENE)
 		KEY_ESCAPE:
-			get_tree().quit()
+			Campaign.choosing_tribe = false
+			get_tree().change_scene_to_file(Campaign.MENU_SCENE)
 
 
 func _process(delta: float) -> void:
@@ -101,7 +107,7 @@ func _build() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	var title := _label("KAVMİNİ SEÇ", Vector2(0, 40), Vector2(1920, 80), 64)
+	var title := _label("YEMİN EDECEĞİN BOYU SEÇ" if Campaign.choosing_tribe else "KAVMİNİ SEÇ", Vector2(0, 40), Vector2(1920, 80), 64)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sub := _label("Başbuğluk Toyu'nda bu boyun adına yemin edeceksin. Farklar küçüktür; hiçbir boy diğerlerinden üstün değildir.",
 		Vector2(0, 122), Vector2(1920, 34), 22)
@@ -181,7 +187,15 @@ func _build() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.modulate = Color(0.65, 0.65, 0.7)
 
-	var gear := _button("Pusatlar  (P)", Vector2(360, 970))
+	if Campaign.choosing_tribe:
+		var back := _button("Ana menü  (Esc)", Vector2(560, 970))
+		back.pressed.connect(func() -> void:
+			Campaign.choosing_tribe = false
+			get_tree().change_scene_to_file(Campaign.MENU_SCENE))
+		var swear := _button("Yemin et  (Enter)", Vector2(980, 970))
+		swear.pressed.connect(_swear)
+		return
+	var gear := _button("Teçhizat  (P)", Vector2(360, 970))
 	gear.pressed.connect(func() -> void: _start(EQUIPMENT_SCENE))
 	var train := _button("Antrenmana başla  (T)", Vector2(770, 970))
 	train.pressed.connect(func() -> void: _start(TRAINING_SCENE))
@@ -231,3 +245,13 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> void:
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	if sfx:
 		sfx.call("play", sound, volume_db, pitch)
+
+
+## Destan: boy seçildi, yemin edildi. Yeni destan başlar, sonra ilk hikâye ve harita.
+func _swear() -> void:
+	Campaign.choosing_tribe = false
+	Campaign.start_new(_tribe(_index).id)
+	Campaign.story_id = "after_tribe"
+	Campaign.story_next = Campaign.MAP_SCENE
+	_sfx("go", -4.0, 1.0)
+	get_tree().change_scene_to_file(Campaign.STORY_SCENE)

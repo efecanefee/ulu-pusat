@@ -53,7 +53,7 @@ static func draw_gear(ci: CanvasItem, h: Vector2, face: float, headgear: int, ac
 			ci.draw_colored_polygon(PackedVector2Array([c, c + Vector2(-16, -10), c + Vector2(-12, -2), c + Vector2(-4, 2)]), bird)
 			ci.draw_colored_polygon(PackedVector2Array([c, c + Vector2(16, -10), c + Vector2(12, -2), c + Vector2(4, 2)]), bird)
 			ci.draw_circle(c + Vector2(0, -2), 3.5, bird.darkened(0.2))
-		7:  # Kurt başlı miğfer (Göktürk pusatı; oyun için tasarlandı): sivri miğfer, tepede kurt başı.
+		7:  # Kurt başlı miğfer (Göktürk teçhizatı; oyun için tasarlandı): sivri miğfer, tepede kurt başı.
 			var steel := Color(0.72, 0.74, 0.78)
 			var fur := Color(0.45, 0.42, 0.40)
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(-23, top + 2), Vector2(23, top + 2), Vector2(0, top - 22)]), steel)

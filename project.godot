@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Ulu Pusat"
 config/description="2D fizik tabanlı arena dövüş oyunu — fiziksel kılıç dövüşü"
-run/main_scene="res://scenes/main/tribe_select.tscn"
+run/main_scene="res://scenes/main/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 

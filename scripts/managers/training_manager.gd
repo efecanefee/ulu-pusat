@@ -12,6 +12,7 @@ extends Node2D
 signal lesson_completed(lesson_id: String)
 signal all_lessons_completed
 
+const Campaign := preload("res://scripts/progression/campaign.gd")
 const Trampoline := preload("res://scripts/physics/trampoline_system.gd")
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
 const CombatSystem := preload("res://scripts/combat/combat_system.gd")
@@ -95,6 +96,11 @@ func _ready() -> void:
 	pause.title_text = "ANTRENMAN"
 	pause.alt_scene_path = "res://scenes/main/match.tscn"
 	pause.alt_scene_label = "Maça geç"
+	if Campaign.from_map:
+		# Destan haritasından gelindi: geri haritaya dönülür, kavim değiştirilemez.
+		pause.alt_scene_path = Campaign.MAP_SCENE
+		pause.alt_scene_label = "Turnuva haritasına dön"
+		pause.tribe_scene_path = ""
 	add_child(pause)
 	pause.restart_requested.connect(_restart_lesson)
 

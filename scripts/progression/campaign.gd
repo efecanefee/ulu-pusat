@@ -1,0 +1,251 @@
+extends RefCounted
+## Destan modu: Başbuğluk Toyu maç zinciri (hikâye taslağı §7) ve kaydı.
+##   7 turnuva: önce oyuncunun kendi boyu, sonra sabit sırayla diğer altı boy.
+##   Her turnuva 4 maç: 3 öncü (10 puan) + Boy Şampiyonu (20 puan). Sonra final: Kara Tolun (20 puan).
+##   Toplam 29 maç. Kaybedilen maç tekrar oynanır.
+##   Şampiyon yenilince: o boyun tamgası + teçhizatı açılır (her yerde, Efecan'ın kararı).
+## Kayıt: user://progress.cfg
+##   [campaign] active, tribe, t (turnuva 0..7; 7 = final), m (maç 0..3), beaten (boy id listesi), ending
+##   [unlocks] <pusat id> = true      [progress] tamgas = yenilen şampiyon sayısı
+## Kullanım: const Campaign := preload("res://scripts/progression/campaign.gd")
+## Öncü adları kurgudur (tarihî kişi değildir). Şampiyonlar hikâye taslağı §7.3'ten.
+
+const PROGRESS_PATH := "user://progress.cfg"
+const MAP_SCENE := "res://scenes/main/campaign_map.tscn"
+const STORY_SCENE := "res://scenes/main/story.tscn"
+const MENU_SCENE := "res://scenes/main/main_menu.tscn"
+const MATCH_SCENE := "res://scenes/main/match.tscn"
+const TRIBE_SCENE := "res://scenes/main/tribe_select.tscn"
+const Tribes := preload("res://scripts/progression/tribes.gd")
+const Equipment := preload("res://scripts/equipment/equipment.gd")
+
+## Kendi boyundan sonra gelen sabit sıra (oyuncunun boyu çıkarılır).
+const ORDER := ["pecenek", "uygur", "kipcak", "hun", "karluk", "gokturk", "selcuklu"]
+const TOURNAMENTS := 7
+const MATCHES_PER := 4
+const ONCU_POINTS := 10
+const CHAMPION_POINTS := 20
+const FINAL_POINTS := 20
+
+## Boy -> şampiyon, tarzı, arena ve öncüler.
+const INFO := {
+	"pecenek": {"champion": "Kangar Alp", "style": "jumper", "style_text": "Sürekli zıplar, havadan saldırır",
+		"arena": "Nehir geçidinde sallanan sal-davul", "oncu": ["Tonga", "Kür Arslan", "Yula"]},
+	"uygur": {"champion": "Bitig Er", "style": "counter", "style_text": "Bekler, savunur, karşı saldırı yapar",
+		"arena": "Turfan vahasında fenerli şehir meydanı", "oncu": ["Kutadmış", "Tokuz", "Sevinç Tegin"]},
+	"kipcak": {"champion": "Kurtbay", "style": "aggressive", "style_text": "Saldırgan, ağır vuruşlar",
+		"arena": "Taş heykellerin olduğu tepe", "oncu": ["Bolat", "Toktamış", "Ilbek"]},
+	"hun": {"champion": "Dağbars", "style": "heavy", "style_text": "Yavaş ama çok güçlü",
+		"arena": "Büyük atlı ordugâh", "oncu": ["Oktar", "Tarkan", "Barsbek"]},
+	"karluk": {"champion": "Aybike", "style": "defender", "style_text": "Mükemmel savunma, açık vermesi zor",
+		"arena": "Dağ geçidinde kale avlusu", "oncu": ["Kutluk Er", "Bilgesu", "Alpagu"]},
+	"gokturk": {"champion": "Işbara Alp", "style": "balanced", "style_text": "Her şeyden biraz",
+		"arena": "Ötüken'de yazıt taşları önü", "oncu": ["Erdem Alp", "Sungur", "Yaruk"]},
+	"selcuklu": {"champion": "Ilgaz Bey", "style": "edge", "style_text": "Kenar trambolinlerinden ortaya uçarak saldırır",
+		"arena": "Kervansaray avlusu", "oncu": ["Akkuş", "Doğan Er", "Sarıca"]},
+}
+
+## Turnuva sonrası hikâye sahnesi (story_data.gd anahtarı). 4. boydan sonra sahne yok.
+const AFTER_TOURNAMENT_STORY := {0: "ara_1", 1: "ara_2", 2: "ara_3", 3: "ara_4", 5: "ara_5", 6: "ara_6"}
+
+## Sahneler arası geçici bilgi (statik: sahne değişince kaybolmaz).
+static var in_match: bool = false          # maç Destan'dan mı açıldı
+static var choosing_tribe: bool = false    # kavim seçimi Destan için mi
+static var story_id: String = ""           # gösterilecek hikâye
+static var story_next: String = ""         # hikâyeden sonra açılacak sahne
+static var from_map: bool = false          # teçhizat/antrenman ekranı haritadan mı açıldı
+
+
+# ------------------------------------------------------------------ kayıt
+
+static func _load() -> ConfigFile:
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS_PATH)
+	return cfg
+
+
+static func is_active() -> bool:
+	return bool(_load().get_value("campaign", "active", false))
+
+
+static func is_finished() -> bool:
+	return get_t() >= TOURNAMENTS + 1
+
+
+static func get_t() -> int:
+	return int(_load().get_value("campaign", "t", 0))
+
+
+static func get_m() -> int:
+	return int(_load().get_value("campaign", "m", 0))
+
+
+static func get_beaten() -> Array:
+	return Array(_load().get_value("campaign", "beaten", []))
+
+
+static func get_ending() -> String:
+	return str(_load().get_value("campaign", "ending", ""))
+
+
+## Yeni destan: ilerleme, açılan pusatlar ve tamgalar sıfırlanır; kuşanılan pusatlar oba'ya döner.
+static func start_new(tribe_id: String) -> void:
+	var cfg := _load()
+	for sec in ["campaign", "unlocks", "equipment"]:
+		if cfg.has_section(sec):
+			cfg.erase_section(sec)
+	cfg.set_value("campaign", "active", true)
+	cfg.set_value("campaign", "tribe", tribe_id)
+	cfg.set_value("campaign", "t", 0)
+	cfg.set_value("campaign", "m", 0)
+	cfg.set_value("campaign", "beaten", [])
+	cfg.set_value("progress", "tamgas", 0)
+	cfg.set_value("player", "tribe", tribe_id)
+	cfg.save(PROGRESS_PATH)
+
+
+static func set_ending(ending: String) -> void:
+	var cfg := _load()
+	cfg.set_value("campaign", "ending", ending)
+	cfg.save(PROGRESS_PATH)
+
+
+# ------------------------------------------------------------------ sıra ve maçlar
+
+static func player_tribe_id() -> String:
+	var id: String = str(_load().get_value("campaign", "tribe", ""))
+	return id if id != "" else Tribes.get_selected().id
+
+
+## Bu destandaki 7 turnuvanın boy sırası.
+static func tournament_order(own: String = "") -> Array:
+	if own == "":
+		own = player_tribe_id()
+	var out: Array = [own]
+	for id in ORDER:
+		if id != own:
+			out.append(id)
+	return out
+
+
+## Bir maçın bilgileri (t: turnuva 0..6 ya da 7 = final, m: 0..3).
+static func match_info(t: int, m: int) -> Dictionary:
+	if t >= TOURNAMENTS:
+		return {"kind": "final", "t": t, "m": 0, "tribe_id": "", "name": "Kara Tolun",
+			"title": "Final — Kut Arenası", "points": FINAL_POINTS, "style": "aggressive",
+			"style_text": "Ulu Zırh'la ağır ama hızlı; 10 puandan sonra kara duman", "level": 1.1}
+	var tribe_id: String = tournament_order()[t]
+	var info: Dictionary = INFO[tribe_id]
+	var tribe := Tribes.get_by_id(tribe_id)
+	var champ: bool = m == MATCHES_PER - 1
+	var level: float = float(t * MATCHES_PER + m) / float(TOURNAMENTS * MATCHES_PER - 1)
+	return {
+		"kind": "champion" if champ else "oncu", "t": t, "m": m, "tribe_id": tribe_id,
+		"name": info["champion"] if champ else info["oncu"][m],
+		"title": "%s Turnuvası — %s" % [tribe.display_name if tribe else tribe_id,
+			"Boy Şampiyonu" if champ else "%d. öncü" % (m + 1)],
+		"points": CHAMPION_POINTS if champ else ONCU_POINTS,
+		"style": info["style"] if champ else "",
+		"style_text": info["style_text"] if champ else "Öncü savaşçı",
+		"arena": info["arena"], "level": level,
+	}
+
+
+static func current_match() -> Dictionary:
+	return match_info(get_t(), get_m())
+
+
+## Maç kazanıldı: ilerler. Dönen sözlük: champion (yenilen boy id ya da ""), reward (pusat id),
+## story (gösterilecek hikâye ya da ""), final (final kazanıldı mı).
+static func record_win() -> Dictionary:
+	var cfg := _load()
+	var t: int = int(cfg.get_value("campaign", "t", 0))
+	var m: int = int(cfg.get_value("campaign", "m", 0))
+	var res := {"champion": "", "reward": "", "story": "", "final": false}
+	if t >= TOURNAMENTS:
+		res["final"] = true
+		res["story"] = "final_win"
+		cfg.set_value("campaign", "t", TOURNAMENTS + 1)
+		cfg.save(PROGRESS_PATH)
+		return res
+	if m < MATCHES_PER - 1:
+		cfg.set_value("campaign", "m", m + 1)
+		cfg.save(PROGRESS_PATH)
+		return res
+	# Şampiyon yenildi: tamga + pusat.
+	var tribe_id: String = tournament_order(str(cfg.get_value("campaign", "tribe", "")))[t]
+	var beaten: Array = Array(cfg.get_value("campaign", "beaten", []))
+	if not beaten.has(tribe_id):
+		beaten.append(tribe_id)
+	cfg.set_value("campaign", "beaten", beaten)
+	cfg.set_value("progress", "tamgas", beaten.size())
+	var reward: String = reward_for(tribe_id)
+	if reward != "":
+		cfg.set_value("unlocks", reward, true)
+	cfg.set_value("campaign", "t", t + 1)
+	cfg.set_value("campaign", "m", 0)
+	cfg.save(PROGRESS_PATH)
+	res["champion"] = tribe_id
+	res["reward"] = reward
+	res["story"] = str(AFTER_TOURNAMENT_STORY.get(t, ""))
+	if t + 1 >= TOURNAMENTS and res["story"] == "":
+		res["story"] = "ara_6"
+	return res
+
+
+## Boyun şampiyonunun armağan ettiği teçhizat.
+static func reward_for(tribe_id: String) -> String:
+	for r in Equipment.ALL:
+		if str(r.tribe_id) == tribe_id:
+			return str(r.id)
+	return ""
+
+
+# ------------------------------------------------------------------ yapay zekâ zorluğu
+
+## Zorluk sıraya göre artar (rakip boya göre değil, §7.2). level: 0 (ilk öncü) .. 1 (son şampiyon).
+## Pusat'ın gizli gücü (§7.6) de sırayla arttığı için zorluk eğrisi onu dengeler.
+static func ai_settings(level: float, style: String) -> Dictionary:
+	var l: float = clampf(level, 0.0, 1.4)
+	var s := {
+		"reaction_time": lerpf(0.45, 0.2, minf(l, 1.0)),
+		"block_chance": lerpf(0.1, 0.5, l),
+		"attack_cooldown": lerpf(1.3, 0.6, l),
+		"charge_chance": lerpf(0.15, 0.45, l),
+		"feint_chance": lerpf(0.05, 0.25, l),
+		"jump_attack_chance": lerpf(0.05, 0.25, l),
+		"counter_chance": lerpf(0.15, 0.6, l),
+		"punish_chance": lerpf(0.2, 0.7, l),
+	}
+	match style:
+		"jumper":
+			s["jump_attack_chance"] += 0.35
+		"counter":
+			s["counter_chance"] += 0.3
+			s["block_chance"] += 0.15
+			s["attack_cooldown"] *= 1.25
+		"aggressive":
+			s["attack_cooldown"] *= 0.75
+			s["charge_chance"] += 0.25
+		"heavy":
+			s["charge_chance"] += 0.35
+			s["attack_cooldown"] *= 1.15
+		"defender":
+			s["block_chance"] += 0.25
+			s["punish_chance"] += 0.2
+		"balanced":
+			for k in ["block_chance", "counter_chance", "feint_chance", "jump_attack_chance"]:
+				s[k] += 0.05
+		"edge":
+			s["jump_attack_chance"] += 0.3
+			s["feint_chance"] += 0.15
+	for k in s:
+		if k.ends_with("_chance"):
+			s[k] = clampf(s[k], 0.0, 0.9)
+	s["attack_cooldown"] = maxf(s["attack_cooldown"], 0.4)
+	return s
+
+
+static func apply_ai(ai: Object, settings: Dictionary) -> void:
+	for k in settings:
+		ai.set(k, settings[k])

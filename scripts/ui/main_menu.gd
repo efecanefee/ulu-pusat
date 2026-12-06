@@ -1,0 +1,135 @@
+extends Control
+## Ana menü (Aşama 8): oyunun açılış ekranı.
+##   Destan     : Başbuğluk Toyu (hikâye + 29 maç). Kayıt varsa "Devam et", ayrıca "Yeni destan".
+##   Serbest maç: kavim seç, rastgele rakiple tek maç.
+##   Antrenman  · Teçhizat · Çık
+
+const Campaign := preload("res://scripts/progression/campaign.gd")
+const Tribes := preload("res://scripts/progression/tribes.gd")
+
+const TRAINING_SCENE := "res://scenes/main/training.tscn"
+const EQUIPMENT_SCENE := "res://scenes/main/equipment.tscn"
+
+var _confirm_new: bool = false
+var _new_button: Button
+var _first: Button
+var _time: float = 0.0
+var _bg: Control
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	Campaign.in_match = false
+	Campaign.choosing_tribe = false
+	Campaign.from_map = false
+	_build()
+	_first.grab_focus()
+
+
+func _build() -> void:
+	_bg = Control.new()
+	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg.draw.connect(_draw_bg)
+	add_child(_bg)
+
+	var title := Label.new()
+	title.text = "ULU PUSAT"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.position = Vector2(0, 150)
+	title.size = Vector2(1920, 140)
+	title.add_theme_font_size_override("font_size", 120)
+	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	title.add_theme_constant_override("outline_size", 16)
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	add_child(title)
+	var sub := Label.new()
+	sub.text = "Başbuğluk Toyu"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.position = Vector2(0, 290)
+	sub.size = Vector2(1920, 50)
+	sub.add_theme_font_size_override("font_size", 34)
+	sub.modulate = Color(0.85, 0.85, 0.9)
+	add_child(sub)
+
+	var box := VBoxContainer.new()
+	box.position = Vector2(730, 400)
+	box.add_theme_constant_override("separation", 16)
+	add_child(box)
+
+	var active: bool = Campaign.is_active() and not Campaign.is_finished()
+	if active:
+		var m: Dictionary = Campaign.current_match()
+		_first = _button(box, "Destana devam et", _continue)
+		var info := Label.new()
+		info.text = "Sıradaki: %s · %s" % [m["title"], m["name"]]
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.add_theme_font_size_override("font_size", 20)
+		info.modulate = Color(0.8, 0.8, 0.7)
+		box.add_child(info)
+		_new_button = _button(box, "Yeni destan", _new_campaign)
+	else:
+		_first = _button(box, "Destan" if not Campaign.is_finished() else "Yeni destan", _new_campaign)
+		if Campaign.is_finished():
+			var e := Label.new()
+			e.text = "Destanı bitirdin (%s)." % ("Destan Sonu" if Campaign.get_ending() == "A" else "Karanlık Son")
+			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			e.add_theme_font_size_override("font_size", 20)
+			e.modulate = Color(0.8, 0.8, 0.7)
+			box.add_child(e)
+	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
+	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
+	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
+	_button(box, "Oyundan çık", func() -> void: get_tree().quit())
+
+
+func _continue() -> void:
+	get_tree().change_scene_to_file(Campaign.MAP_SCENE)
+
+
+## Yeni destan: kayıt varsa önce onay ister (ikinci basış).
+func _new_campaign() -> void:
+	if Campaign.is_active() and not Campaign.is_finished() and not _confirm_new:
+		_confirm_new = true
+		_new_button.text = "Emin misin? İlerleme silinir (tekrar bas)"
+		return
+	Campaign.story_id = "intro"
+	Campaign.story_next = Campaign.TRIBE_SCENE
+	Campaign.choosing_tribe = true
+	get_tree().change_scene_to_file(Campaign.STORY_SCENE)
+
+
+func _button(parent: Control, text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(460, 70)
+	b.add_theme_font_size_override("font_size", 30)
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
+		get_tree().quit()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_bg.queue_redraw()
+
+
+func _draw_bg() -> void:
+	_bg.draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.07, 0.1))
+	# Dev kam davulu (arena) silüeti.
+	var c := Vector2(960, 1250)
+	_bg.draw_circle(c, 620, Color(0.12, 0.1, 0.09))
+	_bg.draw_arc(c, 620, PI, TAU, 64, Color(0.75, 0.6, 0.3, 0.6), 6.0)
+	_bg.draw_arc(c, 560, PI, TAU, 64, Color(0.75, 0.6, 0.3, 0.25), 3.0)
+	for i in 30:
+		var x: float = fmod(i * 311.0, 1920.0)
+		var y: float = fmod(i * 157.0 + _time * 12.0, 1080.0)
+		_bg.draw_circle(Vector2(x, 1080.0 - y), 2.0, Color(1.0, 0.7, 0.3, 0.35))

@@ -1,5 +1,5 @@
 extends RefCounted
-## Pusat listesi, kuşanılan pusatlar ve açılan pusatlar (user://progress.cfg).
+## Teçhizat listesi ("pusat" yalnızca efsanevi kılıç), kuşanılan ve açılan teçhizat (user://progress.cfg).
 ##   [equipment] armor / hilt / helmet = kuşanılan pusatın id'si
 ##   [unlocks]   <id> = true            (Aşama 8: Boy Şampiyonu yenilince açılır)
 ##   [progress]  tamgas = kazanılan tamga sayısı (Pusat'ın gizli gücü için)
@@ -7,7 +7,8 @@ extends RefCounted
 
 const EquipmentData := preload("res://scripts/equipment/equipment_data.gd")
 const PROGRESS_PATH := "user://progress.cfg"
-const PROTOTYPE_ALL_UNLOCKED := true
+## Test için true yap: bütün teçhizat açılır. Oyunda false: şampiyon yenilince açılır.
+const PROTOTYPE_ALL_UNLOCKED := false
 
 const ALL := [
 	preload("res://data/equipment/0_oba_zirh.tres"),
