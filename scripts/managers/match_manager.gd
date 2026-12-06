@@ -21,6 +21,7 @@ const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
 const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
+const ArenaLayout := preload("res://scripts/arena/arena_layout.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -86,6 +87,7 @@ func _ready() -> void:
 	if _campaign:
 		arena_theme = "kut" if _cm["kind"] == "final" else str(_cm["tribe_id"])
 	ArenaBackdrop.attach(get_node_or_null("Arena"), arena_theme)
+	ArenaLayout.attach(get_node_or_null("Arena"), arena_theme)
 	if get_node_or_null("/root/Sfx"):
 		get_node("/root/Sfx").call("play_music", "kut" if arena_theme == "kut" else "savas")
 	# Aynı boydan rakip birebir aynı görünmesin: koyu ton + gümüş süsler. Destan'da her rakibin

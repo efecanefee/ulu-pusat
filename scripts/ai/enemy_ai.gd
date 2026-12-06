@@ -63,6 +63,7 @@ var target: CharacterPhysics
 
 var _me: CharacterPhysics
 var _parry_try: bool = false
+var _stuck_time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _cooldown: float = 0.5
 var _state_time: float = 0.0
@@ -207,6 +208,15 @@ func _physics_process(delta: float) -> void:
 func _approach(to_target: Vector2, dist_x: float, dir: float) -> void:
 	if dist_x > attack_range * 0.8:
 		_me.move_input = dir
+		# Önünde engel var (ör. balbal taşı): yürüyemiyorsa üstünden zıpla.
+		if _me.is_grounded and absf(_me.linear_velocity.x) < 25.0:
+			_stuck_time += get_physics_process_delta_time()
+			if _stuck_time > 0.5 and _jump_cooldown <= 0.0:
+				_me.jump_pressed = true
+				_jump_cooldown = 0.8
+				_stuck_time = 0.0
+		else:
+			_stuck_time = 0.0
 	# Rakip çok yukarıdaysa trambolinden zıpla.
 	if to_target.y < -120.0 and _me.is_grounded and _jump_cooldown <= 0.0:
 		_me.jump_pressed = true
