@@ -269,6 +269,20 @@ func _keep_inside_arena() -> void:
 	request_teleport(Transform2D(0.0, inside))
 
 
+## Güvenlik sınırı: hiçbir şey savaşçıyı bu hızların üstüne çıkaramaz (fizik patlamalarını,
+## duvardan geçmeyi ve kontrolsüz dönmeyi önler). Normal oyunda bu sınırlara varılmaz.
+const SAFE_MAX_SPEED := 1500.0
+const SAFE_MAX_SPIN := 16.0
+
+
+func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	super._integrate_forces(state)
+	if state.linear_velocity.length() > SAFE_MAX_SPEED:
+		state.linear_velocity = state.linear_velocity.limit_length(SAFE_MAX_SPEED)
+	if absf(state.angular_velocity) > SAFE_MAX_SPIN:
+		state.angular_velocity = clampf(state.angular_velocity, -SAFE_MAX_SPIN, SAFE_MAX_SPIN)
+
+
 ## Dövüş sistemi çağırır: savunmasız vuruş aldı, kenarlar kısa süre kırmızı yanar.
 func flash_hurt() -> void:
 	_hurt = hurt_flash_time

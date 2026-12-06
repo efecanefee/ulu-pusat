@@ -86,7 +86,13 @@ var _swing_buffer: float = 0.0
 @export var min_hit_speed: float = 150.0
 ## Geri savurma gücü: darbe = kılıç kütlesi x göreli uç hızı x bu çarpan.
 ## (Gerçek 4 kg'lık kılıç 70 kg'lık gövdeyi pek itmez; oyun hissi için büyütülür.)
-@export var knockback_multiplier: float = 6.0
+@export var knockback_multiplier: float = 4.0
+## Vurulan gövdenin bir vuruşta kazanabileceği en fazla hız (px/s). Aşırı savrulmayı ve duvardan
+## geçme/arenadan fırlama hatalarını önler. Güç biriktirilmiş vuruşta biraz daha fazla.
+@export var max_knockback_speed: float = 520.0
+@export var max_knockback_speed_charged: float = 720.0
+## Darbenin ne kadarı gövdeyi döndürür (0 = hiç döndürmez, 1 = tamamı vurulan noktaya).
+@export_range(0.0, 1.0) var knockback_spin: float = 0.3
 ## Geri savurmaya eklenen yukarı pay (0 = yalnızca vuruş yönünde).
 @export_range(0.0, 1.0) var knockback_lift: float = 0.35
 ## Hedef sağ tıkla savunmadaysa geri savurma bu oranla çarpılır.
@@ -397,18 +403,23 @@ func _on_body_entered(body: Node) -> void:
 		var dir: Vector2 = (rel_vel.normalized() + Vector2.UP * knockback_lift).normalized()
 		var impulse: Vector2 = dir * speed * mass * knockback_multiplier
 		# Kavim farkları: saldıranın itme gücü, hedefin savrulma direnci / savunma sağlamlığı.
-		impulse *= _num(owner_body, "knockback_dealt")
-		impulse *= _num(target, "guard_push_taken" if target.get("guard_held") == true else "knockback_taken")
+		# Boy/teçhizat farkları birlikte en fazla ±%40 etkiler (üst üste binip uçurmasın).
+		var stat_k: float = _num(owner_body, "knockback_dealt") \
+			* _num(target, "guard_push_taken" if target.get("guard_held") == true else "knockback_taken")
+		impulse *= clampf(stat_k, 0.7, 1.4)
 		if target.get("guard_held") == true:
 			impulse *= guard_knockback_factor
+		# Hız sınırı: gövdenin kazanacağı hız max_knockback_speed'i geçmez.
+		var cap: float = max_knockback_speed_charged if _charge_ratio > 0.5 else max_knockback_speed
+		impulse = impulse.limit_length(cap * target.mass)
 		if limb:
-			# Kol/bacağa gelen darbe: parça savrulur (sınırlı, eklemler kopmasın), gerisi gövdeye.
-			var limb_part: Vector2 = impulse.limit_length(limb.mass * 1500.0)
+			# Kol/bacağa gelen darbe: parça biraz savrulur (eklemler kopmasın), gerisi gövdeye.
+			var limb_part: Vector2 = impulse.limit_length(limb.mass * 600.0)
 			limb.call_deferred("apply_impulse", limb_part, point - limb.global_position)
-			target.call_deferred("apply_impulse", impulse * 0.8, point - target.global_position)
-		else:
-			# Darbe, vurulan noktaya uygulanır: gövdeyi hem iter hem döndürür.
-			target.call_deferred("apply_impulse", impulse, point - target.global_position)
+			impulse *= 0.8
+		# Darbenin çoğu gövdeyi iter, küçük bir kısmı vurulan noktadan döndürür.
+		target.call_deferred("apply_central_impulse", impulse * (1.0 - knockback_spin))
+		target.call_deferred("apply_impulse", impulse * knockback_spin, point - target.global_position)
 	hit_count += 1
 	last_hit_speed = speed
 	hit.emit(body as Node2D, speed, point)

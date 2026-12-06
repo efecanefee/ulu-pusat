@@ -1,5 +1,18 @@
 # ULU PUSAT — Prototip
 
+## Daha sakin tempo, ölçülü savrulma
+
+- **Tempo:** maç ve antrenman %85 hızda akar (`scripts/managers/game_speed.gd` → `SCALE`). Her şey birlikte
+  yavaşlar, his aynı kalır. 1.0 = eski hız.
+- **Savrulma sınırlı:** bir vuruş rakibe en fazla 520 px/s hız verir (dolu güçte 720). İtme 6 → 4.
+  Boy ve teçhizat farkları birlikte en fazla ±%40 etkiler. Darbenin yalnızca %30'u gövdeyi döndürür.
+  Ayarlar kılıçta: `Knockback Multiplier`, `Max Knockback Speed`, `Knockback Spin`.
+- **Hata önleyici:** hiçbir savaşçı 1500 px/s hızı ve saniyede 16 radyan dönüşü geçemez (duvardan geçme,
+  arenadan fırlama, çılgınca dönme olmaz).
+- Vuruş duraklaması biraz uzun (0.09 → 0.11 sn): darbe daha "oturur".
+
+---
+
 ## Görsel hikâye, otomatik ders geçişi, oyuncu/rakip ayrımı
 
 - **Hikâye ekranları artık görsel:** üstte sahne (Kayra, Umay, Kutluğ, Bilge İnal, Kara Tolun, obalar, ateş,

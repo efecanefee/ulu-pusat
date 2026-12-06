@@ -6,11 +6,13 @@ extends Node
 ## Güçlü vuruş (yüksek uç hızı) = daha uzun duraklama, daha çok sarsıntı ve kıvılcım.
 ## Kullanım: sahneye ekle, camera_path'i ayarla, karakterlerin sword_hit sinyalini on_hit'e bağla.
 
+const GameSpeed := preload("res://scripts/managers/game_speed.gd")
+
 @export var camera_path: NodePath
 ## Bu hızdaki vuruş "tam güç" sayılır (px/s).
 @export var full_strength_speed: float = 1200.0
 @export_group("Hit-stop")
-@export var hitstop_max: float = 0.09
+@export var hitstop_max: float = 0.11
 @export_range(0.0, 1.0) var hitstop_time_scale: float = 0.05
 @export_group("Sarsıntı")
 @export var shake_max: float = 14.0
@@ -41,6 +43,7 @@ var _zoom_hold: float = 0.0
 
 func _ready() -> void:
 	_camera = get_node_or_null(camera_path) as Camera2D
+	Engine.time_scale = GameSpeed.SCALE
 	if _camera:
 		_base_zoom = _camera.zoom
 		_base_pos = _camera.global_position
@@ -70,7 +73,7 @@ func on_clash(point: Vector2, speed: float) -> void:
 ## Ağır çekim: oyun gerçek zamanda "duration" saniye boyunca "scale" hızında akar.
 func slowmo(scale: float, duration: float) -> void:
 	_hitstop_left = maxf(_hitstop_left, duration)
-	Engine.time_scale = scale
+	Engine.time_scale = scale * GameSpeed.SCALE
 	_kick_zoom(zoom_slowmo, duration)
 
 
@@ -89,7 +92,7 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> void:
 
 func _start_hitstop(duration: float) -> void:
 	_hitstop_left = maxf(_hitstop_left, duration)
-	Engine.time_scale = hitstop_time_scale
+	Engine.time_scale = hitstop_time_scale * GameSpeed.SCALE
 
 
 func _process(delta: float) -> void:
@@ -98,7 +101,7 @@ func _process(delta: float) -> void:
 	if _hitstop_left > 0.0:
 		_hitstop_left -= real_delta
 		if _hitstop_left <= 0.0:
-			Engine.time_scale = 1.0
+			Engine.time_scale = GameSpeed.SCALE
 	if _camera:
 		var shake := Vector2.ZERO
 		if _shake > 0.0:
