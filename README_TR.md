@@ -1,3 +1,9 @@
+# SON EKLER (6 Aralık 2026 gece)
+
+- Kılıç savurma sesi eski hâline döndü.
+- Kendi müziğin: assets/audio/music içine aynı adla .ogg/.mp3/.wav (bkz. OKU_BENI.txt).
+- Hikâye seslendirmesi: assets/voice/<sahne>_<sayfa>.ogg varsa sayfa açılınca çalar, müzik kısılır (bkz. assets/voice/OKU_BENI.txt).
+
 # SON GÜNCELLEME (6 Aralık 2026 akşam): Steam hazırlığı tamamlandı
 
 - Hikâye: bütün sahnelerin kitap tarzında resmi var; yazı paneli büyük ve okunaklı, uzun sayfalar kendiliğinden bölünüyor. İngilizce hikâye: data/story/hikaye_en.txt.
