@@ -1,5 +1,14 @@
 # ULU PUSAT — Prototip
 
+## Ayarlar menüsü ve gamepad
+
+- **Ayarlar** (ana menü ve Esc menüsünde): genel ses, müzik, efekt sesi; tam ekran, pencere boyutu
+  (1280x720 - 2560x1440), dikey eşitleme; tuş atama (sola, sağa, zıpla, dalış, savur) ve "Tuşları sıfırla".
+  Kayıt `user://settings.cfg`. Kod: `scripts/managers/settings.gd` (otomatik yüklenir), `scripts/ui/settings_panel.gd`.
+- **Gamepad:** sol çubuk ya da yön tuşları hareket, A zıpla, B ya da çubuk aşağı dalış, X ya da sağ tetik savur
+  (basılı tut = güç topla), RB ya da sol tetik savun, Start duraklat. Menülerde A seç, yön tuşları gezin.
+- **Boyalı arenalar:** `assets/arena/<boy>.png` varsa arena o resmi gösterir.
+
 ## Saç ve sakal: karakterler birbirinden ayrılır
 
 - Her savaşçının saçı (kısa, uzun, örgü) ve sakalı (yok, bıyık, sakal) olabilir; renkler de değişir.

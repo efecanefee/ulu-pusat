@@ -1,0 +1,185 @@
+extends Node
+## Settings (otomatik yüklenen düğüm, /root/Settings): oyuncu ayarları.
+## Kayıt: user://settings.cfg  ([audio] master/music/sfx 0..1, [video] fullscreen, resolution, vsync,
+##                               [keys] <eylem> = fiziksel tuş kodu)
+## Ses veri yolları: Master, Music, SFX (yoksa açılışta oluşturulur; Sfx sesleri SFX yolundan çalar).
+## Gamepad: tüm eylemlere varsayılan kol düğmeleri eklenir (sol çubuk hareket, A zıpla, X savur, RB/LT savun, B dalış).
+
+const PATH := "user://settings.cfg"
+const Controller := preload("res://scripts/character/character_controller.gd")
+
+## Ayarlar menüsünde değiştirilebilen eylemler: [eylem, Türkçe ad, İngilizce ad].
+const REBINDABLE := [
+	["move_left", "Sola git", "Move left"],
+	["move_right", "Sağa git", "Move right"],
+	["jump", "Zıpla", "Jump"],
+	["dive", "Dalış (havada)", "Dive (in air)"],
+	["swing", "Savur (basılı: güç topla)", "Swing (hold: charge)"],
+]
+const RESOLUTIONS := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+
+func rebindable() -> Array:
+	return REBINDABLE
+
+
+func resolutions() -> Array:
+	return RESOLUTIONS
+
+
+var master: float = 1.0
+var music: float = 0.8
+var sfx: float = 0.9
+var fullscreen: bool = false
+var resolution: int = 0
+var vsync: bool = true
+var keys: Dictionary = {}  # eylem -> physical_keycode (birincil tuş)
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_ensure_buses()
+	Controller._ensure_actions()
+	_ensure_gamepad()
+	load_settings()
+	apply_all()
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) != OK:
+		return
+	master = float(cfg.get_value("audio", "master", master))
+	music = float(cfg.get_value("audio", "music", music))
+	sfx = float(cfg.get_value("audio", "sfx", sfx))
+	fullscreen = bool(cfg.get_value("video", "fullscreen", fullscreen))
+	resolution = int(cfg.get_value("video", "resolution", resolution))
+	vsync = bool(cfg.get_value("video", "vsync", vsync))
+	if cfg.has_section("keys"):
+		for a in cfg.get_section_keys("keys"):
+			keys[a] = int(cfg.get_value("keys", a))
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "master", master)
+	cfg.set_value("audio", "music", music)
+	cfg.set_value("audio", "sfx", sfx)
+	cfg.set_value("video", "fullscreen", fullscreen)
+	cfg.set_value("video", "resolution", resolution)
+	cfg.set_value("video", "vsync", vsync)
+	for a in keys:
+		cfg.set_value("keys", a, keys[a])
+	cfg.save(PATH)
+
+
+func apply_all() -> void:
+	apply_audio()
+	apply_video()
+	for a in keys:
+		_set_primary_key(a, int(keys[a]))
+
+
+func apply_audio() -> void:
+	_set_bus("Master", master)
+	_set_bus("Music", music)
+	_set_bus("SFX", sfx)
+
+
+func apply_video() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	if fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		var size: Vector2i = RESOLUTIONS[clampi(resolution, 0, RESOLUTIONS.size() - 1)]
+		var screen: Vector2i = DisplayServer.screen_get_size()
+		size = Vector2i(mini(size.x, screen.x), mini(size.y, screen.y))
+		DisplayServer.window_set_size(size)
+		DisplayServer.window_set_position(DisplayServer.screen_get_position() + (screen - size) / 2)
+
+
+## Eylemin birincil klavye tuşunu değiştirir (fare ve gamepad atamaları kalır).
+func rebind(action: String, physical_keycode: int) -> void:
+	keys[action] = physical_keycode
+	_set_primary_key(action, physical_keycode)
+	save_settings()
+
+
+func reset_keys() -> void:
+	keys.clear()
+	for a in Controller.ACTIONS:
+		_set_primary_key(a, int(Controller.ACTIONS[a][0]))
+	save_settings()
+
+
+func key_name(action: String) -> String:
+	for ev in InputMap.action_get_events(action):
+		var k := ev as InputEventKey
+		if k:
+			return OS.get_keycode_string(k.physical_keycode)
+	return "-"
+
+
+func _set_primary_key(action: String, physical_keycode: int) -> void:
+	if not InputMap.has_action(action):
+		return
+	var first: InputEventKey = null
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			first = ev
+			break
+	if first:
+		InputMap.action_erase_event(action, first)
+	var ne := InputEventKey.new()
+	ne.physical_keycode = physical_keycode as Key
+	InputMap.action_add_event(action, ne)
+
+
+func _ensure_buses() -> void:
+	for bus in ["Music", "SFX"]:
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, bus)
+			AudioServer.set_bus_send(i, "Master")
+
+
+func _set_bus(bus: String, v: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	if i == -1:
+		return
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(i, v <= 0.001)
+
+
+func _ensure_gamepad() -> void:
+	_add_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_add_joy_axis("dive", JOY_AXIS_LEFT_Y, 1.0)
+	_add_joy_button("move_left", JOY_BUTTON_DPAD_LEFT)
+	_add_joy_button("move_right", JOY_BUTTON_DPAD_RIGHT)
+	_add_joy_button("jump", JOY_BUTTON_A)
+	_add_joy_button("dive", JOY_BUTTON_B)
+	_add_joy_button("swing", JOY_BUTTON_X)
+	_add_joy_button("guard", JOY_BUTTON_RIGHT_SHOULDER)
+	_add_joy_axis("guard", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_add_joy_axis("swing", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+
+
+func _add_joy_button(action: String, button: JoyButton) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action, ev)
+
+
+func _add_joy_axis(action: String, axis: JoyAxis, dir: float) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	InputMap.action_set_deadzone(action, 0.35)
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = axis
+	ev.axis_value = dir
+	InputMap.action_add_event(action, ev)

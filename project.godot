@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+Settings="*res://scripts/managers/settings.gd"
 Sfx="*res://scripts/managers/sfx.gd"
 
 [display]

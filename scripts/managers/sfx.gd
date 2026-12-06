@@ -29,6 +29,7 @@ func _ready() -> void:
 			_streams[s] = load(path)
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
+		p.bus = "SFX" if AudioServer.get_bus_index("SFX") != -1 else "Master"
 		add_child(p)
 		_pool.append(p)
 

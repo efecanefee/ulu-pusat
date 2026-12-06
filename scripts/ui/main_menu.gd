@@ -83,7 +83,15 @@ func _build() -> void:
 	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
+	_button(box, "Ayarlar", _open_settings)
 	_button(box, "Oyundan çık", func() -> void: get_tree().quit())
+
+
+func _open_settings() -> void:
+	var panel: CanvasLayer = load("res://scripts/ui/settings_panel.gd").new()
+	panel.name = "SettingsPanel"
+	add_child(panel)
+	panel.connect("closed", func() -> void: _first.grab_focus())
 
 
 ## Kapak resmi (Figma kitap kapağı): bulanık hâli tüm ekran, net hâli sağda dikey. Yoksa eski çizim kalır.
@@ -167,7 +175,8 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
-		get_tree().quit()
+		if get_node_or_null("SettingsPanel") == null:
+			get_tree().quit()
 
 
 func _process(delta: float) -> void:
