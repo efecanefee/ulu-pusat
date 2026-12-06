@@ -1,5 +1,18 @@
 # ULU PUSAT — Prototip
 
+## Görsel hikâye, otomatik ders geçişi, oyuncu/rakip ayrımı
+
+- **Hikâye ekranları artık görsel:** üstte sahne (Kayra, Umay, Kutluğ, Bilge İnal, Kara Tolun, obalar, ateş,
+  bozkurt, Kut Arenası...), altta yazı. Çizimler kodla yapılır (`scripts/ui/story_art.gd`). Kendi çizimini
+  koymak istersen `assets/story/` klasörüne sahne adıyla PNG koy (liste: `assets/story/OKU_BENI.txt`).
+- **Antrenman:** ders geçilince 2.5 sn sonra kendiliğinden sonraki derse geçer (N'ye basmak gerekmez).
+- **Oyuncu ve rakip karışmaz:** oyuncunun başında altın renkli **SEN** ve ok; rakibin başında adı.
+  Rakip aynı boydansa daha koyu tonda ve gümüş süslü; Destan'da her rakibin rengi adına göre biraz farklı.
+- **Teçhizat görünür:** hafif deri zırh kol ve uyluklarda kahverengi, ağır pullu zırh kol ve bacaklarda metal görünür
+  (miğfer ve kabza zaten görünüyordu).
+
+---
+
 ## Aşama 8: Destan (Başbuğluk Toyu) ve hikâye
 
 Oyun artık **ana menüyle** açılır: **Destan**, Serbest maç, Antrenman, Teçhizat.

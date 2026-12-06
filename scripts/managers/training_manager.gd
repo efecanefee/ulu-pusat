@@ -62,6 +62,9 @@ var _stats_label: Label
 var _help_label: Label
 var _banner: Label
 var _banner_time: float = 0.0
+## Ders geçilince bu kadar sonra kendiliğinden sonraki derse geçilir (gerçek sn; Efecan isteği).
+const AUTO_NEXT_DELAY := 2.5
+var _auto_next: float = -1.0
 
 
 static func load_completed() -> Dictionary:
@@ -90,6 +93,9 @@ func _ready() -> void:
 		var oh := Overhead.new()
 		oh.fighter = f
 		oh.show_poise = combat.uses_poise()
+		oh.tag = "SEN" if f == player else "Kukla"
+		oh.tag_color = Color(1.0, 0.85, 0.3) if f == player else Color(0.8, 0.8, 0.85)
+		oh.tag_arrow = f == player
 		add_child(oh)
 
 	var pause := PauseMenu.new()
@@ -115,6 +121,7 @@ func get_lesson() -> Lesson:
 
 
 func _start_lesson(i: int) -> void:
+	_auto_next = -1.0
 	index = i
 	progress = 0
 	done = false
@@ -212,7 +219,9 @@ func _complete() -> void:
 	_save()
 	_sfx("go", 0.0, 1.0)
 	var all_done: bool = _all_goal_lessons_done()
-	var next_hint: String = "N: sonraki ders" if index < lessons.size() - 1 else "Son ders"
+	var next_hint: String = "Sonraki derse geçiliyor..." if index < lessons.size() - 1 else "Son ders"
+	if index < lessons.size() - 1:
+		_auto_next = AUTO_NEXT_DELAY
 	_show_banner("TAMAMLANDI!\n%s" % ("Tüm dersleri geçtin!" if all_done else next_hint),
 		Color(1.0, 0.85, 0.3), 3.0)
 	lesson_completed.emit(l.id)
@@ -280,6 +289,10 @@ func _process(delta: float) -> void:
 		roundi(last_speed), "  (GÜÇLÜ)" if last_speed >= combat.strong_hit_speed else "", combat.get_score(player), roundi(best_speed), total_hits, combo, best_combo]
 
 	_banner_time = maxf(_banner_time - real_delta, 0.0)
+	if _auto_next > 0.0:
+		_auto_next -= real_delta
+		if _auto_next <= 0.0 and index < lessons.size() - 1:
+			_start_lesson(index + 1)
 	_banner.visible = _banner_time > 0.0
 	_banner.modulate.a = clampf(_banner_time / 0.4, 0.0, 1.0)
 

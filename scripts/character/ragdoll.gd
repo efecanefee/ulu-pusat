@@ -35,10 +35,22 @@ func _build() -> void:
 	var cloth: Color = Color(fighter.get("body_color")).darkened(0.25)
 	var skin: Color = FighterArt.DEFAULT_SKIN
 	var boot := Color(0.17, 0.13, 0.11)
-	_make_limb("arm_l", Vector2(-6, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, cloth, skin, 3.5)
-	_make_limb("arm_r", Vector2(6, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, cloth, skin, 3.5)
-	_make_limb("leg_l", Vector2(-4, FighterArt.HIP_Y), -1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, cloth, boot, 4.5)
-	_make_limb("leg_r", Vector2(4, FighterArt.HIP_Y), 1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, cloth, boot, 4.5)
+	# Zırh kol ve bacaklarda da görünsün: hafif deri = kahverengi üst kol/uyluk, ağır pullu = metal.
+	var arm_up: Color = cloth
+	var arm_low: Color = cloth
+	var leg_up: Color = cloth
+	match int(fighter.get("armor_style")):
+		1:
+			arm_up = Color(0.55, 0.38, 0.22)
+			leg_up = Color(0.5, 0.35, 0.2)
+		2:
+			arm_up = Color(0.66, 0.65, 0.63)
+			arm_low = Color(0.56, 0.55, 0.54)
+			leg_up = Color(0.6, 0.59, 0.57)
+	_make_limb("arm_l", Vector2(-6, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
+	_make_limb("arm_r", Vector2(6, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
+	_make_limb("leg_l", Vector2(-4, FighterArt.HIP_Y), -1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
+	_make_limb("leg_r", Vector2(4, FighterArt.HIP_Y), 1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
 	var sword: Variant = fighter.get("sword")
 	for s in segments:
 		var seg: RigidBody2D = s
@@ -53,13 +65,14 @@ func _build() -> void:
 
 
 func _make_limb(limb_name: String, root: Vector2, side: float, kind: String, seg_len: float,
-		w1: float, w2: float, m1: float, m2: float, cloth: Color, end_col: Color, end_r: float) -> void:
+		w1: float, w2: float, m1: float, m2: float, cloth: Color, end_col: Color, end_r: float,
+		lower_col: Color = Color(0, 0, 0, 0)) -> void:
 	root = FighterArt.vis(root)
 	var xf: Transform2D = fighter.global_transform
 	var down_angle: float = xf.get_rotation() + PI * 0.5
 	var upper := _segment(limb_name + "_upper", seg_len, w1, m1, cloth, Color(0, 0, 0, 0), 0.0)
 	upper.global_transform = Transform2D(down_angle, xf * root)
-	var lower := _segment(limb_name + "_lower", seg_len, w2, m2, cloth, end_col, end_r)
+	var lower := _segment(limb_name + "_lower", seg_len, w2, m2, lower_col if lower_col.a > 0.0 else cloth, end_col, end_r)
 	lower.global_transform = Transform2D(down_angle, upper.get_end_position())
 	_pin(fighter, upper, xf * root)
 	_pin(upper, lower, upper.get_end_position())

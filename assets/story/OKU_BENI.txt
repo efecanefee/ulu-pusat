@@ -1,0 +1,24 @@
+Hikâye çizimleri için klasör.
+
+Buraya PNG koyarsan hikâye ekranı o sayfada kodla çizilmiş sahne yerine senin resmini gösterir.
+Dosya adı sahnenin adı olmalı (önerilen boyut 1920x650):
+
+ozan.png      Ozan anlatır (açılış)
+oba.png       Sakin hayat
+baskin.png    Baskın
+usta.png      Ustanın yolu
+kilic.png     Kayınpederin armağanı
+yemin.png     Yemin / Boyun arkanda
+egitim.png    Eğitim
+iz.png        İz
+parlama.png   Pusat parlıyor
+sir.png       Büyük Sır
+bozkurt.png   Bozkurt
+basbug.png    Ulu Başbuğ
+kut.png       Kut Arenası (finalden önce)
+zafer.png     Zafer
+gizli.png     Gizli güç / son seçimi
+son_a.png     Destan Sonu
+son_b.png     Karanlık Son
+
+Resmi koyduktan sonra Godot'ya bir kez geçmen yeterli (otomatik içe aktarır).

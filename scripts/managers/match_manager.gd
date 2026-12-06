@@ -75,6 +75,11 @@ func _ready() -> void:
 			theirs = Tribes.get_by_id(str(_cm["tribe_id"]))
 	FighterStats.apply(player, mine, Equipment.get_equipped_items(), Equipment.get_tamga_count())
 	FighterStats.apply(enemy, theirs, their_items)
+	# Aynı boydan rakip birebir aynı görünmesin: koyu ton + gümüş süsler. Destan'da her rakibin
+	# adından gelen küçük bir renk farkı da olur (öncüler birbirinden ayrılsın).
+	var seed_text: String = str(_cm.get("name", "")) if _campaign else ""
+	if theirs.id == mine.id or seed_text != "":
+		_rival_look(enemy, seed_text, theirs.id == mine.id)
 	player.display_name = ("Kayra (%s)" if _campaign else "Sen (%s)") % mine.display_name
 	enemy.display_name = theirs.display_name
 	if _campaign:
@@ -95,6 +100,13 @@ func _ready() -> void:
 		var oh := Overhead.new()
 		oh.fighter = f
 		oh.show_poise = combat.uses_poise()
+		if f == player:
+			oh.tag = "SEN"
+			oh.tag_color = Color(1.0, 0.85, 0.3)
+			oh.tag_arrow = true
+		else:
+			oh.tag = str(_cm["name"]) if _campaign else theirs.display_name
+			oh.tag_color = Color(1.0, 0.55, 0.45)
 		add_child(oh)
 	player_bar.visible = combat.uses_poise()
 	enemy_bar.visible = combat.uses_poise()
@@ -282,6 +294,21 @@ func _process(delta: float) -> void:
 		return
 	info_label.text = rule % combat.knockdowns_to_win \
 		+ "Fare/Sol tık/Space saldırı · Sağ tık savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü"
+
+
+## Rakibin görünüşünü oyuncudan ayırır (yalnızca renk; fizik değişmez).
+func _rival_look(f: Node, seed_text: String, same_tribe: bool) -> void:
+	var body: Color = f.get("body_color")
+	var acc: Color = f.get("accent_color")
+	var h: int = seed_text.hash()
+	if seed_text != "":
+		body.h = fposmod(body.h + float(h % 7 - 3) * 0.015, 1.0)
+		body.v = clampf(body.v * (0.85 + float(abs(h) % 5) * 0.06), 0.1, 1.0)
+	if same_tribe:
+		body = body.darkened(0.35)
+		acc = Color(0.82, 0.84, 0.9)
+	f.set("body_color", body)
+	f.set("accent_color", acc)
 
 
 # ---------------------------------------------------------------- Destan (Aşama 8)

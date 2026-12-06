@@ -14,6 +14,11 @@ const CharacterPhysics := preload("res://scripts/character/character_physics.gd"
 var fighter: CharacterPhysics
 ## false: denge çubuğu çizilmez (temiz vuruş puanlamasında); yalnızca saldırı uyarısı görünür.
 var show_poise: bool = true
+## Başın üstündeki ad etiketi (örn. "SEN"); oyuncu ile rakip karışmasın diye. Boşsa çizilmez.
+var tag: String = ""
+var tag_color: Color = Color.WHITE
+## true: etiketin altında başa doğru bakan ok (oyuncu için).
+var tag_arrow: bool = false
 var _time: float = 0.0
 var _font: Font
 
@@ -38,6 +43,11 @@ func _draw() -> void:
 		return
 	var half: Vector2 = bar_size * 0.5
 	var rect := Rect2(-half, bar_size)
+	if tag != "":
+		_text(tag, Vector2(0, 18), 20, tag_color)
+		if tag_arrow:
+			var bob: float = 2.0 * sin(_time * 5.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(-9, 24 + bob), Vector2(9, 24 + bob), Vector2(0, 35 + bob)]), tag_color)
 	if show_poise:
 		draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.55))
 

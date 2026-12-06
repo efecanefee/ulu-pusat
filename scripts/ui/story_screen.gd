@@ -7,6 +7,10 @@ extends Control
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
+const StoryArt := preload("res://scripts/ui/story_art.gd")
+
+## Görsel alanı (üst) ve yazı alanı (alt).
+const ART_RECT := Rect2(0, 0, 1920, 650)
 
 var _pages: Array = []
 var _page: int = 0
@@ -18,6 +22,9 @@ var _choosing: bool = false
 var _time: float = 0.0
 var _backdrop: Control
 var _ending_shown: bool = false
+var _art_id: String = ""
+var _art_info: Dictionary = {}
+var _picture: TextureRect
 
 
 func _ready() -> void:
@@ -41,6 +48,7 @@ func _show_page() -> void:
 	var p: Array = _pages[_page]
 	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
 	var boy: String = tribe.display_name if tribe else "Göktürkler"
+	_set_art(str(p[2]) if p.size() > 2 else "")
 	_title.text = str(p[0])
 	_body.text = str(p[1]).replace("{boy}", boy)
 	_hint.text = "Devam  (Enter · Space · tık)      Atla  (Esc)      %d / %d" % [_page + 1, _pages.size()]
@@ -73,6 +81,7 @@ func _finish() -> void:
 
 func _show_choice() -> void:
 	_choosing = true
+	_set_art("gizli")
 	_title.text = "Güç mü, sevgi mi?"
 	_body.text = "Kayra'nın elinde birleşmiş Ulu Pusat. Karar senin."
 	_hint.text = ""
@@ -85,7 +94,6 @@ func _choose(ending_id: String) -> void:
 	_choosing = false
 	_choice_box.visible = false
 	_ending_shown = true
-	_backdrop.set_meta("dark", ending_id == "ending_b")
 	_load_scene(ending_id)
 
 
@@ -114,37 +122,58 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- arayüz
 
 func _build() -> void:
+	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
+	if tribe:
+		_art_info = {"tribe_body": tribe.body_color, "tribe_acc": tribe.accent_color, "tribe_headgear": int(tribe.headgear)}
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.05, 0.07)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
 	_backdrop = Control.new()
-	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.position = ART_RECT.position
+	_backdrop.size = ART_RECT.size
+	_backdrop.clip_contents = true
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.draw.connect(_draw_backdrop)
 	add_child(_backdrop)
 
-	var panel := ColorRect.new()
-	panel.color = Color(0, 0, 0, 0.55)
-	panel.position = Vector2(260, 180)
-	panel.size = Vector2(1400, 640)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(panel)
+	# Gerçek çizim varsa (assets/story/<ad>.png) kodla çizilen sahnenin yerine o gösterilir.
+	_picture = TextureRect.new()
+	_picture.position = ART_RECT.position
+	_picture.size = ART_RECT.size
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture.visible = false
+	add_child(_picture)
 
-	_title = _label(Vector2(300, 210), Vector2(1320, 80), 54)
+	var edge := ColorRect.new()
+	edge.color = Color(0.75, 0.6, 0.3)
+	edge.position = Vector2(0, ART_RECT.end.y)
+	edge.size = Vector2(1920, 4)
+	add_child(edge)
+
+	_title = _label(Vector2(200, 672), Vector2(1520, 64), 44)
 	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	_body = _label(Vector2(300, 310), Vector2(1320, 480), 30)
+	_body = _label(Vector2(200, 740), Vector2(1520, 280), 25)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint = _label(Vector2(300, 840), Vector2(1320, 40), 20)
+	_hint = _label(Vector2(200, 1030), Vector2(1520, 36), 19)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.modulate = Color(0.75, 0.75, 0.8)
 
 	_choice_box = VBoxContainer.new()
-	_choice_box.position = Vector2(560, 560)
-	_choice_box.add_theme_constant_override("separation", 20)
+	_choice_box.position = Vector2(560, 820)
+	_choice_box.add_theme_constant_override("separation", 16)
 	_choice_box.visible = false
 	add_child(_choice_box)
 	for c in StoryData.CHOICES:
 		var b := Button.new()
 		b.text = str(c[0])
-		b.custom_minimum_size = Vector2(800, 80)
-		b.add_theme_font_size_override("font_size", 32)
+		b.custom_minimum_size = Vector2(800, 72)
+		b.add_theme_font_size_override("font_size", 30)
 		b.pressed.connect(_choose.bind(str(c[1])))
 		_choice_box.add_child(b)
 
@@ -159,36 +188,26 @@ func _label(pos: Vector2, sz: Vector2, font_size: int) -> Label:
 	return l
 
 
-## Basit bozkır: gece göğü, ay, tepeler, uzakta obalar. Çizimler Aşama 9'da gelecek.
+func _set_art(id: String) -> void:
+	if id == _art_id:
+		return
+	_art_id = id
+	var path: String = "res://assets/story/%s.png" % id
+	if id != "" and ResourceLoader.exists(path):
+		_picture.texture = load(path) as Texture2D
+		_picture.visible = _picture.texture != null
+	else:
+		_picture.visible = false
+	_backdrop.modulate.a = 0.0
+	_picture.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_backdrop, "modulate:a", 1.0, 0.5)
+	tw.tween_property(_picture, "modulate:a", 1.0, 0.5)
+
+
+## Kodla çizilmiş sahne (story_art.gd).
 func _draw_backdrop() -> void:
-	var dark: bool = bool(_backdrop.get_meta("dark", false))
-	var sky_top := Color(0.05, 0.06, 0.12) if not dark else Color(0.06, 0.02, 0.03)
-	var sky_low := Color(0.18, 0.16, 0.26) if not dark else Color(0.25, 0.06, 0.05)
-	var n: int = 24
-	for i in n:
-		var c: Color = sky_top.lerp(sky_low, float(i) / float(n - 1))
-		_backdrop.draw_rect(Rect2(0, i * 45.0, 1920, 46), c)
-	_backdrop.draw_circle(Vector2(1580, 170), 70, Color(0.95, 0.92, 0.8, 0.9) if not dark else Color(0.8, 0.2, 0.15, 0.9))
-	for i in 40:
-		var sx: float = fmod(i * 397.0, 1920.0)
-		var sy: float = fmod(i * 173.0, 500.0)
-		var a: float = 0.4 + 0.4 * sin(_time * 1.5 + i)
-		_backdrop.draw_circle(Vector2(sx, sy), 1.8, Color(1, 1, 1, a))
-	var far := PackedVector2Array([Vector2(0, 860)])
-	var near := PackedVector2Array([Vector2(0, 950)])
-	for x in range(0, 1921, 80):
-		far.append(Vector2(x, 840 - 50 * sin(x * 0.004) - 20 * sin(x * 0.011)))
-		near.append(Vector2(x, 930 - 30 * sin(x * 0.006 + 1.0)))
-	far.append(Vector2(1920, 1080))
-	far.append(Vector2(0, 1080))
-	near.append(Vector2(1920, 1080))
-	near.append(Vector2(0, 1080))
-	_backdrop.draw_colored_polygon(far, Color(0.1, 0.1, 0.14))
-	_backdrop.draw_colored_polygon(near, Color(0.06, 0.06, 0.08))
-	for k in 3:  # obalar (çadırlar)
-		var base := Vector2(300 + k * 110, 905 - k * 6)
-		_backdrop.draw_colored_polygon(PackedVector2Array([base + Vector2(-40, 0), base + Vector2(0, -50), base + Vector2(40, 0)]),
-			Color(0.14, 0.12, 0.12))
+	StoryArt.draw_scene(_backdrop, _art_id, Rect2(Vector2.ZERO, ART_RECT.size), _time, _art_info)
 
 
 func _sfx(sound: String, volume_db: float, pitch: float) -> void:
