@@ -87,10 +87,17 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 
 	# Gövde.
 	ci.draw_set_transform_matrix(up)
-	var torso := Rect2(-14, -17, 28, 29)
-	ci.draw_rect(torso, body)
-	ci.draw_rect(Rect2(-14, -17, 28, 6), body.lightened(0.3))
-	ci.draw_rect(torso, body.darkened(0.5), false, 2.0)
+	# Omuzlar geniş, bel hafif dar gövde; ışık önden-yukarıdan gelir.
+	var torso_poly := PackedVector2Array([Vector2(-15, -14), Vector2(-12, -18), Vector2(12, -18), Vector2(15, -14),
+		Vector2(13, 12), Vector2(-13, 12)])
+	ci.draw_colored_polygon(torso_poly, body)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-face * 15, -14), Vector2(-face * 12, -18), Vector2(-face * 5, -18),
+		Vector2(-face * 6, 12), Vector2(-face * 13, 12)]), body.darkened(0.22))  # arka yan gölge
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-12, -18), Vector2(12, -18), Vector2(14, -13), Vector2(-14, -13)]),
+		body.lightened(0.28))
+	ci.draw_line(Vector2(face * 2, -10), Vector2(face * 2, 6), body.darkened(0.3), 1.2)  # kaftan yakası
+	ci.draw_line(Vector2(face * 2, -16), Vector2(face * 8, -10), body.darkened(0.3), 1.2)
+	ci.draw_polyline(torso_poly + PackedVector2Array([torso_poly[0]]), body.darkened(0.55), 2.0)
 	match int(look.get("armor", 0)):
 		1:  # Hafif deri zırh: kahverengi yelek ve çapraz kayışlar.
 			var leather := Color(0.55, 0.38, 0.22)
@@ -109,8 +116,16 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 		ci.draw_line(Vector2(-14, -15), Vector2(14, 5), acc, 4.0)  # kavim kuşağı
 
 	# Baş.
+	ci.draw_rect(Rect2(-3.5, -20, 7, 5), skin.darkened(0.2))  # boyun
+	ci.draw_circle(HEAD_C0, HEAD_R + 1.0, skin.darkened(0.55))
 	ci.draw_circle(HEAD_C0, HEAD_R, skin)
-	ci.draw_arc(HEAD_C0, HEAD_R, 0.0, TAU, 20, skin.darkened(0.4), 1.5)
+	# Başın arka yarısında yumuşak gölge, yüzde burun ve kulak.
+	ci.draw_arc(HEAD_C0 + Vector2(face * 1.5, 0), HEAD_R - 2.5, PI * 0.5 + (0.0 if face > 0 else PI),
+		PI * 1.5 + (0.0 if face > 0 else PI), 10, skin.darkened(0.14), 4.0)
+	ci.draw_colored_polygon(PackedVector2Array([HEAD_C0 + Vector2(face * 10.5, -2), HEAD_C0 + Vector2(face * 13.5, 2.5),
+		HEAD_C0 + Vector2(face * 10.5, 3.5)]), skin.darkened(0.06))
+	ci.draw_circle(HEAD_C0 + Vector2(-face * 2.5, 1.5), 2.4, skin.darkened(0.2))
+	ci.draw_line(HEAD_C0 + Vector2(face * 5, 6.5), HEAD_C0 + Vector2(face * 8.5, 6), skin.darkened(0.45), 1.2)
 	if headgear >= 0:
 		# Başlıklar 40 px'lik eski kutuya göre çizildi: başa oturacak şekilde daralt.
 		ci.draw_set_transform_matrix(up * Transform2D(0.0, Vector2(0.6, 0.7), 0.0, Vector2(0, -11)))
@@ -122,7 +137,9 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 		ci.draw_line(eye + Vector2(-4, -4), eye + Vector2(4, 4), ink, 2.2)
 		ci.draw_line(eye + Vector2(-4, 4), eye + Vector2(4, -4), ink, 2.2)
 	else:
-		ci.draw_circle(eye, 2.8, ink)
+		ci.draw_circle(eye, 2.6, Color(0.95, 0.93, 0.88))
+		ci.draw_circle(eye + Vector2(face * 0.8, 0.2), 1.7, ink)
+		ci.draw_line(eye + Vector2(-face * 3, -4.2), eye + Vector2(face * 3, -3.4), ink, 1.6)  # kaş
 	ci.draw_set_transform_matrix(drawn)
 
 	# Öndeki bacak ve kılıç kolu.
@@ -136,6 +153,7 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 
 static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col: Color, boot: Color) -> void:
 	var j: Array[Vector2] = ik(hip, foot, LEG_LEN, LEG_LEN, bend)
+	_limb_ink(ci, [hip, j[0], j[1]], col, LIMB_W, 4.5)
 	ci.draw_line(hip, j[0], col, LIMB_W)
 	ci.draw_line(j[0], j[1], col, LIMB_W - 1.0)
 	ci.draw_circle(j[0], (LIMB_W - 1.0) * 0.5, col)
@@ -145,11 +163,21 @@ static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col
 
 static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2, col: Color, skin: Color) -> void:
 	var j: Array[Vector2] = ik(shoulder, hand, ARM_LEN, ARM_LEN, bend)
+	_limb_ink(ci, [shoulder, j[0], j[1]], col, LIMB_W - 1.0, 3.5)
 	ci.draw_line(shoulder, j[0], col, LIMB_W - 1.0)
 	ci.draw_line(j[0], j[1], col, LIMB_W - 2.0)
 	ci.draw_circle(j[0], (LIMB_W - 2.0) * 0.5, col)
 	ci.draw_circle(shoulder, (LIMB_W - 1.0) * 0.5, col)
 	ci.draw_circle(j[1], 3.5, skin)
+
+
+## Uzvun arkasına koyu kenar çizgisi (Aşama 9).
+static func _limb_ink(ci: CanvasItem, pts: Array, col: Color, w: float, end_r: float) -> void:
+	var ink: Color = col.darkened(0.6)
+	ci.draw_line(pts[0], pts[1], ink, w + 2.4)
+	ci.draw_line(pts[1], pts[2], ink, w + 1.4)
+	ci.draw_circle(pts[1], w * 0.5 + 1.0, ink)
+	ci.draw_circle(pts[2], end_r + 1.2, ink)
 
 
 ## Seçim ekranı için dik duran figür (kılıcı önde tutar).

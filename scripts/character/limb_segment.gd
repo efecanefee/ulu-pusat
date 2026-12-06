@@ -79,8 +79,16 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if not draw_enabled:
 		return
-	draw_line(Vector2.ZERO, Vector2(length, 0.0), color, width)
+	# Aşama 9: koyu kenar çizgisi + gövdeyle aynı ışıkta ince parlak şerit.
+	var ink: Color = color.darkened(0.6)
+	var tip := Vector2(length, 0.0)
+	draw_line(Vector2.ZERO, tip, ink, width + 2.4)
+	draw_circle(Vector2.ZERO, width * 0.5 + 1.2, ink)
+	draw_circle(tip, width * 0.5 + 0.7, ink)
+	draw_line(Vector2.ZERO, tip, color, width)
 	draw_circle(Vector2.ZERO, width * 0.5, color)
-	draw_circle(Vector2(length, 0.0), width * 0.5 - 0.5, color)
+	draw_circle(tip, width * 0.5 - 0.5, color)
+	draw_line(Vector2(1.0, -width * 0.22), tip + Vector2(-1.0, -width * 0.22), color.lightened(0.22), maxf(1.0, width * 0.25))
 	if end_color.a > 0.0:
-		draw_circle(Vector2(length, 0.0), end_radius, end_color)
+		draw_circle(tip, end_radius + 1.0, end_color.darkened(0.6))
+		draw_circle(tip, end_radius, end_color)
