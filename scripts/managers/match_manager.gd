@@ -86,6 +86,8 @@ func _ready() -> void:
 	if _campaign:
 		arena_theme = "kut" if _cm["kind"] == "final" else str(_cm["tribe_id"])
 	ArenaBackdrop.attach(get_node_or_null("Arena"), arena_theme)
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "kut" if arena_theme == "kut" else "savas")
 	# Aynı boydan rakip birebir aynı görünmesin: koyu ton + gümüş süsler. Destan'da her rakibin
 	# adından gelen küçük bir renk farkı da olur (öncüler birbirinden ayrılsın).
 	var seed_text: String = str(_cm.get("name", "")) if _campaign else ""

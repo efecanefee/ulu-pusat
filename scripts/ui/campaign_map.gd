@@ -7,6 +7,7 @@ const Campaign := preload("res://scripts/progression/campaign.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const Equipment := preload("res://scripts/equipment/equipment.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
 const TRAINING_SCENE := "res://scenes/main/training.tscn"
 const EQUIPMENT_SCENE := "res://scenes/main/equipment.tscn"
@@ -24,6 +25,8 @@ var _m: int = 0
 
 
 func _ready() -> void:
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "bozkir")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -104,10 +107,7 @@ func _update_info() -> void:
 # ---------------------------------------------------------------- arayüz
 
 func _build() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.08, 0.11)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UiStyle.screen_bg(self)
 
 	var title := Label.new()
 	title.text = "BAŞBUĞLUK TOYU"
@@ -134,11 +134,7 @@ func _build() -> void:
 	_grid.draw.connect(_draw_grid)
 	add_child(_grid)
 
-	var panel := ColorRect.new()
-	panel.color = Color(1, 1, 1, 0.05)
-	panel.position = Vector2(160, 700)
-	panel.size = Vector2(1600, 240)
-	add_child(panel)
+	UiStyle.panel(self, Vector2(160, 700), Vector2(1600, 240))
 	_info = RichTextLabel.new()
 	_info.bbcode_enabled = true
 	_info.position = Vector2(190, 715)
@@ -180,9 +176,12 @@ func _draw_grid() -> void:
 	for i in Campaign.TOURNAMENTS:
 		var tribe := Tribes.get_by_id(str(_order[i]))
 		var x: float = _col_x(i)
+		var col_rect := Rect2(x, TOP - 10, COL_W, 66 + Campaign.MATCHES_PER * (CELL_H + 8))
+		var lit: float = 0.65 if i == _t else 0.4
+		UiStyle.draw_cover(_grid, UiStyle.arena_texture(tribe.id), col_rect, Color(lit, lit, lit))
 		var head := Rect2(x, TOP - 10, COL_W, 56)
-		_grid.draw_rect(head, tribe.body_color.darkened(0.55))
-		_grid.draw_string(font, Vector2(x, TOP + 26), tribe.display_name, HORIZONTAL_ALIGNMENT_CENTER, COL_W, 24,
+		_grid.draw_rect(head, Color(tribe.body_color.darkened(0.6), 0.85))
+		_grid.draw_string(font, Vector2(x, TOP + 26), tr(tribe.display_name), HORIZONTAL_ALIGNMENT_CENTER, COL_W, 24,
 			tribe.accent_color.lightened(0.3))
 		if Campaign.get_beaten().has(tribe.id):
 			var d := Vector2(x + COL_W - 22, TOP + 18)  # tamga işareti (elmas)
@@ -194,9 +193,12 @@ func _draw_grid() -> void:
 			_draw_cell(r, info, _state(i, m), pulse, font)
 	# Final.
 	var fx: float = _col_x(Campaign.TOURNAMENTS)
+	var flit: float = 0.65 if _t >= Campaign.TOURNAMENTS else 0.4
+	UiStyle.draw_cover(_grid, UiStyle.arena_texture("kut"), Rect2(fx, TOP - 10, COL_W, 66 + Campaign.MATCHES_PER * (CELL_H + 8)),
+		Color(flit, flit, flit))
 	var fh := Rect2(fx, TOP - 10, COL_W, 56)
-	_grid.draw_rect(fh, Color(0.25, 0.05, 0.05))
-	_grid.draw_string(font, Vector2(fx, TOP + 26), "Kut Arenası", HORIZONTAL_ALIGNMENT_CENTER, COL_W, 24, Color(1.0, 0.6, 0.5))
+	_grid.draw_rect(fh, Color(0.25, 0.05, 0.05, 0.85))
+	_grid.draw_string(font, Vector2(fx, TOP + 26), tr("Kut Arenası"), HORIZONTAL_ALIGNMENT_CENTER, COL_W, 24, Color(1.0, 0.6, 0.5))
 	var fr := Rect2(fx, TOP + 56, COL_W, CELL_H * 4 + 24)
 	_draw_cell(fr, Campaign.match_info(Campaign.TOURNAMENTS, 0), _state(Campaign.TOURNAMENTS, 0), pulse, font)
 
@@ -212,17 +214,18 @@ func _state(t: int, m: int) -> int:
 
 func _draw_cell(r: Rect2, info: Dictionary, state: int, pulse: float, font: Font) -> void:
 	var champ: bool = info["kind"] != "oncu"
-	var base := Color(0.16, 0.17, 0.22) if not champ else Color(0.24, 0.2, 0.14)
+	var base := Color(0.06, 0.06, 0.08, 0.72) if not champ else Color(0.16, 0.11, 0.05, 0.78)
 	if state == 0:
-		base = base.darkened(0.45)
+		base = Color(base.darkened(0.5), 0.8)
 	_grid.draw_rect(r, base)
+	_grid.draw_rect(r, Color(0.85, 0.66, 0.32, 0.35 if state != 0 else 0.15), false, 1.5)
 	if state == 1:
 		_grid.draw_rect(r.grow(2), Color(1.0, 0.85, 0.35, 0.5 + 0.5 * pulse), false, 4.0)
 	var col := Color.WHITE if state != 0 else Color(0.5, 0.5, 0.55)
 	var cy: float = r.position.y + r.size.y * 0.5
 	_grid.draw_string(font, Vector2(r.position.x, cy - 6), str(info["name"]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, col)
-	var kind: String = "Şampiyon" if info["kind"] == "champion" else ("Final" if info["kind"] == "final" else "Öncü")
-	_grid.draw_string(font, Vector2(r.position.x, cy + 22), "%s · %d puan" % [kind, info["points"]],
+	var kind: String = tr("Şampiyon") if info["kind"] == "champion" else (tr("Final") if info["kind"] == "final" else tr("Öncü"))
+	_grid.draw_string(font, Vector2(r.position.x, cy + 22), "%s · %d %s" % [kind, info["points"], tr("puan")],
 		HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 17, col.darkened(0.25))
 	if state == 2:
 		var p := r.position + Vector2(12, 16)  # tik işareti

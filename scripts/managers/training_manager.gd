@@ -80,6 +80,8 @@ static func load_completed() -> Dictionary:
 
 
 func _ready() -> void:
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "bozkir")
 	# Kukla nötr kalır.
 	FighterStats.apply(player, Tribes.get_selected(), Equipment.get_equipped_items(), Equipment.get_tamga_count())
 	ArenaBackdrop.attach(get_node_or_null("Arena"), "oba")  # antrenman: obanın gece talim yeri

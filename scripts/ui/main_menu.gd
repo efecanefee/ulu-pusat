@@ -18,6 +18,8 @@ var _bg: Control
 
 
 func _ready() -> void:
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "bozkir")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -46,6 +48,17 @@ func _build() -> void:
 	title.add_theme_constant_override("outline_size", 16)
 	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	add_child(title)
+	# Boyalı logo varsa yazının yerine o görünür.
+	if ResourceLoader.exists("res://assets/ui/logo.png"):
+		title.visible = false
+		var logo := TextureRect.new()
+		logo.texture = load("res://assets/ui/logo.png")
+		logo.position = Vector2(40, 120)
+		logo.size = Vector2(_menu_w() - 80, 175)
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(logo)
 	var sub := Label.new()
 	sub.text = "Başbuğluk Toyu"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

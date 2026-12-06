@@ -8,6 +8,7 @@ const Tribes := preload("res://scripts/progression/tribes.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
 const FighterArt := preload("res://scripts/ui/fighter_art.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
 const MATCH_SCENE := "res://scenes/main/match.tscn"
 const TRAINING_SCENE := "res://scenes/main/training.tscn"
@@ -27,6 +28,8 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "bozkir")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Engine.time_scale = 1.0
 	get_tree().paused = false
@@ -102,10 +105,7 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- arayüz kurulumu
 
 func _build() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.08, 0.11)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UiStyle.screen_bg(self)
 
 	var title := _label("YEMİN EDECEĞİN BOYU SEÇ" if Campaign.choosing_tribe else "KAVMİNİ SEÇ", Vector2(0, 40), Vector2(1920, 80), 64)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -149,11 +149,7 @@ func _build() -> void:
 		b.add_child(pl)
 
 	# Ayrıntı paneli.
-	var panel := ColorRect.new()
-	panel.color = Color(1, 1, 1, 0.05)
-	panel.position = Vector2(160, 530)
-	panel.size = Vector2(1600, 390)
-	add_child(panel)
+	UiStyle.panel(self, Vector2(160, 530), Vector2(1600, 390))
 
 	_preview = Control.new()
 	_preview.position = Vector2(180, 550)
@@ -206,9 +202,16 @@ func _build() -> void:
 func _draw_card(b: Button, i: int) -> void:
 	var t := _tribe(i)
 	var r := Rect2(Vector2.ZERO, b.size)
-	b.draw_rect(r.grow(-6), t.body_color.darkened(0.65))
+	# Kartın arkasında boyun arenası (seçili kart daha aydınlık).
+	var inner := r.grow(-6)
+	b.draw_rect(inner, t.body_color.darkened(0.65))
+	var lit: float = 0.75 if i == _index else 0.42
+	UiStyle.draw_cover(b, UiStyle.arena_texture(t.id), inner, Color(lit, lit, lit))
+	b.draw_rect(Rect2(inner.position.x, inner.end.y - 100, inner.size.x, 100), Color(0.02, 0.015, 0.01, 0.72))
 	if i == _index:
-		b.draw_rect(r.grow(-3), t.accent_color, false, 5.0)
+		b.draw_rect(r.grow(-3), Color(1.0, 0.82, 0.42), false, 4.0)
+	else:
+		b.draw_rect(inner, Color(0.55, 0.42, 0.22, 0.7), false, 2.0)
 	if t.recommended:
 		b.draw_string(ThemeDB.fallback_font, Vector2(14, 34), "Önerilen", HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			Color(1.0, 0.85, 0.35))

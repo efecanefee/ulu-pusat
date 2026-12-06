@@ -141,3 +141,6 @@ Yedi Boyun Savaşçısı = Warrior of Seven Tribes
 Serbest maçta yedi boyun her biriyle en az bir kez kazan. = Win a free match at least once with each of the seven tribes.
 Bozkır Efsanesi = Legend of the Steppe
 Toplam 50 maç kazan. = Win 50 matches in total.
+Şampiyon = Champion
+Öncü = Vanguard
+puan = points

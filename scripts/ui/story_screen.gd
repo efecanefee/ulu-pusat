@@ -38,6 +38,8 @@ var _edge: ColorRect
 
 
 func _ready() -> void:
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "hikaye")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
 	Engine.time_scale = 1.0

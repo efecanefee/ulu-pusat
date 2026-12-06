@@ -1,3 +1,11 @@
+# SON GÜNCELLEME (6 Aralık 2026 akşam): Steam hazırlığı tamamlandı
+
+- Hikâye: bütün sahnelerin kitap tarzında resmi var; yazı paneli büyük ve okunaklı, uzun sayfalar kendiliğinden bölünüyor. İngilizce hikâye: data/story/hikaye_en.txt.
+- Başarımlar (15) ve istatistikler: ana menü > Başarımlar. Kayıt user://achievements.cfg.
+- Ses: kopuz ve kam davulu benzetimiyle müzikler (assets/audio/music: bozkir, savas, kut, hikaye) ve yeni efektler.
+- Arayüz: menü ekranlarında kapak arka planı, kavim kartlarında ve turnuva haritasında boyların arena resimleri, boyalı logo.
+- Windows .exe: Project > Export > Windows Desktop (export_presets.cfg hazır, simge assets/ui/icon.ico). Ayrıntı: proje dosyalarında steam/STEAM_HAZIRLIK.md.
+
 # ULU PUSAT — Prototip
 
 ## Ayarlar menüsü ve gamepad

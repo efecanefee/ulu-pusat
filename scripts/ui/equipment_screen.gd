@@ -5,6 +5,7 @@ extends Control
 ## Her teçhizat bir şeyi artırır, bir şeyi aynı ölçüde azaltır; boy + teçhizat toplamı ±%25'i geçmez.
 ## Tuşlar: Esc geri (kavim seçimi) · Enter maça başla · T antrenmana başla
 
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const Equipment := preload("res://scripts/equipment/equipment.gd")
 const EquipmentData := preload("res://scripts/equipment/equipment_data.gd")
@@ -35,6 +36,8 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "bozkir")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -104,10 +107,7 @@ func _process(delta: float) -> void:
 
 
 func _build() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.08, 0.11)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UiStyle.screen_bg(self)
 	var title := _label("TEÇHİZAT", Vector2(0, 30), Vector2(1920, 80), 60)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sub := _label("Boyun: %s · Her teçhizat bir şeyi artırır, bir şeyi aynı ölçüde azaltır. Puanlar (1 / 2) değişmez." % _tribe.get("display_name"),
