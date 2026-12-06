@@ -26,6 +26,8 @@ var damping: float = 22.0
 ## Boyalı parça resmi (varsa kodla çizilen çubuk yerine bu çizilir). lower: el/çizme ucu taşar.
 var sprite: Texture2D
 var sprite_lower: bool = false
+## Teçhizat çizimi için parça adı: upper_arm / forearm / thigh / shin.
+var gear_part: String = ""
 
 var _snap_pending: bool = false
 var _snap_xf: Transform2D
@@ -92,6 +94,9 @@ func _draw() -> void:
 			if t is Color:
 				tint = t
 		FighterSprites.draw_limb(self, Transform2D.IDENTITY, sprite, Vector2.ZERO, Vector2(length, 0.0), face, sprite_lower, tint)
+		if fighter and gear_part != "":
+			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, Vector2.ZERO, Vector2(length, 0.0),
+				int(fighter.get("armor_style")))
 		return
 	# Aşama 9: koyu kenar çizgisi + gövdeyle aynı ışıkta ince parlak şerit.
 	var ink: Color = color.darkened(0.6)

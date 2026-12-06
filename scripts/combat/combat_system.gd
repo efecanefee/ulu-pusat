@@ -16,6 +16,9 @@ signal knockdown_scored(attacker: Node2D, target: Node2D)
 ## Puan kazanıldı (her iki biçimde). strong: güçlü vuruş (CLEAN_HITS) ya da yığılma (KNOCKDOWNS).
 signal point_scored(attacker: Node2D, target: Node2D, points: int, strong: bool)
 signal match_over(winner: Node2D)
+## Savunma olayı: kind = "block" (saldıran kısa süre saldıramaz), "parry" (saldıran sersemler),
+## "break" (dolu güçlü vuruş savunmayı kırdı, savunma bekleme süresine girdi).
+signal guard_event(kind: String, attacker: Node2D, defender: Node2D, point: Vector2)
 
 enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
 
@@ -39,6 +42,8 @@ enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
 @export_range(0.0, 1.0) var guard_damage_factor: float = 0.3
 ## Aynı saldıran aynı hedefi bu süre içinde tekrar vuramaz (sn) (GDD §4.3: tekrarlı çarpışma).
 @export var pair_cooldown: float = 0.3
+## Savunmayı kırmak için gereken güç (0..1; 1 = tam dolu güçlü vuruş).
+@export_range(0.0, 1.0) var guard_break_charge: float = 0.95
 
 var scores: Dictionary = {}       # savaşçı -> puan
 var winner: Node2D = null
@@ -46,6 +51,7 @@ var winner: Node2D = null
 var _fighters: Array[Node2D] = []
 var _last_pair_hit: Dictionary = {}  # "a_id:b_id" -> zaman
 var _last_point: Dictionary = {}  # saldıran id -> son puan zamanı
+var _last_guard_event: Dictionary = {}  # "a_id:b_id" -> zaman
 var _clock: float = 0.0  # oyun zamanı (sn); hit-stop ve hızlı testlerde de doğru çalışır
 
 
@@ -82,6 +88,7 @@ func restart_match() -> void:
 	winner = null
 	_last_pair_hit.clear()
 	_last_point.clear()
+	_last_guard_event.clear()
 	for f in _fighters:
 		scores[f] = 0
 		if f.has_method("reset_combat_state"):
@@ -99,8 +106,13 @@ func damage_for_speed(speed: float) -> float:
 func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2D) -> void:
 	# Kılıç kılıca çarptı: hasar yok.
 	if not (target in _fighters):
-		if target.get("owner_body") != null:
+		var owner: Variant = target.get("owner_body")
+		if owner != null:
 			clash.emit(point, speed)
+			# Kılıç, savunan rakibin kılıcına geldi: blok.
+			if owner is Node2D and owner in _fighters and owner != attacker and not is_match_over():
+				if _is_guarding(owner):
+					_on_guarded(attacker, owner, point, speed)
 		return
 	if is_match_over():
 		return
@@ -112,7 +124,9 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		return
 	_last_pair_hit[key] = _clock
 
-	var guarded: bool = target.get("guard_held") == true
+	var guarded: bool = _is_guarding(target)
+	if guarded:
+		_on_guarded(attacker, target, point, speed)
 	var damage: float = damage_for_speed(speed)
 	if guarded:
 		damage *= guard_damage_factor
@@ -140,6 +154,44 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	if knocked:
 		knockdown_scored.emit(attacker, target)
 		_add_points(attacker, target, 1, true)
+
+
+func _is_guarding(f: Object) -> bool:
+	if f.has_method("is_guarding"):
+		return f.call("is_guarding")
+	return f.get("guard_held") == true
+
+
+## Savunmaya gelen vuruş: dolu güç savunmayı kırar, tam zamanlı savunma parry olur, gerisi bloktur.
+func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: float) -> void:
+	if speed < min_damage_speed:
+		return
+	var key: String = "%d:%d" % [attacker.get_instance_id(), defender.get_instance_id()]
+	if _clock - float(_last_guard_event.get(key, -10.0)) < pair_cooldown:
+		return
+	_last_guard_event[key] = _clock
+	var sword: Variant = attacker.get("sword")
+	var charge: float = 0.0
+	if sword is Object and sword != null and (sword as Object).has_method("get_strike_charge"):
+		charge = (sword as Object).call("get_strike_charge")
+	if charge >= guard_break_charge:
+		if defender.has_method("break_guard"):
+			defender.call("break_guard")
+		if defender.has_method("notify_hit"):
+			defender.call_deferred("notify_hit")
+		guard_event.emit("break", attacker, defender, point)
+	elif defender.has_method("in_parry_window") and defender.call("in_parry_window"):
+		if attacker.has_method("stun"):
+			attacker.call("stun")
+		# Saldıranın kılıcı geri savrulur.
+		if sword is RigidBody2D:
+			var away: Vector2 = ((sword as RigidBody2D).global_position - defender.global_position).normalized()
+			(sword as RigidBody2D).call_deferred("apply_central_impulse", away * 900.0 * (sword as RigidBody2D).mass)
+		guard_event.emit("parry", attacker, defender, point)
+	else:
+		if attacker.has_method("lock_attack"):
+			attacker.call("lock_attack")
+		guard_event.emit("block", attacker, defender, point)
 
 
 func uses_poise() -> bool:

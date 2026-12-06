@@ -1,9 +1,10 @@
 extends Control
-## Teçhizat ekranı (Aşama 7): üç yuvaya (zırh, kabza, miğfer) teçhizat kuşan.
+## Teçhizat ekranı: üç yuvaya (zırh, kabza, miğfer) teçhizat kuşan.
 ## "Pusat" yalnızca efsanevi kılıçtır (Bilge İnal'in armağanı); ödüllerin adı "teçhizat" (Efecan, 2026-12-06).
 ## Seçim user://progress.cfg dosyasına yazılır; maç ve antrenman oradan okur.
-## Her teçhizat bir şeyi artırır, bir şeyi aynı ölçüde azaltır; boy + teçhizat toplamı ±%25'i geçmez.
-## Tuşlar: Esc geri (kavim seçimi) · Enter maça başla · T antrenmana başla
+## Yenilenmiş görünüm (Efecan geri bildirimi): solda boyalı savaşçı giydikleriyle, ortada yuva sekmeleri ve
+## teçhizat kartları (açılmamış olanlar "?" gizli kart), sağda seçilenin ayrıntısı ve değer çubukları.
+## Tuşlar: Esc geri · Enter maça/haritaya · T antrenman · 1/2/3 ya da Q/E yuva değiştir
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
@@ -11,6 +12,7 @@ const Equipment := preload("res://scripts/equipment/equipment.gd")
 const EquipmentData := preload("res://scripts/equipment/equipment_data.gd")
 const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
 const FighterArt := preload("res://scripts/ui/fighter_art.gd")
+const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 
 const MATCH_SCENE := "res://scenes/main/match.tscn"
@@ -22,17 +24,31 @@ const STAT_ROWS := [
 	["guard_speed", "Savunmaya geçiş"], ["swing", "Savuruş hızı"], ["charge", "Güç biriktirme süresi"],
 	["reach", "Menzil"], ["mass", "Kütle"],
 ]
+## Düşük olması iyi olan değerler.
+const LOWER_IS_BETTER := ["charge", "mass"]
+
+const GOLD := Color(0.95, 0.78, 0.42)
+const GOLD_DIM := Color(0.85, 0.66, 0.32, 0.8)
+const INK := Color(0.05, 0.035, 0.025)
+const GOOD := Color(0.56, 0.88, 0.56)
+const BAD := Color(1.0, 0.56, 0.48)
+
+const LEFT := Rect2(90, 170, 560, 780)
+const MID_X := 690.0
+const RIGHT := Rect2(1390, 170, 440, 780)
+const CARD := Vector2(330, 150)
 
 var _tribe: Resource
 var _equipped: Array = []
-var _focus: EquipmentData
-var _buttons: Dictionary = {}  # id -> Button
+var _slot: int = 0
+var _hover: EquipmentData
+var _tabs: Array[Button] = []
+var _cards_root: Control
 var _preview: Control
-var _detail_name: Label
-var _detail_desc: Label
-var _detail_fx: Label
-var _stats_label: RichTextLabel
+var _detail: Control
+var _count_label: Label
 var _time: float = 0.0
+var _font: Font
 
 
 func _ready() -> void:
@@ -43,50 +59,14 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	_tribe = Tribes.get_selected()
 	_equipped = Equipment.get_equipped_items()
+	_font = ThemeDB.fallback_font
+	if get_theme_default_font():
+		_font = get_theme_default_font()
 	_build()
-	_focus = _equipped[0]
-	_refresh()
+	_select_slot(0)
 
 
-func _equip(item: EquipmentData) -> void:
-	if not Equipment.is_unlocked(item.id):
-		return
-	Equipment.equip(item)
-	_equipped[int(item.slot)] = item
-	_focus = item
-	_sfx("beep", -12.0, 1.2)
-	_refresh()
-
-
-func _refresh() -> void:
-	for id in _buttons:
-		var b: Button = _buttons[id]
-		b.button_pressed = false
-		for e in _equipped:
-			if e and e.id == id:
-				b.button_pressed = true
-	if _focus:
-		_detail_name.text = "%s   (%s)" % [_focus.display_name, _focus.weight]
-		_detail_desc.text = _focus.description
-		var fx: PackedStringArray = []
-		for e in _focus.get_effects():
-			var v: int = e[1]
-			var note: String = "  (kısa = iyi)" if e[2] == "charge_time" else ""
-			fx.append("%s  %s%d%%%s" % [e[0], "+" if v > 0 else "", v, note])
-		_detail_fx.text = "\n".join(fx) if not fx.is_empty() else "Nötr: hiçbir değeri değiştirmez."
-	var s: Dictionary = FighterStats.compute(_tribe, _equipped, 0)
-	var t := "[b]Toplam (boy + teçhizat)[/b]   100 = nötr, sınır 75–125\n"
-	for row in STAT_ROWS:
-		var v: int = s[row[0]]
-		var col := "white"
-		var better: bool = v > 100 if row[0] not in ["charge", "mass"] else v < 100
-		if v != 100:
-			col = "#8fe08f" if better else "#ff8f7a"
-		var cap: String = "  (sınırda)" if v == FighterStats.MIN_PCT or v == FighterStats.MAX_PCT else ""
-		t += "%s: [color=%s]%d[/color]%s\n" % [row[1], col, v, cap]
-	_stats_label.text = t
-	_preview.queue_redraw()
-
+# ----------------------------------------------------------------------------- girdi
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
@@ -99,79 +79,380 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_tree().change_scene_to_file(_fight_scene())
 		KEY_T:
 			get_tree().change_scene_to_file(TRAINING_SCENE)
+		KEY_1:
+			_select_slot(0)
+		KEY_2:
+			_select_slot(1)
+		KEY_3:
+			_select_slot(2)
+		KEY_Q:
+			_select_slot((_slot + 2) % 3)
+		KEY_E:
+			_select_slot((_slot + 1) % 3)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	_preview.queue_redraw()
+	for c in _cards_root.get_children():
+		(c as Control).queue_redraw()  # gizli kartların "?" işareti nabız gibi atar
 
+
+func _equip(item: EquipmentData) -> void:
+	if not Equipment.is_unlocked(item.id):
+		_sfx("beep", -14.0, 0.6)
+		return
+	Equipment.equip(item)
+	_equipped[int(item.slot)] = item
+	_sfx("beep", -12.0, 1.2)
+	_redraw_all()
+
+
+func _select_slot(slot: int) -> void:
+	_slot = slot
+	_hover = null
+	for i in _tabs.size():
+		_tabs[i].button_pressed = i == slot
+	_build_cards()
+	_redraw_all()
+
+
+func _redraw_all() -> void:
+	for c in _cards_root.get_children():
+		(c as Control).queue_redraw()
+	_detail.queue_redraw()
+	_preview.queue_redraw()
+
+
+## Ayrıntıda gösterilen teçhizat: üstüne gelinen ya da bu yuvada kuşanılan.
+func _focus() -> EquipmentData:
+	return _hover if _hover else _equipped[_slot]
+
+
+# ----------------------------------------------------------------------------- kurulum
 
 func _build() -> void:
-	UiStyle.screen_bg(self)
-	var title := _label("TEÇHİZAT", Vector2(0, 30), Vector2(1920, 80), 60)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub := _label("Boyun: %s · Her teçhizat bir şeyi artırır, bir şeyi aynı ölçüde azaltır. Puanlar (1 / 2) değişmez." % _tribe.get("display_name"),
-		Vector2(0, 108), Vector2(1920, 30), 21)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.modulate = Color(0.8, 0.8, 0.85)
-	var proto := _label("Test: bütün teçhizat açık (equipment.gd PROTOTYPE_ALL_UNLOCKED)." if Equipment.PROTOTYPE_ALL_UNLOCKED \
-		else "Kılıcın her zaman Pusat'tır. Teçhizat, Destan'da o boyun şampiyonunu yenince açılır.",
-		Vector2(0, 140), Vector2(1920, 28), 18)
-	proto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	proto.modulate = Color(1.0, 0.85, 0.4)
+	UiStyle.screen_bg(self, 0.7)
+	var title := _label(tr("TEÇHİZAT"), Vector2(LEFT.position.x, 46), Vector2(900, 80), 58)
+	title.add_theme_color_override("font_color", GOLD)
+	UiStyle.outline(title)
+	var sub := _label(tr("Boyun: %s") % tr(str(_tribe.get("display_name"))) + "   ·   " \
+		+ tr("Kılıcın her zaman Pusat'tır. Teçhizat, Destan'da o boyun şampiyonunu yenince açılır."),
+		Vector2(LEFT.position.x + 4, 120), Vector2(1700, 32), 20)
+	sub.modulate = Color(0.85, 0.83, 0.8)
 
+	# Sol: savaşçı önizlemesi (arena resmi önünde).
+	UiStyle.panel(self, LEFT.position, LEFT.size, 0.55)
 	_preview = Control.new()
-	_preview.position = Vector2(120, 190)
-	_preview.size = Vector2(360, 460)
+	_preview.position = LEFT.position
+	_preview.size = LEFT.size
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview.clip_contents = true
 	_preview.draw.connect(_draw_preview)
 	add_child(_preview)
 
+	# Orta: yuva sekmeleri + kartlar.
 	for slot in 3:
-		var x: float = 520.0 + slot * 440.0
-		var head := _label(Equipment.SLOT_NAMES[slot], Vector2(x, 190), Vector2(400, 44), 34)
-		head.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-		var y: float = 244.0
-		for e in Equipment.items_for_slot(slot):
-			var item: EquipmentData = e
-			var b := Button.new()
-			b.toggle_mode = true
-			b.focus_mode = Control.FOCUS_NONE
-			b.position = Vector2(x, y)
-			b.size = Vector2(400, 62)
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.add_theme_font_size_override("font_size", 21)
-			var locked: bool = not Equipment.is_unlocked(item.id)
-			b.text = "  %s  · %s%s" % [item.display_name, item.weight, "  (kilitli)" if locked else ""]
-			b.disabled = locked
-			b.pressed.connect(_equip.bind(item))
-			b.mouse_entered.connect(func() -> void:
-				_focus = item
-				_refresh())
-			add_child(b)
-			_buttons[item.id] = b
-			y += 72.0
+		var b := Button.new()
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = "%d  %s" % [slot + 1, tr(Equipment.SLOT_NAMES[slot])]
+		b.position = Vector2(MID_X + slot * (CARD.x * 2.0 + 20.0) / 3.0, LEFT.position.y)
+		b.size = Vector2((CARD.x * 2.0 + 20.0) / 3.0 - 10.0, 62)
+		b.add_theme_font_size_override("font_size", 26)
+		b.pressed.connect(_select_slot.bind(slot))
+		add_child(b)
+		_tabs.append(b)
+	_cards_root = Control.new()
+	_cards_root.position = Vector2(MID_X, LEFT.position.y + 84)
+	_cards_root.size = Vector2(CARD.x * 2.0 + 20.0, 640)
+	add_child(_cards_root)
+	_count_label = _label("", Vector2(MID_X, LEFT.end.y - 34), Vector2(CARD.x * 2.0 + 20.0, 30), 19)
+	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_count_label.modulate = Color(0.85, 0.8, 0.7)
 
-	_detail_name = _label("", Vector2(520, 560), Vector2(860, 40), 28)
-	_detail_desc = _label("", Vector2(520, 602), Vector2(860, 90), 19)
-	_detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_fx = _label("", Vector2(520, 700), Vector2(860, 170), 21)
+	# Sağ: ayrıntı ve değerler.
+	UiStyle.panel(self, RIGHT.position, RIGHT.size, 0.72)
+	_detail = Control.new()
+	_detail.position = RIGHT.position
+	_detail.size = RIGHT.size
+	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.draw.connect(_draw_detail)
+	add_child(_detail)
 
-	_stats_label = RichTextLabel.new()
-	_stats_label.bbcode_enabled = true
-	_stats_label.position = Vector2(1400, 560)
-	_stats_label.size = Vector2(440, 360)
-	_stats_label.add_theme_font_size_override("normal_font_size", 19)
-	_stats_label.add_theme_font_size_override("bold_font_size", 20)
-	_stats_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stats_label)
-
-	var back := _button("Geri  (Esc)", Vector2(360, 970))
+	var back := _button(tr("Geri  (Esc)"), Vector2(360, 975))
 	back.pressed.connect(func() -> void: get_tree().change_scene_to_file(_back_scene()))
-	var train := _button("Antrenmana başla  (T)", Vector2(770, 970))
+	var train := _button(tr("Antrenmana başla  (T)"), Vector2(770, 975))
 	train.pressed.connect(func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
-	var fight := _button("Turnuva haritası  (Enter)" if Campaign.from_map else "Maça başla  (Enter)", Vector2(1180, 970))
+	var fight := _button(tr("Turnuva haritası  (Enter)") if Campaign.from_map else tr("Maça başla  (Enter)"), Vector2(1180, 975))
 	fight.pressed.connect(func() -> void: get_tree().change_scene_to_file(_fight_scene()))
+
+
+func _build_cards() -> void:
+	for c in _cards_root.get_children():
+		c.queue_free()
+	var items: Array = Equipment.items_for_slot(_slot)
+	var open := 0
+	for i in items.size():
+		var item: EquipmentData = items[i]
+		var unlocked: bool = Equipment.is_unlocked(item.id)
+		if unlocked:
+			open += 1
+		var card := Control.new()
+		card.position = Vector2((i % 2) * (CARD.x + 20.0), floori(i / 2.0) * (CARD.y + 18.0))
+		card.size = CARD
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if unlocked else Control.CURSOR_ARROW
+		card.draw.connect(_draw_card.bind(card, item, unlocked))
+		card.mouse_entered.connect(func() -> void:
+			_hover = item
+			_redraw_all())
+		card.mouse_exited.connect(func() -> void:
+			if _hover == item:
+				_hover = null
+				_redraw_all())
+		card.gui_input.connect(func(ev: InputEvent) -> void:
+			var mb := ev as InputEventMouseButton
+			if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_equip(item))
+		_cards_root.add_child(card)
+	_count_label.text = tr("%d / %d açıldı") % [open, items.size()] if open < items.size() \
+		else tr("Bu yuvadaki bütün teçhizat açıldı")
+
+
+# ----------------------------------------------------------------------------- çizim
+
+func _draw_card(card: Control, item: EquipmentData, unlocked: bool) -> void:
+	var r := Rect2(Vector2.ZERO, CARD)
+	var equipped: bool = _equipped[_slot] != null and _equipped[_slot].id == item.id
+	var hovered: bool = _hover == item
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(10)
+	sb.set_border_width_all(2)
+	if unlocked:
+		sb.bg_color = Color(0.09, 0.065, 0.045, 0.92) if not equipped else Color(0.2, 0.14, 0.07, 0.95)
+		sb.border_color = GOLD if equipped else (GOLD_DIM if hovered else Color(0.45, 0.36, 0.22, 0.7))
+		if equipped:
+			sb.set_border_width_all(3)
+	else:
+		sb.bg_color = Color(0.04, 0.035, 0.035, 0.85)
+		sb.border_color = Color(0.35, 0.33, 0.32, 0.6) if not hovered else Color(0.6, 0.56, 0.5, 0.8)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 6
+	card.draw_style_box(sb, r)
+	var icon_r := Rect2(14, 14, 122, 122)
+	var ib := StyleBoxFlat.new()
+	ib.set_corner_radius_all(8)
+	ib.bg_color = Color(0, 0, 0, 0.35)
+	card.draw_style_box(ib, icon_r)
+	if unlocked:
+		_draw_icon(card, item, icon_r)
+		_text(card, tr(item.display_name), Vector2(150, 30), 20, Color(0.96, 0.93, 0.86), CARD.x - 160.0, 2)
+		_badge(card, tr(item.weight), Vector2(150, 96), _weight_color(item.weight))
+		if equipped:
+			_badge(card, tr("Kuşanıldı"), Vector2(150 + 90, 96), GOLD)
+	else:
+		# Gizli kart: ne olduğu görünmez, kazanılacağı belli.
+		var pulse: float = 0.6 + 0.25 * sin(Time.get_ticks_msec() / 400.0)
+		card.draw_string(_font, Vector2(48, 106), "?", HORIZONTAL_ALIGNMENT_CENTER, 54, 76,
+			Color(0.95, 0.8, 0.45, pulse))
+		_text(card, tr("Gizli teçhizat"), Vector2(150, 34), 21, Color(0.9, 0.85, 0.75), CARD.x - 160.0, 1)
+		var who: String = _tribe_name(item.tribe_id)
+		_text(card, tr("%s şampiyonunu yen, armağanı senin olsun.") % who, Vector2(150, 62), 16,
+			Color(0.7, 0.68, 0.64), CARD.x - 160.0, 3)
+
+
+func _draw_icon(ci: CanvasItem, item: EquipmentData, r: Rect2) -> void:
+	var c: Vector2 = r.get_center()
+	match int(item.slot):
+		0:
+			ci.draw_set_transform(c + Vector2(0, 8), 0.0, Vector2.ONE * 2.6)
+			if item.style > 0:
+				FighterSprites._draw_cuirass(ci, 32.0, item.style)
+			else:
+				# Oba zırhı: keçe kaftan.
+				var felt := PackedVector2Array([Vector2(-12, -16), Vector2(12, -16), Vector2(14, 14), Vector2(-14, 14)])
+				FighterSprites._poly(ci, felt, Color(0.5, 0.42, 0.32))
+				ci.draw_line(Vector2(0, -16), Vector2(0, 14), Color(0.3, 0.24, 0.17), 1.2)
+				ci.draw_line(Vector2(-13, 4), Vector2(13, 4), Color(0.62, 0.3, 0.2), 2.0)
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		1:
+			ci.draw_set_transform(c, -0.75, Vector2.ONE * 2.4)
+			var blade := Color(0.85, 0.87, 0.92)
+			ci.draw_line(Vector2(0, -6), Vector2(0, -24), blade, 3.0)
+			var guard := Color(0.82, 0.66, 0.3) if item.style != 2 else Color(0.6, 0.6, 0.66)
+			var gw: float = 10.0 if item.style == 2 else (6.0 if item.style == 1 else 8.0)
+			ci.draw_line(Vector2(-gw, -6), Vector2(gw, -6), guard, 3.0)
+			var grip := Color(0.4, 0.26, 0.15) if item.style != 1 else Color(0.3, 0.5, 0.42)
+			ci.draw_line(Vector2(0, -5), Vector2(0, 10 if item.style != 1 else 8), grip, 3.4)
+			ci.draw_circle(Vector2(0, 12), 4.0 if item.style == 2 else 2.6, guard)
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		2:
+			ci.draw_set_transform(c + Vector2(0, 14), 0.0, Vector2.ONE * 3.0)
+			if item.style >= 0:
+				FighterSprites._draw_helmet(ci, Vector2.ZERO, 13.0, item.style)
+			else:
+				# Oba başlığı: keçe börk.
+				var cap := PackedVector2Array()
+				for i in 9:
+					var a: float = PI + i * (PI / 8.0)
+					cap.append(Vector2(cos(a) * 13.0, sin(a) * 15.0))
+				FighterSprites._poly(ci, cap, Color(0.55, 0.4, 0.28))
+				ci.draw_line(Vector2(-13, 0), Vector2(13, 0), Color(0.35, 0.25, 0.17), 3.0)
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_preview() -> void:
+	var ci: Control = _preview
+	var r := Rect2(Vector2.ZERO, LEFT.size)
+	var tex: Texture2D = UiStyle.arena_texture(str(_tribe.get("id")))
+	if tex:
+		UiStyle.draw_cover(ci, tex, r.grow(-3), Color(0.55, 0.55, 0.6, 0.9))
+	# Altta koyu zemin, savaşçı öne çıksın.
+	ci.draw_rect(Rect2(0, r.size.y - 260, r.size.x, 260), Color(0, 0, 0, 0.45))
+	var armor: int = 0
+	var hilt: int = 0
+	var helmet: int = -1
+	var hg: int = int(_tribe.get("headgear"))
+	var shown: Array = _equipped.duplicate()
+	if _hover and Equipment.is_unlocked(_hover.id):
+		shown[int(_hover.slot)] = _hover  # üstüne gelince denenmiş hâli görünür
+	for e in shown:
+		if e == null:
+			continue
+		match int(e.slot):
+			0:
+				armor = e.style
+			1:
+				hilt = e.style
+			2:
+				if e.style >= 0:
+					helmet = e.style
+					hg = e.style
+	var bob: float = sin(_time * 2.2) * 4.0
+	FighterArt.draw_figure(ci, Vector2(r.size.x * 0.46, 330 + bob), 4.6, hg, _tribe.get("accent_color"),
+		_tribe.get("body_color"), armor, hilt, str(_tribe.get("id")), helmet)
+	# Kuşanılan üç parça.
+	for i in 3:
+		var e: EquipmentData = shown[i]
+		var y: float = r.size.y - 230 + i * 72
+		_text(ci, tr(Equipment.SLOT_NAMES[i]).to_upper(), Vector2(34, y + 18), 15, GOLD_DIM, 200, 1)
+		_text(ci, tr(e.display_name) if e else "-", Vector2(34, y + 46), 23, Color(0.96, 0.93, 0.86), r.size.x - 60, 1)
+
+
+func _draw_detail() -> void:
+	var ci: Control = _detail
+	var item: EquipmentData = _focus()
+	var x := 30.0
+	var w: float = RIGHT.size.x - 60.0
+	var y := 46.0
+	if item and Equipment.is_unlocked(item.id):
+		y = _text(ci, tr(item.display_name), Vector2(x, y), 27, GOLD, w, 2) + 6.0
+		_badge(ci, tr(item.weight), Vector2(x, y), _weight_color(item.weight))
+		y += 42.0
+		y = _text(ci, tr(item.description), Vector2(x, y), 17, Color(0.85, 0.83, 0.8), w, 4) + 10.0
+		var fx: Array = item.get_effects()
+		if fx.is_empty():
+			y = _text(ci, tr("Nötr: hiçbir değeri değiştirmez."), Vector2(x, y), 18, Color(0.75, 0.75, 0.75), w, 1)
+		for e in fx:
+			var v: int = e[1]
+			var good: bool = (v < 0) if e[2] in ["charge_time", "mass"] else (v > 0)
+			_text(ci, tr(str(e[0])), Vector2(x, y), 18, Color(0.9, 0.88, 0.84), w - 70, 1)
+			_text(ci, "%s%d%%" % ["+" if v > 0 else "", v], Vector2(x + w - 64, y), 18, GOOD if good else BAD, 64, 1)
+			y += 25.0
+	else:
+		y = _text(ci, tr("Gizli teçhizat"), Vector2(x, y), 27, GOLD, w, 1) + 10.0
+		y = _text(ci, tr("Destan'da bir boyun şampiyonunu yendiğinde onun armağanı burada açılır."),
+			Vector2(x, y), 17, Color(0.8, 0.78, 0.74), w, 4)
+	# Değer çubukları: kuşanılan hâl, üstüne gelinen parça varsa farkı.
+	y = maxf(y + 16.0, 400.0)
+	_text(ci, tr("Toplam (boy + teçhizat)"), Vector2(x, y), 19, GOLD, w, 1)
+	y += 30.0
+	var now: Dictionary = FighterStats.compute(_tribe, _equipped, 0)
+	var after: Dictionary = now
+	if _hover and Equipment.is_unlocked(_hover.id):
+		var trial: Array = _equipped.duplicate()
+		trial[int(_hover.slot)] = _hover
+		after = FighterStats.compute(_tribe, trial, 0)
+	var bar_x: float = x + 190.0
+	var bar_w: float = w - 190.0 - 40.0
+	for row in STAT_ROWS:
+		var k: String = row[0]
+		var v0: int = now[k]
+		var v1: int = after[k]
+		_text(ci, tr(str(row[1])), Vector2(x, y + 14), 15, Color(0.86, 0.84, 0.8), 185, 1)
+		var bar := Rect2(bar_x, y + 2, bar_w, 12)
+		ci.draw_rect(bar, Color(1, 1, 1, 0.08))
+		var cx: float = bar.position.x + bar.size.x * 0.5
+		ci.draw_line(Vector2(cx, bar.position.y - 2), Vector2(cx, bar.end.y + 2), Color(1, 1, 1, 0.35), 1.0)
+		var px := func(v: int) -> float:
+			return bar.position.x + bar.size.x * clampf((v - FighterStats.MIN_PCT) / float(FighterStats.MAX_PCT - FighterStats.MIN_PCT), 0.0, 1.0)
+		var better := func(v: int) -> bool:
+			return v < 100 if k in LOWER_IS_BETTER else v > 100
+		var col: Color = Color(0.85, 0.85, 0.85) if v1 == 100 else (GOOD if better.call(v1) else BAD)
+		var a: float = minf(cx, px.call(v1))
+		var b: float = maxf(cx, px.call(v1))
+		ci.draw_rect(Rect2(a, bar.position.y, maxf(b - a, 2.0), bar.size.y), col)
+		if v1 != v0:
+			ci.draw_line(Vector2(px.call(v0), bar.position.y - 3), Vector2(px.call(v0), bar.end.y + 3), Color(1, 1, 1, 0.85), 2.0)
+		_text(ci, str(v1), Vector2(bar.end.x + 8, y + 14), 15, col, 40, 1)
+		y += 27.0
+
+
+# ----------------------------------------------------------------------------- yardımcılar
+
+## Yazı çizer, sığmazsa satırlara böler. Son satırın altındaki y'yi döndürür.
+func _text(ci: CanvasItem, text: String, pos: Vector2, size: int, col: Color, width: float, max_lines: int) -> float:
+	var lines: PackedStringArray = _wrap(text, size, width)
+	var y: float = pos.y
+	for i in mini(lines.size(), max_lines):
+		var t: String = lines[i]
+		if i == max_lines - 1 and lines.size() > max_lines:
+			t = t.substr(0, maxi(t.length() - 1, 0)) + "…"
+		ci.draw_string(_font, Vector2(pos.x, y), t, HORIZONTAL_ALIGNMENT_LEFT, width, size, col)
+		y += size * 1.3
+	return y
+
+
+func _wrap(text: String, size: int, width: float) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for para in text.split("\n"):
+		var line := ""
+		for word in para.split(" "):
+			var trial: String = word if line == "" else line + " " + word
+			if _font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width and line != "":
+				out.append(line)
+				line = word
+			else:
+				line = trial
+		out.append(line)
+	return out
+
+
+func _badge(ci: CanvasItem, text: String, pos: Vector2, col: Color) -> void:
+	var size := 15
+	var tw: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(11)
+	sb.bg_color = Color(col.r, col.g, col.b, 0.18)
+	sb.border_color = col
+	sb.set_border_width_all(1)
+	ci.draw_style_box(sb, Rect2(pos, Vector2(tw + 22, 26)))
+	ci.draw_string(_font, pos + Vector2(11, 19), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+func _weight_color(weight: String) -> Color:
+	match weight:
+		"hafif":
+			return Color(0.55, 0.85, 0.95)
+		"ağır":
+			return Color(0.95, 0.6, 0.45)
+	return Color(0.85, 0.82, 0.72)
+
+
+func _tribe_name(id: String) -> String:
+	var t: Resource = Tribes.get_by_id(id)
+	return tr(str(t.get("display_name"))) if t else id
 
 
 ## Destan haritasından gelindiyse geri ve ileri haritaya döner.
@@ -183,32 +464,13 @@ func _fight_scene() -> String:
 	return Campaign.MAP_SCENE if Campaign.from_map else MATCH_SCENE
 
 
-func _draw_preview() -> void:
-	var hg: int = int(_tribe.get("headgear"))
-	var armor: int = 0
-	var hilt: int = 0
-	for e in _equipped:
-		if e == null:
-			continue
-		match int(e.slot):
-			0:
-				armor = e.style
-			1:
-				hilt = e.style
-			2:
-				if e.style >= 0:
-					hg = e.style
-	var bob: float = sin(_time * 3.0) * 5.0
-	FighterArt.draw_figure(_preview, Vector2(180, 290 + bob), 2.8, hg, _tribe.get("accent_color"),
-		_tribe.get("body_color"), armor, hilt)
-
-
 func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.position = pos
 	l.size = size_px
 	l.add_theme_font_size_override("font_size", font_size)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
 

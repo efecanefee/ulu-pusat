@@ -15,6 +15,7 @@ const REBINDABLE := [
 	["jump", "Zıpla", "Jump"],
 	["dive", "Dalış (havada)", "Dive (in air)"],
 	["swing", "Savur (basılı: güç topla)", "Swing (hold: charge)"],
+	["guard", "Savun", "Guard"],
 ]
 ## Türkçe seçiliyken tuş adları da Türkçe görünsün.
 const KEY_NAMES_TR := {"Space": "Boşluk", "Shift": "Shift", "Ctrl": "Ctrl", "Enter": "Enter", "Escape": "Esc",

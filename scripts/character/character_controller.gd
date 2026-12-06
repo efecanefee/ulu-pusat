@@ -10,7 +10,7 @@ extends Node
 ##   Fare   : kılıcın yönü (kılıç imlece döner)
 ##   Sol tık veya Space: rakibe kilitli otomatik savuruş (her seferinde aynı hareket).
 ##                       Basılı tutunca güç birikir, bırakınca daha sert savurur.
-##   Sağ tık: savunma duruşu
+##   Sağ tık veya Sol Shift: savunma duruşu
 ##   (Hiç tuşa basılmazsa karakter kendiliğinden doğrulur.)
 
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
@@ -22,6 +22,7 @@ const ACTIONS: Dictionary = {
 	"jump": [KEY_W, KEY_UP],
 	"dive": [KEY_S, KEY_DOWN],
 	"swing": [KEY_SPACE],
+	"guard": [KEY_SHIFT],
 }
 const MOUSE_ACTIONS: Dictionary = {
 	"attack": MOUSE_BUTTON_LEFT,
@@ -49,9 +50,14 @@ static func _ensure_actions() -> void:
 			ev.physical_keycode = keycode
 			InputMap.action_add_event(action, ev)
 	for action: String in MOUSE_ACTIONS:
-		if InputMap.has_action(action):
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		var has_mouse := false
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_ACTIONS[action]:
+				has_mouse = true
+		if has_mouse:
 			continue
-		InputMap.add_action(action)
 		var mb := InputEventMouseButton.new()
 		mb.button_index = MOUSE_ACTIONS[action]
 		InputMap.action_add_event(action, mb)

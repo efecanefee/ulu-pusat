@@ -92,6 +92,8 @@ func _ready() -> void:
 
 	combat.hit_landed.connect(_on_hit)
 	combat.clash.connect(_on_clash)
+	combat.guard_event.connect(func(kind: String, _a: Node2D, _d: Node2D, p: Vector2) -> void:
+		feedback.call("on_guard_event", kind, p))
 	combat.knockdown_scored.connect(_on_knockdown)
 	combat.point_scored.connect(_on_point)
 
@@ -338,7 +340,7 @@ func _build_ui() -> void:
 	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_help_label = _label(ui, Vector2(180, 1000), Vector2(1560, 40), 18)
 	_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_help_label.text = "A/D yürü · W zıpla · S dalış (havada) · Space/Sol tık vur (basılı tut: güç) · Sağ tık savunma · N sonraki ders · B önceki · R baştan · T trambolin · F1 · Esc menü"
+	_help_label.text = "A/D yürü · W zıpla · S dalış (havada) · Space/Sol tık vur (basılı tut: güç) · Sağ tık/Shift savunma · N sonraki ders · B önceki · R baştan · T trambolin · F1 · Esc menü"
 	_banner = _label(ui, Vector2(460, 330), Vector2(1000, 260), 72)
 	UiStyle.banner(_banner, 60, 1300.0)
 

@@ -71,5 +71,5 @@ func _process(delta: float) -> void:
 			STANCE_NAMES[sword.stance], sword.get_tip_speed(), hand.distance_to(sword.global_position)])
 	lines.append("Vuruş sayısı %d   son vuruş: %s   en güçlü %.0f px/s" % [_hits, _last_hit, _best_hit])
 	lines.append("")
-	lines.append("Fare kılıcı yönlendirir · Sol tık savur · Space otomatik savuruş · Sağ tık savunma · A/D · W · S · R sıfırla · T trambolin · F1 · Esc")
+	lines.append("Fare kılıcı yönlendirir · Sol tık savur · Space otomatik savuruş · Sağ tık/Shift savunma · A/D · W · S · R sıfırla · T trambolin · F1 · Esc")
 	hud.text = "\n".join(lines)

@@ -47,6 +47,10 @@ enum Plan { ATTACK, FEINT, JUMP }
 @export_range(0.0, 1.0) var counter_chance: float = 0.5
 ## Savunduktan sonra hemen karşı vurma olasılığı.
 @export_range(0.0, 1.0) var punish_chance: float = 0.6
+## Savunurken tam zamanlama (parry) deneme olasılığı: savunmayı vuruş anına kadar bekletir.
+@export_range(0.0, 1.0) var parry_chance: float = 0.25
+## Rakip savunuyorsa savunmayı kırmak için dolu güç biriktirme olasılığı.
+@export_range(0.0, 1.0) var guard_break_chance: float = 0.5
 
 @export_group("Mesafeler")
 ## Bu yatay mesafede savurmaya başlar (px).
@@ -58,6 +62,7 @@ var state: State = State.IDLE
 var target: CharacterPhysics
 
 var _me: CharacterPhysics
+var _parry_try: bool = false
 var _rng := RandomNumberGenerator.new()
 var _cooldown: float = 0.5
 var _state_time: float = 0.0
@@ -140,7 +145,12 @@ func _physics_process(delta: float) -> void:
 		State.IDLE, State.RECOVER:
 			_set_state(State.APPROACH)
 		State.DEFEND:
-			_me.guard_held = true
+			if _me.guard_cooldown > 0.0:
+				_me.move_input = -dir  # Savunması kırıldı: geri çekil.
+			elif _parry_try and _target_winding_up():
+				pass  # Parry için vuruş anını bekle.
+			else:
+				_me.guard_held = true
 			if _state_time > 1.2:
 				_set_state(State.OBSERVE)
 		State.OBSERVE:
@@ -210,9 +220,17 @@ func _approach(to_target: Vector2, dist_x: float, dir: float) -> void:
 func _start_attack(quick: bool = false) -> void:
 	_me.swing_pressed = true
 	_charge_left = _rng.randf_range(0.3, max_charge_time) if (not quick and _rng.randf() < charge_chance) else 0.0
+	# Rakip savunmada bekliyorsa: dolu güçle savunmasını kır.
+	if not quick and target.has_method("is_guarding") and target.call("is_guarding") and _rng.randf() < guard_break_chance:
+		_charge_left = 1.2
 	if _charge_left > 0.0:
 		_me.swing_held = true
 	_set_state(State.ATTACK)
+
+
+func _target_winding_up() -> bool:
+	var s: Object = target.sword
+	return s != null and s.has_method("is_winding_up") and s.call("is_winding_up")
 
 
 func _target_is_attacking() -> bool:
@@ -230,6 +248,8 @@ func _set_state(s: State, new_plan: bool = true) -> void:
 	if state != s:
 		state = s
 		_state_time = 0.0
+		if s == State.DEFEND:
+			_parry_try = _rng.randf() < parry_chance
 		if s == State.APPROACH and new_plan:
 			var r: float = _rng.randf()
 			if r < feint_chance:

@@ -134,6 +134,8 @@ func apply_sprites(id: String) -> void:
 		upper.set("sprite", sp.get("upper_arm" if arm else "thigh"))
 		lower.set("sprite", sp.get("forearm" if arm else "shin"))
 		lower.set("sprite_lower", true)
+		upper.set("gear_part", "upper_arm" if arm else "thigh")
+		lower.set("gear_part", "forearm" if arm else "shin")
 
 
 ## Vuruş alındı: kaslar gevşer, kol ve bacaklar savrulur.

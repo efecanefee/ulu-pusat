@@ -85,7 +85,7 @@ func _build() -> void:
 	row.add_child(_res_button)
 	_check(box, "Dikey eşitleme (V-Sync)", st.vsync if st else true, func(on: bool) -> void: _change("vsync", on, false))
 
-	_section(box, "Tuşlar  (fare: sol tık savur, sağ tık savun · gamepad: A zıpla, X savur, RB savun)")
+	_section(box, "Tuşlar  (fare: sol tık savur, sağ tık ya da Shift savun · gamepad: A zıpla, X savur, RB savun)")
 	if st:
 		for a in st.rebindable():
 			var r := _row(box, str(a[1]))

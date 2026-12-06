@@ -79,6 +79,20 @@ signal balance_recovered
 ## Yere yığılınca kontrolsüz kalma süresi (sn).
 @export var knockdown_time: float = 1.5
 
+@export_group("Savunma (blok, parry, kırılma)")
+## Savunma tuşuna vuruştan en fazla bu kadar önce basıldıysa "parry" olur (sn).
+@export var parry_window: float = 0.2
+## Savunmayı bırakıp hemen yeniden basmak parry vermez: arada en az bu kadar beklenmeli (sn).
+@export var parry_rearm_time: float = 0.35
+## Normal blokta saldıran bu kadar süre saldıramaz (sn).
+@export var block_lock_time: float = 0.4
+## Parry yiyen saldıran bu kadar süre sersem kalır: saldıramaz, savunamaz (sn).
+@export var parry_stun_time: float = 0.8
+## Dolu güçlü vuruş savunmayı kırar: savunma bu kadar süre kullanılamaz (sn).
+@export var guard_break_time: float = 1.5
+## Savunurken yürüme hızı çarpanı.
+@export var guard_move_mult: float = 0.6
+
 @export_group("Güvenlik")
 ## Karakterin merkezi bu dikdörtgenin dışına çıkarsa (duvarı delme gibi bir fizik hatası)
 ## içeri geri konur. Boyutu 0 ise kapalı.
@@ -151,12 +165,22 @@ var beard_color: Color = Color(0.12, 0.09, 0.07)
 var accent_color: Color = Color(0.8, 0.7, 0.3)
 ## Zırh görünüşü (pusat): 0 oba, 1 hafif deri, 2 ağır pullu.
 var armor_style: int = 0
+## Kuşanılan miğfer (TribeData.Headgear; -1 = oba başlığı, boyalı başın üstüne çizilmez).
+var helmet_style: int = -1
 ## Kol ve bacak çizimi (görünüş). false: eski dikdörtgen.
 @export var limbs_enabled: bool = true
 ## Kol ve bacaklar fiziksel parçalar olsun (ragdoll). false: yalnızca çizim.
 @export var ragdoll_enabled: bool = true
 var ragdoll: Node2D
 var _hurt: float = 0.0
+## Savunma durumu (dövüş sistemi ve kılıç okur).
+var attack_lock: float = 0.0
+var stun_time: float = 0.0
+var guard_cooldown: float = 0.0
+var _guard_age: float = 99.0
+var _guard_was_held: bool = false
+var _guard_released_age: float = 99.0
+var _guard_parry_ok: bool = true
 var _hurt_outline: Node2D
 var _look_face: float = 1.0
 var _walk_phase: float = 0.0
@@ -331,7 +355,77 @@ func take_balance_damage(amount: float) -> bool:
 	return false
 
 
+## Gerçekten savunuyor mu (tuş basılı, savunma kırık değil, sersem değil)?
+func is_guarding() -> bool:
+	return guard_held and guard_cooldown <= 0.0 and stun_time <= 0.0 and not is_down()
+
+
+## Savunmaya az önce mi geçti (parry penceresi)?
+func in_parry_window() -> bool:
+	return is_guarding() and _guard_parry_ok and _guard_age <= parry_window
+
+
+## Saldırabilir mi (blok kilidi ya da sersemlik yok)?
+func can_attack() -> bool:
+	return attack_lock <= 0.0 and stun_time <= 0.0
+
+
+## Dövüş sistemi çağırır: saldırısı bloklandı.
+func lock_attack(t: float = -1.0) -> void:
+	attack_lock = maxf(attack_lock, block_lock_time if t < 0.0 else t)
+	_cancel_swing()
+
+
+## Dövüş sistemi çağırır: parry yedi, sersemledi.
+func stun(t: float = -1.0) -> void:
+	stun_time = maxf(stun_time, parry_stun_time if t < 0.0 else t)
+	attack_lock = maxf(attack_lock, stun_time)
+	_cancel_swing()
+
+
+## Dövüş sistemi çağırır: savunması dolu güçlü vuruşla kırıldı.
+func break_guard(t: float = -1.0) -> void:
+	guard_cooldown = maxf(guard_cooldown, guard_break_time if t < 0.0 else t)
+	guard_held = false
+
+
+## Savunma kırık mı (0..1 kalan süre)?
+func get_guard_break() -> float:
+	return clampf(guard_cooldown / maxf(guard_break_time, 0.001), 0.0, 1.0)
+
+
+func _cancel_swing() -> void:
+	swing_pressed = false
+	swing_held = false
+	if sword and sword.has_method("cancel_swing"):
+		sword.call("cancel_swing")
+
+
+func _update_guard(delta: float) -> void:
+	attack_lock = maxf(attack_lock - delta, 0.0)
+	stun_time = maxf(stun_time - delta, 0.0)
+	guard_cooldown = maxf(guard_cooldown - delta, 0.0)
+	if guard_held and not _guard_was_held:
+		_guard_age = 0.0
+		_guard_parry_ok = _guard_released_age >= parry_rearm_time
+	elif guard_held:
+		_guard_age += delta
+	else:
+		if _guard_was_held:
+			_guard_released_age = 0.0
+		_guard_released_age += delta
+	_guard_was_held = guard_held
+	if guard_cooldown > 0.0 or stun_time > 0.0:
+		guard_held = false
+	if attack_lock > 0.0 or stun_time > 0.0:
+		swing_pressed = false
+		swing_held = false
+
+
 func reset_combat_state() -> void:
+	attack_lock = 0.0
+	stun_time = 0.0
+	guard_cooldown = 0.0
 	poise = max_poise
 	down_time = 0.0
 	_since_hit = 99.0
@@ -378,6 +472,7 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 	if input_locked:
 		_clear_control_inputs()
+	_update_guard(delta)
 	if move_input != 0.0:
 		facing = signf(move_input)
 	_update_balance(delta)
@@ -463,7 +558,10 @@ func _apply_ground_move() -> void:
 	# Hız sınırına ulaşıldıysa aynı yönde daha fazla itme yok; ters yöne her zaman izin var.
 	if signf(vx) == signf(move_input) and absf(vx) >= max_ground_speed:
 		return
-	apply_central_force(Vector2(move_input * ground_accel * mass, 0.0))
+	var mult: float = guard_move_mult if is_guarding() else 1.0
+	if mult < 1.0 and absf(vx) >= max_ground_speed * mult and signf(vx) == signf(move_input):
+		return
+	apply_central_force(Vector2(move_input * ground_accel * mass * mult, 0.0))
 
 
 ## Düşüyor mu, yere çarpmaya landing_assist_time'dan az mı kaldı ve gövde eğik mi?
@@ -530,7 +628,7 @@ func _draw() -> void:
 		"no_limbs": ragdoll != null,
 	}, {
 		"body_color": body_color, "accent": accent_color,
-		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style,
+		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style, "helmet": helmet_style,
 		"hair": hair_style, "hair_color": hair_color, "beard": beard_style, "beard_color": beard_color,
 		"sprite_id": get_sprite_id(), "sprite_tint": sprite_tint,
 	})

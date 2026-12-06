@@ -6,7 +6,7 @@
 script = ExtResource("1_lesson")
 id = "kalkan"
 title = "4. Savunma"
-description = "Kukla sana saldıracak. Başının üstünde \"!\" görünce sağ tıkı basılı tut.
+description = "Kukla sana saldıracak. Başının üstünde \"!\" görünce sağ tıkı ya da Shift tuşunu basılı tut.
 Saldırıları kılıcınla karşıla."
 goal = 3
 goal_value = 5

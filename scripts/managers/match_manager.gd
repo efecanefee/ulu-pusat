@@ -114,6 +114,8 @@ func _ready() -> void:
 	combat.hit_landed.connect(func(_a: Node2D, t: Node2D, _d: float, p: Vector2, s: float) -> void:
 		feedback.call("on_hit", t, s, p))
 	combat.clash.connect(func(p: Vector2, s: float) -> void: feedback.call("on_clash", p, s))
+	combat.guard_event.connect(func(kind: String, _a: Node2D, _d: Node2D, p: Vector2) -> void:
+		feedback.call("on_guard_event", kind, p))
 	combat.knockdown_scored.connect(_on_knockdown)
 	combat.point_scored.connect(_on_point)
 	combat.match_over.connect(_on_match_over)
@@ -341,10 +343,10 @@ func _process(delta: float) -> void:
 		if not combat.uses_poise() else "İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır\n"
 	if _campaign:
 		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win \
-			+ "Sol tık/Space saldırı (basılı tut: güçlü) · Sağ tık savunma · A/D · W · S · R maçı baştan başlat · F1 · Esc menü"
+			+ "Sol tık/Space saldırı (basılı tut: güçlü) · Sağ tık/Shift savunma · A/D · W · S · R maçı baştan başlat · F1 · Esc menü"
 		return
 	info_label.text = rule % combat.knockdowns_to_win \
-		+ "Fare/Sol tık/Space saldırı · Sağ tık savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü"
+		+ "Fare/Sol tık/Space saldırı · Sağ tık/Shift savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü"
 
 
 ## Rakibin görünüşünü oyuncudan ayırır (yalnızca renk; fizik değişmez).

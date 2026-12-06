@@ -105,6 +105,7 @@ static func apply(fighter: Node, tribe: Resource, items: Array = [], tamgas: int
 		fighter.set("headgear", int(tribe.get("headgear")))
 		fighter.set("tribe_id", tribe.get("id"))
 	fighter.set("armor_style", 0)
+	fighter.set("helmet_style", -1)
 	for it in items:
 		if it == null:
 			continue
@@ -117,6 +118,7 @@ static func apply(fighter: Node, tribe: Resource, items: Array = [], tamgas: int
 			2:
 				if int(it.get("style")) >= 0:
 					fighter.set("headgear", int(it.get("style")))
+					fighter.set("helmet_style", int(it.get("style")))
 	return s
 
 

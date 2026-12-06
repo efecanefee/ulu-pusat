@@ -72,6 +72,49 @@ func on_clash(point: Vector2, speed: float) -> void:
 	_sfx("clash", -6.0 + 6.0 * strength, randf_range(0.9, 1.15))
 
 
+## Savunma olayı (combat_system.guard_event): blok, parry ya da savunma kırılması.
+func on_guard_event(kind: String, point: Vector2) -> void:
+	match kind:
+		"parry":
+			_start_hitstop(hitstop_max * 1.2)
+			_shake = maxf(_shake, shake_max * 0.6)
+			_spawn_sparks(point, 1.0, Color(1.0, 0.95, 0.6))
+			_spawn_impact(point, 1.0, Color(1.0, 0.92, 0.5))
+			_sfx("clash", 2.0, 1.35)
+			slowmo(0.35, 0.45)
+			_float_text(point, tr("PARRY!"), Color(1.0, 0.88, 0.35), 54)
+		"break":
+			_start_hitstop(hitstop_max)
+			_shake = maxf(_shake, shake_max)
+			_spawn_sparks(point, 1.0, Color(1.0, 0.5, 0.3))
+			_spawn_impact(point, 1.0, Color(1.0, 0.45, 0.25))
+			_sfx("knockdown", -2.0, 1.2)
+			_float_text(point, tr("SAVUNMA KIRILDI"), Color(1.0, 0.45, 0.3), 44)
+		_:
+			_float_text(point, tr("BLOK"), Color(0.75, 0.88, 1.0), 34)
+
+
+func _float_text(point: Vector2, text: String, col: Color, size: int) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 10)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.01, 0.95))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(600, size * 1.4)
+	l.position = point + Vector2(-300, -size * 2.2)
+	l.z_index = 40
+	l.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(l)
+	var tw := l.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 60.0, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.35)
+	tw.chain().tween_callback(l.queue_free)
+
+
 ## Ağır çekim: oyun gerçek zamanda "duration" saniye boyunca "scale" hızında akar.
 func slowmo(scale: float, duration: float) -> void:
 	_hitstop_left = maxf(_hitstop_left, duration)

@@ -64,6 +64,21 @@ func _draw() -> void:
 		var col: Color = Color(0.95, 0.25, 0.2).lerp(fighter.body_color, clampf(ratio * 1.4 - 0.2, 0.0, 1.0))
 		draw_rect(Rect2(rect.position, Vector2(bar_size.x * ratio, bar_size.y)), col)
 
+	# Sersem (parry yedi): başın üstünde dönen yıldızlar.
+	if fighter.stun_time > 0.0:
+		for i in 3:
+			var a: float = _time * 6.0 + i * TAU / 3.0
+			var p := Vector2(cos(a) * 26.0, -10.0 + sin(a) * 7.0)
+			_star(p, 7.0, Color(1.0, 0.9, 0.35))
+	# Savunma kırık: çatlak kalkan ve kalan süre.
+	if fighter.guard_cooldown > 0.0:
+		var c := Vector2(0, -22)
+		var t: float = fighter.get_guard_break()
+		draw_arc(c, 13.0, -PI * 0.5, -PI * 0.5 + TAU * t, 24, Color(1.0, 0.45, 0.3, 0.9), 3.0)
+		var shield := PackedVector2Array([c + Vector2(-8, -8), c + Vector2(8, -8), c + Vector2(7, 3), c + Vector2(0, 10), c + Vector2(-7, 3)])
+		draw_colored_polygon(shield, Color(0.45, 0.4, 0.38, 0.9))
+		draw_polyline(PackedVector2Array([c + Vector2(-1, -8), c + Vector2(2, -2), c + Vector2(-2, 2), c + Vector2(1, 9)]), Color(1.0, 0.45, 0.3), 2.0)
+
 	# Saldırı uyarısı.
 	var sword: Node = fighter.sword
 	if sword == null or not sword.has_method("is_winding_up") or not sword.call("is_winding_up"):
@@ -79,6 +94,15 @@ func _draw() -> void:
 		draw_rect(Rect2(rect.position + Vector2(0, bar_size.y + 3), Vector2(bar_size.x * charge, 4)), warn)
 	var pulse: float = 0.75 + 0.25 * sin(_time * 18.0)
 	_text("!", Vector2(0, -14) + shake, size, Color(warn, pulse))
+
+
+func _star(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var rr: float = r if i % 2 == 0 else r * 0.45
+		var a: float = -PI * 0.5 + i * PI / 5.0
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	draw_colored_polygon(pts, col)
 
 
 func _text(s: String, center_bottom: Vector2, size: int, color: Color) -> void:

@@ -212,6 +212,28 @@ func is_swinging() -> bool:
 	return _swing_time >= 0.0
 
 
+## Savuruşu iptal eder (blok kilidi, parry).
+func cancel_swing() -> void:
+	_swing_time = -1.0
+	_swing_buffer = 0.0
+	_swing_striking = false
+	_charge_time = 0.0
+	_charge_ratio = 0.0
+
+
+## Şu anki vuruşun gücü (0 normal, 1 dolu). Yalnızca vuruş anında anlamlıdır.
+func get_strike_charge() -> float:
+	return _charge_ratio if (is_swinging() and _swing_striking) else 0.0
+
+
+func _is_guarding(body: Object) -> bool:
+	if body == null:
+		return false
+	if body.has_method("is_guarding"):
+		return body.call("is_guarding")
+	return body.get("guard_held") == true
+
+
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	if owner_body == null:
@@ -225,13 +247,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var aim: Vector2 = owner_body.get("aim_point")
 	var attack: bool = owner_body.get("attack_held")
-	var guard: bool = owner_body.get("guard_held")
+	var guard: bool = _is_guarding(owner_body)
 	var to_aim: Vector2 = aim - global_position
 
 	# Space: otomatik savuruş başlat. Savuruş sürüyorsa basış kısa süre hatırlanır.
 	if owner_body.get("swing_pressed"):
 		owner_body.set("swing_pressed", false)
-		_swing_buffer = swing_buffer_time
+		if not owner_body.has_method("can_attack") or owner_body.call("can_attack"):
+			_swing_buffer = swing_buffer_time
 	_swing_buffer = maxf(_swing_buffer - delta, 0.0) if _swing_buffer > 0.0 else 0.0
 	if _swing_buffer > 0.0:
 		if not is_swinging():
@@ -410,9 +433,9 @@ func _on_body_entered(body: Node) -> void:
 		# Kavim farkları: saldıranın itme gücü, hedefin savrulma direnci / savunma sağlamlığı.
 		# Boy/teçhizat farkları birlikte en fazla ±%40 etkiler (üst üste binip uçurmasın).
 		var stat_k: float = _num(owner_body, "knockback_dealt") \
-			* _num(target, "guard_push_taken" if target.get("guard_held") == true else "knockback_taken")
+			* _num(target, "guard_push_taken" if _is_guarding(target) else "knockback_taken")
 		impulse *= clampf(stat_k, 0.7, 1.4)
-		if target.get("guard_held") == true:
+		if _is_guarding(target):
 			impulse *= guard_knockback_factor
 		# Hız sınırı: gövdenin kazanacağı hız max_knockback_speed'i geçmez.
 		var cap: float = max_knockback_speed_charged if _charge_ratio > 0.5 else max_knockback_speed

@@ -29,6 +29,8 @@ const VIS_SCALE := 1.3
 const FOOT_Y := 40.0
 ## draw_fighter sırasında kol/bacak resimlerinin dönüşümü.
 static var _cur_xf: Transform2D = Transform2D.IDENTITY
+## Çizilen savaşçının zırhı (kol/bacak zırhı için _leg/_arm okur).
+static var _cur_armor: int = 0
 
 
 ## Çizim uzayındaki (ölçeksiz) noktayı gövdenin gerçek yerel koordinatına çevirir.
@@ -81,6 +83,7 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	var knee_dir := Vector2(face, 0.0)
 
 	var limbs: bool = not pose.get("no_limbs", false)
+	_cur_armor = int(look.get("armor", 0))
 	var sp: Dictionary = FighterSprites.get_set(String(look.get("sprite_id", "")))
 	var tint: Color = look.get("sprite_tint", Color.WHITE)
 	var back_tint: Color = tint * Color(0.75, 0.75, 0.75)
@@ -96,6 +99,7 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	ci.draw_set_transform_matrix(up)
 	if not sp.is_empty():
 		FighterSprites.draw_body(ci, up, sp, face, HEAD_C0, look.get("sprite_tint", Color.WHITE), down)
+		FighterSprites.draw_gear(ci, up, sp, face, HEAD_C0, _cur_armor, int(look.get("helmet", -1)), down)
 	else:
 		_draw_code_body(ci, look, face, body, acc, skin, headgear, down, up)
 	ci.draw_set_transform_matrix(drawn)
@@ -209,7 +213,9 @@ static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col
 	if not sp.is_empty():
 		var xf: Transform2D = _cur_xf
 		FighterSprites.draw_limb(ci, xf, sp["thigh"], hip, j[0], face, false, tint)
+		FighterSprites.draw_limb_gear(ci, xf, "thigh", hip, j[0], _cur_armor)
 		FighterSprites.draw_limb(ci, xf, sp["shin"], j[0], j[1], face, true, tint)
+		FighterSprites.draw_limb_gear(ci, xf, "shin", j[0], j[1], _cur_armor)
 		return
 	_limb_ink(ci, [hip, j[0], j[1]], col, LIMB_W, 4.5)
 	ci.draw_line(hip, j[0], col, LIMB_W)
@@ -224,7 +230,9 @@ static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2
 	var j: Array[Vector2] = ik(shoulder, hand, ARM_LEN, ARM_LEN, bend)
 	if not sp.is_empty():
 		FighterSprites.draw_limb(ci, _cur_xf, sp["upper_arm"], shoulder, j[0], face, false, tint)
+		FighterSprites.draw_limb_gear(ci, _cur_xf, "upper_arm", shoulder, j[0], _cur_armor)
 		FighterSprites.draw_limb(ci, _cur_xf, sp["forearm"], j[0], j[1], face, true, tint)
+		FighterSprites.draw_limb_gear(ci, _cur_xf, "forearm", j[0], j[1], _cur_armor)
 		return
 	_limb_ink(ci, [shoulder, j[0], j[1]], col, LIMB_W - 1.0, 3.5)
 	ci.draw_line(shoulder, j[0], col, LIMB_W - 1.0)
@@ -245,7 +253,7 @@ static func _limb_ink(ci: CanvasItem, pts: Array, col: Color, w: float, end_r: f
 
 ## Seçim ekranı için dik duran figür (kılıcı önde tutar).
 static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgear: int, acc: Color, body_color: Color,
-		armor: int = 0, hilt: int = 0, sprite_id: String = "") -> void:
+		armor: int = 0, hilt: int = 0, sprite_id: String = "", helmet: int = -1) -> void:
 	ci.draw_set_transform(center, 0.0, Vector2.ONE * scale_f)
 	var pose := {
 		"face": 1.0, "foot_back": Vector2(-8, 40), "foot_front": Vector2(9, 40),
@@ -263,5 +271,5 @@ static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgea
 	elif hilt == 1:
 		ci.draw_line(grip, grip + Vector2(-4, 6), Color(0.35, 0.55, 0.45), 3.0)
 	draw_fighter(ci, pose, {"body_color": body_color, "accent": acc, "headgear": headgear, "armor": armor,
-		"sprite_id": sprite_id})
+		"sprite_id": sprite_id, "helmet": helmet})
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

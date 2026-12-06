@@ -95,3 +95,186 @@ static func draw_body(ci: CanvasItem, up: Transform2D, s: Dictionary, face: floa
 	var pos: Vector2 = hc - (sk.position + sk.size * 0.5) * k
 	_tex(ci, head, Rect2(pos, Vector2(head.get_width(), head.get_height()) * k), tint)
 	ci.draw_set_transform_matrix(up)
+
+
+# ---------------------------------------------------------------------------
+# Giyilen teçhizat boyalı savaşçının üstünde görünür (Efecan: "giydiklerimiz oyunda gözüksün").
+# armor: 0 oba (görünmez), 1 hafif deri, 2 ağır pullu. helmet: TribeData.Headgear (-1 = yok).
+const LEATHER := Color(0.45, 0.29, 0.16)
+const LEATHER_DARK := Color(0.27, 0.16, 0.08)
+const STEEL := Color(0.66, 0.67, 0.7)
+const STEEL_DARK := Color(0.33, 0.34, 0.38)
+const TRIM_GOLD := Color(0.86, 0.68, 0.3)
+const GEAR_INK := Color(0.05, 0.035, 0.025, 0.95)
+
+
+## Gövde zırhı ve miğfer. draw_body'den hemen sonra çağrılır.
+static func draw_gear(ci: CanvasItem, up: Transform2D, s: Dictionary, face: float, head_c: Vector2,
+		armor: int, helmet: int, down: bool) -> void:
+	if s.is_empty() or (armor <= 0 and helmet < 0):
+		return
+	var mirror: Transform2D = up * Transform2D(0.0, Vector2(1.0 if face >= 0.0 else -1.0, 1.0), 0.0, Vector2.ZERO)
+	ci.draw_set_transform_matrix(mirror)
+	if armor > 0:
+		var torso: Texture2D = s["torso"]
+		var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
+		_draw_cuirass(ci, minf(tw, 34.0), armor)
+	if helmet >= 0:
+		if down:
+			ci.draw_set_transform_matrix(mirror * Transform2D(0.35, head_c) * Transform2D(0.0, -head_c))
+		_draw_helmet(ci, head_c, HEAD_SIZE * 0.5, helmet)
+	ci.draw_set_transform_matrix(up)
+
+
+static func _poly(ci: CanvasItem, pts: PackedVector2Array, fill: Color, ink: float = 1.1) -> void:
+	ci.draw_colored_polygon(pts, fill)
+	var closed := pts.duplicate()
+	closed.append(pts[0])
+	ci.draw_polyline(closed, GEAR_INK, ink, true)
+
+
+static func _draw_cuirass(ci: CanvasItem, tw: float, armor: int) -> void:
+	var top: float = TORSO_TOP + 5.0
+	var waist: float = TORSO_TOP + TORSO_H * 0.62
+	var hw: float = tw * 0.36
+	var ww: float = tw * 0.3
+	var body := PackedVector2Array([Vector2(-hw, top + 2.0), Vector2(-hw * 0.4, top - 1.0), Vector2(hw * 0.4, top - 1.0),
+		Vector2(hw, top + 2.0), Vector2(ww, waist), Vector2(-ww, waist)])
+	if armor == 1:
+		_poly(ci, body, LEATHER)
+		# Dikiş çizgileri ve göğüste ışık.
+		for i in 3:
+			var y: float = top + 5.0 + i * 6.0
+			ci.draw_dashed_line(Vector2(-hw * 0.8, y), Vector2(hw * 0.8, y), LEATHER_DARK, 0.7, 1.6)
+		ci.draw_line(Vector2(hw * 0.2, top + 2.0), Vector2(hw * 0.5, waist - 4.0), LEATHER.lightened(0.3), 1.2)
+		# Kemer ve toka.
+		ci.draw_rect(Rect2(-ww - 1.0, waist - 1.0, ww * 2.0 + 2.0, 3.6), LEATHER_DARK)
+		ci.draw_rect(Rect2(ww * 0.25, waist - 1.4, 3.6, 4.4), TRIM_GOLD)
+		# Deri etek şeritleri.
+		for i in 4:
+			var x: float = -ww + i * (ww * 2.0 / 4.0)
+			_poly(ci, PackedVector2Array([Vector2(x + 0.4, waist + 2.6), Vector2(x + ww * 0.5 - 0.4, waist + 2.6),
+				Vector2(x + ww * 0.5 - 0.8, waist + 9.0), Vector2(x + 0.8, waist + 9.0)]), LEATHER.darkened(0.12), 0.8)
+	else:
+		_poly(ci, body, STEEL)
+		# Pul sıraları.
+		var rows: int = 5
+		for r in rows:
+			var y: float = top + 3.0 + r * ((waist - top - 3.0) / float(rows))
+			var t: float = float(r) / float(rows - 1)
+			var w: float = lerpf(hw, ww, t) * 0.92
+			var n: int = 5
+			for c in n:
+				var x: float = -w + (c + 0.5 + (0.5 if r % 2 == 1 else 0.0)) * (w * 2.0 / float(n + 1))
+				ci.draw_arc(Vector2(x, y), 2.2, 0.0, PI, 6, STEEL_DARK, 0.8)
+		ci.draw_line(Vector2(hw * 0.15, top + 1.0), Vector2(hw * 0.45, waist - 3.0), STEEL.lightened(0.35), 1.2)
+		ci.draw_rect(Rect2(-ww - 1.0, waist - 1.0, ww * 2.0 + 2.0, 3.0), TRIM_GOLD.darkened(0.2))
+		# Pullu etek (lamel).
+		for i in 5:
+			var x: float = -ww + i * (ww * 2.0 / 5.0)
+			_poly(ci, PackedVector2Array([Vector2(x + 0.3, waist + 2.0), Vector2(x + ww * 0.4 - 0.3, waist + 2.0),
+				Vector2(x + ww * 0.4 - 0.3, waist + 11.0), Vector2(x + 0.3, waist + 11.0)]), STEEL.darkened(0.1), 0.8)
+	# Yaka kenarı.
+	ci.draw_line(Vector2(-hw * 0.4, top - 1.0), Vector2(hw * 0.4, top - 1.0), TRIM_GOLD, 1.2)
+
+
+static func _draw_helmet(ci: CanvasItem, c: Vector2, r: float, kind: int) -> void:
+	# Yüz +x yönüne bakar (aynalama draw_gear'da yapıldı).
+	match kind:
+		7:  # Göktürk kurt başlı miğfer: kurt postu başlık, kulaklar, burun öne.
+			var fur := Color(0.5, 0.47, 0.42)
+			var hood := PackedVector2Array()
+			for i in 13:
+				var a: float = PI + i * (PI / 12.0)
+				hood.append(c + Vector2(cos(a), sin(a)) * r * 1.08 + Vector2(-1.0, 0.0))
+			hood.append(c + Vector2(-r * 0.9, r * 0.9))
+			hood.append(c + Vector2(-r * 1.25, r * 0.4))
+			_poly(ci, hood, fur)
+			_poly(ci, PackedVector2Array([c + Vector2(-r * 0.55, -r * 0.8), c + Vector2(-r * 0.35, -r * 1.55),
+				c + Vector2(-r * 0.1, -r * 0.95)]), fur.darkened(0.1))
+			_poly(ci, PackedVector2Array([c + Vector2(r * 0.05, -r * 0.98), c + Vector2(r * 0.3, -r * 1.6),
+				c + Vector2(r * 0.5, -r * 0.85)]), fur.darkened(0.1))
+			# Kurt burnu alnın üstünde öne uzanır.
+			_poly(ci, PackedVector2Array([c + Vector2(r * 0.55, -r * 0.75), c + Vector2(r * 1.45, -r * 0.45),
+				c + Vector2(r * 1.4, -r * 0.2), c + Vector2(r * 0.7, -r * 0.18)]), fur.lightened(0.08))
+			ci.draw_circle(c + Vector2(r * 1.42, -r * 0.35), 1.3, GEAR_INK)
+			ci.draw_circle(c + Vector2(r * 0.85, -r * 0.55), 1.0, Color(0.95, 0.75, 0.25))
+			ci.draw_line(c + Vector2(-r * 1.0, -r * 0.1), c + Vector2(r * 0.95, -r * 0.1), STEEL, 1.6)
+		3:  # Kıpçak yüz maskeli miğfer: sivri tepe + yüzü örten çelik maske.
+			var dome := PackedVector2Array()
+			for i in 11:
+				var a: float = PI + i * (PI / 10.0)
+				dome.append(c + Vector2(cos(a) * r * 1.02, sin(a) * r * 0.95) + Vector2(0.0, -r * 0.05))
+			dome.insert(5, c + Vector2(0.0, -r * 1.75))
+			_poly(ci, dome, STEEL)
+			ci.draw_line(c + Vector2(-r * 1.02, 0.0), c + Vector2(r * 1.02, 0.0), TRIM_GOLD, 1.8)
+			var mask := PackedVector2Array([c + Vector2(r * 0.05, -r * 0.05), c + Vector2(r * 1.05, -r * 0.05),
+				c + Vector2(r * 1.1, r * 0.45), c + Vector2(r * 0.8, r * 0.95), c + Vector2(r * 0.15, r * 0.9)])
+			_poly(ci, mask, STEEL.lightened(0.1))
+			ci.draw_line(c + Vector2(r * 0.45, r * 0.22), c + Vector2(r * 1.0, r * 0.22), GEAR_INK, 1.6)
+			ci.draw_arc(c + Vector2(r * 0.75, r * 0.62), r * 0.22, 0.2, PI - 0.2, 6, STEEL_DARK, 1.0)
+			ci.draw_line(c + Vector2(r * 0.85, r * 0.25), c + Vector2(r * 0.95, r * 0.55), STEEL_DARK, 1.0)
+		6:  # Selçuklu çakır kanatlı miğfer: sivri miğfer, turkuaz bant, iki kanat tüyü.
+			var dome2 := PackedVector2Array()
+			for i in 11:
+				var a: float = PI + i * (PI / 10.0)
+				dome2.append(c + Vector2(cos(a) * r * 1.02, sin(a) * r * 0.9))
+			dome2.insert(5, c + Vector2(r * 0.1, -r * 1.85))
+			_poly(ci, dome2, STEEL)
+			ci.draw_line(c + Vector2(-r * 1.02, 0.0), c + Vector2(r * 1.02, 0.0), Color(0.15, 0.6, 0.6), 2.4)
+			ci.draw_line(c + Vector2(-r * 1.02, 1.3), c + Vector2(r * 1.02, 1.3), TRIM_GOLD, 0.9)
+			for side in [-1.0, 1.0]:
+				var base := c + Vector2(r * 0.85 * side, -r * 0.45)
+				for f in 3:
+					var tip := base + Vector2(side * (r * 0.5 + f * 1.5), -r * (0.9 + f * 0.25))
+					ci.draw_line(base, tip, Color(0.55, 0.42, 0.28).lightened(f * 0.12), 2.0)
+			ci.draw_circle(c + Vector2(r * 0.1, -r * 1.85), 1.4, TRIM_GOLD)
+		_:
+			# Diğer başlıklar: sade sivri çelik miğfer.
+			var dome3 := PackedVector2Array()
+			for i in 11:
+				var a: float = PI + i * (PI / 10.0)
+				dome3.append(c + Vector2(cos(a) * r, sin(a) * r * 0.9))
+			dome3.insert(5, c + Vector2(0.0, -r * 1.5))
+			_poly(ci, dome3, STEEL)
+			ci.draw_line(c + Vector2(-r, 0.0), c + Vector2(r, 0.0), TRIM_GOLD, 1.4)
+
+
+## Kol ve bacak zırhı. part: upper_arm / forearm / thigh / shin. a eklem, b uç (base uzayında).
+static func draw_limb_gear(ci: CanvasItem, base: Transform2D, part: String, a: Vector2, b: Vector2, armor: int) -> void:
+	if armor <= 0:
+		return
+	var d: Vector2 = b - a
+	var L: float = d.length()
+	if L < 0.01:
+		return
+	ci.draw_set_transform_matrix(base * Transform2D(d.angle(), a))
+	var fill: Color = LEATHER if armor == 1 else STEEL
+	var dark: Color = LEATHER_DARK if armor == 1 else STEEL_DARK
+	var w: float = L * (0.36 if part in ["upper_arm", "forearm"] else 0.42)
+	match part:
+		"upper_arm":
+			# Omuzluk.
+			_poly(ci, PackedVector2Array([Vector2(-w * 0.6, -w * 0.75), Vector2(L * 0.5, -w * 0.62),
+				Vector2(L * 0.55, w * 0.62), Vector2(-w * 0.6, w * 0.75)]), fill)
+			for i in (2 if armor == 1 else 3):
+				var x: float = L * (0.1 + i * 0.16)
+				ci.draw_line(Vector2(x, -w * 0.65), Vector2(x, w * 0.65), dark, 0.8)
+		"forearm":
+			# Kolluk.
+			_poly(ci, PackedVector2Array([Vector2(L * 0.3, -w * 0.48), Vector2(L * 0.85, -w * 0.42),
+				Vector2(L * 0.85, w * 0.42), Vector2(L * 0.3, w * 0.48)]), fill, 0.9)
+			ci.draw_line(Vector2(L * 0.32, 0.0), Vector2(L * 0.83, 0.0), dark, 0.7)
+		"thigh":
+			# Uyluk koruması (etek altında).
+			_poly(ci, PackedVector2Array([Vector2(L * 0.05, -w * 0.56), Vector2(L * 0.62, -w * 0.5),
+				Vector2(L * 0.62, w * 0.5), Vector2(L * 0.05, w * 0.56)]), fill, 0.9)
+			for i in (1 if armor == 1 else 3):
+				var x2: float = L * (0.2 + i * 0.13)
+				ci.draw_line(Vector2(x2, -w * 0.5), Vector2(x2, w * 0.5), dark, 0.7)
+		"shin":
+			if armor == 2:  # Ağır zırhta baldır zırhı.
+				_poly(ci, PackedVector2Array([Vector2(L * 0.12, -w * 0.45), Vector2(L * 0.75, -w * 0.4),
+					Vector2(L * 0.75, w * 0.4), Vector2(L * 0.12, w * 0.45)]), fill, 0.9)
+				ci.draw_line(Vector2(L * 0.14, 0.0), Vector2(L * 0.73, 0.0), dark, 0.7)
+	ci.draw_set_transform_matrix(base)

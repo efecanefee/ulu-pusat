@@ -11,11 +11,11 @@ The black smoke no longer circles around someone. It pours out of him.
 
 A woman approaches. You cannot see her face; you only hear her voice.
 
-— This is not you.
+Woman: This is not you.
 
-— I did it to protect you.
+You: I did it to protect you.
 
-— You didn't protect me. You
+Woman: You didn't protect me. You
 
 >>> This time | ruya
 Darkness.
@@ -42,24 +42,24 @@ Outside, skins of kumis were being carried and the horses' manes braided. Today 
 
 Umay poked her head through the yurt's doorway.
 
-— Get up. The whole camp is talking about how long you sleep.
+Umay: Get up. The whole camp is talking about how long you sleep.
 
-— What are they saying?
+Kayra: What are they saying?
 
-— They've never seen a groom walk so slowly to his bride's tent.
+Umay: They've never seen a groom walk so slowly to his bride's tent.
 
 >>> A question | oba
 In the afternoon they shot arrows. Umay won, as always.
 
 As she unstrung her bow, she asked without looking at Kayra:
 
-— If one day you had to choose... would you choose me, or what is right?
+Umay: If one day you had to choose... would you choose me, or what is right?
 
-— Are they different?
+Kayra: Are they different?
 
 Umay laughed, but her eyes did not.
 
-— Not yet.
+Umay: Not yet.
 
 >>> The Keeper's chest | oba
 Toward evening Kayra went into the tent of Umay's father, Bilge İnal, to help him.
@@ -68,7 +68,7 @@ In the corner stood an old chest covered in felt. As Kayra passed it, something 
 
 Bilge İnal raised his head. He looked not at Kayra, but at the chest.
 
-— Mice, he said. There are many mice this year.
+Bilge İnal: Mice. There are many mice this year.
 
 >>> The raid | baskin
 On the night of the festival Kayra was out hunting. He was going to bring Umay a fox pelt.
@@ -95,26 +95,26 @@ Bilge İnal did not speak at all that night. He only sat beside the chest.
 >>> The master's way | usta
 As Kayra saddled his horse, Ak Sakal Kutluğ seized the reins.
 
-— Where are you going?
+Kutluğ: Where are you going?
 
-— North.
+Kayra: North.
 
-— If you ride alone against the Iron Army, you will die. A dead groom saves no one.
+Kutluğ: If you ride alone against the Iron Army, you will die. A dead groom saves no one.
 
 Kayra pulled at the reins. The old man did not let go.
 
-— The töre is clear, son. Win the tournaments of the seven tribes. Become Ulu Başbuğ. Call Kara Tolun to the Kut Arena. He cannot refuse.
+Kutluğ: The töre is clear, son. Win the tournaments of the seven tribes. Become Ulu Başbuğ. Call Kara Tolun to the Kut Arena. He cannot refuse.
 
-— Why can't he refuse?
+Kayra: Why can't he refuse?
 
 Kutluğ was silent for a moment.
 
-— Because he knows the töre better than anyone.
+Kutluğ: Because he knows the töre better than anyone.
 
 >>> A father's gift | kilic
 At daybreak Bilge İnal laid a rusty sword before Kayra.
 
-— An old sword from my ancestors. Save my daughter with it.
+Bilge İnal: An old sword from my ancestors. Save my daughter with it.
 
 Kayra took the sword. It was heavy; a little heavier than it should have been.
 
@@ -132,11 +132,11 @@ Kayra knelt before the bey of the {boy}. He laid his sword at the bey's feet and
 
 The bey looked at the sword, then at Kayra.
 
-— The Chieftain's Gathering will begin with us. Then you will go to the other six tribes. They are not enemies, son. Together we choose the one who will stand against Kara Tolun.
+The bey: The Chieftain's Gathering will begin with us. Then you will go to the other six tribes. They are not enemies, son. Together we choose the one who will stand against Kara Tolun.
 
 He paused.
 
-— I still remember the last man we chose.
+The bey: I still remember the last man we chose.
 
 He did not say who it was.
 
@@ -145,11 +145,11 @@ Ak Sakal Kutluğ began to train Kayra with Pusat. The same moves every day. The 
 
 One evening, when Kayra swung the sword exactly as he wanted, the old man smiled:
 
-— Good, To...
+Kutluğ: Good, To...
 
 He stopped. Coughed.
 
-— Good, Kayra.
+Kutluğ: Good, Kayra.
 
 From that day on he never looked at the sword for long again. He tried not to.
 
@@ -163,7 +163,7 @@ The bey of the {boy} rode with Kayra to the edge of the camp. He stroked the nec
 
 At last he stopped.
 
-— Now our whole tribe stands behind you. Go, and win the trust of the other tribes too.
+The bey: Now our whole tribe stands behind you. Go, and win the trust of the other tribes too.
 
 As Kayra rode off, he looked back. The bey was still there. But he was looking not at Kayra, but at the sword.
 
@@ -178,7 +178,7 @@ A river he had never seen, at the edge of a camp.
 
 The master laughed. Kayra knew that laugh.
 
-— Good, said the master. Again.
+Master: Good. Again.
 
 Kayra raised the sword. On the back of his right hand was an old arrow scar.
 
@@ -246,24 +246,24 @@ In the morning, a rider came out of the mist. Black-armored, old, alone.
 
 Kayra reached for his sword. The rider stopped. He did not even touch his own.
 
-— So it is you.
+Man on the road: So it is you.
 
-— Where is Umay?
+Kayra: Where is Umay?
 
-— Safe. As safe as she can be from us.
+Man on the road: Safe. As safe as she can be from us.
 
 The rider stared at Pusat's sheath for a while. Then at Kayra's face. His voice changed; wearier, lower.
 
-— Bury the sword, boy. And go home.
+Man on the road: Bury the sword, boy. And go home.
 
 >>> Pride | yoldaki_adam
-— You took the girl for ransom and demanded the sword, said Kayra. Why do you want me to bury it now?
+Kayra: You took the girl for ransom and demanded the sword. Why do you want me to bury it now?
 
 Kara Tolun did not answer. He turned his horse.
 
 Before he vanished into the mist, he said something. Kayra only heard half of it:
 
-— ...I used to look like that too.
+Kara Tolun: ...I used to look like that too.
 
 Kayra spat after him. He's afraid, he thought. He's afraid of me.
 
@@ -278,7 +278,7 @@ Why should we wait?
 
 In his dream Kayra answered:
 
-— The töre.
+Kayra: The töre.
 
 The voice was silent for a while. Then, almost gently:
 
@@ -296,47 +296,47 @@ On the night of the fourth tamga, Bilge İnal came to Kayra's fire. The journey 
 
 They sat for a long time. Then İnal asked for the sword. He wiped the rust from the hilt with his thumb. A tamga appeared beneath it.
 
-— This is the Ulu Pusat. The sword Kara Tolun wants. My bloodline, the Keepers, hid it for a lifetime.
+Bilge İnal: This is the Ulu Pusat. The sword Kara Tolun wants. My bloodline, the Keepers, hid it for a lifetime.
 
-— Umay too?
+Kayra: Umay too?
 
-— Umay too.
+Bilge İnal: Umay too.
 
 >>> The promise | sir
 Kayra told him about the stones on the road. Seven marks, all pointing south.
 
 For a moment İnal's face darkened.
 
-— A Keeper's sign. It means "she lives".
+Bilge İnal: A Keeper's sign. It means "she lives".
 
 Then, staring into the fire, he told Kayra something he had not asked:
 
-— It wasn't I who gave you the sword, son. It was Umay. A month before the raid she made me promise: "If anything happens to me, give the sword to Kayra." I didn't want to. When you were a child, the chest would clink whenever you were near. I knew what that meant.
+Bilge İnal: It wasn't I who gave you the sword, son. It was Umay. A month before the raid she made me promise: "If anything happens to me, give the sword to Kayra." I didn't want to. When you were a child, the chest would clink whenever you were near. I knew what that meant.
 
-— Why did she want it?
+Kayra: Why did she want it?
 
 İnal handed the sword back to him.
 
-— To protect you.
+Bilge İnal: To protect you.
 
 >>> The master | baskam
 That same night Ak Sakal Kutluğ sat down on the other side of the fire. The usual jest was gone from his face.
 
-— İnal told you half. Let me tell you the rest.
+Kutluğ: İnal told you half. Let me tell you the rest.
 
 Kutluğ's voice changed. It was the voice of a kam, a shaman: taut as a drum skin.
 
-— It was I who sealed Pusat. Once they called me the Baş-Kam. The armor on Kara Tolun's back is Pusat's other half. The Ulu Zırh.
+Kutluğ: It was I who sealed Pusat. Once they called me the Baş-Kam. The armor on Kara Tolun's back is Pusat's other half. The Ulu Zırh.
 
-— Do you know Kara Tolun?
+Kayra: Do you know Kara Tolun?
 
 Kutluğ threw a branch onto the fire.
 
-— Who on the steppe doesn't?
+Kutluğ: Who on the steppe doesn't?
 
 As he rose, he said only one thing:
 
-— Do not touch the armor.
+Kutluğ: Do not touch the armor.
 
 >>> No dream | ruya
 That night Kayra did not dream.
@@ -387,7 +387,7 @@ In his dream Kayra stood in the smoke.
 
 You fought to save one person.
 
-— I want to save everyone.
+Kayra: I want to save everyone.
 
 Then why do you still carry only a sword?
 
@@ -417,37 +417,37 @@ In the crowd, Kayra searched for an old face. The bey of the {boy} was there. He
 >>> Black smoke | basbug
 The sky darkened. A black smoke fell into the middle of the arena, and within it Kara Tolun appeared.
 
-— You bring me the sword with your own hand, Başbuğ. You know what the töre says: the victor takes the vanquished one's pusat.
+Kara Tolun: You bring me the sword with your own hand, Başbuğ. You know what the töre says: the victor takes the vanquished one's pusat.
 
 Before the smoke cleared, he said one last thing. This time his voice was so low that Kayra thought he had misheard:
 
-— Come quickly.
+Kara Tolun: Come quickly.
 
 >>> Kutluğ's confession | itiraf
 That night Kutluğ came to Kayra's tent. He sat on the floor and said nothing for a long time.
 
-— I know Kara Tolun, he said at last. I raised him. He was a camp boy, like you. Like you, he won seven tournaments. He was the last Ulu Başbuğ before you.
+Kutluğ: I know Kara Tolun. I raised him. He was a camp boy, like you. Like you, he won seven tournaments. He was the last Ulu Başbuğ before you.
 
 Kayra's hand went to the hilt of his sword.
 
-— The tribes were about to turn on each other. He joined Pusat and the armor; he was going to stop the war. Do you know what he said to me as he put on the armor?
+Kutluğ: The tribes were about to turn on each other. He joined Pusat and the armor; he was going to stop the war. Do you know what he said to me as he put on the armor?
 
 Kutluğ's voice broke.
 
-— "This time it will be different."
+Kutluğ: "This time it will be different."
 
 >>> Why now | itiraf
-— Why are you telling me now?
+Kayra: Why are you telling me now?
 
-— Because I told him from the start. Everything. "I'm different, master," he said.
+Kutluğ: Because I told him from the start. Everything. "I'm different, master," he said.
 
 Kutluğ stood up.
 
-— Then the war came. I tore the sword from him. I could not tear away the armor.
+Kutluğ: Then the war came. I tore the sword from him. I could not tear away the armor.
 
 He stopped at the door and spoke without turning:
 
-— Knowing stops no one, Kayra. I only wanted you to know as well.
+Kutluğ: Knowing stops no one, Kayra. I only wanted you to know as well.
 
 >>> Dream: Surrender | ruya
 That night the voice was closer to Kayra than ever. Almost at his ear.
@@ -479,13 +479,13 @@ For the first time in weeks, their eyes met.
 
 Kayra wanted to say something. But Umay spoke first:
 
-— Why did you come?
+Umay: Why did you come?
 
-— To take you home.
+Kayra: To take you home.
 
 Umay's eyes slid to the sword.
 
-— You brought the sword.
+Umay: You brought the sword.
 
 She did not thank him. She did not cry. Then she took her eyes off Kayra and fixed them on the seal on the armor's chest. She never looked away from it again.
 
@@ -494,7 +494,7 @@ Kara Tolun drew his sword. The drum grew taut. Beneath the clouds, the seven tri
 
 Before the duel began, he spoke in a voice only Kayra could hear:
 
-— When you win, don't touch it.
+Kara Tolun: When you win, don't touch it.
 
 The very same words as Kutluğ. Kayra thought it was a trap.
 
@@ -517,18 +517,18 @@ Kayra knew that face. It was the face of the young alp from his first dream, yea
 
 Kara Tolun reached out his right hand for the helmet. On the back of his hand was an old arrow scar.
 
-— Those memories, said Kayra. The river. The black-bearded master...
+Kayra: Those memories. The river. The black-bearded master...
 
-— They were mine, said Kara Tolun. All of them.
+Kara Tolun: They were mine. All of them.
 
 >>> Künay | tolun_yuzu
 Kara Tolun looked at the cage, at Umay. He looked for a long time.
 
-— Künay used to look at me like that. The day I first put on the armor.
+Kara Tolun: Künay used to look at me like that. The day I first put on the armor.
 
 He tried to laugh and failed.
 
-— I heard that voice too, boy. Every night. In my own voice. It counted, one by one, everything I could not reach in time.
+Kara Tolun: I heard that voice too, boy. Every night. In my own voice. It counted, one by one, everything I could not reach in time.
 
 >>> The töre | gizli
 The straps of the Ulu Zırh came undone by themselves. The armor peeled from Kara Tolun's back like a skin.
@@ -559,33 +559,33 @@ Kara Tolun lay down on the ground. Without the armor, he looked tiny.
 
 He took Kayra's wrist. His fingers were ice cold.
 
-— I said it too. "This time it will be different."
+Kara Tolun: I said it too. "This time it will be different."
 
 With his last breath he said it not as a promise, but as a plea:
 
-— This time... let it be different.
+Kara Tolun: This time... let it be different.
 
 >>> Umay | umay_karsi
 Umay stepped out through the cage's broken door. She drew her bow. The arrowhead was aimed not at Kayra's chest, but at the seal on the chest of the joined armor.
 
-— I made them give you the sword, she said. To protect you. I decided for you.
+Umay: I made them give you the sword. To protect you. I decided for you.
 
 Her voice did not tremble. Her hand did.
 
-— I was wrong.
+Umay: I was wrong.
 
 >>> You can't live for them | umay_karsi
-— There will be war, Umay. I've seen it.
+Kayra: There will be war, Umay. I've seen it.
 
-— Maybe.
+Umay: Maybe.
 
-— I can stop it.
+Kayra: I can stop it.
 
-— I know. You can take away everyone's fear, Kayra. But you can't live their lives for them.
+Umay: I know. You can take away everyone's fear, Kayra. But you can't live their lives for them.
 
 She did not lower her arrow. Nor did she raise it.
 
-— If war comes, it will be their war. If peace comes, their peace.
+Umay: If war comes, it will be their war. If peace comes, their peace.
 
 >>> The choice | gizli
 Pusat was warm and patient in his hand. The voice said nothing anymore. It did not need to.
@@ -620,11 +620,11 @@ Years later, by a fire, an old man was tuning his kopuz. His grandchildren had g
 
 You know that voice. The voice that has been telling you this story since the beginning.
 
-— Once, above the steppe, there was a power so great that whoever carried it could change the whole world.
+Bard: Once, above the steppe, there was a power so great that whoever carried it could change the whole world.
 
 His youngest grandchild asked:
 
-— Is that power still out there?
+Grandchild: Is that power still out there?
 
 Old Kayra did not answer. He kept playing his kopuz.
 
@@ -649,11 +649,11 @@ The black smoke no longer circles around someone. It pours out of him.
 
 Umay approaches. This time you see her face.
 
-— This is not you.
+Umay: This is not you.
 
-— I did it to protect you.
+Kayra: I did it to protect you.
 
-— You didn't protect me. You lost me.
+Umay: You didn't protect me. You lost me.
 
 Umay laid her bow on the ground. She turned and walked away. She never once looked back.
 
@@ -671,7 +671,7 @@ By a fire, an old woman was tuning her kopuz. Her hair had gone white; on her ri
 
 You know that voice. The voice that has been telling you this story since the beginning.
 
-— In an age without time, seven tribes lived beneath one sky on the Great Steppe.
+Bard: In an age without time, seven tribes lived beneath one sky on the Great Steppe.
 
 Lived.
 
@@ -696,11 +696,11 @@ The black smoke no longer circles around someone. It pours out of him.
 
 A woman approaches. This time you see her face. It is not Umay.
 
-— This is not you.
+Woman: This is not you.
 
-— I did it to protect you.
+You: I did it to protect you.
 
-— You didn't protect me. You
+Woman: You didn't protect me. You
 
 >>> This time | ruya
 Darkness.
@@ -724,24 +724,24 @@ Kayra rested the sword on his knee and scraped the seven tamgas from Pusat one b
 
 The beys did not know what to do.
 
-— From now on you will not choose one person to stand against Kara Tolun, said Kayra. You will choose each other. Every time. Again and again.
+Kayra: From now on you will not choose one person to stand against Kara Tolun. You will choose each other. Every time. Again and again.
 
 Beneath the clouds, no one spoke. Then, at the back of the crowd, Ak Sakal Kutluğ laughed. Truly, for the first time in years.
 
 >>> No more Ulu Başbuğ | umay_karsi
-— What if they're afraid? said Umay.
+Umay: What if they're afraid?
 
-— They will be.
+Kayra: They will be.
 
-— And they'll come to you.
+Umay: And they'll come to you.
 
-— Let them not. Let them go to each other.
+Kayra: Let them not. Let them go to each other.
 
 Umay looked at him for a long time. Then she slung her bow over her shoulder.
 
-— The Keepers have tried to do this for generations, she said. By hiding the sword.
+Umay: The Keepers have tried to do this for generations. By hiding the sword.
 
-— The sword was never the point.
+Kayra: The sword was never the point.
 
 >>> The voice | ruya
 That night Kayra did not dream. Nor the next night.
@@ -770,11 +770,11 @@ Far away, in another time, someone else fell asleep.
 
 In the dream they saw a dark steppe. A warrior stood in the distance.
 
-— You don't need to be afraid.
+Warrior: You don't need to be afraid.
 
 A moment of silence.
 
-— I can protect you.
+Warrior: I can protect you.
 
 When they woke, they did not remember the dream. But on the old stone beside their bed was a tamga they had never noticed before.
 
