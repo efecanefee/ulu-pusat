@@ -175,7 +175,7 @@ var hand_anchor: Node2D
 var is_grounded: bool = false
 ## Aşama 9: sert inişte ayakların altından toz kalkar (yalnızca görüntü).
 @export var landing_dust_speed: float = 520.0
-var _fall_speed: float = 0.0
+var _dust_fall_speed: float = 0.0
 var is_balanced: bool = true
 ## Denge kaybından bu yana geçen süre (sn). Aşama 4'te düşürme puanı için kullanılacak.
 var unbalanced_time: float = 0.0
@@ -356,9 +356,9 @@ func _physics_process(delta: float) -> void:
 	var touching_pad: bool = Engine.get_physics_frames() - _contact_frame <= 2
 	var was_grounded: bool = is_grounded
 	is_grounded = touching_pad or get_bottom_y() >= surface_y - ground_tolerance
-	if is_grounded and not was_grounded and _fall_speed >= landing_dust_speed:
-		_spawn_dust(Vector2(global_position.x, get_bottom_y()), clampf(_fall_speed / 1200.0, 0.3, 1.0))
-	_fall_speed = maxf(linear_velocity.y, 0.0)
+	if is_grounded and not was_grounded and _dust_fall_speed >= landing_dust_speed:
+		_spawn_dust(Vector2(global_position.x, get_bottom_y()), clampf(_dust_fall_speed / 1200.0, 0.3, 1.0))
+	_dust_fall_speed = maxf(linear_velocity.y, 0.0)
 	if not touching_pad:
 		_contact_up = Vector2.UP
 	_jump_timer = maxf(_jump_timer - delta, 0.0)
