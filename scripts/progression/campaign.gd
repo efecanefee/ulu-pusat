@@ -11,6 +11,7 @@ extends RefCounted
 ## Kullanım: const Campaign := preload("res://scripts/progression/campaign.gd")
 ## Öncü adları kurgudur (tarihî kişi değildir). Şampiyonlar hikâye taslağı §7.3'ten.
 
+const Achievements := preload("res://scripts/progression/achievements.gd")
 const PROGRESS_PATH := "user://progress.cfg"
 const MAP_SCENE := "res://scenes/main/campaign_map.tscn"
 const STORY_SCENE := "res://scenes/main/story.tscn"
@@ -108,6 +109,7 @@ static func start_new(tribe_id: String) -> void:
 
 
 static func set_ending(ending: String) -> void:
+	Achievements.unlock({"A": "son_destan", "B": "son_karanlik", "C": "son_gizli"}.get(ending, "son_destan"))
 	var cfg := _load()
 	cfg.set_value("campaign", "ending", ending)
 	var seen: Array = Array(cfg.get_value("meta", "seen_endings", []))

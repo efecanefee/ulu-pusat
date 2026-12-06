@@ -56,8 +56,8 @@ func _build() -> void:
 	add_child(sub)
 
 	var box := VBoxContainer.new()
-	box.position = Vector2(_menu_w() * 0.5 - 230.0, 400)
-	box.add_theme_constant_override("separation", 16)
+	box.position = Vector2(_menu_w() * 0.5 - 230.0, 350)
+	box.add_theme_constant_override("separation", 12)
 	add_child(box)
 
 	var active: bool = Campaign.is_active() and not Campaign.is_finished()
@@ -83,8 +83,16 @@ func _build() -> void:
 	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
+	_button(box, "Başarımlar", _open_achievements)
 	_button(box, "Ayarlar", _open_settings)
 	_button(box, "Oyundan çık", func() -> void: get_tree().quit())
+
+
+func _open_achievements() -> void:
+	var panel: CanvasLayer = load("res://scripts/ui/achievements_panel.gd").new()
+	panel.name = "AchievementsPanel"
+	add_child(panel)
+	panel.connect("closed", func() -> void: _first.grab_focus())
 
 
 func _open_settings() -> void:
@@ -165,8 +173,8 @@ func _new_campaign() -> void:
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(460, 70)
-	b.add_theme_font_size_override("font_size", 30)
+	b.custom_minimum_size = Vector2(460, 60)
+	b.add_theme_font_size_override("font_size", 28)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -175,7 +183,7 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
-		if get_node_or_null("SettingsPanel") == null:
+		if get_node_or_null("SettingsPanel") == null and get_node_or_null("AchievementsPanel") == null:
 			get_tree().quit()
 
 

@@ -13,6 +13,7 @@ signal lesson_completed(lesson_id: String)
 signal all_lessons_completed
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
+const Achievements := preload("res://scripts/progression/achievements.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const Trampoline := preload("res://scripts/physics/trampoline_system.gd")
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
@@ -230,6 +231,7 @@ func _complete() -> void:
 	lesson_completed.emit(l.id)
 	if all_done:
 		all_lessons_completed.emit()
+		Achievements.unlock("usta_ogrencisi")
 
 
 func _all_goal_lessons_done() -> bool:

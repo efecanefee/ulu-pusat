@@ -8,6 +8,7 @@ extends Node2D
 
 const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
+const Achievements := preload("res://scripts/progression/achievements.gd")
 const Trampoline := preload("res://scripts/physics/trampoline_system.gd")
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
 const CombatSystem := preload("res://scripts/combat/combat_system.gd")
@@ -52,6 +53,8 @@ var _pause: PauseMenu
 # Destan (Aşama 8)
 var _campaign: bool = false
 var _cm: Dictionary = {}
+## Maç boyunca oyuncunun en çok kaç puan geride kaldığı ("Son Nefeste" başarımı için).
+var _max_deficit: int = 0
 var _won: bool = false
 var _lost: bool = false
 var _win_result: Dictionary = {}
@@ -171,6 +174,11 @@ func _on_knockdown(attacker: Node2D, _target: Node2D) -> void:
 
 ## Her puanda: duyuru ve skor animasyonu. Güçlü vuruşta kısa ağır çekim.
 func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> void:
+	if attacker == player:
+		Achievements.add_stat("points_scored", points)
+		if strong:
+			Achievements.add_stat("strong_hits")
+	_max_deficit = maxi(_max_deficit, combat.get_score(enemy) - combat.get_score(player))
 	if combat.uses_poise():
 		return  # Eski biçimde duyuruyu _on_knockdown yapar.
 	var who: String = str(attacker.get("display_name"))
@@ -189,6 +197,7 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 func _on_match_over(winner: Node2D) -> void:
 	ai.enabled = false
 	result_label.visible = true
+	_record_match_stats(winner == player)
 	if _campaign:
 		_campaign_over(winner == player)
 		return
@@ -220,6 +229,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			info_label.visible = not info_label.visible
 
 
+func _record_match_stats(player_won: bool) -> void:
+	Achievements.add_stat("matches_played")
+	if not player_won:
+		return
+	Achievements.add_stat("matches_won")
+	if combat.get_score(enemy) == 0:
+		Achievements.add_stat("flawless_wins")
+		Achievements.unlock("kusursuz")
+	if _max_deficit >= 10:
+		Achievements.unlock("son_nefes")
+	if not _campaign:
+		Achievements.record_tribe_win(str(player.get("tribe_id")))
+
+
 func _restart() -> void:
 	if _campaign and _won:
 		return  # Kazanılan Destan maçı tekrar oynanmaz (ilerleme kaydedildi).
@@ -232,6 +255,7 @@ func _restart() -> void:
 	if _campaign:
 		_reset_final()
 	_announce_time = 0.0
+	_max_deficit = 0
 	_start_countdown()
 
 
@@ -381,7 +405,12 @@ func _campaign_over(player_won: bool) -> void:
 		_won = true
 		_win_result = Campaign.record_win()
 		var text := "KAZANDIN!"
+		if bool(_win_result.get("final", false)):
+			Achievements.unlock("kut_arenasi")
 		if str(_win_result["champion"]) != "":
+			Achievements.unlock("ilk_tamga")
+			if Campaign.get_beaten().size() >= 7:
+				Achievements.unlock("yedi_tamga")
 			var tribe := Tribes.get_by_id(str(_win_result["champion"]))
 			var item = Equipment.get_by_id(str(_win_result["reward"]))
 			text += "\n%s tamgası ve %s senin!" % [tribe.display_name, item.display_name if item else "teçhizat"]
