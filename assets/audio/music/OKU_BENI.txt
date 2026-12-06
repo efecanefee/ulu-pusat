@@ -12,7 +12,7 @@ ULU PUSAT — MÜZİKLER
 birini çalar, şarkı bitince de öbürüne geçer. Üçüncü sürüm için <ad>_3 vb. Her parçaya ekleyebilirsin.
 
 DEĞİŞTİRMEK: Kendi dosyanı aynı adla koy, eskisini sil. Tür: .ogg, .mp3 ya da .wav.
-Aynı adın hem .ogg hem .mp3 hali varsa oyun .ogg'u çalar. Şarkı bitince baştan (ya da öbür sürümden) başlar.
+Aynı adın hem .mp3 hem .ogg hali varsa oyun .mp3'ü çalar. Şarkı bitince baştan (ya da öbür sürümden) başlar.
 Hangi hikâye sahnesinin hüzünlü müzik çalacağı: scripts/ui/story_screen.gd → SAD_SCENES.
 
 Steam için: Suno'da şarkıları ücretli plandayken ürettiysen ticari kullanım hakkı sende. Ücretsiz planda

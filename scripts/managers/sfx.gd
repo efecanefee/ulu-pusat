@@ -5,7 +5,7 @@ extends Node
 ## Müzik: Sfx.play_music("bozkir" | "savas" | "kut" | "hikaye") — assets/audio/music/<ad>.ogg, döngülü,
 ## yumuşak geçişli; aynı parça zaten çalıyorsa baştan başlamaz. Müzik "Music" veri yolundan çalar.
 ## Kendi müziğini koymak için: aynı adla .ogg, .mp3 ya da .wav dosyası (bkz. assets/audio/music/OKU_BENI.txt).
-## Aynı adın birden çok türü varsa sıra: .ogg, .mp3, .wav.
+## Aynı adın birden çok türü varsa sıra: .mp3, .ogg, .wav.
 ## İkinci sürüm için <ad>_2 (ör. savas_2.mp3): parça her açılışta ve şarkı bitince sürümler arasında döner.
 ##
 ## Başka betikler bu düğüme doğrudan değil, şöyle ulaşır (ses yoksa sessizce geçer):
@@ -104,7 +104,7 @@ func _music_variants(track: String) -> Array[String]:
 	for i in range(1, 10):
 		var nm: String = track if i == 1 else "%s_%d" % [track, i]
 		var found: String = ""
-		for ext in ["ogg", "mp3", "wav"]:
+		for ext in ["mp3", "ogg", "wav"]:
 			var try_path := "res://assets/audio/music/%s.%s" % [nm, ext]
 			if ResourceLoader.exists(try_path):
 				found = try_path
