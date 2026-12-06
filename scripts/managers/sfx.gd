@@ -4,6 +4,8 @@ extends Node
 ## Sesler ve müzik program ile üretildi (kopuz teli ve kam davulu benzetimi).
 ## Müzik: Sfx.play_music("bozkir" | "savas" | "kut" | "hikaye") — assets/audio/music/<ad>.ogg, döngülü,
 ## yumuşak geçişli; aynı parça zaten çalıyorsa baştan başlamaz. Müzik "Music" veri yolundan çalar.
+## Kendi müziğini koymak için: aynı adla .ogg, .mp3 ya da .wav dosyası (bkz. assets/audio/music/OKU_BENI.txt).
+## Aynı adın birden çok türü varsa sıra: .ogg, .mp3, .wav.
 ##
 ## Başka betikler bu düğüme doğrudan değil, şöyle ulaşır (ses yoksa sessizce geçer):
 ##   var sfx := get_node_or_null("/root/Sfx"); if sfx: sfx.play("hit")
@@ -28,6 +30,10 @@ var _last_play: Dictionary = {}
 var _music: Array[AudioStreamPlayer] = []
 var _music_name: String = ""
 var _music_cur: int = 0
+## Hikâye seslendirmesi sırasında müzik bu kadar kısılır (dB).
+@export var duck_db: float = -10.0
+var _ducked: bool = false
+var _duck_tween: Tween
 
 
 func _ready() -> void:
@@ -36,6 +42,7 @@ func _ready() -> void:
 		var m := AudioStreamPlayer.new()
 		m.bus = "Music" if AudioServer.get_bus_index("Music") != -1 else "Master"
 		m.volume_db = -60.0
+		m.finished.connect(_on_music_finished.bind(m))
 		add_child(m)
 		_music.append(m)
 	for s in SOUNDS:
@@ -79,12 +86,19 @@ func play_music(track: String, fade: float = 1.2) -> void:
 		tw.tween_callback(old.stop)
 	if track == "":
 		return
-	var path := "res://assets/audio/music/%s.ogg" % track
-	if not ResourceLoader.exists(path):
+	var path: String = ""
+	for ext in ["ogg", "mp3", "wav"]:
+		var try_path := "res://assets/audio/music/%s.%s" % [track, ext]
+		if ResourceLoader.exists(try_path):
+			path = try_path
+			break
+	if path == "":
 		return
 	var stream: AudioStream = load(path)
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
 	_music_cur = 1 - _music_cur
 	var p: AudioStreamPlayer = _music[_music_cur]
 	p.stream = stream
@@ -92,4 +106,29 @@ func play_music(track: String, fade: float = 1.2) -> void:
 	p.play()
 	var tw2 := create_tween()
 	tw2.set_ignore_time_scale(true)
-	tw2.tween_property(p, "volume_db", music_db, fade)
+	tw2.tween_property(p, "volume_db", _music_target_db(), fade)
+
+
+func _music_target_db() -> float:
+	return music_db + (duck_db if _ducked else 0.0)
+
+
+## Döngü bilgisi olmayan dosyalar (ör. .wav) bitince baştan çalar.
+func _on_music_finished(m: AudioStreamPlayer) -> void:
+	if m == _music[_music_cur] and _music_name != "":
+		m.play()
+
+
+## Konuşma sırasında müziği kısar (on = true) ya da eski seviyesine getirir.
+func duck_music(on: bool) -> void:
+	if on == _ducked:
+		return
+	_ducked = on
+	var p: AudioStreamPlayer = _music[_music_cur]
+	if not p.playing:
+		return
+	if _duck_tween and _duck_tween.is_valid():
+		_duck_tween.kill()
+	_duck_tween = create_tween()
+	_duck_tween.set_ignore_time_scale(true)
+	_duck_tween.tween_property(p, "volume_db", _music_target_db(), 0.4)

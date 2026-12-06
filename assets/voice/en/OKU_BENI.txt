@@ -1,0 +1,2 @@
+English voice-over files go here, same names as ../OKU_BENI.txt (e.g. intro_1.ogg).
+The game uses them when the language is English; otherwise it falls back to assets/voice.

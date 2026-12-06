@@ -1,0 +1,114 @@
+ULU PUSAT — HİKÂYE SESLENDİRMELERİ
+
+Bu klasöre ses dosyası koyarsan, hikâyenin o sayfası açılınca kendiliğinden çalar.
+Dosya yoksa sayfa sessiz geçer, oyun bozulmaz. İstediğin kadarını seslendirebilirsin.
+
+NASIL:
+  1. Sayfayı seslendir (telefon, mikrofon ya da yapay zekâ seslendirme sitesi).
+  2. Dosyayı aşağıdaki listedeki adla kaydet. Tür: .ogg (önerilen), .mp3 ya da .wav.
+     Örnek: intro_1.ogg  →  açılışın 1. sayfası ("Kırık hatıra").
+  3. Dosyayı bu klasöre (assets/voice) sürükle. Godot'u açınca kendisi içe aktarır. F5 ile dene.
+
+İPUÇLARI:
+  - Konuşma çalarken müzik biraz kısılır, bitince eski haline döner.
+  - Oyuncu sayfayı geçerse ses kesilir, sonraki sayfanınki başlar.
+  - Uzun bir sayfa ekranda ikiye bölünse bile tek dosyadır; ses ilk parçada başlar.
+  - İngilizce seslendirme için aynı adları assets/voice/en klasörüne koy. Oyun İngilizcedeyken önce oraya bakar.
+  - Sayfa eklersen ya da silersen numaralar kayar: numara, data/story/hikaye.txt içinde o sahnedeki
+    ">>>" satırının sırasıdır (1'den başlar).
+  - Ozanın sesi için tek bir kişi ya da tek bir yapay zekâ sesi seçmen bütünlüğü korur.
+
+DOSYA ADLARI (sahne_sayfa  —  sayfa başlığı):
+
+[intro]  Açılış
+  intro_1   —  Kırık hatıra
+  intro_2   —  Bu kez
+  intro_3   —  Ozan anlatır
+  intro_4   —  Bahar sabahı
+  intro_5   —  Bir soru
+  intro_6   —  Bekçinin sandığı
+  intro_7   —  Baskın
+  intro_8   —  Fidye
+  intro_9   —  Ustanın yolu
+  intro_10   —  Kayınpederin armağanı
+
+[after_tribe]  Boy seçildikten sonra
+  after_tribe_1   —  And
+  after_tribe_2   —  Eğitim
+
+[ara_1]  1. turnuvadan sonra
+  ara_1_1   —  Boyun arkanda
+  ara_1_2   —  Rüya: Hatıra
+  ara_1_3   —  Sabah
+
+[ara_2]  2. turnuvadan sonra
+  ara_2_1   —  İz
+  ara_2_2   —  Rüya: Uzak
+  ara_2_3   —  Uyanış
+
+[ara_3]  3. turnuvadan sonra
+  ara_3_1   —  Pusat parlıyor
+  ara_3_2   —  Yoldaki adam
+  ara_3_3   —  Kibir
+  ara_3_4   —  Rüya: Şüphe
+
+[ara_4]  4. turnuvadan sonra
+  ara_4_1   —  Baba
+  ara_4_2   —  Söz
+  ara_4_3   —  Usta
+  ara_4_4   —  Rüya yok
+
+[ara_5]  5. turnuvadan sonra
+  ara_5_1   —  Bozkurt
+  ara_5_2   —  Rüya: Yedi boy
+  ara_5_3   —  Rüya: Teklif
+  ara_5_4   —  Uyanış
+
+[ara_6]  6. turnuvadan sonra
+  ara_6_1   —  Ulu Başbuğ
+  ara_6_2   —  Kara duman
+  ara_6_3   —  Kutluğ'un itirafı
+  ara_6_4   —  Neden şimdi
+  ara_6_5   —  Rüya: Teslim
+
+[before_final]  Finalden önce
+  before_final_1   —  Kut Arenası
+  before_final_2   —  Umay
+  before_final_3   —  Fısıltı
+
+[final_win]  Final zaferi
+  final_win_1   —  Zafer
+  final_win_2   —  Tolun'un yüzü
+  final_win_3   —  Künay
+  final_win_4   —  Töre
+  final_win_5   —  Ses
+  final_win_6   —  Bu kez
+  final_win_7   —  Umay
+  final_win_8   —  Yerine yaşayamazsın
+  final_win_9   —  Seçim
+
+[ending_a]  Destan Sonu
+  ending_a_1   —  Ayrılık
+  ending_a_2   —  Yıllar
+  ending_a_3   —  Ozan
+  ending_a_4   —  Mühür
+
+[ending_b]  Karanlık Son
+  ending_b_1   —  Kırık hatıra
+  ending_b_2   —  Demir barış
+  ending_b_3   —  Ozan
+  ending_b_4   —  Taht
+
+[intro_gizli]  Gizli Son açılışı (iki son görülünce)
+  intro_gizli_1   —  Kırık hatıra
+  intro_gizli_2   —  Bu kez
+
+[ending_c]  Gizli Son
+  ending_c_1   —  Ayrılık
+  ending_c_2   —  Yedi tamga
+  ending_c_3   —  Ulu Başbuğ olmayacak
+  ending_c_4   —  Ses
+  ending_c_5   —  Ozan
+  ending_c_6   —  Başka bir yerde
+
+Toplam 63 sayfa.

@@ -1,0 +1,22 @@
+ULU PUSAT — MÜZİKLER
+
+Kendi müziğini koymak için mevcut dosyanın yerine AYNI ADLA kendi dosyanı koy (eskisini sil ya da başka yere taşı).
+Tür: .ogg (önerilen), .mp3 ya da .wav. Müzik döngüde çalar, bitince baştan başlar.
+
+  bozkir   →  Ana menü, boy seçimi, harita, teçhizat ekranı
+  savas    →  Maçlar ve antrenman
+  kut      →  Final maçı (Kut Arenası, Kara Tolun)
+  hikaye   →  Hikâye sayfaları
+
+Örnek: kendi savaş müziğin "benim_sarkim.mp3" ise adını "savas.mp3" yap, buraya koy, savas.ogg'u sil.
+Aynı adın hem .ogg hem .mp3 hali varsa oyun .ogg'u çalar.
+
+NEREDEN MÜZİK BULURSUN / YAPARSIN:
+  - Yapay zekâ ile: Suno ya da Udio gibi sitelerde "dark Turkic steppe music, kopuz, throat singing,
+    war drums, loop" gibi bir tarif yazıp üretebilirsin. Steam'de satacaksan sitenin ücretli planının
+    ticari kullanıma izin verdiğinden emin ol.
+  - Telifsiz kütüphaneler: lisansı "ticari kullanım serbest" olanları seç, lisans metnini sakla.
+  - Bir müzisyenle çalışmak: en özgün sonuç. Kopuz, dombra, kam davulu, gırtlak sesi bu oyuna çok yakışır.
+  - Döngü ipucu: parçanın sonu başına yumuşak bağlansın; Audacity ile baş ve sona kısa geçiş ekleyebilirsin.
+
+Ses seviyesini oyundaki Ayarlar > Müzik ayarından değiştirebilirsin.

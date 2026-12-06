@@ -3,6 +3,9 @@ extends Control
 ## Gösterilecek sahne Campaign.story_id, bittikten sonra açılacak sahne Campaign.story_next.
 ## Final zaferinden sonra iki son arasında seçim sorulur.
 ## Tuşlar: Enter / Space / sol tık sonraki sayfa · Esc sahneyi atla
+## Seslendirme (isteğe bağlı): assets/voice/<sahne>_<sayfa>.ogg (ya da .mp3 / .wav) varsa sayfa açılınca
+## çalar, yoksa sessiz geçer. İngilizce seçiliyse önce assets/voice/en/ klasörüne bakılır.
+## Dosya adı listesi: assets/voice/OKU_BENI.txt
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
@@ -35,6 +38,11 @@ var _art_info: Dictionary = {}
 var _picture: TextureRect
 var _shade: TextureRect
 var _edge: ColorRect
+var _voice: AudioStreamPlayer
+var _voice_key: String = ""
+
+const VOICE_DIR := "res://assets/voice/"
+const VOICE_EXT: Array[String] = ["ogg", "mp3", "wav"]
 
 
 func _ready() -> void:
@@ -44,13 +52,20 @@ func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_build()
+	_voice = AudioStreamPlayer.new()
+	for bus in ["Voice", "SFX", "Master"]:
+		if AudioServer.get_bus_index(bus) != -1:
+			_voice.bus = bus
+			break
+	_voice.finished.connect(_on_voice_done)
+	add_child(_voice)
 	_load_scene(Campaign.story_id)
 
 
 func _load_scene(id: String) -> void:
-	_pages = StoryData.get_scene(id)
+	_pages = _tag_voice(StoryData.get_scene(id), id, 0)
 	if id == "intro" and Campaign.secret_unlocked():
-		var secret: Array = StoryData.get_scene(StoryData.SECRET_INTRO)
+		var secret: Array = _tag_voice(StoryData.get_scene(StoryData.SECRET_INTRO), StoryData.SECRET_INTRO, 0)
 		if not secret.is_empty():
 			_pages = secret + _pages.slice(StoryData.SECRET_INTRO_REPLACES)
 	_pages = _paginate(_pages)
@@ -59,6 +74,64 @@ func _load_scene(id: String) -> void:
 		_finish()
 		return
 	_show_page()
+
+
+## Her sayfaya seslendirme anahtarını ekler: "<sahne>_<sayfa no>" (1'den başlar). Önbelleği bozmamak için kopyalar.
+func _tag_voice(pages: Array, scene: String, offset: int) -> Array:
+	var out: Array = []
+	for i in pages.size():
+		var q: Array = (pages[i] as Array).duplicate()
+		while q.size() < 3:
+			q.append("")
+		q.resize(4)
+		q[3] = "%s_%d" % [scene, i + 1 + offset]
+		out.append(q)
+	return out
+
+
+## Seslendirme dosyasını bulur (yoksa ""). İngilizcede önce en/ klasörü.
+func _voice_path(key: String) -> String:
+	var dirs: Array[String] = []
+	if TranslationServer.get_locale().begins_with("en"):
+		dirs.append(VOICE_DIR + "en/")
+	dirs.append(VOICE_DIR)
+	for d in dirs:
+		for ext in VOICE_EXT:
+			var path: String = "%s%s.%s" % [d, key, ext]
+			if ResourceLoader.exists(path):
+				return path
+	return ""
+
+
+## Sayfanın seslendirmesini çalar. Uzun sayfa bölündüyse ses ilk parçada başlar, sonrakilerde sürer.
+func _play_voice(key: String) -> void:
+	if key == _voice_key:
+		return
+	_voice_key = key
+	_voice.stop()
+	var path: String = _voice_path(key) if key != "" else ""
+	if path == "":
+		_duck(false)
+		return
+	var stream: AudioStream = load(path)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = false
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = false
+	_voice.stream = stream
+	_voice.play()
+	_duck(true)
+
+
+func _on_voice_done() -> void:
+	_duck(false)
+
+
+## Konuşma sırasında müziği kısar.
+func _duck(on: bool) -> void:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx and sfx.has_method("duck_music"):
+		sfx.call("duck_music", on)
 
 
 ## Uzun sayfaları paragraf paragraf böler: her parça yazı paneline sığar.
@@ -98,6 +171,7 @@ func _show_page() -> void:
 	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
 	var boy: String = tribe.display_name if tribe else "Göktürkler"
 	_set_art(str(p[2]) if p.size() > 2 else "")
+	_play_voice(str(p[3]) if p.size() > 3 and p[3] != null else "")
 	_title.text = str(p[0])
 	_body.text = str(p[1]).replace("{boy}", boy)
 	_hint.text = tr("Devam  (Enter · Space · tık)      Atla  (Esc)") + "      %d / %d" % [_page + 1, _pages.size()]
@@ -316,3 +390,7 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> void:
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	if sfx:
 		sfx.call("play", sound, volume_db, pitch)
+
+
+func _exit_tree() -> void:
+	_duck(false)
