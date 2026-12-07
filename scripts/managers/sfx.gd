@@ -13,7 +13,11 @@ extends Node
 
 const SOUNDS: Array[String] = [
 	"hit", "clash", "bounce", "swing", "charge", "charge_full", "knockdown", "beep", "go",
+	"swing_heavy", "block", "parry", "guard_break", "body_fall",
 ]
+## Bir sesin çeşitleri: <ad>_1.wav, <ad>_2.wav ... Varsa her çalışta biri seçilir (aynısı üst üste gelmez),
+## yoksa <ad>.wav çalar.
+const MAX_VARIANTS: int = 8
 const POOL_SIZE: int = 12
 
 ## Tüm efektlerin genel ses seviyesi (dB).
@@ -24,6 +28,8 @@ var _pool: Array[AudioStreamPlayer] = []
 var _next: int = 0
 ## Aynı sesin çok sık üst üste çalmasını önlemek için son çalma zamanı.
 var _last_play: Dictionary = {}
+## Her ses için en son çalan çeşit.
+var _last_variant: Dictionary = {}
 
 
 ## Müziğin genel ses seviyesi (dB).
@@ -49,9 +55,17 @@ func _ready() -> void:
 		add_child(m)
 		_music.append(m)
 	for s in SOUNDS:
-		var path: String = "res://assets/audio/sfx/%s.wav" % s
-		if ResourceLoader.exists(path):
-			_streams[s] = load(path)
+		var list: Array = []
+		for i in range(1, MAX_VARIANTS + 1):
+			var vp: String = "res://assets/audio/sfx/%s_%d.wav" % [s, i]
+			if ResourceLoader.exists(vp):
+				list.append(load(vp))
+		if list.is_empty():
+			var path: String = "res://assets/audio/sfx/%s.wav" % s
+			if ResourceLoader.exists(path):
+				list.append(load(path))
+		if not list.is_empty():
+			_streams[s] = list
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX" if AudioServer.get_bus_index("SFX") != -1 else "Master"
@@ -69,7 +83,12 @@ func play(sound: String, volume_db: float = 0.0, pitch: float = 1.0, min_gap: fl
 	_last_play[sound] = now
 	var p: AudioStreamPlayer = _pool[_next]
 	_next = (_next + 1) % _pool.size()
-	p.stream = _streams[sound]
+	var list: Array = _streams[sound]
+	var idx: int = randi() % list.size()
+	if list.size() > 1 and idx == int(_last_variant.get(sound, -1)):
+		idx = (idx + 1) % list.size()
+	_last_variant[sound] = idx
+	p.stream = list[idx]
 	p.volume_db = master_db + volume_db
 	p.pitch_scale = clampf(pitch, 0.3, 3.0)
 	p.play()

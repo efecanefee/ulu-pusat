@@ -12,6 +12,13 @@ const SKULL := {
 	"karluk_kadin": [22, 4, 144, 151], "selcuklu": [5, 4, 163, 285], "kara_tolun": [4, 4, 231, 270],
 }
 
+## Başın resimdeki tepe (miğfer) kutusu [x0, y0, x1, y1]: giyilen miğfer buraya oturur, alt kenar = alın.
+const CROWN := {
+	"gokturk": [25, 30, 125, 98], "uygur": [55, 50, 215, 122], "hun": [35, 35, 200, 118],
+	"kipcak": [35, 60, 155, 130], "pecenek": [15, 45, 150, 105], "karluk": [65, 45, 215, 125],
+	"karluk_kadin": [30, 20, 140, 92], "selcuklu": [35, 55, 150, 135], "kara_tolun": [60, 60, 230, 140],
+}
+
 ## Ayar değerleri (çizim uzayında, ölçeksiz birim; 1 birim ≈ 1.3 ekran pikseli).
 const TORSO_TOP := -21.0     # gövde resminin üst kenarı (yaka)
 const TORSO_H := 44.0        # gövde resminin yüksekliği (etek dahil)
@@ -53,6 +60,8 @@ static func get_set(id: String) -> Dictionary:
 		var tex: Texture2D = s["head"]
 		var sk: Array = SKULL.get(id, [0, 0, tex.get_width(), tex.get_height()])
 		s["skull"] = Rect2(sk[0], sk[1], sk[2] - sk[0], sk[3] - sk[1])
+		var cr: Array = CROWN.get(id, [sk[0], sk[1], sk[2], sk[1] + (sk[3] - sk[1]) * 0.42])
+		s["crown"] = Rect2(cr[0], cr[1], cr[2] - cr[0], cr[3] - cr[1])
 	_cache[id] = s
 	return s
 
@@ -120,9 +129,19 @@ static func draw_gear(ci: CanvasItem, up: Transform2D, s: Dictionary, face: floa
 		var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
 		_draw_cuirass(ci, minf(tw, 34.0), armor)
 	if helmet >= 0:
+		# Miğfer, boyalı başın tepesine (kendi miğferinin/saçının üstüne) tam oturur.
+		var sk: Rect2 = s["skull"]
+		var k: float = HEAD_SIZE / maxf(maxf(sk.size.x, sk.size.y), 1.0)
+		var origin: Vector2 = head_c - (sk.position + sk.size * 0.5) * k
+		var cr: Rect2 = s.get("crown", Rect2(sk.position, Vector2(sk.size.x, sk.size.y * 0.42)))
+		var c := origin + Vector2(cr.position.x + cr.size.x * 0.5, cr.end.y) * k
+		var r: float = cr.size.x * 0.5 * k * 1.08
+		var sy: float = clampf(cr.size.y * k / (0.9 * r), 0.6, 1.6)
+		var xf: Transform2D = mirror
 		if down:
-			ci.draw_set_transform_matrix(mirror * Transform2D(0.35, head_c) * Transform2D(0.0, -head_c))
-		_draw_helmet(ci, head_c, HEAD_SIZE * 0.5, helmet)
+			xf = xf * Transform2D(0.35, head_c) * Transform2D(0.0, -head_c)
+		ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(1.0, sy), 0.0, c) * Transform2D(0.0, -c))
+		_draw_helmet(ci, c, r, helmet)
 	ci.draw_set_transform_matrix(up)
 
 
@@ -134,17 +153,18 @@ static func _poly(ci: CanvasItem, pts: PackedVector2Array, fill: Color, ink: flo
 
 
 static func _draw_cuirass(ci: CanvasItem, tw: float, armor: int) -> void:
-	var top: float = TORSO_TOP + 5.0
-	var waist: float = TORSO_TOP + TORSO_H * 0.62
-	var hw: float = tw * 0.36
-	var ww: float = tw * 0.3
+	# Boyalı gövdenin göğüs kısmına oturur (kollar ve etek görünür kalır).
+	var top: float = TORSO_TOP + 6.0
+	var waist: float = TORSO_TOP + TORSO_H * 0.56
+	var hw: float = tw * 0.29
+	var ww: float = tw * 0.25
 	var body := PackedVector2Array([Vector2(-hw, top + 2.0), Vector2(-hw * 0.4, top - 1.0), Vector2(hw * 0.4, top - 1.0),
 		Vector2(hw, top + 2.0), Vector2(ww, waist), Vector2(-ww, waist)])
 	if armor == 1:
 		_poly(ci, body, LEATHER)
 		# Dikiş çizgileri ve göğüste ışık.
 		for i in 3:
-			var y: float = top + 5.0 + i * 6.0
+			var y: float = top + 4.0 + i * 5.0
 			ci.draw_dashed_line(Vector2(-hw * 0.8, y), Vector2(hw * 0.8, y), LEATHER_DARK, 0.7, 1.6)
 		ci.draw_line(Vector2(hw * 0.2, top + 2.0), Vector2(hw * 0.5, waist - 4.0), LEATHER.lightened(0.3), 1.2)
 		# Kemer ve toka.
@@ -154,7 +174,7 @@ static func _draw_cuirass(ci: CanvasItem, tw: float, armor: int) -> void:
 		for i in 4:
 			var x: float = -ww + i * (ww * 2.0 / 4.0)
 			_poly(ci, PackedVector2Array([Vector2(x + 0.4, waist + 2.6), Vector2(x + ww * 0.5 - 0.4, waist + 2.6),
-				Vector2(x + ww * 0.5 - 0.8, waist + 9.0), Vector2(x + 0.8, waist + 9.0)]), LEATHER.darkened(0.12), 0.8)
+				Vector2(x + ww * 0.5 - 0.8, waist + 6.5), Vector2(x + 0.8, waist + 6.5)]), LEATHER.darkened(0.12), 0.8)
 	else:
 		_poly(ci, body, STEEL)
 		# Pul sıraları.
@@ -166,14 +186,14 @@ static func _draw_cuirass(ci: CanvasItem, tw: float, armor: int) -> void:
 			var n: int = 5
 			for c in n:
 				var x: float = -w + (c + 0.5 + (0.5 if r % 2 == 1 else 0.0)) * (w * 2.0 / float(n + 1))
-				ci.draw_arc(Vector2(x, y), 2.2, 0.0, PI, 6, STEEL_DARK, 0.8)
+				ci.draw_arc(Vector2(x, y), 1.8, 0.0, PI, 6, STEEL_DARK, 0.7)
 		ci.draw_line(Vector2(hw * 0.15, top + 1.0), Vector2(hw * 0.45, waist - 3.0), STEEL.lightened(0.35), 1.2)
 		ci.draw_rect(Rect2(-ww - 1.0, waist - 1.0, ww * 2.0 + 2.0, 3.0), TRIM_GOLD.darkened(0.2))
 		# Pullu etek (lamel).
 		for i in 5:
 			var x: float = -ww + i * (ww * 2.0 / 5.0)
 			_poly(ci, PackedVector2Array([Vector2(x + 0.3, waist + 2.0), Vector2(x + ww * 0.4 - 0.3, waist + 2.0),
-				Vector2(x + ww * 0.4 - 0.3, waist + 11.0), Vector2(x + 0.3, waist + 11.0)]), STEEL.darkened(0.1), 0.8)
+				Vector2(x + ww * 0.4 - 0.3, waist + 7.5), Vector2(x + 0.3, waist + 7.5)]), STEEL.darkened(0.1), 0.8)
 	# Yaka kenarı.
 	ci.draw_line(Vector2(-hw * 0.4, top - 1.0), Vector2(hw * 0.4, top - 1.0), TRIM_GOLD, 1.2)
 
@@ -251,7 +271,7 @@ static func draw_limb_gear(ci: CanvasItem, base: Transform2D, part: String, a: V
 	ci.draw_set_transform_matrix(base * Transform2D(d.angle(), a))
 	var fill: Color = LEATHER if armor == 1 else STEEL
 	var dark: Color = LEATHER_DARK if armor == 1 else STEEL_DARK
-	var w: float = L * (0.36 if part in ["upper_arm", "forearm"] else 0.42)
+	var w: float = L * (0.3 if part in ["upper_arm", "forearm"] else 0.34)
 	match part:
 		"upper_arm":
 			# Omuzluk.

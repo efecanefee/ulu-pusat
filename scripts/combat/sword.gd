@@ -285,7 +285,10 @@ func _physics_process(delta: float) -> void:
 				# Kısa basış (~0.15 sn) normal savuruştur; ondan sonrası güç biriktirir.
 				_charge_ratio = clampf((_charge_time - 0.15) / charge_full_time, 0.0, 1.0)
 				_lunge()
-				_sfx("swing", -2.0 + 4.0 * _charge_ratio, randf_range(0.95, 1.1) - 0.15 * _charge_ratio)
+				if _charge_ratio > 0.5:
+					_sfx("swing_heavy", 0.0, randf_range(0.95, 1.05))
+				else:
+					_sfx("swing", -3.0 + 3.0 * _charge_ratio, randf_range(0.93, 1.08))
 		elif _swing_time > _current_strike_time():
 			_swing_time = -1.0
 

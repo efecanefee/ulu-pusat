@@ -39,6 +39,9 @@ var _focus: Vector2 = Vector2.ZERO
 var _zoom_extra: float = 0.0
 var _zoom_target: float = 0.0
 var _zoom_hold: float = 0.0
+## Son kılıç çarpışma sesi (savunma olayı aynı karede gelirse susturulur).
+var _clash_player: AudioStreamPlayer
+var _clash_frame: int = -10
 
 
 func _ready() -> void:
@@ -59,7 +62,7 @@ func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:
 	_spawn_impact(point, strength, Color(1.0, 0.9, 0.6))
 	_focus = point
 	_kick_zoom(zoom_hit * strength, 0.2)
-	_sfx("hit", -8.0 + 8.0 * strength, randf_range(0.9, 1.1) - 0.15 * strength)
+	_sfx("hit", -7.0 + 7.0 * strength, randf_range(0.94, 1.06) - 0.1 * strength)
 
 
 ## Kılıç kılıca çarptı (savunma): daha kısa duraklama, mavi-beyaz kıvılcım.
@@ -69,18 +72,24 @@ func on_clash(point: Vector2, speed: float) -> void:
 	_shake = maxf(_shake, shake_max * strength)
 	_spawn_sparks(point, strength, Color(0.75, 0.85, 1.0))
 	_spawn_impact(point, strength * 0.7, Color(0.75, 0.85, 1.0))
-	_sfx("clash", -6.0 + 6.0 * strength, randf_range(0.9, 1.15))
+	_clash_player = _sfx("clash", -6.0 + 6.0 * strength, randf_range(0.93, 1.07))
+	_clash_frame = Engine.get_physics_frames()
 
 
 ## Savunma olayı (combat_system.guard_event): blok, parry ya da savunma kırılması.
 func on_guard_event(kind: String, point: Vector2) -> void:
+	# Aynı anda çalan kılıç çarpışma sesinin yerini savunma sesi alır.
+	if _clash_player != null and is_instance_valid(_clash_player) \
+			and Engine.get_physics_frames() - _clash_frame <= 1:
+		_clash_player.stop()
+	_clash_player = null
 	match kind:
 		"parry":
 			_start_hitstop(hitstop_max * 1.2)
 			_shake = maxf(_shake, shake_max * 0.6)
 			_spawn_sparks(point, 1.0, Color(1.0, 0.95, 0.6))
 			_spawn_impact(point, 1.0, Color(1.0, 0.92, 0.5))
-			_sfx("clash", 2.0, 1.35)
+			_sfx("parry", 0.0, randf_range(0.96, 1.04))
 			slowmo(0.35, 0.45)
 			_float_text(point, tr("PARRY!"), Color(1.0, 0.88, 0.35), 54)
 		"break":
@@ -88,9 +97,10 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_shake = maxf(_shake, shake_max)
 			_spawn_sparks(point, 1.0, Color(1.0, 0.5, 0.3))
 			_spawn_impact(point, 1.0, Color(1.0, 0.45, 0.25))
-			_sfx("knockdown", -2.0, 1.2)
+			_sfx("guard_break", 0.0, randf_range(0.95, 1.03))
 			_float_text(point, tr("SAVUNMA KIRILDI"), Color(1.0, 0.45, 0.3), 44)
 		_:
+			_sfx("block", -3.0, randf_range(0.92, 1.08))
 			_float_text(point, tr("BLOK"), Color(0.75, 0.88, 1.0), 34)
 
 
@@ -129,10 +139,11 @@ func _kick_zoom(amount: float, hold: float) -> void:
 	_zoom_hold = maxf(_zoom_hold, hold)
 
 
-func _sfx(sound: String, volume_db: float, pitch: float) -> void:
+func _sfx(sound: String, volume_db: float, pitch: float) -> AudioStreamPlayer:
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	if sfx:
-		sfx.call("play", sound, volume_db, pitch)
+		return sfx.call("play", sound, volume_db, pitch)
+	return null
 
 
 func _start_hitstop(duration: float) -> void:
