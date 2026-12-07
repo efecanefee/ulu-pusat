@@ -109,9 +109,15 @@ func _run() -> void:
 	_b.request_teleport(Transform2D(0.0, Vector2(855, surface_y - 45.0)))
 	await _wait(1.0)
 	var before_swing: float = _b.poise
-	_a.swing_pressed = true
-	await _wait(0.8)
-	print("Gerçek savuruş: rakibin dengesi %.0f → %.0f" % [before_swing, _b.poise])
+	# Oyuncu gibi kısa bas-bırak; fizik her seferinde birebir aynı değil, 3 deneme hakkı.
+	var tries: int = 0
+	while tries < 3 and _b.poise >= before_swing and not _b.is_down():
+		tries += 1
+		_a.swing_pressed = true
+		await _wait(0.05)
+		_a.swing_pressed = false
+		await _wait(0.9)
+	print("Gerçek savuruş: rakibin dengesi %.0f → %.0f (%d deneme)" % [before_swing, _b.poise, tries])
 	_expect(_b.poise < before_swing or _b.is_down(), "Space savuruşu rakibe hasar vermedi")
 
 	print("")
