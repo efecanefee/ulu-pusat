@@ -12,6 +12,7 @@ const EQUIPMENT_SCENE := "res://scenes/main/equipment.tscn"
 
 var _confirm_new: bool = false
 var _new_button: Button
+var _quit_button: Button
 var _first: Button
 var _time: float = 0.0
 var _bg: Control
@@ -116,7 +117,9 @@ func _build() -> void:
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
 	_button(box, "Başarımlar", _open_achievements)
 	_button(box, "Ayarlar", _open_settings)
-	_button(box, "Oyundan çık", func() -> void: get_tree().quit())
+	_quit_button = _button(box, "Oyundan çık", func() -> void:
+		print("[ULU] Çıkış: Oyundan çık düğmesi")
+		get_tree().quit())
 	var ver := Label.new()
 	ver.text = "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	ver.position = Vector2(24, 1036)
@@ -221,12 +224,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
 		if get_node_or_null("SettingsPanel") == null and get_node_or_null("AchievementsPanel") == null:
-			get_tree().quit()
+			# Esc oyunu hemen kapatmaz (başka ekrandan Esc'le dönen oyuncu yanlışlıkla çıkmasın):
+			# "Oyundan çık" düğmesini seçer; ikinci Esc ya da Enter ile çıkılır.
+			if _quit_button and _quit_button.has_focus():
+				print("[ULU] Çıkış: ana menüde Esc (ikinci basış)")
+				get_tree().quit()
+			elif _quit_button:
+				_quit_button.grab_focus()
+			get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	_bg.queue_redraw()
+	if not _has_cover:
+		_bg.queue_redraw()
 
 
 func _draw_bg() -> void:

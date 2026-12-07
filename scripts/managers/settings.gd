@@ -135,6 +135,12 @@ func apply_audio() -> void:
 
 func apply_video() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	# Bazı dizüstülerde (NVIDIA Optimus) dikey eşitleme yok sayılıyor ve oyun binlerce FPS'e çıkıyor:
+	# ekran kartı tam yükte çalışıp kare sunumu düzensizleşiyor. Kareyi ekran yenileme hızıyla sınırla.
+	var hz: float = DisplayServer.screen_get_refresh_rate()
+	if hz < 30.0:
+		hz = 60.0
+	Engine.max_fps = int(roundf(hz)) if vsync else maxi(int(roundf(hz)) * 2, 240)
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	else:
@@ -234,3 +240,11 @@ func _add_joy_axis(action: String, axis: JoyAxis, dir: float) -> void:
 	ev.axis = axis
 	ev.axis_value = dir
 	InputMap.action_add_event(action, ev)
+
+
+## Oyun kapanırken sebebi kayda yazılsın (beklenmedik kapanmaları ayırt etmek için).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		print("[ULU] Çıkış: pencere kapatma isteği (Alt+F4 / X / sistem)")
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		print("[ULU] Pencere odağı kaybetti")
