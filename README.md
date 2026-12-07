@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  Godot 4.7 · GDScript · Windows · Sürüm 0.9.0
+  Godot 4.7 · GDScript · Windows · Sürüm 1.0.0
 </p>
 
 ---

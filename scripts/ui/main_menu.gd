@@ -117,6 +117,12 @@ func _build() -> void:
 	_button(box, "Başarımlar", _open_achievements)
 	_button(box, "Ayarlar", _open_settings)
 	_button(box, "Oyundan çık", func() -> void: get_tree().quit())
+	var ver := Label.new()
+	ver.text = "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	ver.position = Vector2(24, 1036)
+	ver.add_theme_font_size_override("font_size", 18)
+	ver.modulate = Color(0.75, 0.72, 0.65, 0.7)
+	add_child(ver)
 
 
 func _open_achievements() -> void:

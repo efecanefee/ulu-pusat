@@ -48,7 +48,7 @@ Kayra: What are they saying?
 
 Umay: They've never seen a groom walk so slowly to his bride's tent.
 
->>> A question | oba
+>>> A question | bir_soru
 In the afternoon they shot arrows. Umay won, as always.
 
 As she unstrung her bow, she asked without looking at Kayra:
@@ -61,7 +61,7 @@ Umay laughed, but her eyes did not.
 
 Umay: Not yet.
 
->>> The Keeper's chest | oba
+>>> The Keeper's chest | bekci_sandigi
 Toward evening Kayra went into the tent of Umay's father, Bilge İnal, to help him.
 
 In the corner stood an old chest covered in felt. As Kayra passed it, something clinked inside. The sound of iron touching iron.
@@ -83,7 +83,7 @@ Kayra knelt there for a long time. A single thought filled his mind, and that th
 
 If only I had been there.
 
->>> Ransom | baskin
+>>> Ransom | fidye
 Words had been carved into the pole of Bilge İnal's tent:
 
 "Bring me the sword the Keepers hide. Take back your daughter."
@@ -158,7 +158,7 @@ From that day on he never looked at the sword for long again. He tried not to.
 
 === ara_1 ===
 
->>> Your tribe behind you | yemin
+>>> Your tribe behind you | boy_arkanda
 The bey of the {boy} rode with Kayra to the edge of the camp. He stroked the neck of Kayra's horse and walked beside him for a long time without a word.
 
 At last he stopped.
@@ -182,7 +182,7 @@ Master: Good. Again.
 
 Kayra raised the sword. On the back of his right hand was an old arrow scar.
 
->>> Morning | yemin
+>>> Morning | sabah
 When Kayra woke, the dream was still warm. My childhood, he thought. My first training with my master.
 
 He raised his hand and looked. There was no scar.
@@ -207,7 +207,7 @@ He counted the marks on the stones once more. Seven of them. None pointed north.
 
 Kayra paid it no mind.
 
->>> Dream: Far away | ruya
+>>> Dream: Far away | ruya_uzak
 That night he dreamed of Umay.
 
 In the middle of the steppe, her back to him.
@@ -267,7 +267,7 @@ Kara Tolun: ...I used to look like that too.
 
 Kayra spat after him. He's afraid, he thought. He's afraid of me.
 
->>> Dream: Doubt | ruya
+>>> Dream: Doubt | ruya_suphe
 That night the voice came again. But this time it was not quite Kayra's voice. A little deeper. A little closer.
 
 We could have killed him.
@@ -338,7 +338,7 @@ As he rose, he said only one thing:
 
 Kutluğ: Do not touch the armor.
 
->>> No dream | ruya
+>>> No dream | ruya_yok
 That night Kayra did not dream.
 
 For the first time in weeks. He slept and he woke; there was nothing in between.
@@ -474,7 +474,7 @@ Kara Tolun waited in the middle. The seal on the chest of the Ulu Zırh glowed s
 
 At the edge of the arena, in an iron cage, was Umay.
 
->>> Umay | kut
+>>> Umay | kafes_umay
 For the first time in weeks, their eyes met.
 
 Kayra wanted to say something. But Umay spoke first:
@@ -489,7 +489,7 @@ Umay: You brought the sword.
 
 She did not thank him. She did not cry. Then she took her eyes off Kayra and fixed them on the seal on the armor's chest. She never looked away from it again.
 
->>> A whisper | kut
+>>> A whisper | fisilti
 Kara Tolun drew his sword. The drum grew taut. Beneath the clouds, the seven tribes waited.
 
 Before the duel began, he spoke in a voice only Kayra could hear:
@@ -554,7 +554,7 @@ It was the past.
 
 But if you let go, it will be the future too.
 
->>> This time | tolun_yuzu
+>>> This time | tolun_son
 Kara Tolun lay down on the ground. Without the armor, he looked tiny.
 
 He took Kayra's wrist. His fingers were ice cold.
@@ -606,7 +606,7 @@ Kutluğ and Umay sealed the two pieces apart by the Keepers' töre. They carried
 
 They put the whole steppe between them.
 
->>> The years | son_a
+>>> The years | yillar
 Twice the tribes came to the brink of war. Both times they talked among themselves and turned back. They were not safe. But their choices were their own.
 
 Kayra and Umay married at a great feast attended by all seven tribes.

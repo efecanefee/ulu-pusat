@@ -65,7 +65,7 @@ Kayra: Ne diyorlarmış?
 
 Umay: Gelin çadırına bu kadar ağır giden damat görmemişler.
 
->>> Bir soru | oba
+>>> Bir soru | bir_soru
 Öğleden sonra ok attılar. Umay her zamanki gibi kazandı.
 
 Yayını gevşetirken, Kayra'ya bakmadan sordu:
@@ -78,7 +78,7 @@ Umay güldü, ama gözleri gülmedi.
 
 Umay: Şimdilik değil.
 
->>> Bekçinin sandığı | oba
+>>> Bekçinin sandığı | bekci_sandigi
 Akşama doğru Kayra, Umay'ın babası Bilge İnal'e yardım etmek için çadırına girdi.
 
 Köşede, keçeyle örtülü eski bir sandık duruyordu. Kayra yanından geçerken sandığın içinden bir tıkırtı geldi. Demirin demire değdiği bir ses.
@@ -100,7 +100,7 @@ Kayra uzun süre orada diz çöktü. Aklında tek bir düşünce vardı ve o dü
 
 Orada olsaydım.
 
->>> Fidye | baskin
+>>> Fidye | fidye
 Bilge İnal'in çadırının direğine bir söz kazınmıştı:
 
 "Bekçilerin sakladığı kılıcı bana getir. Kızını al."
@@ -175,7 +175,7 @@ O günden sonra kılıca bir daha uzun uzun bakmadı. Bakmamaya çalıştı.
 
 === ara_1 ===
 
->>> Boyun arkanda | yemin
+>>> Boyun arkanda | boy_arkanda
 {boy} beyi Kayra'yı obanın çıkışına kadar uğurladı. Atının boynunu sıvazladı, bir şey söylemeden uzun süre yürüdü yanında.
 
 Sonunda durdu.
@@ -197,7 +197,7 @@ Usta: Güzel. Bir daha.
 
 Kayra kılıcı kaldırdı. Sağ elinin üstünde eski bir ok yarası vardı.
 
->>> Sabah | yemin
+>>> Sabah | sabah
 Kayra uyandığında rüya hâlâ sıcaktı. Çocukluğum, diye düşündü. Ustamla ilk idmanım.
 
 Elini kaldırıp baktı. Yara yoktu.
@@ -222,7 +222,7 @@ Taşlardaki işaretleri bir kez daha saydı. Yedi tane. Hepsi kuzeyi değil, gel
 
 Kayra bunu önemsemedi.
 
->>> Rüya: Uzak | ruya
+>>> Rüya: Uzak | ruya_uzak
 O gece rüyasında Umay'ı gördü.
 
 Bozkırın ortasında, sırtı ona dönük.
@@ -280,7 +280,7 @@ Kara Tolun: ...ben de böyle bakardım.
 
 Kayra onun arkasından tükürdü. Korkuyor, diye düşündü. Benden korkuyor.
 
->>> Rüya: Şüphe | ruya
+>>> Rüya: Şüphe | ruya_suphe
 O gece ses yine geldi. Ama bu kez Kayra'nın sesi değildi tam olarak. Biraz daha derin. Biraz daha yakın.
 
 Onu öldürebilirdik.
@@ -348,7 +348,7 @@ Kalkarken yalnızca bir şey söyledi:
 
 Kutluğ: Zırha dokunma.
 
->>> Rüya yok | ruya
+>>> Rüya yok | ruya_yok
 O gece Kayra rüya görmedi.
 
 Haftalardır ilk kez. Uyudu ve uyandı; arada hiçbir şey yoktu.
@@ -474,7 +474,7 @@ Kara Tolun ortada bekliyordu. Ulu Zırh'ın göğsündeki mühür yavaşça nefe
 
 Arenanın kenarında, demir bir kafeste Umay vardı.
 
->>> Umay | kut
+>>> Umay | kafes_umay
 Haftalardır ilk kez göz göze geldiler.
 
 Kayra bir şey söylemek istedi. Ama önce Umay konuştu:
@@ -489,7 +489,7 @@ Umay: Kılıcı getirdin.
 
 Teşekkür etmedi. Ağlamadı. Sonra gözlerini Kayra'dan çekti ve zırhın göğsündeki mühre dikti. Bir daha oradan ayırmadı.
 
->>> Fısıltı | kut
+>>> Fısıltı | fisilti
 Kara Tolun kılıcını çekti. Davul gerildi. Yedi boy, bulutların altında bekliyordu.
 
 Dövüş başlamadan, yalnızca Kayra'nın duyabileceği bir sesle konuştu:
@@ -552,7 +552,7 @@ Evet, dedi ses. Hiç saklamadan.
 Geçmişti.
 Ama sen bırakırsan, gelecek de olacak.
 
->>> Bu kez | tolun_yuzu
+>>> Bu kez | tolun_son
 Kara Tolun yere uzandı. Zırhsız, küçücük görünüyordu.
 
 Kayra'nın bileğini tuttu. Parmakları buz gibiydi.
@@ -604,7 +604,7 @@ Kutluğ ve Umay, Bekçi töresiyle iki parçayı ayrı ayrı mühürlediler. Pus
 
 İkisinin arasına bütün bozkırı koydular.
 
->>> Yıllar | son_a
+>>> Yıllar | yillar
 Boylar iki kez savaşın eşiğine geldi. İkisinde de kendi aralarında konuşup geri döndüler. Güvende değillerdi. Ama kararları kendilerinindi.
 
 Kayra ile Umay, yedi boyun katıldığı büyük bir toyla evlendiler.

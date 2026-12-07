@@ -12,8 +12,8 @@ config_version=5
 
 config/name="Ulu Pusat"
 config/description="2D fizik tabanlı arena dövüş oyunu — fiziksel kılıç dövüşü"
+config/version="1.0.0"
 run/main_scene="res://scenes/main/main_menu.tscn"
-config/version="0.9.0"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.02, 0.015, 0.02, 1)
 config/icon="res://assets/ui/icon.png"
