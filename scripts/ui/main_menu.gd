@@ -173,22 +173,41 @@ func _build_cover() -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(art)
-	# Resmin sol kenarı arka plana yumuşakça karışır.
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0.03, 0.03, 0.05, 1.0))
-	grad.set_color(1, Color(0.03, 0.03, 0.05, 0.0))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.width = 256
-	gt.height = 4
-	var fade := TextureRect.new()
-	fade.texture = gt
-	fade.position = Vector2(1920.0 - COVER_W - 2.0, 0)
-	fade.size = Vector2(260, 1080)
-	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fade.stretch_mode = TextureRect.STRETCH_SCALE
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(fade)
+	# Resmin sol kenarı arka plana yumuşakça karışır (keskin dikiş olmasın): saydamlık maskesi.
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform float fade = 0.42;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float a = smoothstep(0.0, fade, UV.x);
+	c.a *= a * a * (3.0 - 2.0 * a);
+	COLOR = c * COLOR;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	art.material = mat
+	art.position = Vector2(1920.0 - COVER_W - 160.0, 0)
+	art.size = Vector2(COVER_W + 160.0, 1080)
+	# Bulanık arka plan daha koyu ve sade (lekeler kirli görünmesin), kenarlarda hafif karartma.
+	bg.modulate = Color(0.5, 0.46, 0.43)
+	var vg := Gradient.new()
+	vg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	vg.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.15), Color(0, 0, 0, 0.6)])
+	var vt := GradientTexture2D.new()
+	vt.gradient = vg
+	vt.fill = GradientTexture2D.FILL_RADIAL
+	vt.fill_from = Vector2(0.35, 0.45)
+	vt.fill_to = Vector2(1.05, 1.0)
+	vt.width = 256
+	vt.height = 144
+	var vignette := TextureRect.new()
+	vignette.texture = vt
+	vignette.size = Vector2(1920, 1080)
+	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(vignette)
+	move_child(vignette, art.get_index())
 	var tw := create_tween().set_loops()
 	tw.tween_property(art, "modulate", Color(1.06, 1.02, 0.96), 3.0).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(art, "modulate", Color(1, 1, 1), 3.0).set_trans(Tween.TRANS_SINE)

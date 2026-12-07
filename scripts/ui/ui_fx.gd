@@ -50,8 +50,8 @@ func _on_node_added(n: Node) -> void:
 		return
 	b.mouse_entered.connect(_hover.bind(b, true))
 	b.mouse_exited.connect(_hover.bind(b, false))
-	b.focus_entered.connect(_hover.bind(b, true))
-	b.focus_exited.connect(_hover.bind(b, false))
+	# Klavye/kol ile seçilen düğme büyümez (yanındakilerle hizası bozulmasın); temanın altın çerçevesi yeter.
+	b.focus_entered.connect(_focus_sound.bind(b))
 	b.pressed.connect(_click)
 
 
@@ -62,6 +62,11 @@ func _hover(b: BaseButton, on: bool) -> void:
 	var tw := b.create_tween()
 	tw.tween_property(b, "scale", Vector2.ONE * (HOVER_SCALE if on else 1.0), 0.08)
 	if on and _now() > _quiet_until:
+		_sfx("ui_hover", -12.0, randf_range(0.97, 1.03))
+
+
+func _focus_sound(b: BaseButton) -> void:
+	if is_instance_valid(b) and not b.disabled and _now() > _quiet_until and not b.is_hovered():
 		_sfx("ui_hover", -12.0, randf_range(0.97, 1.03))
 
 
