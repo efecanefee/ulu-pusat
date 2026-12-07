@@ -81,6 +81,10 @@ func _set_lang(lang: String) -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	# Godot bu klasördeki ekran görüntülerini içe aktarmasın.
+	var gi := FileAccess.open(OUT + ".gdignore", FileAccess.WRITE)
+	if gi != null:
+		gi.close()
 	_backup(false)
 	var st: Node = root.get_node_or_null("Settings")
 	if st:
