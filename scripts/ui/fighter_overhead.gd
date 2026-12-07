@@ -44,7 +44,7 @@ func _draw() -> void:
 	var half: Vector2 = bar_size * 0.5
 	var rect := Rect2(-half, bar_size)
 	if tag != "":
-		_text(tag, Vector2(0, 18), 20, tag_color)
+		_text(tr(tag), Vector2(0, 18), 20, tag_color)
 		if tag_arrow:
 			var bob: float = 2.0 * sin(_time * 5.0)
 			draw_colored_polygon(PackedVector2Array([Vector2(-9, 24 + bob), Vector2(9, 24 + bob), Vector2(0, 35 + bob)]), tag_color)

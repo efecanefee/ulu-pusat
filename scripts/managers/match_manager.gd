@@ -112,10 +112,10 @@ func _ready() -> void:
 		# Boyalı görünüş: kadın savaşçının kendi resim seti varsa onu giyer (Karluk: Aybike, Bilgesu).
 		if Campaign.FEMALE_NAMES.has(who) and not FighterSprites.get_set(theirs.id + "_kadin").is_empty():
 			enemy.call("set_sprite_set", theirs.id + "_kadin", enemy.get("sprite_tint"))
-	player.display_name = ("Kayra (%s)" if _campaign else "Sen (%s)") % mine.display_name
-	enemy.display_name = theirs.display_name
+	player.display_name = ("Kayra (%s)" if _campaign else tr("Sen (%s)")) % tr(mine.display_name)
+	enemy.display_name = tr(theirs.display_name)
 	if _campaign:
-		enemy.display_name = str(_cm["name"]) if _cm["kind"] == "final" else "%s (%s)" % [_cm["name"], theirs.display_name]
+		enemy.display_name = str(_cm["name"]) if _cm["kind"] == "final" else "%s (%s)" % [_cm["name"], tr(theirs.display_name)]
 		combat.knockdowns_to_win = int(_cm["points"])
 		Campaign.apply_ai(ai, Campaign.ai_settings(float(_cm["level"]), str(_cm["style"])))
 	player.surface_y = trampoline.get_surface_y()
