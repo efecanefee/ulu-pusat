@@ -101,6 +101,7 @@ func _ready() -> void:
 	_set_hair(player, 3, Color(0.1, 0.07, 0.05), 0)
 	if _campaign and _cm["kind"] == "final":
 		_set_hair(enemy, 2, Color(0.78, 0.78, 0.76), 2)
+		_kara_tolun_body()
 	else:
 		var who: String = str(_cm.get("name", "")) if _campaign else "%s%d" % [theirs.id, randi()]
 		_person_look(enemy, who)
@@ -410,6 +411,20 @@ func _kara_tolun() -> TribeData:
 	t.accent_color = Color(0.75, 0.16, 0.1)
 	t.headgear = TribeData.Headgear.MASK_HELMET
 	return t
+
+
+## Kara Tolun herkesten iri ve çift taraflı balta kullanır: uzun menzil, ağır vuruş.
+func _kara_tolun_body() -> void:
+	if enemy.has_meta("tolun_body"):
+		return
+	enemy.set_meta("tolun_body", true)
+	enemy.set("body_scale", 1.22)
+	var sw: Node = enemy.get("sword")
+	if sw:
+		sw.set("weapon_style", 1)
+		if sw.has_method("set_length"):
+			sw.call("set_length", float(sw.get("length")) * 1.3)
+		sw.set("knockback_multiplier", float(sw.get("knockback_multiplier")) * 1.2)
 
 
 func _campaign_over(player_won: bool) -> void:

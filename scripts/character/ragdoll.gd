@@ -69,7 +69,12 @@ func _build() -> void:
 func _make_limb(limb_name: String, root: Vector2, side: float, kind: String, seg_len: float,
 		w1: float, w2: float, m1: float, m2: float, cloth: Color, end_col: Color, end_r: float,
 		lower_col: Color = Color(0, 0, 0, 0)) -> void:
-	root = FighterArt.vis(root)
+	root = _sc(FighterArt.vis(root))
+	var k: float = _scale()
+	seg_len *= k
+	w1 *= k
+	w2 *= k
+	end_r *= k
 	var xf: Transform2D = fighter.global_transform
 	var down_angle: float = xf.get_rotation() + PI * 0.5
 	var upper := _segment(limb_name + "_upper", seg_len, w1, m1, cloth, Color(0, 0, 0, 0), 0.0)
@@ -86,9 +91,9 @@ func _make_limb(limb_name: String, root: Vector2, side: float, kind: String, seg
 ## Çizim kutunun üstüne taştığı için başı ayrı, ağırlıksız bir parça olarak boyuna bağlarız.
 func _make_head() -> void:
 	var xf: Transform2D = fighter.global_transform
-	var neck: Vector2 = FighterArt.vis(Vector2(0, -17 - FighterArt.BODY_LIFT))
-	var head_len: float = (FighterArt.HEAD_R * 2.0 - 4.0) * FighterArt.VIS_SCALE * 0.5
-	var head := _segment("head", head_len, FighterArt.HEAD_R * 2.0 * FighterArt.VIS_SCALE, limb_mass,
+	var neck: Vector2 = _sc(FighterArt.vis(Vector2(0, -17 - FighterArt.BODY_LIFT)))
+	var head_len: float = (FighterArt.HEAD_R * 2.0 - 4.0) * FighterArt.VIS_SCALE * 0.5 * _scale()
+	var head := _segment("head", head_len, FighterArt.HEAD_R * 2.0 * FighterArt.VIS_SCALE * _scale(), limb_mass,
 		Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0.0)
 	head.set("draw_enabled", false)
 	head.global_transform = Transform2D(xf.get_rotation() - PI * 0.5, xf * neck)
@@ -121,6 +126,18 @@ func _pin(a: PhysicsBody2D, b: PhysicsBody2D, at: Vector2) -> void:
 	j.global_position = at
 	j.node_a = j.get_path_to(a)
 	j.node_b = j.get_path_to(b)
+
+
+## Savaşçının görünüş ölçeği (body_scale; Kara Tolun daha iri).
+func _scale() -> float:
+	var v: Variant = fighter.get("body_scale")
+	return float(v) if v != null else 1.0
+
+
+## Noktayı ayak hizası sabit kalacak biçimde ölçekler.
+func _sc(p: Vector2) -> Vector2:
+	var k: float = _scale()
+	return Vector2(p.x * k, FighterArt.FOOT_Y + (p.y - FighterArt.FOOT_Y) * k)
 
 
 ## Boyalı parça resimlerini kol ve bacaklara verir (id boşsa ya da resim yoksa kodla çizilir).
@@ -179,6 +196,7 @@ func _physics_process(delta: float) -> void:
 		var target: Vector2 = targets[key]
 		if key != "arm_front":
 			target = FighterArt.vis(target)
+		target = _sc(target)
 		var root: Vector2 = L["root"]
 		var bend: Vector2
 		if L["kind"] == "leg":

@@ -25,6 +25,8 @@ enum Stance { IDLE, ATTACK, GUARD }
 @export var hit_width: float = 16.0
 ## Kabza görünüşü (pusat): 0 oba, 1 hafif (Uygur), 2 ağır (Karluk).
 var hilt_style: int = 0
+## Silah görünüşü: 0 kılıç (Pusat), 1 çift taraflı balta (Kara Tolun).
+var weapon_style: int = 0
 var _swing_buffer: float = 0.0
 
 @export_group("Boşta (imleci yavaşça izler)")
@@ -516,6 +518,9 @@ func _draw_trail() -> void:
 
 func _draw() -> void:
 	_draw_trail()
+	if weapon_style == 1:
+		_draw_axe()
+		return
 	var w: float = blade_width
 	# Kabza ve balçak (pusata göre).
 	match hilt_style:
@@ -559,6 +564,38 @@ func _draw() -> void:
 		Vector2(21.0, -w * 0.5), Vector2(length - 10.0, -w * 0.5),
 		Vector2(length, 0.0), Vector2(length - 10.0, w * 0.5), Vector2(21.0, w * 0.5)
 	]), blade_color)
+
+
+## Kara Tolun'un çift taraflı baltası: uzun sap, ucunda iki yanlı hilal ağız.
+func _draw_axe() -> void:
+	var ink := Color(0.04, 0.03, 0.03)
+	var haft_end: float = length - 6.0
+	draw_rect(Rect2(Vector2(-6.0, -4.5), Vector2(haft_end + 6.0, 9.0)), ink)
+	draw_rect(Rect2(Vector2(-5.0, -3.2), Vector2(haft_end + 4.0, 6.4)), Color(0.24, 0.15, 0.09))
+	for i in 5:
+		draw_line(Vector2(2.0 + i * 5.0, -3.2), Vector2(5.0 + i * 5.0, 3.2), Color(0.55, 0.12, 0.08), 1.6)
+	var edge: Color = Color(0.62, 0.62, 0.66)
+	var charge: float = get_charge()
+	if stance == Stance.ATTACK:
+		edge = Color(0.8, 0.78, 0.74).lerp(Color(1.0, 0.5, 0.15), charge)
+	elif stance == Stance.GUARD:
+		edge = Color(0.6, 0.68, 0.85)
+	if charge > 0.0:
+		draw_circle(Vector2(length - 22.0, 0.0), 26.0 + 10.0 * charge, Color(charge_color.r, charge_color.g, charge_color.b, 0.15 + 0.3 * charge))
+	var c := Vector2(length - 22.0, 0.0)
+	for side in [-1.0, 1.0]:
+		var pts := PackedVector2Array([
+			c + Vector2(-9.0, side * 4.0), c + Vector2(-16.0, side * 16.0), c + Vector2(-13.0, side * 27.0),
+			c + Vector2(0.0, side * 31.0), c + Vector2(13.0, side * 27.0), c + Vector2(16.0, side * 16.0),
+			c + Vector2(9.0, side * 4.0)])
+		var o := pts.duplicate()
+		o.append(pts[0])
+		draw_colored_polygon(pts, edge)
+		draw_polyline(o, ink, 2.0)
+		draw_line(c + Vector2(-12.0, side * 26.0), c + Vector2(12.0, side * 26.0), edge.lightened(0.35), 1.5)
+	draw_circle(c, 6.0, ink)
+	draw_circle(c, 4.5, Color(0.55, 0.12, 0.08))
+	draw_colored_polygon(PackedVector2Array([Vector2(haft_end, -3.5), Vector2(length + 6.0, 0.0), Vector2(haft_end, 3.5)]), edge)
 
 
 func _process(delta: float) -> void:

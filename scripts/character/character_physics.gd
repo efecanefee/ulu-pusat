@@ -177,6 +177,8 @@ var _hurt: float = 0.0
 var attack_lock: float = 0.0
 ## Şampiyon gücü kalkanı: "" yok, "dome" hasar almaz, "counter" karşı duruş (champion_power.gd).
 var power_shield: String = ""
+## Görünüş ölçeği (Kara Tolun 1.22): ayaklar yerinde kalır, gövde ve kol/bacaklar büyür. Ragdoll kurulmadan önce ayarlanmalı.
+var body_scale: float = 1.0
 var stun_time: float = 0.0
 var guard_cooldown: float = 0.0
 var _guard_age: float = 99.0
@@ -627,7 +629,7 @@ func _draw() -> void:
 	FighterArt.draw_fighter(self, {
 		"face": _look_face, "foot_back": _foot_back, "foot_front": _foot_front,
 		"hand_main": FighterArt.unvis(_hand_main), "hand_free": _hand_free, "down": is_down(),
-		"no_limbs": ragdoll != null,
+		"no_limbs": ragdoll != null, "xf": _scale_xf(),
 	}, {
 		"body_color": body_color, "accent": accent_color,
 		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style, "helmet": helmet_style,
@@ -654,11 +656,18 @@ func set_sprite_set(id: String, tint: Color = Color.WHITE) -> void:
 
 ## Kırmızı silüet: gövde, baş ve kol/bacak parçaları kalınlaştırılarak arkaya çizilir; üstlerine
 ## normal parçalar gelince yalnızca dış kenar kırmızı görünür. Saydamlık düğümün modulate'iyle verilir.
+## body_scale için çizim dönüşümü: ayak hizası (FOOT_Y) sabit kalır.
+func _scale_xf() -> Transform2D:
+	if is_equal_approx(body_scale, 1.0):
+		return Transform2D.IDENTITY
+	return Transform2D(0.0, Vector2.ONE * body_scale, 0.0, Vector2(0.0, FighterArt.FOOT_Y * (1.0 - body_scale)))
+
+
 func _draw_hurt_outline() -> void:
 	var o: Node2D = _hurt_outline
 	var red := Color(1.0, 0.12, 0.08)
 	var pad: float = 3.0
-	o.draw_set_transform_matrix(FighterArt.vis_xf() * Transform2D(0.0, Vector2(0.0, -FighterArt.BODY_LIFT)))
+	o.draw_set_transform_matrix(_scale_xf() * FighterArt.vis_xf() * Transform2D(0.0, Vector2(0.0, -FighterArt.BODY_LIFT)))
 	o.draw_rect(Rect2(-14, -17, 28, 29).grow(pad / FighterArt.VIS_SCALE), red)
 	o.draw_circle(FighterArt.HEAD_C0, FighterArt.HEAD_R + pad / FighterArt.VIS_SCALE, red)
 	o.draw_set_transform_matrix(Transform2D.IDENTITY)
