@@ -143,13 +143,19 @@ func _run() -> void:
 		var story: Node = await _open(Campaign.STORY_SCENE, 50)
 		if story == null:
 			continue
-		var pages: int = (story.get("_pages") as Array).size()
-		for p in pages:
-			await _wait(25)
-			await _shot("40_story_%s_%02d" % [sid, p])
-			if p < pages - 1:
-				story.call("_next")
-		_log("story %s pages=%d" % [sid, pages])
+		var steps: int = (story.get("_steps") as Array).size()
+		var picks: Array = []
+		for k in 6:
+			var idx: int = int(round(k * (steps - 1) / 5.0))
+			if not picks.has(idx):
+				picks.append(idx)
+		for idx in picks:
+			story.call("_goto", idx)
+			await _wait(20)
+			story.get("_box").call("complete")
+			await _wait(8)
+			await _shot("40_story_%s_%02d" % [sid, idx])
+		_log("story %s steps=%d" % [sid, steps])
 
 	# 5) İngilizce.
 	_set_lang("en")
@@ -157,7 +163,12 @@ func _run() -> void:
 	await _shot("50_en_menu")
 	Campaign.story_id = "intro"
 	Campaign.story_next = Campaign.MENU_SCENE
-	await _open(Campaign.STORY_SCENE, 90)
+	var en_story: Node = await _open(Campaign.STORY_SCENE, 90)
+	if en_story:
+		en_story.call("_goto", 4)
+		await _wait(20)
+		en_story.get("_box").call("complete")
+		await _wait(8)
 	await _shot("51_en_story")
 	await _open("res://scenes/main/equipment.tscn")
 	await _shot("52_en_equipment")

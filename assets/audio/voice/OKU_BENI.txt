@@ -1,0 +1,17 @@
+ULU PUSAT — HİKÂYE SESLENDİRMESİ
+
+Hikâye ekranında her paragraf ayrı bir adımdır (anlatıcı ya da bir karakterin repliği).
+Bu klasöre bir adımın ses dosyasını koyarsan, o adım açılınca kendiliğinden çalar.
+Dosya yoksa adım sessiz geçer, oyun bozulmaz. İstediğin kadarını seslendirebilirsin.
+
+NASIL:
+  1. SES_LISTESI.txt'de seslendirmek istediğin satırı bul (örn. "intro_04   Kadın: Bu sen değilsin.").
+  2. Sesi kaydet ve o adla kaydet: intro_04.ogg  (.ogg önerilir; .mp3 ve .wav de olur).
+  3. Dosyayı bu klasöre (assets/audio/voice) sürükle. Godot açılınca içe aktarır. F5 ile dene.
+
+İPUÇLARI:
+  - Ses çalarken müzik biraz kısılır, bitince geri gelir.
+  - Oyuncu sonraki adıma geçince önceki ses kesilir, yenisi başlar.
+  - İngilizce sesler: aynı adlarla assets/audio/voice/en klasörüne.
+  - Eski yöntem (sayfa başına tek dosya, assets/voice/<sahne>_<sayfa>) hâlâ çalışır:
+    adımın kendi sesi yoksa sayfanın ilk adımında o çalar ve sayfa bitene kadar sürer.

@@ -30,6 +30,9 @@ var speaker: String = ""
 var _tex: Texture2D
 var _src: Rect2 = Rect2()   # resimde gösterilecek kare bölge
 var _name_label: Label
+var _active: bool = true
+var _glow_t: float = 0.0
+var _fade: Tween
 
 
 func _ready() -> void:
@@ -45,6 +48,17 @@ func _ready() -> void:
 	_name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	add_child(_name_label)
 	visible = false
+
+
+## Bu konuşanın portresi (ya da boyalı başı) var mı?
+static func has_portrait(who: String) -> bool:
+	var key: String = str(KEYS.get(who, ""))
+	if key == "":
+		return false
+	for ext in ["png", "jpg"]:
+		if ResourceLoader.exists("res://assets/story/portraits/%s.%s" % [key, ext]):
+			return true
+	return FALLBACK.has(key)
 
 
 ## Konuşanı ayarlar; resmi yoksa gizlenir. true = gösteriliyor.
@@ -76,15 +90,51 @@ func set_speaker(who: String) -> bool:
 	_name_label.text = who
 	if visible:
 		modulate.a = 0.0
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.35)
+		_apply_tint(0.35)
 	queue_redraw()
 	return visible
+
+
+## Konuşan parlar; dinleyen ya da anlatıcı sırasında portre kararır.
+##   "speaking" — tam parlak, altın ışıltı · "listening" — karartılmış · "narrator" — iyice karartılmış.
+func set_mood(mood: String) -> void:
+	_active = mood == "speaking"
+	_mood = mood
+	_apply_tint(0.3)
+
+
+var _mood: String = "speaking"
+
+
+func _apply_tint(time: float) -> void:
+	var target := Color(1, 1, 1, 1)
+	match _mood:
+		"listening":
+			target = Color(0.45, 0.43, 0.44, 0.85)
+		"narrator":
+			target = Color(0.3, 0.29, 0.3, 0.55)
+	if _fade:
+		_fade.kill()
+	_fade = create_tween().set_parallel(true)
+	_fade.tween_property(self, "modulate", target, time).set_trans(Tween.TRANS_SINE)
+	_fade.tween_property(self, "scale", Vector2.ONE * (1.0 if _active else 0.94), time).set_trans(Tween.TRANS_SINE)
+
+
+func _process(delta: float) -> void:
+	if visible and _active:
+		_glow_t += delta
+		queue_redraw()
 
 
 func _draw() -> void:
 	if _tex == null:
 		return
 	var c := Vector2(size.x * 0.5, R + 4.0)
+	pivot_offset = c
+	if _active:  # konuşanın çevresinde yumuşak altın ışıltı
+		var pulse: float = 0.5 + 0.5 * sin(_glow_t * 2.4)
+		for i in 4:
+			draw_circle(c, R + 12.0 + i * 5.0, Color(1.0, 0.75, 0.35, (0.07 - i * 0.015) * (0.7 + 0.3 * pulse)))
 	draw_circle(c + Vector2(0, 6), R + 10.0, Color(0, 0, 0, 0.45))
 	draw_circle(c, R + 7.0, Color(0.05, 0.035, 0.025))
 	draw_circle(c, R, Color(0.14, 0.11, 0.09))

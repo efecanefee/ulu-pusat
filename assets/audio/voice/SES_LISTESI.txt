@@ -1,0 +1,369 @@
+ULU PUSAT — SESLENDİRME LİSTESİ (her satır bir dosya)
+Dosya adı = <sahne>_<numara>.ogg  (ya da .mp3 / .wav), bu klasöre (assets/audio/voice) koy.
+İngilizce sesler için aynı adlar assets/audio/voice/en klasörüne.
+Numara, sahnedeki paragraf sırasıdır (1'den başlar). Hikâye metnini değiştirirsen bu liste kayar;
+yeniden üretmesini iste.  {boy} = oyuncunun boyu.
+
+[intro]
+  intro_01   Anlatıcı: Kut Arenası'nın derisi kanla gerilmiş. Yedi boyun sancağı yerde, çamurun içinde.
+  intro_02   Anlatıcı: Kara duman artık birinin etrafında dönmüyor. Onun içinden çıkıyor.
+  intro_03   Anlatıcı: Bir kadın yaklaşıyor. Yüzünü görmüyorsun; yalnızca sesini duyuyorsun.
+  intro_04   Kadın: Bu sen değilsin.
+  intro_05   Sen: Seni korumak için yaptım.
+  intro_06   Kadın: Beni korumadın. Beni
+  intro_07   Anlatıcı: Karanlık.
+  intro_08   Anlatıcı: Uzun bir sessizlik.
+  intro_09   Anlatıcı: Sonra, kimin olduğu belli olmayan bir ses. Belki senin.
+  intro_10   Anlatıcı: "Bu kez farklı olacak."
+  intro_11   Anlatıcı: Zamanın olmadığı bir çağda, Ulu Bozkır'da yedi boy aynı göğün altında yaşardı.
+  intro_12   Anlatıcı: Kuzeyde ise Demir Ordu beklerdi. Sınırda eski bir töre vardı: "Ordu yürütülmez. Yedi boyun turnuvasını kazanan Ulu Başbuğ, Kara Tolun'u Kut Arenası'nda teke tek düelloya çağırabilir."
+  intro_13   Anlatıcı: Yıllardır kimse yedi turnuvayı kazanamadı.
+  intro_14   Anlatıcı: Ozan burada kopuzunu bir an susturur. Sonra devam eder.
+  intro_15   Anlatıcı: Kayra uyandığında ağzında demir tadı vardı. Ne gördüğünü hatırlamadı. Yalnızca bir şey kaybetmiş gibi, uzun süre çadırın tepesindeki tündüğe baktı.
+  intro_16   Anlatıcı: Dışarıda kımız tulumları taşınıyor, atların yeleleri örülüyordu. Bugün bahar şenliğiydi. Bu akşam Umay'la and içeceklerdi.
+  intro_17   Anlatıcı: Umay çadırın kapısından başını uzattı.
+  intro_18   Umay: Kalk. Bütün oba senin uykunu konuşuyor.
+  intro_19   Kayra: Ne diyorlarmış?
+  intro_20   Umay: Gelin çadırına bu kadar ağır giden damat görmemişler.
+  intro_21   Anlatıcı: Öğleden sonra ok attılar. Umay her zamanki gibi kazandı.
+  intro_22   Anlatıcı: Yayını gevşetirken, Kayra'ya bakmadan sordu:
+  intro_23   Umay: Bir gün seçmen gerekse... beni mi seçersin, doğruyu mu?
+  intro_24   Kayra: İkisi ayrı mı?
+  intro_25   Anlatıcı: Umay güldü, ama gözleri gülmedi.
+  intro_26   Umay: Şimdilik değil.
+  intro_27   Anlatıcı: Akşama doğru Kayra, Umay'ın babası Bilge İnal'e yardım etmek için çadırına girdi.
+  intro_28   Anlatıcı: Köşede, keçeyle örtülü eski bir sandık duruyordu. Kayra yanından geçerken sandığın içinden bir tıkırtı geldi. Demirin demire değdiği bir ses.
+  intro_29   Anlatıcı: Bilge İnal başını kaldırdı. Kayra'ya değil, sandığa baktı.
+  intro_30   Bilge İnal: Fare. Bu yıl çok fare var.
+  intro_31   Anlatıcı: Şenlik gecesi Kayra avdaydı. Umay'a bir tilki postu getirecekti.
+  intro_32   Anlatıcı: Döndüğünde gökyüzü kızıldı. Obaya ulaştığında çadırlar küle dönmüştü.
+  intro_33   Anlatıcı: Umay yoktu.
+  intro_34   Anlatıcı: Yerde onun kırık bıçağı duruyordu. Yanında, toprağa çakılmış demir bir tamga.
+  intro_35   Anlatıcı: Kayra uzun süre orada diz çöktü. Aklında tek bir düşünce vardı ve o düşünce, ömrü boyunca onu bırakmayacaktı:
+  intro_36   Anlatıcı: Orada olsaydım.
+  intro_37   Anlatıcı: Bilge İnal'in çadırının direğine bir söz kazınmıştı:
+  intro_38   Anlatıcı: "Bekçilerin sakladığı kılıcı bana getir. Kızını al."
+  intro_39   Anlatıcı: Altında imza yoktu. Gerek de yoktu.
+  intro_40   Anlatıcı: Bilge İnal o gece hiç konuşmadı. Yalnızca sandığın başında oturdu.
+  intro_41   Anlatıcı: Kayra atını eğerlerken Ak Sakal Kutluğ dizginlere yapıştı.
+  intro_42   Kutluğ: Nereye?
+  intro_43   Kayra: Kuzeye.
+  intro_44   Kutluğ: Tek başına Demir Ordu'ya gidersen ölürsün. Ölü bir damat kimseyi kurtarmaz.
+  intro_45   Anlatıcı: Kayra dizginleri çekti. Yaşlı adam bırakmadı.
+  intro_46   Kutluğ: Töre açık, oğul. Yedi boyun turnuvasını kazan. Ulu Başbuğ ol. Kara Tolun'u Kut Arenası'na çağır. O reddedemez.
+  intro_47   Kayra: Neden reddedemez?
+  intro_48   Anlatıcı: Kutluğ bir an sustu.
+  intro_49   Kutluğ: Çünkü töreyi herkesten iyi bilir.
+  intro_50   Anlatıcı: Şafak sökerken Bilge İnal, Kayra'nın önüne paslı bir kılıç koydu.
+  intro_51   Bilge İnal: Atalarımdan kalma eski bir kılıç. Kızımı bununla kurtar.
+  intro_52   Anlatıcı: Kayra kılıcı aldı. Ağırdı; olması gerekenden biraz daha ağır.
+  intro_53   Anlatıcı: Bilge İnal bir şey daha söyleyecekmiş gibi ağzını açtı. Sonra kapadı.
+  intro_54   Anlatıcı: Kılıcın adı Pusat'tı. Kabzasında, pasın altında silik bir işaret vardı. Kayra fark etmedi.
+  intro_55   Anlatıcı: Turnuvaya girmek için önce bir boyun adına and içmesi gerekiyordu.
+
+[after_tribe]
+  after_tribe_01   Anlatıcı: Kayra {boy} beyinin önünde diz çöktü. Kılıcını beyin ayağının dibine koydu ve boyunun adına and içti.
+  after_tribe_02   Anlatıcı: Bey kılıca baktı, sonra Kayra'ya.
+  after_tribe_03   Bey: Başbuğluk Toyu önce bizde başlayacak. Sonra öteki altı boya gideceksin. Onlar düşman değil, oğul. Kara Tolun'un karşısına çıkacak olanı birlikte seçiyoruz.
+  after_tribe_04   Anlatıcı: Bir an durdu.
+  after_tribe_05   Bey: Son seçtiğimiz adamı hâlâ hatırlıyorum.
+  after_tribe_06   Anlatıcı: Kim olduğunu söylemedi.
+  after_tribe_07   Anlatıcı: Ak Sakal Kutluğ, Kayra'yı Pusat'la eğitmeye başladı. Her gün aynı hareketler. Her gün aynı sözler.
+  after_tribe_08   Anlatıcı: Bir akşam, Kayra kılıcı tam istediği gibi savurduğunda, yaşlı adam gülümsedi:
+  after_tribe_09   Kutluğ: Güzel, To...
+  after_tribe_10   Anlatıcı: Durdu. Öksürdü.
+  after_tribe_11   Kutluğ: Güzel, Kayra.
+  after_tribe_12   Anlatıcı: O günden sonra kılıca bir daha uzun uzun bakmadı. Bakmamaya çalıştı.
+  after_tribe_13   (İpucu: Turnuva haritasından istediğin zaman Antrenman'a girebilirsin.)
+
+[ara_1]
+  ara_1_01   Anlatıcı: {boy} beyi Kayra'yı obanın çıkışına kadar uğurladı. Atının boynunu sıvazladı, bir şey söylemeden uzun süre yürüdü yanında.
+  ara_1_02   Anlatıcı: Sonunda durdu.
+  ara_1_03   Bey: Artık bütün boyumuz senin arkanda. Git, öteki boyların da güvenini kazan.
+  ara_1_04   Anlatıcı: Kayra atını sürerken arkasına baktı. Bey hâlâ oradaydı. Ama ona değil, kılıca bakıyordu.
+  ara_1_05   Anlatıcı: O gece Kayra rüyasında kendini genç bir alp olarak gördü.
+  ara_1_06   Anlatıcı: Kara sakallı bir usta.
+  ara_1_07   Anlatıcı: Tahta kılıçlar.
+  ara_1_08   Anlatıcı: Bir obanın kenarında, hiç görmediği bir ırmak.
+  ara_1_09   Anlatıcı: Usta güldü. Kayra o gülüşü tanıdı.
+  ara_1_10   Usta: Güzel. Bir daha.
+  ara_1_11   Anlatıcı: Kayra kılıcı kaldırdı. Sağ elinin üstünde eski bir ok yarası vardı.
+  ara_1_12   Anlatıcı: Kayra uyandığında rüya hâlâ sıcaktı. Çocukluğum, diye düşündü. Ustamla ilk idmanım.
+  ara_1_13   Anlatıcı: Elini kaldırıp baktı. Yara yoktu.
+  ara_1_14   Anlatıcı: Hiç olmamıştı.
+  ara_1_15   Anlatıcı: Uzun süre bunu düşünmedi. Önünde kazanılacak altı turnuva vardı.
+
+[ara_2]
+  ara_2_01   Anlatıcı: Kara Tamgalıların geçtiği yolda söndürülmüş bir ocak buldu. Küller hâlâ ılıktı.
+  ara_2_02   Anlatıcı: Ocağın yanında kırık bir zincir. Ve ocağı çevreleyen taşlarda, bir bıçak ucuyla kazınmış küçük işaretler.
+  ara_2_03   Anlatıcı: Kayra işaretleri tanımadı. Ama zinciri tanıdı: kırılmıştı, kesilmemişti.
+  ara_2_04   Anlatıcı: Kaçmaya çalışmış, diye düşündü. Beni bekliyor.
+  ara_2_05   Anlatıcı: Taşlardaki işaretleri bir kez daha saydı. Yedi tane. Hepsi kuzeyi değil, geldiği yolu, güneyi gösteriyordu.
+  ara_2_06   Anlatıcı: Kayra bunu önemsemedi.
+  ara_2_07   Anlatıcı: O gece rüyasında Umay'ı gördü.
+  ara_2_08   Anlatıcı: Bozkırın ortasında, sırtı ona dönük.
+  ara_2_09   Anlatıcı: Kayra koştu.
+  ara_2_10   Anlatıcı: Ne kadar koşarsa Umay o kadar uzaklaştı.
+  ara_2_11   Anlatıcı: Bir düşünce geçti aklından. Kendi düşüncesiydi. Kendi sesiyle.
+  ara_2_12   Anlatıcı: Ben yetişemedim.
+  ara_2_13   Anlatıcı: Bir daha yetişemezsem?
+  ara_2_14   Anlatıcı: Kayra uyandığında elleri Pusat'ın kabzasındaydı. Uykusunda kılıcı çekmişti.
+  ara_2_15   Anlatıcı: Kabzadaki pas biraz daha incelmişti. Altındaki işaret biraz daha belirginleşmişti.
+  ara_2_16   Anlatıcı: Kayra bunu fark etmedi. Fark ettiği tek şey, artık daha hızlı gitmesi gerektiğiydi.
+
+[ara_3]
+  ara_3_01   Anlatıcı: Gece ateşin başında Pusat ilk kez parladı.
+  ara_3_02   Anlatıcı: Kılıcın üstünde, kazanılan üç tamga harf gibi belirmişti. Biri soluk, biri daha parlak, sonuncusu hâlâ sıcak.
+  ara_3_03   Anlatıcı: Kayra gözlerini ovuşturdu. Yorgunluktan, dedi kendine.
+  ara_3_04   Anlatıcı: Kılıcı kınına soktu. Işık kınının ağzından hâlâ sızıyordu.
+  ara_3_05   Anlatıcı: Sabah, sisin içinden bir atlı çıktı. Kara zırhlı, yaşlı, tek başına.
+  ara_3_06   Anlatıcı: Kayra elini kılıcına götürdü. Atlı durdu. Kılıcına dokunmadı bile.
+  ara_3_07   Yoldaki adam: Demek o sensin.
+  ara_3_08   Kayra: Umay nerede?
+  ara_3_09   Yoldaki adam: Güvende. Bizden güvende olabileceği kadar.
+  ara_3_10   Anlatıcı: Atlı bir süre Pusat'ın kınına baktı. Sonra Kayra'nın yüzüne. Sesi değişti; daha yorgun, daha alçak.
+  ara_3_11   Yoldaki adam: Kılıcı toprağa göm, çocuk. Ve evine dön.
+  ara_3_12   Kayra: Kızı fidye diye kaçırıp kılıcı isteyen sendin. Şimdi neden gömmemi istiyorsun?
+  ara_3_13   Anlatıcı: Kara Tolun cevap vermedi. Atını çevirdi.
+  ara_3_14   Anlatıcı: Sisin içinde kaybolmadan önce bir şey söyledi. Kayra ancak yarısını duydu:
+  ara_3_15   Kara Tolun: ...ben de böyle bakardım.
+  ara_3_16   Anlatıcı: Kayra onun arkasından tükürdü. Korkuyor, diye düşündü. Benden korkuyor.
+  ara_3_17   Anlatıcı: O gece ses yine geldi. Ama bu kez Kayra'nın sesi değildi tam olarak. Biraz daha derin. Biraz daha yakın.
+  ara_3_18   Anlatıcı: Onu öldürebilirdik.
+  ara_3_19   Anlatıcı: Orada, sisin içinde.
+  ara_3_20   Anlatıcı: Neden beklemeliyiz?
+  ara_3_21   Anlatıcı: Kayra rüyasında cevap verdi:
+  ara_3_22   Kayra: Töre.
+  ara_3_23   Anlatıcı: Ses bir süre sustu. Sonra, neredeyse nazikçe:
+  ara_3_24   Anlatıcı: Töre Umay'ı geri getirmedi.
+  ara_3_25   Anlatıcı: Biz getireceğiz.
+  ara_3_26   Anlatıcı: Kayra sabah uyandığında "biz" kelimesini hatırlamadı.
+
+[ara_4]
+  ara_4_01   Anlatıcı: Dördüncü tamganın gecesi Bilge İnal, Kayra'nın ateşine geldi. Yolculuk onu yaşlandırmıştı.
+  ara_4_02   Anlatıcı: Uzun süre oturdular. Sonra İnal kılıcı istedi. Kabzadaki pası başparmağıyla sildi. Altından bir tamga çıktı.
+  ara_4_03   Bilge İnal: Bu, Ulu Pusat. Kara Tolun'un istediği kılıç. Benim soyum, Bekçiler, onu bir ömür boyu sakladı.
+  ara_4_04   Kayra: Umay da mı?
+  ara_4_05   Bilge İnal: Umay da.
+  ara_4_06   Anlatıcı: Kayra ona yoldaki taşları anlattı. Yedi işaret, hepsi güneyi gösteren.
+  ara_4_07   Anlatıcı: İnal'in yüzü bir an karardı.
+  ara_4_08   Bilge İnal: Bekçi işareti. "Yaşıyor" demek.
+  ara_4_09   Anlatıcı: Sonra, ateşe bakarak, Kayra'nın sormadığı bir şeyi anlattı:
+  ara_4_10   Bilge İnal: Kılıcı sana ben vermedim, oğul. Umay verdi. Baskından bir ay önce benden söz aldı: "Bana bir şey olursa kılıcı Kayra'ya ver." Ben istemedim. Sen çocukken sandık senin yanında tıkırdardı. Bunu bilirdim.
+  ara_4_11   Kayra: Neden istedi?
+  ara_4_12   Anlatıcı: İnal kılıcı ona geri uzattı.
+  ara_4_13   Bilge İnal: Seni korumak için.
+  ara_4_14   Anlatıcı: Aynı gece Ak Sakal Kutluğ ateşin öbür yanına oturdu. Yüzünde her zamanki şaka yoktu.
+  ara_4_15   Kutluğ: İnal sana yarısını söyledi. Ötekini ben söyleyeyim.
+  ara_4_16   Anlatıcı: Kutluğ'un sesi değişti. Bir kamın sesiydi bu: davul derisi gibi gergin.
+  ara_4_17   Kutluğ: Pusat'ı mühürleyen bendim. Bir zamanlar Baş-Kam derlerdi bana. Kara Tolun'un sırtındaki zırh, Pusat'ın öteki yarısıdır. Ulu Zırh.
+  ara_4_18   Kayra: Kara Tolun'u tanıyor musun?
+  ara_4_19   Anlatıcı: Kutluğ ateşe bir dal attı.
+  ara_4_20   Kutluğ: Bozkırda kim tanımaz.
+  ara_4_21   Anlatıcı: Kalkarken yalnızca bir şey söyledi:
+  ara_4_22   Kutluğ: Zırha dokunma.
+  ara_4_23   Anlatıcı: O gece Kayra rüya görmedi.
+  ara_4_24   Anlatıcı: Haftalardır ilk kez. Uyudu ve uyandı; arada hiçbir şey yoktu.
+  ara_4_25   Anlatıcı: Sabah, sessizliğin içinde uzun süre oturdu. Dinlendiğini hissetmesi gerekiyordu.
+  ara_4_26   Anlatıcı: Hissetmedi.
+  ara_4_27   Anlatıcı: Bir şeyi özlediğini fark etti ve ne olduğunu kendine söylemedi.
+
+[ara_5]
+  ara_5_01   Anlatıcı: Altıncı tamganın sabahı sis yere çökmüştü. Sisin içinden bir bozkurt çıktı.
+  ara_5_02   Anlatıcı: Kayra'yla bakıştılar. Kurt korkmadı. Kayra da.
+  ara_5_03   Anlatıcı: Kurdun boynunda ince bir kiriş parçası düğümlüydü. Kayra o düğümü tanıdı. Umay yay kirişini hep böyle bağlardı.
+  ara_5_04   Anlatıcı: Kurt yürümeye başladı. Kayra onu izledi.
+  ara_5_05   Anlatıcı: O gece ses geri döndü. Bekleyen biri gibi, sabırla.
+  ara_5_06   Anlatıcı: Yanan obalar.
+  ara_5_07   Anlatıcı: Yedi sancak, birbirine karşı.
+  ara_5_08   Anlatıcı: Kardeş kardeşe kılıç çekiyor.
+  ara_5_09   Anlatıcı: Kut Arenası'nda tek bir taht. Oturanın yüzü yok.
+  ara_5_10   Anlatıcı: Ölülerin arasında genç bir kam, kırık bir davulu göğsüne bastırmış, ağlıyor.
+  ara_5_11   Anlatıcı: Kara Tolun düştüğünde ne olacak sanıyorsun?
+  ara_5_12   Anlatıcı: Onları bir arada tutan senin turnuvan değil.
+  ara_5_13   Anlatıcı: Ortak bir korku.
+  ara_5_14   Anlatıcı: Korku gidince ne kalacak?
+  ara_5_15   Anlatıcı: Kayra rüyasında dumanın içinde durdu.
+  ara_5_16   Anlatıcı: Birini kurtarmak için savaştın.
+  ara_5_17   Kayra: Herkesi kurtarmak istiyorum.
+  ara_5_18   Anlatıcı: O hâlde neden hâlâ yalnızca bir kılıç taşıyorsun?
+  ara_5_19   Anlatıcı: Kayra cevap veremedi. Ses beklemedi de.
+  ara_5_20   Anlatıcı: Biz yetişebiliriz.
+  ara_5_21   Anlatıcı: Bu kez herkese.
+  ara_5_22   Anlatıcı: Kayra uyandığında kurt gitmişti. Sis kalkmıştı. Uzakta, son turnuvanın davul arenası görünüyordu.
+  ara_5_23   Anlatıcı: İlk kez Umay'dan başka bir şey için savaşacağını düşündü.
+  ara_5_24   Anlatıcı: Bu düşünce onu korkutmadı. Asıl korkutucu olan da buydu.
+
+[ara_6]
+  ara_6_01   Anlatıcı: Yedinci tamga Pusat'ın üzerinde yandı. Yedi boyun beyi Kayra'nın önünde diz çöktü.
+  ara_6_02   Anlatıcı: Kayra Ulu Başbuğ ilan edildi. Davullar çaldı. Kimse gülmedi.
+  ara_6_03   Anlatıcı: Kayra kalabalığın içinde yaşlı bir yüz aradı. {boy} beyi oradaydı. Kayra'ya değil, gökyüzüne bakıyordu.
+  ara_6_04   Anlatıcı: Gökyüzü karardı. Kara bir duman arenanın ortasına çöktü ve dumanın içinde Kara Tolun belirdi.
+  ara_6_05   Kara Tolun: Kılıcı bana kendi elinle getiriyorsun, Başbuğ. Töre ne der, bilirsin: kazanan, yenilenin pusatını alır.
+  ara_6_06   Anlatıcı: Duman dağılmadan önce son bir şey söyledi. Bu kez sesi o kadar alçaktı ki Kayra yanlış duyduğunu düşündü:
+  ara_6_07   Kara Tolun: Çabuk gel.
+  ara_6_08   Anlatıcı: O gece Kutluğ, Kayra'nın çadırına geldi. Yere oturdu, uzun süre konuşmadı.
+  ara_6_09   Kutluğ: Kara Tolun'u tanıyorum. Ben yetiştirdim onu. Senin gibi bir oba çocuğuydu. Senin gibi yedi turnuvayı kazandı. Senden önceki son Ulu Başbuğ oydu.
+  ara_6_10   Anlatıcı: Kayra'nın eli kılıcın kabzasına gitti.
+  ara_6_11   Kutluğ: Boylar birbirine düşmek üzereydi. Pusat'ı ve zırhı birleştirdi, savaşı durduracaktı. Zırhı giyerken bana ne dedi, biliyor musun?
+  ara_6_12   Anlatıcı: Kutluğ'un sesi kırıldı.
+  ara_6_13   Kutluğ: "Bu kez farklı olacak."
+  ara_6_14   Kayra: Neden şimdi söylüyorsun?
+  ara_6_15   Kutluğ: Çünkü ona baştan söylemiştim. Her şeyi. "Ben farklıyım, usta" dedi.
+  ara_6_16   Anlatıcı: Kutluğ ayağa kalktı.
+  ara_6_17   Kutluğ: Sonra savaş çıktı. Ben kılıcı ondan söktüm. Zırhı sökemedim.
+  ara_6_18   Anlatıcı: Kapıda durdu, dönmeden konuştu:
+  ara_6_19   Kutluğ: Bilmek kimseyi durdurmaz, Kayra. Ben yalnızca sen de bilesin istedim.
+  ara_6_20   Anlatıcı: O gece ses Kayra'nın en yakınındaydı. Neredeyse kulağının dibinde.
+  ara_6_21   Anlatıcı: Kutluğ bizi ondan ayırdı.
+  ara_6_22   Anlatıcı: Ve savaş bitti mi?
+  ara_6_23   Anlatıcı: Bitmedi.
+  ara_6_24   Anlatıcı: Yarım bıraktığı için bitmedi.
+  ara_6_25   Anlatıcı: Bırakırsan yine yarım kalacak.
+  ara_6_26   Anlatıcı: Kayra sabah uyandığında bunun kimin düşüncesi olduğunu artık bilmiyordu.
+
+[before_final]
+  before_final_01   Anlatıcı: Kayra bulutların üstündeki dev kam davuluna, Kut Arenası'na çıktı.
+  before_final_02   Anlatıcı: Kara Tolun ortada bekliyordu. Ulu Zırh'ın göğsündeki mühür yavaşça nefes alır gibi parlıyordu. Pusat zırha yaklaştıkça kılıç Kayra'nın elinde titredi. Korkudan değil. Açlıktan.
+  before_final_03   Anlatıcı: Arenanın kenarında, demir bir kafeste Umay vardı.
+  before_final_04   Anlatıcı: Haftalardır ilk kez göz göze geldiler.
+  before_final_05   Anlatıcı: Kayra bir şey söylemek istedi. Ama önce Umay konuştu:
+  before_final_06   Umay: Neden geldin?
+  before_final_07   Kayra: Seni almaya.
+  before_final_08   Anlatıcı: Umay'ın gözü kılıca kaydı.
+  before_final_09   Umay: Kılıcı getirdin.
+  before_final_10   Anlatıcı: Teşekkür etmedi. Ağlamadı. Sonra gözlerini Kayra'dan çekti ve zırhın göğsündeki mühre dikti. Bir daha oradan ayırmadı.
+  before_final_11   Anlatıcı: Kara Tolun kılıcını çekti. Davul gerildi. Yedi boy, bulutların altında bekliyordu.
+  before_final_12   Anlatıcı: Dövüş başlamadan, yalnızca Kayra'nın duyabileceği bir sesle konuştu:
+  before_final_13   Kara Tolun: Kazanınca dokunma.
+  before_final_14   Anlatıcı: Kutluğ'un sözünün aynısı. Kayra bunu bir tuzak sandı.
+
+[final_win]
+  final_win_01   Anlatıcı: Kara Tolun dizlerinin üstüne çöktü. Ulu Zırh'ın göğsündeki mühür, Umay'ın okunun açtığı yerden çatlamıştı. Çatlaktan kara duman sızıyordu.
+  final_win_02   Anlatıcı: Davulun derisi sustu. Bulutların altında yedi boy nefesini tuttu.
+  final_win_03   Anlatıcı: Kayra kılıcını indirdi. Kazanmıştı.
+  final_win_04   Anlatıcı: Bir süre buna inanamadı.
+  final_win_05   Anlatıcı: Kara Tolun'un miğferi yuvarlanıp düştü. Altından yaşlı, yorgun bir yüz çıktı.
+  final_win_06   Anlatıcı: Kayra o yüzü tanıdı. İlk rüyasındaki genç alpın yüzüydü bu, yıllar sonra.
+  final_win_07   Anlatıcı: Kara Tolun miğferi almak için sağ elini uzattı. Elinin üstünde eski bir ok yarası vardı.
+  final_win_08   Kayra: O anılar. Irmak. Kara sakallı usta...
+  final_win_09   Kara Tolun: Benimdi. Hepsi.
+  final_win_10   Anlatıcı: Kara Tolun kafese, Umay'a baktı. Uzun süre baktı.
+  final_win_11   Kara Tolun: Künay da böyle bakardı. Zırhı ilk giydiğim gün.
+  final_win_12   Anlatıcı: Gülmeye çalıştı, beceremedi.
+  final_win_13   Kara Tolun: Ben de duydum o sesi, çocuk. Her gece. Kendi sesimle. Yetişemediğim her şeyi bana tek tek saydı.
+  final_win_14   Anlatıcı: Ulu Zırh'ın kayışları kendiliğinden çözüldü. Zırh, Kara Tolun'un sırtından bir deri gibi soyuldu.
+  final_win_15   Töre buydu: kazanan, yenilenin pusatını alır.
+  final_win_16   Anlatıcı: Zırh Pusat'a dokunduğu an iki parça birbirine kenetlendi. Mühür çözüldü.
+  final_win_17   Anlatıcı: Kayra'nın içinden bir ışık geçti. Ve bir anda her şeyi anladı. Yedi turnuvanın her vuruşunda, her doğruluşunda kılıç ona yardım etmişti. Her tamgayla biraz daha.
+  final_win_18   Anlatıcı: Zaferlerinin hiçbiri yalnızca onun değildi.
+  final_win_19   Anlatıcı: Ve ses geldi. Bu kez uyurken değil. Gözleri açıkken.
+  final_win_20   Anlatıcı: Yedi boyun savaşını yeniden gördü. Ama şimdi her şey berraktı: sancaklar eskiydi. Ölülerin arasında ağlayan genç kam Kutluğ'du. Tahtta oturan yüzsüz adam Kara Tolun'du.
+  final_win_21   Anlatıcı: Bu bir kehanet değildi. Bir hatıraydı.
+  final_win_22   Anlatıcı: Evet, dedi ses. Hiç saklamadan.
+  final_win_23   Anlatıcı: Geçmişti.
+  final_win_24   Anlatıcı: Ama sen bırakırsan, gelecek de olacak.
+  final_win_25   Anlatıcı: Kara Tolun yere uzandı. Zırhsız, küçücük görünüyordu.
+  final_win_26   Anlatıcı: Kayra'nın bileğini tuttu. Parmakları buz gibiydi.
+  final_win_27   Kara Tolun: Ben de öyle dedim. "Bu kez farklı olacak."
+  final_win_28   Anlatıcı: Son nefesinde bunu bir söz gibi değil, bir yalvarış gibi söyledi:
+  final_win_29   Kara Tolun: Bu kez... farklı olsun.
+  final_win_30   Anlatıcı: Umay kafesin kırık kapısından çıktı. Yayını gerdi. Okun ucu Kayra'nın göğsüne değil, birleşmiş zırhın göğsündeki mühre bakıyordu.
+  final_win_31   Umay: Kılıcı sana ben verdirdim. Seni korumak için. Senin yerine karar verdim.
+  final_win_32   Anlatıcı: Sesi titremedi. Eli titredi.
+  final_win_33   Umay: Yanlış yaptım.
+  final_win_34   Kayra: Savaş çıkacak, Umay. Gördüm.
+  final_win_35   Umay: Belki.
+  final_win_36   Kayra: Durdurabilirim.
+  final_win_37   Umay: Biliyorum. Herkesin korkusunu ortadan kaldırabilirsin, Kayra. Ama onların yerine yaşayamazsın.
+  final_win_38   Anlatıcı: Okunu indirmedi. Kaldırmadı da.
+  final_win_39   Umay: Savaş çıkarsa onların savaşı olur. Barış gelirse, onların barışı.
+  final_win_40   Anlatıcı: Pusat elinde ılık ve sabırlıydı. Ses artık hiçbir şey söylemiyordu. Söylemesine gerek yoktu.
+  final_win_41   Anlatıcı: Kayra'nın bütün korkuları, kendi sesiyle, içinde bekliyordu.
+  final_win_42   Anlatıcı: İnsanları korumak için onların özgürlüğünü elinden almaya hakkın var mı?
+
+[ending_a]
+  ending_a_01   Anlatıcı: Kayra zırhın kayışlarını çözmeye çalıştı. Parmakları dinlemedi. Umay yayını yere bıraktı ve yardım etti. Birlikte, kayış kayış.
+  ending_a_02   Anlatıcı: Zırh yere düştüğünde Pusat ilk kez gerçekten sustu.
+  ending_a_03   Anlatıcı: Kutluğ ve Umay, Bekçi töresiyle iki parçayı ayrı ayrı mühürlediler. Pusat'ı kuzeyin buzlu dağlarına götürdüler. Ulu Zırh'ı güneyin unutulmuş taş mabedine.
+  ending_a_04   Anlatıcı: İkisinin arasına bütün bozkırı koydular.
+  ending_a_05   Anlatıcı: Boylar iki kez savaşın eşiğine geldi. İkisinde de kendi aralarında konuşup geri döndüler. Güvende değillerdi. Ama kararları kendilerinindi.
+  ending_a_06   Anlatıcı: Kayra ile Umay, yedi boyun katıldığı büyük bir toyla evlendiler.
+  ending_a_07   Anlatıcı: Kayra bir daha rüyasında ses duymadı. Yine de bazı geceler uyanıp karanlıkta uzun süre dinledi.
+  ending_a_08   Anlatıcı: Hiçbir şey duymamak için.
+  ending_a_09   Anlatıcı: Yıllar sonra, bir ateşin başında, yaşlı bir adam kopuzunu akort ediyordu. Torunları çevresine toplanmıştı.
+  ending_a_10   Anlatıcı: Sesini tanıyorsun. Oyunun başından beri bu hikâyeyi sana anlatan ses.
+  ending_a_11   Ozan: Bir zamanlar bozkırın üstünde öyle bir güç vardı ki, onu taşıyan bütün dünyayı değiştirebilirdi.
+  ending_a_12   Anlatıcı: En küçük torunu sordu:
+  ending_a_13   Torun: O güç hâlâ orada mı?
+  ending_a_14   Anlatıcı: Yaşlı Kayra cevap vermedi. Kopuzunu çalmaya devam etti.
+  ending_a_15   Anlatıcı: "Pusat bileğe değil, töreye boyun eğer."
+  ending_a_16   Anlatıcı: Çok uzakta, kuzeyin buzlu dağlarının derinliğinde, mühürlü bir kılıcın üstündeki tamga bir an parladı.
+  ending_a_17   Anlatıcı: Kimsenin duymadığı bir ses:
+  ending_a_18   Anlatıcı: "Bu kez farklı olacak."
+  ending_a_19   Anlatıcı: — SON —
+
+[ending_b]
+  ending_b_01   Anlatıcı: Kut Arenası'nın derisi kanla gerilmiş. Yedi boyun sancağı yerde, çamurun içinde.
+  ending_b_02   Anlatıcı: Kara duman artık birinin etrafında dönmüyor. Onun içinden çıkıyor.
+  ending_b_03   Anlatıcı: Umay yaklaşıyor. Bu kez yüzünü görüyorsun.
+  ending_b_04   Umay: Bu sen değilsin.
+  ending_b_05   Kayra: Seni korumak için yaptım.
+  ending_b_06   Umay: Beni korumadın. Beni kaybettin.
+  ending_b_07   Anlatıcı: Umay yayını yere bıraktı. Arkasını döndü ve gitti. Bir kez bile dönüp bakmadı.
+  ending_b_08   Anlatıcı: Savaşlar bitti. Boylar itaat etti. Kimse aç kalmadı, kimse yetişemediği için ağlamadı.
+  ending_b_09   Anlatıcı: Her isyan biraz daha güç istedi. Kayra her seferinde verdi.
+  ending_b_10   Anlatıcı: Demir Ordu büyüdü. Saflarında yeni yüzler vardı: bir zamanlar Kayra'nın davul arenalarında yendiği şampiyonlar. Gözleri boştu. Korkmuyorlardı artık.
+  ending_b_11   Anlatıcı: Hiçbir şey hissetmiyorlardı.
+  ending_b_12   Anlatıcı: Bir ateşin başında, yaşlı bir kadın kopuzunu akort ediyordu. Saçları ağarmış, sağ elinde eski bir kiriş yarası.
+  ending_b_13   Anlatıcı: Sesini tanıyorsun. Oyunun başından beri bu hikâyeyi sana anlatan ses.
+  ending_b_14   Ozan: Zamanın olmadığı bir çağda, Ulu Bozkır'da yedi boy aynı göğün altında yaşardı.
+  ending_b_15   Anlatıcı: Yaşardı.
+  ending_b_16   Anlatıcı: Kut Arenası'nda, tek bir tahtta, artık genç olmayan bir adam oturuyor. Zırhı her yıl biraz daha ağır.
+  ending_b_17   Anlatıcı: Geceleri bir ses duyuyor. Kendi sesiyle.
+  ending_b_18   Anlatıcı: Çok uzakta, küçük bir obada, bir çocuk uykusunda gülümsüyor.
+  ending_b_19   Anlatıcı: — SON —
+
+[intro_gizli]
+  intro_gizli_01   Anlatıcı: Kut Arenası'nın derisi kanla gerilmiş. Yedi boyun sancağı yerde, çamurun içinde.
+  intro_gizli_02   Anlatıcı: Kara duman artık birinin etrafında dönmüyor. Onun içinden çıkıyor.
+  intro_gizli_03   Anlatıcı: Bir kadın yaklaşıyor. Bu kez yüzünü görüyorsun. Umay değil.
+  intro_gizli_04   Kadın: Bu sen değilsin.
+  intro_gizli_05   Sen: Seni korumak için yaptım.
+  intro_gizli_06   Kadın: Beni korumadın. Beni
+  intro_gizli_07   Anlatıcı: Karanlık.
+  intro_gizli_08   Anlatıcı: Uzun bir sessizlik.
+  intro_gizli_09   Anlatıcı: Sonra o ses. Bu kez kime konuştuğunu biliyorsun.
+  intro_gizli_10   Anlatıcı: "Bu kez farklı olacak."
+
+[ending_c]
+  ending_c_01   Anlatıcı: Kayra zırhın kayışlarını çözdü. Umay yardım etti. Kayış kayış.
+  ending_c_02   Anlatıcı: Zırh yere düştüğünde Pusat sustu. Ama Kayra bu sessizliğe artık güvenmiyordu.
+  ending_c_03   Anlatıcı: Kayra kılıcı dizine dayadı ve yedi tamgayı Pusat'ın üstünden tek tek kazıdı. Her tamga, bir boyun beyinin avucuna düştü.
+  ending_c_04   Anlatıcı: Beyler ne yapacaklarını bilemediler.
+  ending_c_05   Kayra: Bundan sonra Kara Tolun'a karşı birini seçmeyeceksiniz. Birbirinizi seçeceksiniz. Her seferinde. Yeniden.
+  ending_c_06   Anlatıcı: Bulutların altında kimse konuşmadı. Sonra, kalabalığın arkasında, Ak Sakal Kutluğ güldü. Yıllardır ilk kez gerçekten.
+  ending_c_07   Umay: Ya korkarlarsa?
+  ending_c_08   Kayra: Korkacaklar.
+  ending_c_09   Umay: Ve sana gelecekler.
+  ending_c_10   Kayra: Gelmesinler. Birbirlerine gitsinler.
+  ending_c_11   Anlatıcı: Umay uzun süre ona baktı. Sonra yayını omzuna astı.
+  ending_c_12   Umay: Bekçiler bunu nesillerdir yapmaya çalışıyor. Kılıcı saklayarak.
+  ending_c_13   Kayra: Kılıç hiç mesele değildi.
+  ending_c_14   Anlatıcı: O gece Kayra rüya görmedi. Ertesi gece de.
+  ending_c_15   Anlatıcı: Ama bir sabah, bir obada bir çocuğun ağladığını duyduğunda, içinden bir düşünce geçti. Kendi sesiyle.
+  ending_c_16   Anlatıcı: Onu koruyabilirdin.
+  ending_c_17   Anlatıcı: Kayra durdu. Ve anladı. Ses kılıçta değildi. Hiç olmamıştı. Kılıç yalnızca bir kapıydı. Ses, o korktukça konuşuyordu.
+  ending_c_18   Anlatıcı: Kılıcı gömebilirdin. Zırhı mühürleyebilirdin.
+  ending_c_19   Anlatıcı: Korkuyu gömemezdin.
+  ending_c_20   Anlatıcı: Bir ateşin başında, kopuz yerde duruyor. Ozanın yeri boş.
+  ending_c_21   Anlatıcı: Bu hikâyeyi sana kim anlattı?
+  ending_c_22   Anlatıcı: Belki Kayra. Belki Umay.
+  ending_c_23   Anlatıcı: Belki de bu hikâyeyi her anlatan, onu biraz daha kendi korkusuna benzetti.
+  ending_c_24   Anlatıcı: Çok uzakta, başka bir zamanda, başka biri uykuya daldı.
+  ending_c_25   Anlatıcı: Rüyasında karanlık bir bozkır gördü. Uzakta bir savaşçı duruyordu.
+  ending_c_26   Savaşçı: Korkmana gerek yok.
+  ending_c_27   Anlatıcı: Bir süre sessizlik.
+  ending_c_28   Savaşçı: Ben seni koruyabilirim.
+  ending_c_29   Anlatıcı: Uyandığında rüyasını hatırlamadı. Ama yatağının yanında duran eski taşın üstünde, daha önce hiç fark etmediği bir tamga vardı.
+  ending_c_30   Anlatıcı: — SON —

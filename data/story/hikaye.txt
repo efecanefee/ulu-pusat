@@ -6,6 +6,8 @@
 //                                (kullanılabilir görseller: assets/story/OKU_BENI.txt).
 //   Altındaki satırlar           Sayfanın yazısı. Boş satır = paragraf arası. İstediğin kadar uzun olabilir.
 //   Konuşan: söz                 Konuşmalar böyle yazılır (örn. "Kutluğ: Nereye?"). Ozan anlatır, kimin konuştuğu hep belli olsun.
+//   Hikâye ekranında her paragraf ayrı bir adımdır: "Ad: söz" diyalog (konuşanın portresi parlar), gerisi anlatıcı (italik).
+//   Seslendirme dosya adları: assets/audio/voice/SES_LISTESI.txt
 //   {boy}                        Oyuncunun seçtiği boyun adıyla değişir (örn. "Göktürkler").
 //   // ile başlayan satırlar     Not; oyunda görünmez.
 //

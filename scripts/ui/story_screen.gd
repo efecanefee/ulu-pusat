@@ -1,55 +1,47 @@
 extends Control
-## Hikâye ekranı (Aşama 8): ozanın anlattığı sayfalar. Metinler story_data.gd'de.
-## Gösterilecek sahne Campaign.story_id, bittikten sonra açılacak sahne Campaign.story_next.
-## Final zaferinden sonra iki son arasında seçim sorulur.
-## Tuşlar: Enter / Space / sol tık sonraki sayfa · Esc sahneyi atla
-## Seslendirme (isteğe bağlı): assets/voice/<sahne>_<sayfa>.ogg (ya da .mp3 / .wav) varsa sayfa açılınca
-## çalar, yoksa sessiz geçer. İngilizce seçiliyse önce assets/voice/en/ klasörüne bakılır.
-## Dosya adı listesi: assets/voice/OKU_BENI.txt
+## Hikâye ekranı: ozanın anlattığı destan, sinematik ve adım adım.
+## Sahne ağacı (kodla kurulur, .tscn'de yalnızca bu betik var):
+##   StoryScreen (Control)
+##   ├─ Backdrop      (story/cinematic_backdrop.gd)  görsel + Ken Burns + kıvılcım/toz + alt gölge
+##   ├─ PortraitLeft  (speaker_portrait.gd)          sahnede ilk konuşan
+##   ├─ PortraitRight (speaker_portrait.gd)          ikinci konuşan
+##   ├─ DialogueBox   (story/dialogue_box.gd)        bronz çerçeveli kutu, daktilo yazısı
+##   ├─ Hint (Label)                                 "Devam · Atla · 3 / 40"
+##   ├─ ChoiceBox (VBoxContainer)                    finalden sonraki son seçimi
+##   └─ VoicePlayer (AudioStreamPlayer)              adımın seslendirmesi
+## Metinler data/story/hikaye.txt (İngilizcesi hikaye_en.txt). Her paragraf bir adım: "Ad: söz" diyalog, gerisi anlatıcı.
+## Yeni sahne eklemek için yalnızca hikaye.txt'ye "=== sahne_adı ===" bölümü yazılır (bkz. dosyanın başı).
+## Tuşlar: Enter / Space / sol tık → yazı akıyorsa tamamla, bittiyse sonraki adım · Esc sahneyi atla.
+## Gösterilecek sahne Campaign.story_id, bitince açılacak sahne Campaign.story_next.
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
-const StoryArt := preload("res://scripts/ui/story_art.gd")
 const SpeakerPortrait := preload("res://scripts/ui/speaker_portrait.gd")
-
-## Görsel alanı (üst) ve yazı alanı (alt).
-const ART_RECT := Rect2(0, 0, 1920, 650)
-## Yazı paneli: okunaklı genişlik, sayfaya sığmayan metin otomatik olarak sonraki sayfaya geçer.
-const PANEL_RECT := Rect2(250, 662, 1420, 352)
-const BODY_POS := Vector2(300, 700)
-const BODY_W := 1320.0
-const BODY_MAX_H := 300.0
-const BODY_FONT := 27
-const LINE_SPACING := 7
-const PARA_SPACING := 14
-
-var _pages: Array = []
-var _page: int = 0
-var _title: Label
-var _body: Label
-var _hint: Label
-var _choice_box: VBoxContainer
-var _choosing: bool = false
-var _time: float = 0.0
-var _backdrop: Control
-var _ending_shown: bool = false
-var _art_id: String = ""
-var _art_info: Dictionary = {}
-var _picture: TextureRect
-var _shade: TextureRect
-var _edge: ColorRect
-var _voice: AudioStreamPlayer
-var _voice_key: String = ""
-## Konuşanların portreleri: ilk konuşan solda, ikincisi sağda.
-var _portrait_l: Control
-var _portrait_r: Control
+const StorySteps := preload("res://scripts/ui/story/story_steps.gd")
+const CinematicBackdrop := preload("res://scripts/ui/story/cinematic_backdrop.gd")
+const DialogueBox := preload("res://scripts/ui/story/dialogue_box.gd")
 
 ## Hüzünlü hikâye müziği (assets/audio/music/hikaye_huzunlu) çalan sahneler; diğerlerinde "hikaye".
 const SAD_SCENES: Array[String] = ["ara_6", "final_win", "ending_a", "ending_b", "ending_c"]
+## Eski sayfa başına seslendirme klasörü (assets/voice/<sahne>_<sayfa>); adım sesi yoksa sayfanın ilk adımında çalar.
+const PAGE_VOICE_DIR := "res://assets/voice/"
 
-const VOICE_DIR := "res://assets/voice/"
-const VOICE_EXT: Array[String] = ["ogg", "mp3", "wav"]
+var _steps: Array = []
+var _step: int = 0
+var _scene_id: String = ""
+var _choosing: bool = false
+var _ending_shown: bool = false
+var _backdrop: Control
+var _box: Control
+var _portrait_l: Control
+var _portrait_r: Control
+var _hint: Label
+var _title: Label
+var _question: Label
+var _choice_box: VBoxContainer
+var _voice: AudioStreamPlayer
+var _art_info: Dictionary = {}
 
 
 func _ready() -> void:
@@ -59,28 +51,26 @@ func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_build()
-	_voice = AudioStreamPlayer.new()
-	for bus in ["Voice", "SFX", "Master"]:
-		if AudioServer.get_bus_index(bus) != -1:
-			_voice.bus = bus
-			break
-	_voice.finished.connect(_on_voice_done)
-	add_child(_voice)
 	_load_scene(Campaign.story_id)
 
 
 func _load_scene(id: String) -> void:
-	_pages = _tag_voice(StoryData.get_scene(id), id, 0)
+	_scene_id = id
+	var pages: Array = _tag_page_voice(StoryData.get_scene(id), id)
 	if id == "intro" and Campaign.secret_unlocked():
-		var secret: Array = _tag_voice(StoryData.get_scene(StoryData.SECRET_INTRO), StoryData.SECRET_INTRO, 0)
+		var secret: Array = _tag_page_voice(StoryData.get_scene(StoryData.SECRET_INTRO), StoryData.SECRET_INTRO)
 		if not secret.is_empty():
-			_pages = secret + _pages.slice(StoryData.SECRET_INTRO_REPLACES)
-	_pages = _paginate(_pages)
-	_page = 0
-	if _pages.is_empty():
+			pages = secret + pages.slice(StoryData.SECRET_INTRO_REPLACES)
+	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
+	var boy: String = tr(tribe.display_name) if tribe else tr("Göktürkler")
+	_steps = StorySteps.build(id, pages, boy, Callable(_box, "fits"))
+	_step = 0
+	_portrait_l.call("set_speaker", "")
+	_portrait_r.call("set_speaker", "")
+	if _steps.is_empty():
 		_finish()
 		return
-	_show_page()
+	_show_step()
 
 
 func _music_for(id: String) -> String:
@@ -90,144 +80,93 @@ func _music_for(id: String) -> String:
 	return "hikaye"
 
 
-## Her sayfaya seslendirme anahtarını ekler: "<sahne>_<sayfa no>" (1'den başlar). Önbelleği bozmamak için kopyalar.
-func _tag_voice(pages: Array, scene: String, offset: int) -> Array:
+## Sayfalara seslendirme bilgisini ekler: eski sayfa anahtarı "<sahne>_<sayfa no>", kaynak sahne ve
+## o sahnede bu sayfadan önceki paragraf sayısı (adım sesi numarası bununla hesaplanır).
+func _tag_page_voice(pages: Array, scene: String) -> Array:
 	var out: Array = []
+	var paras: int = 0
 	for i in pages.size():
 		var q: Array = (pages[i] as Array).duplicate()
 		while q.size() < 3:
 			q.append("")
-		q.resize(4)
-		q[3] = "%s_%d" % [scene, i + 1 + offset]
+		q.resize(6)
+		q[3] = "%s_%d" % [scene, i + 1]
+		q[4] = scene
+		q[5] = paras
+		for para in str(q[1]).split("\n"):
+			if para.strip_edges() != "":
+				paras += 1
 		out.append(q)
 	return out
 
 
-## Seslendirme dosyasını bulur (yoksa ""). İngilizcede önce en/ klasörü.
-func _voice_path(key: String) -> String:
-	var dirs: Array[String] = []
-	if TranslationServer.get_locale().begins_with("en"):
-		dirs.append(VOICE_DIR + "en/")
-	dirs.append(VOICE_DIR)
-	for d in dirs:
-		for ext in VOICE_EXT:
-			var path: String = "%s%s.%s" % [d, key, ext]
-			if ResourceLoader.exists(path):
-				return path
-	return ""
+# ---------------------------------------------------------------- akış
+
+func _show_step() -> void:
+	var s: Dictionary = _steps[_step]
+	_backdrop.call("set_art", str(s.get("art", "")))
+	var has_portrait: bool = _update_portraits(s)
+	_box.call("show_step", s, not has_portrait)
+	_play_voice(s)
+	_hint.text = tr("Devam  (Enter · Space · tık)      Atla  (Esc)") + "      %d / %d" % [_step + 1, _steps.size()]
 
 
-## Sayfanın seslendirmesini çalar. Uzun sayfa bölündüyse ses ilk parçada başlar, sonrakilerde sürer.
-func _play_voice(key: String) -> void:
-	if key == _voice_key:
-		return
-	_voice_key = key
-	_voice.stop()
-	var path: String = _voice_path(key) if key != "" else ""
-	if path == "":
-		_duck(false)
-		return
-	var stream: AudioStream = load(path)
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = false
-	elif stream is AudioStreamMP3:
-		(stream as AudioStreamMP3).loop = false
-	_voice.stream = stream
-	_voice.play()
-	_duck(true)
+## Konuşanı portre yuvasına yerleştirir: ilk gelen sola, ikinci sağa; üçüncü kişi en uzun süredir
+## konuşmayanın yerine geçer. Konuşan parlar, öteki kararır; anlatıcıda ikisi de kararır.
+## true = konuşanın portresi var (adı portrenin altında yazar).
+var _last_slot: Control
 
 
-func _on_voice_done() -> void:
-	_duck(false)
+func _update_portraits(s: Dictionary) -> bool:
+	if str(s.get("type")) != "dialogue":
+		for p in [_portrait_l, _portrait_r]:
+			p.call("set_mood", "narrator")
+		return false
+	var who: String = str(s.get("speaker", ""))
+	var slot: Control = null
+	for p in [_portrait_l, _portrait_r]:
+		if str(p.get("speaker")) == who and p.visible:
+			slot = p
+	if slot == null and not SpeakerPortrait.has_portrait(who):
+		for p in [_portrait_l, _portrait_r]:
+			p.call("set_mood", "listening")
+		return false
+	if slot == null:
+		if not _portrait_l.visible:
+			slot = _portrait_l
+		elif not _portrait_r.visible:
+			slot = _portrait_r
+		else:
+			slot = _portrait_r if _last_slot == _portrait_l else _portrait_l
+		slot.call("set_speaker", who)
+	_last_slot = slot
+	for p in [_portrait_l, _portrait_r]:
+		p.call("set_mood", "speaking" if p == slot else "listening")
+	return true
 
 
-## Konuşma sırasında müziği kısar.
-func _duck(on: bool) -> void:
-	var sfx: Node = get_node_or_null("/root/Sfx")
-	if sfx and sfx.has_method("duck_music"):
-		sfx.call("duck_music", on)
-
-
-## Uzun sayfaları paragraf paragraf böler: her parça yazı paneline sığar.
-func _paginate(pages: Array) -> Array:
-	var font: Font = _body.get_theme_font("font")
-	var fh: float = font.get_height(BODY_FONT) + LINE_SPACING
-	var out: Array = []
-	for p in pages:
-		var paras: PackedStringArray = []
-		for para in str(p[1]).split("\n"):
-			if para.strip_edges() != "":
-				paras.append(para.strip_edges())
-		var chunk: Array = []
-		var h: float = 0.0
-		for para in paras:
-			var lines: float = maxf(1.0, round(font.get_multiline_string_size(para, HORIZONTAL_ALIGNMENT_LEFT,
-				BODY_W, BODY_FONT).y / font.get_height(BODY_FONT)))
-			var cost: float = lines * fh + PARA_SPACING
-			if not chunk.is_empty() and h + cost > BODY_MAX_H:
-				out.append(_page_with(p, chunk))
-				chunk = []
-				h = 0.0
-			chunk.append(para)
-			h += cost
-		out.append(_page_with(p, chunk))
-	return out
-
-
-func _page_with(p: Array, paras: Array) -> Array:
-	var q: Array = p.duplicate()
-	q[1] = "\n".join(PackedStringArray(paras))
-	return q
-
-
-func _show_page() -> void:
-	var p: Array = _pages[_page]
-	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
-	var boy: String = tribe.display_name if tribe else "Göktürkler"
-	_set_art(str(p[2]) if p.size() > 2 else "")
-	_play_voice(str(p[3]) if p.size() > 3 and p[3] != null else "")
-	_title.text = str(p[0])
-	_body.text = str(p[1]).replace("{boy}", boy)
-	_update_portraits(_body.text)
-	_hint.text = tr("Devam  (Enter · Space · tık)      Atla  (Esc)") + "      %d / %d" % [_page + 1, _pages.size()]
-	_body.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(_body, "modulate:a", 1.0, 0.4)
-	_sfx("beep", -16.0, 0.9)
-
-
-## Sayfadaki "Ad: söz" satırlarından konuşanları bulur (en çok iki kişi).
-func _update_portraits(text: String) -> void:
-	var who: Array[String] = []
-	for line in text.split("\n"):
-		var i: int = line.find(":")
-		if i < 2 or i > 22:
-			continue
-		var nm: String = line.substr(0, i).strip_edges()
-		if nm.begins_with(">") or nm.begins_with("—") or nm.split(" ").size() > 3:
-			continue
-		if not who.has(nm):
-			who.append(nm)
-		if who.size() >= 2:
-			break
-	var left_on: bool = _portrait_l.call("set_speaker", who[0] if who.size() > 0 else "")
-	var right_on: bool = _portrait_r.call("set_speaker", who[1] if who.size() > 1 else "")
-	if not left_on and right_on:
-		_portrait_r.call("set_speaker", "")
-		_portrait_l.call("set_speaker", who[1])
-
-
-func _next() -> void:
+func _advance() -> void:
 	if _choosing:
 		return
-	_page += 1
-	if _page < _pages.size():
-		_show_page()
+	if _box.call("is_typing"):
+		_box.call("complete")
+		return
+	_goto(_step + 1)
+
+
+## Belirli adıma git (testler de kullanır).
+func _goto(i: int) -> void:
+	_step = i
+	if _step < _steps.size():
+		_sfx("beep", -20.0, 0.85)
+		_show_step()
 	else:
 		_finish()
 
 
 func _finish() -> void:
+	_voice.stop()
+	_duck(false)
 	if Campaign.story_id == StoryData.CHOICE_AFTER and not _ending_shown:
 		_show_choice()
 		return
@@ -240,14 +179,15 @@ func _finish() -> void:
 
 func _show_choice() -> void:
 	_choosing = true
-	_set_art("gizli")
-	_title.text = "Ulu Pusat elinde"
-	_title.visible = true
-	_body.position.y = 740.0
-	_portrait_l.call("set_speaker", "")
-	_portrait_r.call("set_speaker", "")
-	_body.text = "İnsanları korumak için onların özgürlüğünü elinden almaya hakkın var mı?"
+	_backdrop.call("set_art", "gizli")
+	for p in [_portrait_l, _portrait_r]:
+		p.call("set_speaker", "")
+	_box.visible = false
 	_hint.text = ""
+	_title.text = tr("Ulu Pusat elinde")
+	_question.text = tr("İnsanları korumak için onların özgürlüğünü elinden almaya hakkın var mı?")
+	_title.visible = true
+	_question.visible = true
 	_choice_box.visible = true
 	(_choice_box.get_child(0) as Button).grab_focus()
 
@@ -256,6 +196,9 @@ func _choose(ending_id: String) -> void:
 	Campaign.set_ending({"ending_a": "A", "ending_b": "B", "ending_c": "C"}.get(ending_id, "A"))
 	_choosing = false
 	_choice_box.visible = false
+	_title.visible = false
+	_question.visible = false
+	_box.visible = true
 	_ending_shown = true
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	if sfx:
@@ -270,19 +213,54 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key and key.pressed and not key.echo:
 		match key.physical_keycode:
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				_next()
+				_advance()
+				get_viewport().set_input_as_handled()
 			KEY_ESCAPE:
-				_page = _pages.size()
+				get_viewport().set_input_as_handled()
+				_step = _steps.size()
 				_finish()
 		return
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-		_next()
+		_advance()
 
 
-func _process(delta: float) -> void:
-	_time += delta
-	_backdrop.queue_redraw()
+# ---------------------------------------------------------------- seslendirme
+
+## Adımın sesini çalar; önceki ses kesilir. Adım sesi yoksa sayfanın ilk adımında eski sayfa sesi denenir.
+func _play_voice(s: Dictionary) -> void:
+	var path: String = str(s.get("audio_path", ""))
+	if path == "" and str(s.get("page_voice", "")) != "":
+		path = StorySteps.voice_path(str(s["page_voice"]), PAGE_VOICE_DIR)
+	if path == "":
+		if bool(s.get("continues", false)):
+			return  # bölünmüş paragrafın devamı: ses sürsün
+		# Sayfa sesi sürüyorsa (aynı sayfanın sonraki adımları) kesme.
+		if str(s.get("page_voice", "")) != "" or _voice_from_page == "":
+			_voice.stop()
+			_voice_from_page = ""
+			_duck(false)
+		return
+	_voice_from_page = path if str(s.get("audio_path", "")) == "" else ""
+	var stream: AudioStream = load(path)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = false
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = false
+	_voice.stop()
+	_voice.stream = stream
+	_voice.play()
+	_duck(true)
+
+
+var _voice_from_page: String = ""
+
+
+## Konuşma sırasında müziği kısar.
+func _duck(on: bool) -> void:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx and sfx.has_method("duck_music"):
+		sfx.call("duck_music", on)
 
 
 # ---------------------------------------------------------------- arayüz
@@ -292,97 +270,46 @@ func _build() -> void:
 	if tribe:
 		_art_info = {"tribe_body": tribe.body_color, "tribe_acc": tribe.accent_color, "tribe_headgear": int(tribe.headgear)}
 
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.05, 0.07)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-
-	_backdrop = Control.new()
-	_backdrop.position = ART_RECT.position
-	_backdrop.size = ART_RECT.size
-	_backdrop.clip_contents = true
-	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_backdrop.draw.connect(_draw_backdrop)
+	_backdrop = CinematicBackdrop.new()
+	_backdrop.name = "Backdrop"
+	_backdrop.set("art_info", _art_info)
 	add_child(_backdrop)
 
-	# Gerçek çizim varsa (assets/story/<ad>.png) kodla çizilen sahnenin yerine o gösterilir.
-	# Resim tüm ekranı kaplar; yazının arkasına aşağı doğru koyulaşan gölge gelir.
-	_picture = TextureRect.new()
-	_picture.position = Vector2.ZERO
-	_picture.size = Vector2(1920, 1080)
-	_picture.pivot_offset = Vector2(960, 400)
-	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_picture.visible = false
-	add_child(_picture)
-
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.45, 0.62, 1.0])
-	grad.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.02, 0.02, 0.03, 0.82),
-		Color(0.02, 0.02, 0.03, 0.94)])
-	var gtex := GradientTexture2D.new()
-	gtex.gradient = grad
-	gtex.fill_from = Vector2(0, 0)
-	gtex.fill_to = Vector2(0, 1)
-	gtex.width = 4
-	gtex.height = 256
-	_shade = TextureRect.new()
-	_shade.texture = gtex
-	_shade.position = Vector2.ZERO
-	_shade.size = Vector2(1920, 1080)
-	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_shade.stretch_mode = TextureRect.STRETCH_SCALE
-	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shade.visible = false
-	add_child(_shade)
-
-	_edge = ColorRect.new()
-	var edge := _edge
-	edge.color = Color(0.75, 0.6, 0.3)
-	edge.position = Vector2(0, ART_RECT.end.y)
-	edge.size = Vector2(1920, 4)
-	add_child(edge)
-
-	var panel := Panel.new()
-	panel.position = PANEL_RECT.position
-	panel.size = PANEL_RECT.size
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.025, 0.03, 0.74)
-	sb.border_color = Color(0.8, 0.63, 0.32, 0.55)
-	sb.border_width_top = 2
-	sb.set_corner_radius_all(12)
-	sb.shadow_color = Color(0, 0, 0, 0.4)
-	sb.shadow_size = 18
-	panel.add_theme_stylebox_override("panel", sb)
-	add_child(panel)
-
-	_title = _label(Vector2(BODY_POS.x, 676), Vector2(BODY_W, 56), 40)
-	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	# Efecan: sayfa başlıklarına gerek yok (yalnızca son seçiminde görünür).
-	_title.visible = false
 	_portrait_l = SpeakerPortrait.new()
-	_portrait_l.position = Vector2(30, 668)
+	_portrait_l.name = "PortraitLeft"
+	_portrait_l.position = Vector2(48, 786)
 	add_child(_portrait_l)
 	_portrait_r = SpeakerPortrait.new()
-	_portrait_r.position = Vector2(1686, 668)
+	_portrait_r.name = "PortraitRight"
+	_portrait_r.position = Vector2(1668, 786)
 	add_child(_portrait_r)
-	_body = _label(BODY_POS, Vector2(BODY_W, BODY_MAX_H), BODY_FONT)
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.add_theme_constant_override("line_spacing", LINE_SPACING)
-	_body.add_theme_constant_override("paragraph_spacing", PARA_SPACING)
-	_body.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
-	_hint = _label(Vector2(200, 1026), Vector2(1520, 36), 19)
+
+	_box = DialogueBox.new()
+	_box.name = "DialogueBox"
+	add_child(_box)
+
+	_hint = _label(Vector2(200, 1040), Vector2(1520, 32), 18)
+	_hint.name = "Hint"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.modulate = Color(0.75, 0.75, 0.8)
-	for lb in [_title, _body, _hint]:
-		lb.add_theme_constant_override("outline_size", 5)
-		lb.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_hint.modulate = Color(0.78, 0.74, 0.66, 0.8)
+
+	_title = _label(Vector2(0, 640), Vector2(1920, 60), 46)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_color_override("font_color", Color("#C89D54").lightened(0.2))
+	if ResourceLoader.exists("res://assets/fonts/Cinzel.ttf"):
+		_title.add_theme_font_override("font", load("res://assets/fonts/Cinzel.ttf"))
+	_title.visible = false
+	_question = _label(Vector2(260, 712), Vector2(1400, 70), 30)
+	_question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_question.visible = false
+	for lb in [_hint, _title, _question]:
+		lb.add_theme_constant_override("outline_size", 6)
+		lb.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 
 	_choice_box = VBoxContainer.new()
-	_choice_box.position = Vector2(560, 790)
+	_choice_box.name = "ChoiceBox"
+	_choice_box.position = Vector2(560, 800)
 	_choice_box.add_theme_constant_override("separation", 16)
 	_choice_box.visible = false
 	add_child(_choice_box)
@@ -392,10 +319,19 @@ func _build() -> void:
 	for c in choices:
 		var b := Button.new()
 		b.text = str(c[0])
-		b.custom_minimum_size = Vector2(800, 72)
-		b.add_theme_font_size_override("font_size", 30)
+		b.custom_minimum_size = Vector2(800, 64)
+		b.add_theme_font_size_override("font_size", 28)
 		b.pressed.connect(_choose.bind(str(c[1])))
 		_choice_box.add_child(b)
+
+	_voice = AudioStreamPlayer.new()
+	_voice.name = "VoicePlayer"
+	for bus in ["Voice", "SFX", "Master"]:
+		if AudioServer.get_bus_index(bus) != -1:
+			_voice.bus = bus
+			break
+	_voice.finished.connect(func() -> void: _duck(false))
+	add_child(_voice)
 
 
 func _label(pos: Vector2, sz: Vector2, font_size: int) -> Label:
@@ -406,35 +342,6 @@ func _label(pos: Vector2, sz: Vector2, font_size: int) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
-
-
-func _set_art(id: String) -> void:
-	if id == _art_id:
-		return
-	_art_id = id
-	_picture.visible = false
-	for ext in ["png", "jpg"]:
-		var path: String = "res://assets/story/%s.%s" % [id, ext]
-		if id != "" and ResourceLoader.exists(path):
-			_picture.texture = load(path) as Texture2D
-			_picture.visible = _picture.texture != null
-			break
-	_backdrop.visible = not _picture.visible
-	_shade.visible = _picture.visible
-	_edge.visible = not _picture.visible
-	if _picture.visible:  # yavaş yakınlaşma (resme hayat verir)
-		_picture.scale = Vector2.ONE
-		create_tween().tween_property(_picture, "scale", Vector2.ONE * 1.06, 14.0).set_trans(Tween.TRANS_SINE)
-	_backdrop.modulate.a = 0.0
-	_picture.modulate.a = 0.0
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_backdrop, "modulate:a", 1.0, 0.5)
-	tw.tween_property(_picture, "modulate:a", 1.0, 0.5)
-
-
-## Kodla çizilmiş sahne (story_art.gd).
-func _draw_backdrop() -> void:
-	StoryArt.draw_scene(_backdrop, _art_id, Rect2(Vector2.ZERO, ART_RECT.size), _time, _art_info)
 
 
 func _sfx(sound: String, volume_db: float, pitch: float) -> void:

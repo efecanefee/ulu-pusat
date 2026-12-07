@@ -1,0 +1,97 @@
+extends RefCounted
+## Hikâye metnini (data/story/hikaye.txt sayfaları) sıralı ADIMLARA çevirir.
+## Her paragraf bir adımdır:
+##   {"type": "narrator" | "dialogue", "speaker": "Kutluğ", "text": "Nereye?", "art": "baskam",
+##    "audio_path": "res://assets/audio/voice/intro_03.ogg" ya da "", "page_voice": "intro_1"}
+## "Konuşan: söz" biçimindeki paragraf diyalog olur (ad metinden çıkarılır, portrenin altında yazar);
+## gerisi anlatıcıdır. Kutuya sığmayacak kadar uzun paragraflar cümle sınırından bölünür.
+##
+## Seslendirme (isteğe bağlı): res://assets/audio/voice/<sahne>_<adım no, 2 hane>.ogg|mp3|wav
+## (İngilizcede önce assets/audio/voice/en/). Adım numaraları: data/story/ses_listesi.txt
+
+const VOICE_DIR := "res://assets/audio/voice/"
+const VOICE_EXT: Array[String] = ["ogg", "mp3", "wav"]
+
+
+## pages: [[başlık, metin, görsel, sayfa_ses_anahtarı, sahne, paragraf_başı], ...]
+##   sahne / paragraf_başı: seslendirme numarası için (sayfa başka sahneden gelmiş olabilir: intro_gizli).
+## fits: Callable(text: String) -> bool — metin kutuya sığıyor mu (bölme için).
+static func build(scene: String, pages: Array, boy: String, fits: Callable) -> Array:
+	var steps: Array = []
+	for p in pages:
+		var art: String = str(p[2]) if p.size() > 2 else ""
+		var page_voice: String = str(p[3]) if p.size() > 3 and p[3] != null else ""
+		var src: String = str(p[4]) if p.size() > 4 and p[4] != null else scene
+		var para_no: int = int(p[5]) if p.size() > 5 and p[5] != null else 0
+		var first_in_page: bool = true
+		for para in str(p[1]).split("\n"):
+			var t: String = para.strip_edges().replace("{boy}", boy)
+			if t == "":
+				continue
+			para_no += 1
+			var step: Dictionary = parse_line(t)
+			step["art"] = art
+			var first_piece: bool = true
+			for piece in _split_to_fit(str(step["text"]), fits):
+				var s: Dictionary = step.duplicate()
+				s["text"] = piece
+				s["page_voice"] = page_voice if first_in_page else ""
+				# Bölünen paragrafın sesi ilk parçada başlar, sonrakilerde sürer.
+				s["audio_path"] = voice_path("%s_%02d" % [src, para_no]) if first_piece else ""
+				s["continues"] = not first_piece
+				first_in_page = false
+				first_piece = false
+				steps.append(s)
+	return steps
+
+
+## "Ad: söz" → diyalog; değilse anlatıcı.
+static func parse_line(t: String) -> Dictionary:
+	var i: int = t.find(":")
+	if i >= 2 and i <= 22:
+		var nm: String = t.substr(0, i).strip_edges()
+		var rest: String = t.substr(i + 1).strip_edges()
+		if rest != "" and not nm.begins_with("—") and not nm.begins_with("\"") and nm.split(" ").size() <= 3:
+			return {"type": "dialogue", "speaker": nm, "text": rest}
+	return {"type": "narrator", "speaker": "", "text": t}
+
+
+static func _split_to_fit(text: String, fits: Callable) -> Array:
+	if fits.call(text):
+		return [text]
+	# Cümlelere ayır, sığdığı kadarını birleştir.
+	var sentences: Array = []
+	var cur: String = ""
+	for i in text.length():
+		cur += text[i]
+		if text[i] in [".", "!", "?", "…"] and (i + 1 >= text.length() or text[i + 1] == " "):
+			sentences.append(cur.strip_edges())
+			cur = ""
+	if cur.strip_edges() != "":
+		sentences.append(cur.strip_edges())
+	var out: Array = []
+	var chunk: String = ""
+	for s in sentences:
+		var test: String = s if chunk == "" else chunk + " " + s
+		if chunk != "" and not fits.call(test):
+			out.append(chunk)
+			chunk = s
+		else:
+			chunk = test
+	if chunk != "":
+		out.append(chunk)
+	return out
+
+
+## Seslendirme dosyası (yoksa "").
+static func voice_path(key: String, dir: String = VOICE_DIR) -> String:
+	var dirs: Array[String] = []
+	if TranslationServer.get_locale().begins_with("en"):
+		dirs.append(dir + "en/")
+	dirs.append(dir)
+	for d in dirs:
+		for ext in VOICE_EXT:
+			var path: String = "%s%s.%s" % [d, key, ext]
+			if ResourceLoader.exists(path):
+				return path
+	return ""
