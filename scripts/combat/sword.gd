@@ -515,7 +515,11 @@ func _draw_trail() -> void:
 		var a1: Vector2 = to_local(_trail[i + 1][0])
 		var t1: Vector2 = to_local(_trail[i + 1][1])
 		var k: float = float(i + 1) / float(n)
-		draw_colored_polygon(PackedVector2Array([a0, t0, t1, a1]), Color(col.r, col.g, col.b, 0.38 * k * k))
+		# İki üçgen olarak çiz: hızlı dönüşte dörtgen kendini kesebilir, üçgenleme gerekmez.
+		var c := Color(col.r, col.g, col.b, 0.38 * k * k)
+		var cs := PackedColorArray([c, c, c])
+		draw_primitive(PackedVector2Array([a0, t0, t1]), cs, PackedVector2Array())
+		draw_primitive(PackedVector2Array([a0, t1, a1]), cs, PackedVector2Array())
 		draw_line(t0, t1, Color(1, 1, 1, 0.6 * k), 2.0)
 
 
