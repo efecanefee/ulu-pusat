@@ -57,13 +57,17 @@ func _run() -> void:
 
 	# 3) Zıplama.
 	await _wait(0.5)
+	# Tepe, karakterin durduğu yerden (trambolin çökmesi dahil) ölçülür; W kısa basılır.
+	var stand_y: float = _fighter.get_bottom_y()
 	_fighter.jump_pressed = true
 	var apex: float = 0.0
 	for i in 90:
 		await get_tree().physics_frame
+		if i == 2:
+			_fighter.jump_pressed = false
 		_check_finite()
-		apex = maxf(apex, _surface_y - _fighter.get_bottom_y())
-	print("Zıplama: tepe %.0f px" % apex)
+		apex = maxf(apex, stand_y - _fighter.get_bottom_y())
+	print("Zıplama: tepe %.0f px (duruş çökmesi %.0f px)" % [apex, stand_y - _surface_y])
 	_expect(apex > 100.0, "Zıplama: karakter yeterince yükselmedi (%.0f px)" % apex)
 	_expect(apex < 760.0, "Zıplama: karakter tavana kadar çıktı (%.0f px)" % apex)
 

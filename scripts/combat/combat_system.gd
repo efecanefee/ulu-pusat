@@ -133,6 +133,9 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		if target.get_meta("power").call("on_counter_hit", attacker, ch, point):
 			return
 
+	# Hasarsız sürtünme bekleme süresini harcamasın: hemen ardından gelen gerçek vuruş sayılsın.
+	if damage_for_speed(speed) <= 0.0 and not _is_guarding(target):
+		return
 	var key: String = "%d:%d" % [attacker.get_instance_id(), target.get_instance_id()]
 	if _clock - float(_last_pair_hit.get(key, -10.0)) < pair_cooldown:
 		return
