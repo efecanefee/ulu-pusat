@@ -38,61 +38,79 @@ func _build() -> void:
 	add_child(_bg)
 	_build_cover()
 
-	var title := Label.new()
-	title.text = "ULU PUSAT"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.position = Vector2(0, 150)
-	title.size = Vector2(_menu_w(), 140)
-	title.add_theme_font_size_override("font_size", 120)
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	title.add_theme_constant_override("outline_size", 16)
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	add_child(title)
-	# Boyalı logo varsa yazının yerine o görünür.
+	# Sol sütun (kapak resminin solu): logo, alt başlık, durum yazısı ve düğmeler tek bir dikey kutuda,
+	# sütunun ortasında. Hiçbir şey üst üste binmez; çözünürlük değişse de tuval 1920x1080 kalır.
+	var column := CenterContainer.new()
+	column.position = Vector2.ZERO
+	column.size = Vector2(_menu_w(), 1080)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+	var stack := VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 6)
+	column.add_child(stack)
+
 	if ResourceLoader.exists("res://assets/ui/logo.png"):
-		title.visible = false
 		var logo := TextureRect.new()
 		logo.texture = load("res://assets/ui/logo.png")
-		logo.position = Vector2(40, 120)
-		logo.size = Vector2(_menu_w() - 80, 175)
+		logo.custom_minimum_size = Vector2(720, 212)
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(logo)
+		stack.add_child(logo)
+	else:
+		var title := Label.new()
+		title.text = "ULU PUSAT"
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size", 120)
+		title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+		title.add_theme_constant_override("outline_size", 16)
+		title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+		stack.add_child(title)
 	var sub := Label.new()
 	sub.text = "Başbuğluk Toyu"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 290)
-	sub.size = Vector2(_menu_w(), 50)
-	sub.add_theme_font_size_override("font_size", 34)
-	sub.modulate = Color(0.85, 0.85, 0.9)
-	add_child(sub)
+	sub.add_theme_font_size_override("font_size", 32)
+	sub.add_theme_color_override("font_color", Color(0.9, 0.86, 0.78))
+	sub.add_theme_constant_override("outline_size", 8)
+	sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	stack.add_child(sub)
+	# Süs çizgisi: alt başlık ile düğmeler arasında.
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.color = Color(0.86, 0.68, 0.3, 0.6)
+	var rule_box := CenterContainer.new()
+	rule.custom_minimum_size = Vector2(320, 2)
+	rule_box.add_child(rule)
+	stack.add_child(rule_box)
+	var status := Label.new()
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_font_size_override("font_size", 20)
+	status.add_theme_color_override("font_color", Color(0.82, 0.8, 0.7))
+	status.add_theme_constant_override("outline_size", 6)
+	status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	stack.add_child(status)
 
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 14)
+	stack.add_child(spacer)
 	var box := VBoxContainer.new()
-	box.position = Vector2(_menu_w() * 0.5 - 230.0, 350)
 	box.add_theme_constant_override("separation", 12)
-	add_child(box)
+	var box_center := CenterContainer.new()
+	box_center.add_child(box)
+	stack.add_child(box_center)
 
 	var active: bool = Campaign.is_active() and not Campaign.is_finished()
 	if active:
 		var m: Dictionary = Campaign.current_match()
 		_first = _button(box, "Destana devam et", _continue)
-		var info := Label.new()
-		info.text = "Sıradaki: %s · %s" % [m["title"], m["name"]]
-		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		info.add_theme_font_size_override("font_size", 20)
-		info.modulate = Color(0.8, 0.8, 0.7)
-		box.add_child(info)
+		status.text = tr("Sıradaki: %s · %s") % [tr(str(m["title"])), str(m["name"])]
 		_new_button = _button(box, "Yeni destan", _new_campaign)
 	else:
 		_first = _button(box, "Destan" if not Campaign.is_finished() else "Yeni destan", _new_campaign)
 		if Campaign.is_finished():
-			var e := Label.new()
-			e.text = "Destanı bitirdin (%s)." % {"A": "Destan Sonu", "B": "Karanlık Son", "C": "Gizli Son"}.get(Campaign.get_ending(), "Destan Sonu")
-			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			e.add_theme_font_size_override("font_size", 20)
-			e.modulate = Color(0.8, 0.8, 0.7)
-			box.add_child(e)
+			status.text = tr("Destanı bitirdin (%s).") % tr({"A": "Destan Sonu", "B": "Karanlık Son", "C": "Gizli Son"}.get(Campaign.get_ending(), "Destan Sonu"))
+	status.visible = status.text != ""
 	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))

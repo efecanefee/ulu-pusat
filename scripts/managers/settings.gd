@@ -34,7 +34,8 @@ func resolutions() -> Array:
 var master: float = 1.0
 var music: float = 0.8
 var sfx: float = 0.9
-var fullscreen: bool = false
+## Steam oyunları gibi ilk açılış tam ekran (ayarlardan kapatılabilir).
+var fullscreen: bool = true
 var resolution: int = 0
 var vsync: bool = true
 var language: String = "tr"  # "tr" ya da "en"

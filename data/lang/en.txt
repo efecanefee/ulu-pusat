@@ -194,3 +194,5 @@ ULU ZIRH = GREAT ARMOR
 Balta Darbesi! = Axe Slam!
 Ulu Zırh: yalnız güçlü vuruşlar sayılır; 15 puandan sonra kara duman = Great Armor: only strong hits count; black smoke after 15 points
 Ulu Zırh: hafif vuruşlar puan getirmez. Kara Tolun 15 puandan sonra kara dumana bürünür ve daha saldırgan olur. = Great Armor: light hits score nothing. After 15 points Kara Tolun is wrapped in black smoke and grows more aggressive.
+Sıradaki: %s · %s = Next: %s · %s
+Destanı bitirdin (%s). = You finished the saga (%s).
