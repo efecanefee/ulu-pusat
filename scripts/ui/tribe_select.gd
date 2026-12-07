@@ -51,11 +51,11 @@ func _select(i: int) -> void:
 	for k in _cards.size():
 		_cards[k].button_pressed = k == _index
 		_cards[k].queue_redraw()
-	_name_label.text = t.display_name + ("   · Önerilen" if t.recommended else "")
+	_name_label.text = tr(t.display_name) + ("   · " + tr("Önerilen") if t.recommended else "")
 	_name_label.add_theme_color_override("font_color", t.accent_color.lightened(0.2))
-	_tag_label.text = t.tagline
-	_history_label.text = "Tarihte: " + t.history
-	_ingame_label.text = "Oyunda: " + t.in_game
+	_tag_label.text = tr(t.tagline)
+	_history_label.text = tr("Tarihte:") + " " + tr(t.history)
+	_ingame_label.text = tr("Oyunda:") + " " + tr(t.in_game)
 	var vals: Array[int] = [t.power, t.balance, t.air_control, t.defense]
 	for k in 4:
 		_stat_bars[k].value = vals[k]
@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 func _build() -> void:
 	UiStyle.screen_bg(self)
 
-	var title := _label("YEMİN EDECEĞİN BOYU SEÇ" if Campaign.choosing_tribe else "KAVMİNİ SEÇ", Vector2(0, 40), Vector2(1920, 80), 64)
+	var title := _label(tr("YEMİN EDECEĞİN BOYU SEÇ") if Campaign.choosing_tribe else "KAVMİNİ SEÇ", Vector2(0, 40), Vector2(1920, 80), 64)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sub := _label("Başbuğluk Toyu'nda bu boyun adına yemin edeceksin. Farklar küçüktür; hiçbir boy diğerlerinden üstün değildir.",
 		Vector2(0, 122), Vector2(1920, 34), 22)
@@ -139,7 +139,7 @@ func _build() -> void:
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(nl)
 		var pl := Label.new()
-		pl.text = t.playstyle
+		pl.text = tr(t.playstyle)
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pl.position = Vector2(0, 274)
 		pl.size = Vector2(card_w, 30)
@@ -213,7 +213,7 @@ func _draw_card(b: Button, i: int) -> void:
 	else:
 		b.draw_rect(inner, Color(0.55, 0.42, 0.22, 0.7), false, 2.0)
 	if t.recommended:
-		b.draw_string(ThemeDB.fallback_font, Vector2(14, 34), "Önerilen", HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+		b.draw_string(ThemeDB.fallback_font, Vector2(14, 34), b.tr("Önerilen"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			Color(1.0, 0.85, 0.35))
 	FighterArt.draw_figure(b, Vector2(b.size.x * 0.5, 150), 1.35, int(t.headgear), t.accent_color, t.body_color, 0, 0, t.id)
 

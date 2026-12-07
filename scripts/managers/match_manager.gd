@@ -203,7 +203,7 @@ func _ready() -> void:
 
 
 func _on_knockdown(attacker: Node2D, _target: Node2D) -> void:
-	_announce = "DÜŞÜRDÜ!  %s +1" % str(attacker.get("display_name"))
+	_announce = tr("DÜŞÜRDÜ!  %s +1") % str(attacker.get("display_name"))
 	_announce_time = 1.5
 	_sfx("knockdown", 0.0, 1.0)
 	feedback.call("slowmo", knockdown_slowmo_scale, knockdown_slowmo_time)
@@ -221,12 +221,12 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 		return  # Eski biçimde duyuruyu _on_knockdown yapar.
 	var who: String = str(attacker.get("display_name"))
 	if strong:
-		_announce = "GÜÇLÜ VURUŞ!  %s +%d" % [who, points]
+		_announce = tr("GÜÇLÜ VURUŞ!  %s +%d") % [who, points]
 		_sfx("knockdown", -4.0, 1.15)
 		feedback.call("slowmo", knockdown_slowmo_scale, knockdown_slowmo_time * 0.6)
 		_pop(score_label, 1.6, Color(1.0, 0.6, 0.2))
 	else:
-		_announce = "Temiz vuruş  %s +%d" % [who, points]
+		_announce = tr("Temiz vuruş  %s +%d") % [who, points]
 		_sfx("beep", -8.0, 1.3)
 		_pop(score_label, 1.25, Color(1.0, 0.9, 0.5))
 	_announce_time = 1.2
@@ -242,7 +242,7 @@ func _on_match_over(winner: Node2D) -> void:
 	if winner == player:
 		result_label.text = "KAZANDIN!\nR: yeni maç"
 	else:
-		result_label.text = "%s KAZANDI\nR: yeni maç" % str(winner.get("display_name"))
+		result_label.text = tr("%s KAZANDI\nR: yeni maç") % str(winner.get("display_name"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -377,22 +377,23 @@ func _process(delta: float) -> void:
 	player_label.text = "%s%s" % [player.display_name, "  — YERDE" if player.is_down() else ""]
 	# Yapay zekâ durumu yalnızca F1 bilgi ekranı açıkken (geliştirici bilgisi).
 	var ai_text: String = ""
-	if info_label.visible:
+	if info_label.visible and OS.is_debug_build():
 		ai_text = "  (%s)" % (("YZ: " + ai.get_state_name()) if ai.enabled else "YZ kapalı")
-	enemy_label.text = "%s%s%s" % [enemy.display_name, ai_text, "  — YERDE" if enemy.is_down() else ""]
+	enemy_label.text = "%s%s%s" % [enemy.display_name, ai_text, "  — " + tr("YERDE") if enemy.is_down() else ""]
 
 	score_label.text = "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
 	_announce_time = maxf(_announce_time - delta, 0.0)
 	_announce_label.text = tr(_announce) if _announce_time > 0.0 else ""
 
-	var rule: String = "İlk %d puan kazanır · Savunulmayan vuruş +1, güçlü vuruş (basılı tut / dalış) +2 · Savunmaya gelen vuruş puan getirmez\n" \
-		if not combat.uses_poise() else "İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır\n"
+	var rule: String = tr("İlk %d puan kazanır · Savunulmayan vuruş +1, güçlü vuruş (basılı tut / dalış) +2 · Savunmaya gelen vuruş puan getirmez") \
+		if not combat.uses_poise() else tr("İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır")
+	rule += "\n"
 	if _campaign:
 		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win \
-			+ "Sol tık/Space saldırı (basılı tut: güçlü) · Sağ tık/Shift savunma · A/D · W · S · R maçı baştan başlat · F1 · Esc menü"
+			+ tr("Sol tık/Space saldırı (basılı tut: güçlü) · Sağ tık/Shift savunma · A/D · W · S · R maçı baştan başlat · F1 · Esc menü")
 		return
 	info_label.text = rule % combat.knockdowns_to_win \
-		+ "Fare/Sol tık/Space saldırı · Sağ tık/Shift savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü"
+		+ tr("Fare/Sol tık/Space saldırı · Sağ tık/Shift savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü")
 
 
 ## Rakibin görünüşünü oyuncudan ayırır (yalnızca renk; fizik değişmez).
@@ -477,12 +478,12 @@ func _campaign_over(player_won: bool) -> void:
 				Achievements.unlock("yedi_tamga")
 			var tribe := Tribes.get_by_id(str(_win_result["champion"]))
 			var item = Equipment.get_by_id(str(_win_result["reward"]))
-			text += "\n%s tamgası ve %s senin!" % [tribe.display_name, item.display_name if item else "teçhizat"]
+			text += "\n" + tr("%s tamgası ve %s senin!") % [tr(tribe.display_name), tr(item.display_name) if item else tr("teçhizat")]
 			_sfx("knockdown", 0.0, 0.8)
 		result_label.text = text + "\nEnter: devam"
 	else:
 		_lost = true
-		result_label.text = "%s KAZANDI\nEnter: tekrar dene · M: turnuva haritası" % str(_cm["name"])
+		result_label.text = tr("%s KAZANDI\nEnter: tekrar dene · M: turnuva haritası") % str(_cm["name"])
 
 
 func _campaign_input(key: InputEventKey) -> void:

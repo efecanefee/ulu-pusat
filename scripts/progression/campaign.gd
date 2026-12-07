@@ -147,12 +147,16 @@ static func tournament_order(own: String = "") -> Array:
 	return out
 
 
+static func _t(text: String) -> String:
+	return String(TranslationServer.translate(text))
+
+
 ## Bir maçın bilgileri (t: turnuva 0..6 ya da 7 = final, m: 0..3).
 static func match_info(t: int, m: int) -> Dictionary:
 	if t >= TOURNAMENTS:
 		return {"kind": "final", "t": t, "m": 0, "tribe_id": "", "name": "Kara Tolun",
-			"title": "Final — Kut Arenası", "points": FINAL_POINTS, "style": "aggressive",
-			"style_text": "Ulu Zırh: yalnız güçlü vuruşlar sayılır; 15 puandan sonra kara duman", "level": 1.3}
+			"title": _t("Final — Kut Arenası"), "points": FINAL_POINTS, "style": "aggressive",
+			"style_text": _t("Ulu Zırh: yalnız güçlü vuruşlar sayılır; 15 puandan sonra kara duman"), "level": 1.3}
 	var tribe_id: String = tournament_order()[t]
 	var info: Dictionary = INFO[tribe_id]
 	var tribe := Tribes.get_by_id(tribe_id)
@@ -161,12 +165,12 @@ static func match_info(t: int, m: int) -> Dictionary:
 	return {
 		"kind": "champion" if champ else "oncu", "t": t, "m": m, "tribe_id": tribe_id,
 		"name": info["champion"] if champ else info["oncu"][m],
-		"title": "%s Turnuvası — %s" % [tribe.display_name if tribe else tribe_id,
-			"Boy Şampiyonu" if champ else "%d. öncü" % (m + 1)],
+		"title": "%s — %s" % [_t("%s Turnuvası") % _t(tribe.display_name if tribe else tribe_id),
+			_t("Boy Şampiyonu") if champ else _t("%d. öncü") % (m + 1)],
 		"points": CHAMPION_POINTS if champ else ONCU_POINTS,
 		"style": info["style"] if champ else "",
-		"style_text": info["style_text"] if champ else "Öncü savaşçı",
-		"arena": info["arena"], "level": level,
+		"style_text": _t(info["style_text"]) if champ else _t("Öncü savaşçı"),
+		"arena": _t(info["arena"]), "level": level,
 	}
 
 

@@ -84,23 +84,23 @@ func _process(delta: float) -> void:
 
 func _update_info() -> void:
 	if Campaign.is_finished():
-		_info.text = "[b]Destan tamamlandı.[/b]\nYedi boyun tamgası Pusat'ın üzerinde. Ana menüden yeni bir destan başlatabilirsin."
+		_info.text = "[b]%s[/b]\n%s" % [tr("Destan tamamlandı."), tr("Yedi boyun tamgası Pusat'ın üzerinde. Ana menüden yeni bir destan başlatabilirsin.")]
 		return
 	var m: Dictionary = Campaign.current_match()
 	var t := "[b][font_size=34]%s[/font_size][/b]\n" % m["title"]
-	t += "Rakip: [b]%s[/b]   ·   Tarzı: %s   ·   İlk [b]%d[/b] puan kazanır\n" % [m["name"], m["style_text"], m["points"]]
+	t += tr("Rakip: [b]%s[/b]   ·   Tarzı: %s   ·   İlk [b]%d[/b] puan kazanır") % [m["name"], m["style_text"], m["points"]] + "\n"
 	if m.has("arena"):
-		t += "Arena: %s\n" % m["arena"]
+		t += tr("Arena: %s") % m["arena"] + "\n"
 	if m["kind"] == "champion":
 		var reward: String = Campaign.reward_for(str(m["tribe_id"]))
 		var item = Equipment.get_by_id(reward)
 		var tribe := Tribes.get_by_id(str(m["tribe_id"]))
-		t += "[color=#ffd36b]Yenersen: %s tamgası + %s[/color]\n" % [tribe.display_name, item.display_name if item else "teçhizat"]
+		t += "[color=#ffd36b]%s[/color]\n" % (tr("Yenersen: %s tamgası + %s") % [tr(tribe.display_name), tr(item.display_name) if item else tr("teçhizat")])
 	elif m["kind"] == "final":
-		t += "[color=#ff8a6b]Ulu Zırh: hafif vuruşlar puan getirmez. Kara Tolun 15 puandan sonra kara dumana bürünür ve daha saldırgan olur.[/color]\n"
+		t += "[color=#ff8a6b]%s[/color]\n" % tr("Ulu Zırh: hafif vuruşlar puan getirmez. Kara Tolun 15 puandan sonra kara dumana bürünür ve daha saldırgan olur.")
 	else:
-		t += "Öncü maçları teçhizat vermez; şampiyona giden yoldur.\n"
-	t += "Tamgalar: %d / 7" % Campaign.get_beaten().size()
+		t += tr("Öncü maçları teçhizat vermez; şampiyona giden yoldur.") + "\n"
+	t += tr("Tamgalar: %d / 7") % Campaign.get_beaten().size()
 	_info.text = t
 
 
@@ -119,7 +119,7 @@ func _build() -> void:
 	add_child(title)
 	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
 	var sub := Label.new()
-	sub.text = "Kayra · %s adına · Önce kendi boyun, sonra diğer altı boy, en sonda Kara Tolun" % (tribe.display_name if tribe else "")
+	sub.text = tr("Kayra · %s adına · Önce kendi boyun, sonra diğer altı boy, en sonda Kara Tolun") % (tr(tribe.display_name) if tribe else "")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 122)
 	sub.size = Vector2(1920, 34)

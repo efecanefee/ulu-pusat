@@ -285,17 +285,17 @@ func _process(delta: float) -> void:
 		dummy.aim_point = player.global_position
 
 	if l:
-		_lesson_label.text = "Ders %d / %d  ·  %s%s" % [index + 1, lessons.size(), l.title,
-			"  (geçildi)" if completed.get(l.id, false) else ""]
-		_desc_label.text = l.description
+		_lesson_label.text = tr("Ders %d / %d  ·  %s%s") % [index + 1, lessons.size(), tr(l.title),
+			"  " + tr("(geçildi)") if completed.get(l.id, false) else ""]
+		_desc_label.text = tr(l.description)
 		if l.goal == Lesson.Goal.FREE:
 			_progress_label.text = ""
 		else:
 			_progress_label.text = "%s:  %d / %d" % [_goal_name(l), mini(progress, l.goal_value), l.goal_value]
 			_progress_label.modulate = Color(1.0, 0.85, 0.3) if done else Color.WHITE
 
-	_stats_label.text = "Son vuruş hızı: %d%s\nPuanın: %d\nEn hızlı vuruş: %d\nToplam vuruş: %d\nSeri: %d  (en iyi %d)" % [
-		roundi(last_speed), "  (GÜÇLÜ)" if last_speed >= combat.strong_hit_speed else "", combat.get_score(player), roundi(best_speed), total_hits, combo, best_combo]
+	_stats_label.text = tr("Son vuruş hızı: %d%s\nPuanın: %d\nEn hızlı vuruş: %d\nToplam vuruş: %d\nSeri: %d  (en iyi %d)") % [
+		roundi(last_speed), "  " + tr("(GÜÇLÜ)") if last_speed >= combat.strong_hit_speed else "", combat.get_score(player), roundi(best_speed), total_hits, combo, best_combo]
 
 	_banner_time = maxf(_banner_time - real_delta, 0.0)
 	if _auto_next > 0.0:
@@ -309,15 +309,15 @@ func _process(delta: float) -> void:
 func _goal_name(l: Lesson) -> String:
 	match l.goal:
 		Lesson.Goal.HITS:
-			return "Güçlü vuruş" if l.min_speed > 0.0 else "Vuruş"
+			return tr("Güçlü vuruş") if l.min_speed > 0.0 else tr("Vuruş")
 		Lesson.Goal.KNOCKDOWNS:
-			return "Yere yıkma"
+			return tr("Yere yıkma")
 		Lesson.Goal.BLOCKS:
-			return "Karşılanan saldırı"
+			return tr("Karşılanan saldırı")
 		Lesson.Goal.AIR_HITS:
-			return "Havadan vuruş"
+			return tr("Havadan vuruş")
 		Lesson.Goal.POINTS:
-			return "Puan"
+			return tr("Puan")
 	return ""
 
 
@@ -340,7 +340,7 @@ func _build_ui() -> void:
 	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_help_label = _label(ui, Vector2(180, 1000), Vector2(1560, 40), 18)
 	_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_help_label.text = "A/D yürü · W zıpla · S dalış (havada) · Space/Sol tık vur (basılı tut: güç) · Sağ tık/Shift savunma · N sonraki ders · B önceki · R baştan · T trambolin · F1 · Esc menü"
+	_help_label.text = tr("A/D yürü · W zıpla · S dalış (havada) · Space/Sol tık vur (basılı tut: güç) · Sağ tık/Shift savunma · N sonraki ders · B önceki · R baştan · T trambolin · F1 · Esc menü")
 	_banner = _label(ui, Vector2(460, 330), Vector2(1000, 260), 72)
 	UiStyle.banner(_banner, 60, 1300.0)
 

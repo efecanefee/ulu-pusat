@@ -111,7 +111,7 @@ func _run() -> void:
 	var order: Array = Campaign.tournament_order("gokturk")
 	for i in order.size():
 		_set_campaign(i, 3)
-		var sc: Node = await _open(Campaign.MATCH_SCENE, 420)
+		var sc: Node = await _open(Campaign.MATCH_SCENE, 720)
 		var pw: Node = sc.get_node_or_null("ChampionPower") if sc else null
 		_log("champion %s power=%s" % [order[i], "yes" if pw else "NO"])
 		if pw == null:
@@ -157,10 +157,22 @@ func _run() -> void:
 	await _shot("50_en_menu")
 	Campaign.story_id = "intro"
 	Campaign.story_next = Campaign.MENU_SCENE
-	await _open(Campaign.STORY_SCENE, 50)
+	await _open(Campaign.STORY_SCENE, 90)
 	await _shot("51_en_story")
 	await _open("res://scenes/main/equipment.tscn")
 	await _shot("52_en_equipment")
+	await _open("res://scenes/main/tribe_select.tscn")
+	await _shot("53_en_tribe_select")
+	await _open("res://scenes/main/training.tscn", 150)
+	await _shot("54_en_training")
+	_set_campaign(3, 3)
+	Campaign.in_match = false
+	await _open(Campaign.MAP_SCENE)
+	await _shot("55_en_map")
+	_set_campaign(3, 3)
+	await _open(Campaign.MATCH_SCENE, 720)
+	await _shot("56_en_champion")
+	Campaign.in_match = false
 	_set_lang("tr")
 
 	_backup(true)
