@@ -45,6 +45,10 @@ enum Mode { RESTITUTION, SPRING }
 @onready var _hard_floor: StaticBody2D = $HardFloor
 @onready var _hard_floor_shape: CollisionShape2D = $HardFloor/CollisionShape2D
 
+## Birleşik davul görünüşü (DrumFrame ayarlar): direk/taban çizilmez, deri yalnızca clip_x (yerel x) aralığında.
+var unified: bool = false
+var clip_x: Vector2 = Vector2(-INF, INF)
+
 ## Görsel için: her gövdenin yüzeyi ne kadar ittiği (yerel x, çökme derinliği).
 var _dents: Array[Vector2] = []
 ## Hangi gövde bir önceki adımda trambolindeydi (sekme sesi için).
@@ -163,6 +167,9 @@ func _sag_at(x: float) -> float:
 
 
 func _draw() -> void:
+	if unified:
+		_draw_unified()
+		return
 	var hw: float = width * 0.5
 	# Boyalı arenalara uysun: koyu ahşap çerçeve, gerili deri yüzey (arenalar dev kam davullarıdır).
 	var wood := Color(0.16, 0.1, 0.06)
@@ -190,3 +197,37 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([pts[i], pts[i + 1], pts[i + 1] + down, pts[i] + down]), hide_col)
 	draw_polyline(pts, Color(0.1, 0.065, 0.04), 7.0, true)
 	draw_polyline(pts, Color(0.88, 0.74, 0.52), 3.0, true)
+
+
+## Birleşik davul derisi: dokulu deri şeridi; çöken yerde koyu, gerili çukur.
+func _draw_unified() -> void:
+	var hw: float = width * 0.5
+	var x0: float = maxf(-hw, clip_x.x)
+	var x1: float = minf(hw, clip_x.y)
+	if x1 <= x0:
+		return
+	if texture_repeat != CanvasItem.TEXTURE_REPEAT_ENABLED:
+		texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var steps: int = maxi(int((x1 - x0) / 14.0), 1)
+	var pts := PackedVector2Array()
+	for i in steps + 1:
+		var x: float = lerpf(x0, x1, float(i) / float(steps))
+		pts.append(Vector2(x, _sag_at(x)))
+	var hide_tex: Texture2D = load("res://assets/arena/tex/hide.png") if ResourceLoader.exists("res://assets/arena/tex/hide.png") else null
+	var down := Vector2(0.0, 10.0)
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		# Çukur: dinlenme hattı ile çöken deri arası gerili, gölgeli deri.
+		if a.y > 0.5 or b.y > 0.5:
+			draw_colored_polygon(PackedVector2Array([Vector2(a.x, 0.0), Vector2(b.x, 0.0), b, a]), Color(0.32, 0.22, 0.13, 0.85))
+		var quad := PackedVector2Array([a, b, b + down, a + down])
+		if hide_tex:
+			var uvs := PackedVector2Array()
+			for q in quad:
+				uvs.append(q / 102.4)
+			draw_polygon(quad, PackedColorArray([Color.WHITE]), uvs, hide_tex)
+		else:
+			draw_colored_polygon(quad, Color(0.6, 0.45, 0.28, 0.95))
+	draw_polyline(pts, Color(0.1, 0.065, 0.04), 5.0, true)
+	draw_polyline(pts, Color(0.88, 0.74, 0.52), 2.0, true)

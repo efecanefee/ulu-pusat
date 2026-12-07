@@ -1,7 +1,7 @@
 extends RefCounted
 ## Destan modu: Başbuğluk Toyu maç zinciri (hikâye taslağı §7) ve kaydı.
 ##   7 turnuva: önce oyuncunun kendi boyu, sonra sabit sırayla diğer altı boy.
-##   Her turnuva 4 maç: 3 öncü (10 puan) + Boy Şampiyonu (20 puan). Sonra final: Kara Tolun (20 puan).
+##   Her turnuva 4 maç: 3 öncü (10 puan) + Boy Şampiyonu (20 puan). Sonra final: Kara Tolun (30 puan, Ulu Zırh).
 ##   Toplam 29 maç. Kaybedilen maç tekrar oynanır.
 ##   Şampiyon yenilince: o boyun tamgası + teçhizatı açılır (her yerde, Efecan'ın kararı).
 ## Kayıt: user://progress.cfg
@@ -27,7 +27,7 @@ const TOURNAMENTS := 7
 const MATCHES_PER := 4
 const ONCU_POINTS := 10
 const CHAMPION_POINTS := 20
-const FINAL_POINTS := 20
+const FINAL_POINTS := 30
 
 ## Boy -> şampiyon, tarzı, arena ve öncüler.
 const INFO := {
@@ -152,7 +152,7 @@ static func match_info(t: int, m: int) -> Dictionary:
 	if t >= TOURNAMENTS:
 		return {"kind": "final", "t": t, "m": 0, "tribe_id": "", "name": "Kara Tolun",
 			"title": "Final — Kut Arenası", "points": FINAL_POINTS, "style": "aggressive",
-			"style_text": "Ulu Zırh'la ağır ama hızlı; 10 puandan sonra kara duman", "level": 1.1}
+			"style_text": "Ulu Zırh: yalnız güçlü vuruşlar sayılır; 15 puandan sonra kara duman", "level": 1.3}
 	var tribe_id: String = tournament_order()[t]
 	var info: Dictionary = INFO[tribe_id]
 	var tribe := Tribes.get_by_id(tribe_id)
@@ -235,6 +235,8 @@ static func ai_settings(level: float, style: String) -> Dictionary:
 		"jump_attack_chance": lerpf(0.05, 0.25, l),
 		"counter_chance": lerpf(0.15, 0.6, l),
 		"punish_chance": lerpf(0.2, 0.7, l),
+		"parry_chance": lerpf(0.05, 0.4, l / 1.4),
+		"guard_break_chance": lerpf(0.2, 0.7, l / 1.4),
 	}
 	match style:
 		"jumper":

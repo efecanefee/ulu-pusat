@@ -28,6 +28,8 @@ enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
 ## CLEAN_HITS: bu hız ve üstündeki vuruş "güçlü" sayılır ve strong_hit_points getirir (px/s).
 @export var strong_hit_speed: float = 750.0
 @export var strong_hit_points: int = 2
+## Ulu Zırh'ı (final) güç biriktirmeden delen vuruş hızı.
+@export var armor_pierce_speed: float = 900.0
 ## CLEAN_HITS: puan için en düşük vuruş hızı (kılıcı sürtmek puan getirmesin) (px/s).
 @export var clean_hit_min_speed: float = 300.0
 ## CLEAN_HITS: aynı saldıran iki puan arasında en az bu kadar beklemeli (sn): tek savuruş = tek puan.
@@ -154,6 +156,10 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	if score_mode == ScoreMode.CLEAN_HITS:
 		if guarded or speed < clean_hit_min_speed:
 			return  # Savunmaya gelen ya da sürtme sayılacak kadar yavaş vuruş puan getirmez.
+		# Ulu Zırh (final): hafif vuruş zırhta seker, puan getirmez.
+		if target.has_meta("ulu_zirh") and not _pierces_armor(attacker, target, speed):
+			guard_event.emit("armor", attacker, target, point)
+			return
 		var aid: int = attacker.get_instance_id()
 		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown:
 			return
@@ -166,6 +172,21 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	if knocked:
 		knockdown_scored.emit(attacker, target)
 		_add_points(attacker, target, 1, true)
+
+
+## Ulu Zırh'ı delen vuruş: güç biriktirilmiş (yarıdan fazla), çok hızlı ya da hedef sersem/yerde/yorgunken.
+func _pierces_armor(attacker: Node2D, target: Node2D, speed: float) -> bool:
+	if speed >= armor_pierce_speed:
+		return true
+	var st: Variant = target.get("stun_time")
+	var gc: Variant = target.get("guard_cooldown")
+	if (st is float and st > 0.0) or (gc is float and gc > 0.5):
+		return true
+	var sw: Variant = attacker.get("sword")
+	if sw is Object and sw != null and (sw as Object).has_method("get_strike_charge"):
+		if float((sw as Object).call("get_strike_charge")) >= 0.5:
+			return true
+	return false
 
 
 func _is_guarding(f: Object) -> bool:

@@ -99,6 +99,10 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_spawn_impact(point, 1.0, Color(1.0, 0.45, 0.25))
 			_sfx("guard_break", 0.0, randf_range(0.95, 1.03))
 			_float_text(point, tr("SAVUNMA KIRILDI"), Color(1.0, 0.45, 0.3), 44)
+		"armor":
+			_spawn_sparks(point, 0.5, Color(0.75, 0.8, 0.9))
+			_sfx("block", -2.0, randf_range(0.75, 0.85))
+			_float_text(point, tr("ULU ZIRH"), Color(0.75, 0.8, 0.95), 30)
 		_:
 			_sfx("block", -3.0, randf_range(0.92, 1.08))
 			_float_text(point, tr("BLOK"), Color(0.75, 0.88, 1.0), 34)

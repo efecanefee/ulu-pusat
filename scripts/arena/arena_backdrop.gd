@@ -4,6 +4,7 @@ extends Node2D
 ## Kullanım: ArenaBackdrop.attach($Arena, "uygur")
 ## Arena 1920x1080; trambolin y≈820, duvarlar x 120-160 ve 1760-1800.
 
+const DrumFrame := preload("res://scripts/arena/drum_frame.gd")
 const FLOOR_Y := 840.0
 const W := 1920.0
 const H := 1080.0
@@ -20,6 +21,8 @@ static func attach(arena: Node, theme_id: String) -> Node2D:
 	b.theme = theme_id
 	var deco: Node = arena.get_node_or_null("Decorations")
 	(deco if deco else arena).add_child(b)
+	# Üç trambolin tek bir dev davul gibi görünsün.
+	DrumFrame.attach(arena)
 	# Duvar ve tavan görselleri temaya uyan koyu ahşap/taş rengine döner.
 	var wall_col: Color = b.call("wall_color")
 	# Boyalı resim varsa düz renkli duvar şeritleri gizlenir; sınırı arka plan koyu kenarlarla gösterir.

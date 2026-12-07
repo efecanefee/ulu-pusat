@@ -12,8 +12,8 @@ extends Node2D
 ## Güç isabet ederse (savunmasız) rakip 1 puan alır. Savunma, kaçma ya da bekleme her gücün karşılığıdır.
 ## match_manager şampiyon/final maçında ChampionPower.attach(...) ile ekler.
 
-const COOLDOWN_MIN := 7.5
-const COOLDOWN_MAX := 10.0
+const COOLDOWN_MIN := 4.5
+const COOLDOWN_MAX := 6.5
 
 var kind: String = ""
 var enemy: RigidBody2D
@@ -23,7 +23,7 @@ var feedback: Node
 var phase2: bool = false
 
 var _rng := RandomNumberGenerator.new()
-var _cool: float = 5.0
+var _cool: float = 3.0
 var _state: String = ""
 var _t: float = 0.0
 var _data: Dictionary = {}
@@ -58,8 +58,8 @@ func _ready() -> void:
 ## Maç yeniden başlarken her şeyi sıfırlar.
 func reset() -> void:
 	_end_state()
-	_cool = 5.0
-	_dash_cool = 6.0
+	_cool = 3.0
+	_dash_cool = 4.0
 	_end_buff()
 	for p in _projectiles:
 		if is_instance_valid(p):
@@ -103,11 +103,11 @@ func _physics_process(delta: float) -> void:
 		_cool -= delta
 		if kind == "kara_tolun":
 			_dash_cool -= delta
-			if _dash_cool <= 0.0 and enemy.get("is_grounded") == true and _dist_x() > 220.0:
-				_dash_cool = _rng.randf_range(5.5, 7.0)
+			if _dash_cool <= 0.0 and enemy.get("is_grounded") == true and _dist_x() > 150.0:
+				_dash_cool = _rng.randf_range(3.5, 5.0) * (0.7 if phase2 else 1.0)
 				_begin("dash")
 		if _cool <= 0.0 and not _busy():
-			_cool = _rng.randf_range(COOLDOWN_MIN, COOLDOWN_MAX) * (0.75 if phase2 else 1.0)
+			_cool = _rng.randf_range(COOLDOWN_MIN, COOLDOWN_MAX) * (0.6 if phase2 else 1.0)
 			_begin(_pick_power())
 	queue_redraw()
 
@@ -129,10 +129,10 @@ func _pick_power() -> String:
 		"selcuklu":
 			return "mace"
 		"kara_tolun":
+			var opts: Array[String] = ["smoke", "slam"]
 			if phase2:
-				var opts: Array[String] = ["smoke", "dome", "arrow", "howl"]
-				return opts[_rng.randi() % opts.size()]
-			return "smoke"
+				opts = ["smoke", "slam", "dome", "arrow", "howl", "mace"]
+			return opts[_rng.randi() % opts.size()]
 	return ""
 
 
@@ -162,7 +162,7 @@ func _start_dive() -> void:
 		_state = ""
 		_cool = 1.0
 		return
-	_shout(tr("Şahin Dalışı!"))
+	_shout(tr("Balta Darbesi!") if _data.get("slam", false) else tr("Şahin Dalışı!"))
 	_data["grav"] = enemy.gravity_scale
 	enemy.set("input_locked", true)
 	enemy.linear_velocity = Vector2(0, -1250)
@@ -180,17 +180,27 @@ func _run_dive(_delta: float) -> void:
 		"aim":
 			_data["tx"] = clampf(player.global_position.x, 220.0, 1700.0)
 			enemy.linear_velocity = Vector2.ZERO
-			if _t - float(_data["aim_t"]) > 0.75:
+			if _t - float(_data["aim_t"]) > (0.5 if _data.get("slam", false) else 0.75):
 				_data["phase"] = "fall"
 				var dest := Vector2(float(_data["tx"]), _floor_y - 40.0)
 				enemy.linear_velocity = (dest - enemy.global_position).normalized() * 1500.0
 				_sfx("swing", 2.0, 0.7)
 		"fall":
 			if enemy.get("is_grounded") == true or _t > 2.6:
-				_impact(enemy.global_position, 150.0, 620.0, "Şahin Dalışı")
+				if _data.get("slam", false):
+					_impact(enemy.global_position, 200.0, 700.0, "Balta Darbesi")
+				else:
+					_impact(enemy.global_position, 150.0, 620.0, "Şahin Dalışı")
 				_end_state()
 	if _t > 3.5:
 		_end_state()
+
+
+## Kara Tolun: Balta Darbesi = yükselip baltayla yere iner (daha geniş alan, daha kısa nişan).
+func _start_slam() -> void:
+	_state = "dive"
+	_data["slam"] = true
+	_start_dive()
 
 
 # ----------------------------------------------------------------------------- Karşı Duruş
@@ -368,8 +378,8 @@ func _start_smoke() -> void:
 	_data["from"] = enemy.global_position
 	# Rakibin öbür yanında, biraz yukarıda belirir.
 	var side: float = -signf(enemy.global_position.x - player.global_position.x)
-	var x: float = clampf(player.global_position.x + side * 260.0, 260.0, 1660.0)
-	_data["to"] = Vector2(x, _floor_y - 260.0)
+	var x: float = clampf(player.global_position.x + side * 170.0, 260.0, 1660.0)
+	_data["to"] = Vector2(x, _floor_y - 200.0)
 	_data["gone"] = false
 	enemy.set("input_locked", true)
 	_sfx("charge", -4.0, 0.5)
@@ -388,6 +398,9 @@ func _run_smoke(_delta: float) -> void:
 		enemy.call("request_teleport", Transform2D(0.0, Vector2(_data["to"])), Vector2(0, 200))
 		_sfx("knockdown", -6.0, 0.7)
 		_end_state()
+		# Dumandan çıkar çıkmaz baltayı indirir.
+		enemy.set("attack_lock", 0.0)
+		enemy.set("swing_pressed", true)
 
 
 func _start_dash() -> void:

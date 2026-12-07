@@ -61,6 +61,8 @@ var _won: bool = false
 var _lost: bool = false
 var _win_result: Dictionary = {}
 var _phase2: bool = false
+## Finalde 2. evre (kara duman) oyuncu bu puana ulaşınca başlar.
+const PHASE2_POINTS := 15
 var _power: Node2D
 var _arrow_timer: float = -1.0
 var _stun_left: float = 0.0
@@ -145,6 +147,7 @@ func _ready() -> void:
 			oh.tag = str(_cm["name"]) if _campaign else theirs.display_name
 			oh.tag_color = Color(1.0, 0.55, 0.45)
 		add_child(oh)
+	_ensure_power()
 	player_bar.visible = combat.uses_poise()
 	enemy_bar.visible = combat.uses_poise()
 
@@ -252,13 +255,21 @@ func _record_match_stats(player_won: bool) -> void:
 		Achievements.record_tribe_win(str(player.get("tribe_id")))
 
 
-func _restart() -> void:
-	if _campaign and _won:
-		return  # Kazanılan Destan maçı tekrar oynanmaz (ilerleme kaydedildi).
+## Şampiyon ve final maçlarında rakibin özel gücü (maç başından itibaren).
+func _ensure_power() -> void:
 	if _campaign and _cm["kind"] in ["champion", "final"] and _power == null:
 		var pk: String = "kara_tolun" if _cm["kind"] == "final" else str(_cm["tribe_id"])
 		_power = ChampionPower.attach(self, pk, enemy, player, combat, feedback)
 		enemy.set_meta("power", _power)
+	if _campaign and _cm["kind"] == "final":
+		# Ulu Zırh: hafif vuruşlar Kara Tolun'a puan getirmez (güç biriktirilmiş, çok hızlı ya da sersemken vuruş sayılır).
+		enemy.set_meta("ulu_zirh", true)
+
+
+func _restart() -> void:
+	if _campaign and _won:
+		return  # Kazanılan Destan maçı tekrar oynanmaz (ilerleme kaydedildi).
+	_ensure_power()
 	player.request_reset()
 	enemy.request_reset()
 	combat.restart_match()
@@ -479,18 +490,18 @@ func _continue_after_win() -> void:
 		get_tree().change_scene_to_file(Campaign.MAP_SCENE)
 
 
-## Final: oyuncu 10 puana ulaşınca 2. evre (kara duman, daha saldırgan), biraz sonra Umay'ın oku.
+## Final: oyuncu PHASE2_POINTS puana ulaşınca 2. evre (kara duman, daha saldırgan), biraz sonra Umay'ın oku.
 func _update_final(delta: float) -> void:
 	if combat.is_match_over():
 		return
-	if not _phase2 and combat.get_score(player) >= 10:
+	if not _phase2 and combat.get_score(player) >= PHASE2_POINTS:
 		_phase2 = true
 		if _power:
 			_power.set("phase2", true)
 		_announce = "KARA DUMAN! Kara Tolun öfkelendi"
 		_announce_time = 2.5
 		_sfx("knockdown", 0.0, 0.6)
-		Campaign.apply_ai(ai, Campaign.ai_settings(1.35, "aggressive"))
+		Campaign.apply_ai(ai, Campaign.ai_settings(1.4, "aggressive"))
 		_smoke = CPUParticles2D.new()
 		_smoke.amount = 40
 		_smoke.lifetime = 1.2

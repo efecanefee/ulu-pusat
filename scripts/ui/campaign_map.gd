@@ -97,7 +97,7 @@ func _update_info() -> void:
 		var tribe := Tribes.get_by_id(str(m["tribe_id"]))
 		t += "[color=#ffd36b]Yenersen: %s tamgası + %s[/color]\n" % [tribe.display_name, item.display_name if item else "teçhizat"]
 	elif m["kind"] == "final":
-		t += "[color=#ff8a6b]Kara Tolun 10 puandan sonra kara dumana bürünür ve daha saldırgan olur.[/color]\n"
+		t += "[color=#ff8a6b]Ulu Zırh: hafif vuruşlar puan getirmez. Kara Tolun 15 puandan sonra kara dumana bürünür ve daha saldırgan olur.[/color]\n"
 	else:
 		t += "Öncü maçları teçhizat vermez; şampiyona giden yoldur.\n"
 	t += "Tamgalar: %d / 7" % Campaign.get_beaten().size()
