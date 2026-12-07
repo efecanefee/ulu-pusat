@@ -13,7 +13,7 @@ extends Node
 
 const SOUNDS: Array[String] = [
 	"hit", "clash", "bounce", "swing", "charge", "charge_full", "knockdown", "beep", "go",
-	"swing_heavy", "block", "parry", "guard_break", "body_fall",
+	"swing_heavy", "block", "parry", "guard_break", "body_fall", "ui_hover", "ui_click",
 ]
 ## Bir sesin çeşitleri: <ad>_1.wav, <ad>_2.wav ... Varsa her çalışta biri seçilir (aynısı üst üste gelmez),
 ## yoksa <ad>.wav çalar.
@@ -66,6 +66,10 @@ func _ready() -> void:
 				list.append(load(path))
 		if not list.is_empty():
 			_streams[s] = list
+	# Ekran geçişleri ve düğme sesleri/parlaması (tüm sahnelerde).
+	var fx: CanvasLayer = (load("res://scripts/ui/ui_fx.gd") as GDScript).new()
+	fx.name = "UiFx"
+	add_child(fx)
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX" if AudioServer.get_bus_index("SFX") != -1 else "Master"

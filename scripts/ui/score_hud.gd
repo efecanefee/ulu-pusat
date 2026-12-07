@@ -1,0 +1,111 @@
+extends Control
+## Maç üstü puan göstergesi: iki oyuncu için boyun renginde, süslü çerçeveli puan çubukları ve
+## uçta boyun damgası (tamga). Çubuk her puanda bir dilim dolar; hedef puana ulaşınca tam dolar.
+## match_manager kurar: hud.left = player, hud.right = enemy, hud.combat = combat.
+
+const GOLD := Color(0.86, 0.68, 0.3)
+const INK := Color(0.04, 0.03, 0.02, 0.95)
+const BAR_W := 560.0
+const BAR_H := 18.0
+const Y := 74.0
+const GAP := 90.0  # ortadaki boşluğun yarısı (puan yazısı burada)
+
+var left: Node2D
+var right: Node2D
+var combat: Node
+var _shown := {}  # yumuşak dolma için gösterilen değer
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
+func _process(delta: float) -> void:
+	for f in [left, right]:
+		if f == null or combat == null:
+			continue
+		var target: float = float(combat.call("get_score", f))
+		_shown[f] = move_toward(float(_shown.get(f, 0.0)), target, delta * 8.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if combat == null:
+		return
+	var goal: int = maxi(int(combat.get("knockdowns_to_win")), 1)
+	_bar(left, 960.0 - GAP, -1.0, goal)
+	_bar(right, 960.0 + GAP, 1.0, goal)
+
+
+func _bar(f: Node2D, inner_x: float, dir: float, goal: int) -> void:
+	if f == null or not is_instance_valid(f):
+		return
+	var outer_x: float = inner_x + dir * BAR_W
+	var x0: float = minf(inner_x, outer_x)
+	var r := Rect2(x0, Y, BAR_W, BAR_H)
+	var acc: Color = f.get("accent_color") if f.get("accent_color") is Color else Color(0.8, 0.3, 0.2)
+	# Çerçeve: koyu zemin, altın kenar, uçlarda sivri süs.
+	draw_rect(r.grow(4.0), INK)
+	draw_rect(r, Color(0.1, 0.08, 0.07, 0.9))
+	var k: float = clampf(float(_shown.get(f, 0.0)) / float(goal), 0.0, 1.0)
+	if k > 0.0:
+		var fw: float = BAR_W * k
+		var fr := Rect2(inner_x - fw if dir < 0.0 else inner_x, Y, fw, BAR_H)
+		draw_rect(fr, acc.darkened(0.15))
+		draw_rect(Rect2(fr.position, Vector2(fr.size.x, BAR_H * 0.4)), acc.lightened(0.25))
+		# Dolu ucun parıltısı.
+		var tip_x: float = inner_x + dir * fw
+		draw_circle(Vector2(tip_x, Y + BAR_H * 0.5), 6.0, Color(1.0, 0.95, 0.75, 0.5))
+	# Puan dilimleri.
+	var step: int = 1 if goal <= 20 else 2
+	for i in range(step, goal, step):
+		var x: float = inner_x + dir * BAR_W * float(i) / float(goal)
+		var tall: bool = i % 5 == 0
+		draw_line(Vector2(x, Y + (0.0 if tall else 5.0)), Vector2(x, Y + BAR_H), Color(0, 0, 0, 0.55), 2.0 if tall else 1.0)
+	draw_rect(r.grow(2.0), GOLD, false, 2.0)
+	# Ortadaki uçta küçük baklava, dış uçta tamga madalyonu.
+	var mid := Vector2(inner_x, Y + BAR_H * 0.5)
+	draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -12), mid + Vector2(dir * 9, 0), mid + Vector2(0, 12), mid + Vector2(-dir * 9, 0)]), GOLD)
+	var c := Vector2(outer_x + dir * 30.0, Y + BAR_H * 0.5)
+	draw_circle(c, 27.0, INK)
+	draw_circle(c, 24.0, acc.darkened(0.45))
+	draw_arc(c, 24.0, 0.0, TAU, 32, GOLD, 2.5)
+	draw_arc(c, 19.0, 0.0, TAU, 32, Color(GOLD, 0.45), 1.0)
+	_tamga(c, str(f.get("tribe_id")), Color(1.0, 0.9, 0.62))
+
+
+## Boy damgaları (oyun için sadeleştirilmiş; çoğu tarihî değil, yorumdur).
+func _tamga(c: Vector2, id: String, col: Color) -> void:
+	var w: float = 3.0
+	match id:
+		"gokturk":  # dağ keçisi boynuzlu "Y"
+			draw_line(c + Vector2(0, 12), c + Vector2(0, -2), col, w)
+			draw_line(c + Vector2(0, -2), c + Vector2(-9, -12), col, w)
+			draw_line(c + Vector2(0, -2), c + Vector2(9, -12), col, w)
+			draw_line(c + Vector2(-6, 6), c + Vector2(6, 6), col, w)
+		"uygur":
+			draw_arc(c, 10.0, 0.0, TAU, 24, col, w)
+			draw_line(c + Vector2(0, -14), c + Vector2(0, 14), col, w)
+		"hun":  # yay ve ok
+			draw_arc(c + Vector2(4, 0), 12.0, PI * 0.6, PI * 1.4, 16, col, w)
+			draw_line(c + Vector2(-12, 0), c + Vector2(12, 0), col, w)
+			draw_line(c + Vector2(12, 0), c + Vector2(6, -5), col, w)
+			draw_line(c + Vector2(12, 0), c + Vector2(6, 5), col, w)
+		"kipcak":  # kurt dişi
+			draw_polyline(PackedVector2Array([c + Vector2(-12, -8), c + Vector2(-6, 8), c + Vector2(0, -8), c + Vector2(6, 8), c + Vector2(12, -8)]), col, w)
+		"pecenek":  # şahin kanadı
+			draw_line(c + Vector2(0, 12), c + Vector2(0, -12), col, w)
+			draw_line(c + Vector2(0, -4), c + Vector2(-11, -11), col, w)
+			draw_line(c + Vector2(0, -4), c + Vector2(11, -11), col, w)
+			draw_line(c + Vector2(0, 4), c + Vector2(-8, -2), col, w)
+			draw_line(c + Vector2(0, 4), c + Vector2(8, -2), col, w)
+		"karluk":  # dağ
+			draw_polyline(PackedVector2Array([c + Vector2(-13, 9), c + Vector2(-4, -9), c + Vector2(1, 0), c + Vector2(6, -6), c + Vector2(13, 9)]), col, w)
+		"selcuklu":  # Kınık: yay üstünde iki ok
+			draw_arc(c + Vector2(0, 6), 11.0, PI * 1.1, PI * 1.9, 16, col, w)
+			draw_line(c + Vector2(-4, 10), c + Vector2(-4, -12), col, w)
+			draw_line(c + Vector2(4, 10), c + Vector2(4, -12), col, w)
+		_:  # Kara Tolun / bilinmeyen: kırık halka
+			draw_arc(c, 11.0, 0.3, TAU - 0.3, 24, col, w)
+			draw_line(c + Vector2(-6, -6), c + Vector2(6, 6), col, w)

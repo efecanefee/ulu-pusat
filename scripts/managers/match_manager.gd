@@ -23,6 +23,7 @@ const TribeData := preload("res://scripts/progression/tribe_data.gd")
 const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
 const ArenaLayout := preload("res://scripts/arena/arena_layout.gd")
 const ChampionPower := preload("res://scripts/ai/champion_power.gd")
+const ScoreHud := preload("res://scripts/ui/score_hud.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -60,6 +61,7 @@ var _max_deficit: int = 0
 var _won: bool = false
 var _lost: bool = false
 var _win_result: Dictionary = {}
+var _announce_label: Label
 var _phase2: bool = false
 ## Finalde 2. evre (kara duman) oyuncu bu puana ulaşınca başlar.
 const PHASE2_POINTS := 15
@@ -129,9 +131,33 @@ func _ready() -> void:
 	result_label.visible = false
 	# Okunurluk: boyalı arka plan üstünde koyu konturlu yazılar; sonuç yazısı ortada, panelli, satır kaydırmalı.
 	UiStyle.banner(result_label, 54)
-	score_label.position.x = 360.0
-	score_label.size.x = 1200.0
-	score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	score_label.position = Vector2(760.0, 44.0)
+	score_label.size = Vector2(400.0, 60.0)
+	score_label.add_theme_font_size_override("font_size", 38)
+	# Duyurular (kara duman, Umay'ın oku...) puan çubuklarının altında ayrı satırda.
+	_announce_label = Label.new()
+	_announce_label.position = Vector2(360.0, 112.0)
+	_announce_label.size = Vector2(1200.0, 60.0)
+	_announce_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_announce_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_announce_label.add_theme_font_size_override("font_size", 30)
+	_announce_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
+	score_label.get_parent().add_child(_announce_label)
+	UiStyle.outline(_announce_label)
+	# İsimler çubukların üstünde, tamga madalyonlarının iç yanında.
+	player_label.position = Vector2(320.0, 30.0)
+	player_label.size = Vector2(540.0, 36.0)
+	player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	enemy_label.position = Vector2(1060.0, 30.0)
+	enemy_label.size = Vector2(540.0, 36.0)
+	enemy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# Boy renginde, tamgalı puan çubukları.
+	var hud: Control = ScoreHud.new()
+	hud.set("left", player)
+	hud.set("right", enemy)
+	hud.set("combat", combat)
+	score_label.get_parent().add_child(hud)
+	score_label.get_parent().move_child(hud, 0)
 	for lb in [player_label, enemy_label, score_label, info_label]:
 		UiStyle.outline(lb)
 
@@ -349,15 +375,15 @@ func _process(delta: float) -> void:
 	enemy_bar.max_value = enemy.max_poise
 	enemy_bar.value = enemy.poise
 	player_label.text = "%s%s" % [player.display_name, "  — YERDE" if player.is_down() else ""]
-	var ai_text: String = ("YZ: " + ai.get_state_name()) if ai.enabled else "YZ kapalı"
-	enemy_label.text = "%s%s  (%s)%s" % [enemy.display_name,
-		"  [savunmada]" if enemy.guard_held else "", ai_text, "  — YERDE" if enemy.is_down() else ""]
+	# Yapay zekâ durumu yalnızca F1 bilgi ekranı açıkken (geliştirici bilgisi).
+	var ai_text: String = ""
+	if info_label.visible:
+		ai_text = "  (%s)" % (("YZ: " + ai.get_state_name()) if ai.enabled else "YZ kapalı")
+	enemy_label.text = "%s%s%s" % [enemy.display_name, ai_text, "  — YERDE" if enemy.is_down() else ""]
 
-	var head: String = "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
+	score_label.text = "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
 	_announce_time = maxf(_announce_time - delta, 0.0)
-	if _announce_time > 0.0:
-		head += "\n" + _announce
-	score_label.text = head
+	_announce_label.text = tr(_announce) if _announce_time > 0.0 else ""
 
 	var rule: String = "İlk %d puan kazanır · Savunulmayan vuruş +1, güçlü vuruş (basılı tut / dalış) +2 · Savunmaya gelen vuruş puan getirmez\n" \
 		if not combat.uses_poise() else "İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır\n"

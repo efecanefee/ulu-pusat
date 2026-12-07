@@ -11,14 +11,15 @@ const Campaign := preload("res://scripts/progression/campaign.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const StoryArt := preload("res://scripts/ui/story_art.gd")
+const SpeakerPortrait := preload("res://scripts/ui/speaker_portrait.gd")
 
 ## Görsel alanı (üst) ve yazı alanı (alt).
 const ART_RECT := Rect2(0, 0, 1920, 650)
 ## Yazı paneli: okunaklı genişlik, sayfaya sığmayan metin otomatik olarak sonraki sayfaya geçer.
 const PANEL_RECT := Rect2(250, 662, 1420, 352)
-const BODY_POS := Vector2(300, 738)
+const BODY_POS := Vector2(300, 700)
 const BODY_W := 1320.0
-const BODY_MAX_H := 262.0
+const BODY_MAX_H := 300.0
 const BODY_FONT := 27
 const LINE_SPACING := 7
 const PARA_SPACING := 14
@@ -40,6 +41,9 @@ var _shade: TextureRect
 var _edge: ColorRect
 var _voice: AudioStreamPlayer
 var _voice_key: String = ""
+## Konuşanların portreleri: ilk konuşan solda, ikincisi sağda.
+var _portrait_l: Control
+var _portrait_r: Control
 
 ## Hüzünlü hikâye müziği (assets/audio/music/hikaye_huzunlu) çalan sahneler; diğerlerinde "hikaye".
 const SAD_SCENES: Array[String] = ["ara_6", "final_win", "ending_a", "ending_b", "ending_c"]
@@ -184,11 +188,33 @@ func _show_page() -> void:
 	_play_voice(str(p[3]) if p.size() > 3 and p[3] != null else "")
 	_title.text = str(p[0])
 	_body.text = str(p[1]).replace("{boy}", boy)
+	_update_portraits(_body.text)
 	_hint.text = tr("Devam  (Enter · Space · tık)      Atla  (Esc)") + "      %d / %d" % [_page + 1, _pages.size()]
 	_body.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(_body, "modulate:a", 1.0, 0.4)
 	_sfx("beep", -16.0, 0.9)
+
+
+## Sayfadaki "Ad: söz" satırlarından konuşanları bulur (en çok iki kişi).
+func _update_portraits(text: String) -> void:
+	var who: Array[String] = []
+	for line in text.split("\n"):
+		var i: int = line.find(":")
+		if i < 2 or i > 22:
+			continue
+		var nm: String = line.substr(0, i).strip_edges()
+		if nm.begins_with(">") or nm.begins_with("—") or nm.split(" ").size() > 3:
+			continue
+		if not who.has(nm):
+			who.append(nm)
+		if who.size() >= 2:
+			break
+	var left_on: bool = _portrait_l.call("set_speaker", who[0] if who.size() > 0 else "")
+	var right_on: bool = _portrait_r.call("set_speaker", who[1] if who.size() > 1 else "")
+	if not left_on and right_on:
+		_portrait_r.call("set_speaker", "")
+		_portrait_l.call("set_speaker", who[1])
 
 
 func _next() -> void:
@@ -216,6 +242,10 @@ func _show_choice() -> void:
 	_choosing = true
 	_set_art("gizli")
 	_title.text = "Ulu Pusat elinde"
+	_title.visible = true
+	_body.position.y = 740.0
+	_portrait_l.call("set_speaker", "")
+	_portrait_r.call("set_speaker", "")
 	_body.text = "İnsanları korumak için onların özgürlüğünü elinden almaya hakkın var mı?"
 	_hint.text = ""
 	_choice_box.visible = true
@@ -331,6 +361,14 @@ func _build() -> void:
 
 	_title = _label(Vector2(BODY_POS.x, 676), Vector2(BODY_W, 56), 40)
 	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	# Efecan: sayfa başlıklarına gerek yok (yalnızca son seçiminde görünür).
+	_title.visible = false
+	_portrait_l = SpeakerPortrait.new()
+	_portrait_l.position = Vector2(30, 668)
+	add_child(_portrait_l)
+	_portrait_r = SpeakerPortrait.new()
+	_portrait_r.position = Vector2(1686, 668)
+	add_child(_portrait_r)
 	_body = _label(BODY_POS, Vector2(BODY_W, BODY_MAX_H), BODY_FONT)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_constant_override("line_spacing", LINE_SPACING)

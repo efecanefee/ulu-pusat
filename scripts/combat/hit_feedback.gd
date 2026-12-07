@@ -62,6 +62,9 @@ func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:
 	_spawn_impact(point, strength, Color(1.0, 0.9, 0.6))
 	_focus = point
 	_kick_zoom(zoom_hit * strength, 0.2)
+	_spawn_dust(point, strength)
+	if strength > 0.75:
+		_screen_flash(0.22 * strength)
 	_sfx("hit", -7.0 + 7.0 * strength, randf_range(0.94, 1.06) - 0.1 * strength)
 
 
@@ -97,6 +100,8 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_shake = maxf(_shake, shake_max)
 			_spawn_sparks(point, 1.0, Color(1.0, 0.5, 0.3))
 			_spawn_impact(point, 1.0, Color(1.0, 0.45, 0.25))
+			_spawn_dust(point, 1.0)
+			_screen_flash(0.18)
 			_sfx("guard_break", 0.0, randf_range(0.95, 1.03))
 			_float_text(point, tr("SAVUNMA KIRILDI"), Color(1.0, 0.45, 0.3), 44)
 		"armor":
@@ -223,6 +228,52 @@ func _spawn_sparks(point: Vector2, strength: float, color: Color = Color(0, 0, 0
 	add_child(p)
 	p.emitting = true
 	get_tree().create_timer(1.0, true, false, true).timeout.connect(p.queue_free)
+
+
+## Vuruşta yükselen toz bulutu (deri/kumaştan kalkan toz).
+func _spawn_dust(point: Vector2, strength: float) -> void:
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = 6 + int(10.0 * strength)
+	p.lifetime = 0.7
+	p.direction = Vector2.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 120.0 + 120.0 * strength
+	p.gravity = Vector2(0.0, -30.0)
+	p.damping_min = 60.0
+	p.damping_max = 120.0
+	p.scale_amount_min = 6.0
+	p.scale_amount_max = 12.0 + 8.0 * strength
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.72, 0.62, 0.48, 0.55))
+	ramp.set_color(1, Color(0.5, 0.44, 0.36, 0.0))
+	p.color_ramp = ramp
+	p.position = point
+	p.z_index = 29
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.2, true, false, true).timeout.connect(p.queue_free)
+
+
+var _flash_rect: ColorRect
+
+
+## Çok güçlü vuruşta ekranın kısa bir an ağarması.
+func _screen_flash(alpha: float) -> void:
+	if _flash_rect == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 50
+		add_child(layer)
+		_flash_rect = ColorRect.new()
+		_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_flash_rect.color = Color(1.0, 0.96, 0.88, 0.0)
+		layer.add_child(_flash_rect)
+	_flash_rect.color.a = alpha
+	var tw := create_tween().set_ignore_time_scale(true)
+	tw.tween_property(_flash_rect, "color:a", 0.0, 0.14)
 
 
 ## Aşama 9: vuruş noktasında genişleyen halka ve dört köşeli parlama (gerçek zamanla söner, ağır çekimden etkilenmez).

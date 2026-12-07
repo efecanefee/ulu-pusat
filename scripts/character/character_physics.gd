@@ -720,6 +720,10 @@ func _process(delta: float) -> void:
 
 
 ## Kol ve bacakların nereye uzanacağını hesaplar (yalnızca görünüş; fiziğe etkisi yok).
+## Bekleme ve yerde nefes hareketi için zaman.
+var _breath_t: float = 0.0
+
+
 func _update_limb_pose(delta: float) -> void:
 	# Kılıcın gösterdiği yöne bak (kılıç boştayken rakibe döner).
 	if sword and sword.has_method("get_tip_position"):
@@ -734,11 +738,15 @@ func _update_limb_pose(delta: float) -> void:
 	_air_blend = move_toward(_air_blend, 0.0 if on_ground else 1.0, delta * 7.0)
 
 	var foot_y: float = size.y * 0.5
-	var stride: float = 9.0 * speed_k
-	var lift_a: float = maxf(0.0, cos(_walk_phase)) * 6.0 * speed_k
-	var lift_b: float = maxf(0.0, -cos(_walk_phase)) * 6.0 * speed_k
-	var g_back := Vector2(-face * 6.0 + sin(_walk_phase) * stride, foot_y - lift_a)
-	var g_front := Vector2(face * 7.0 - sin(_walk_phase) * stride, foot_y - lift_b)
+	_breath_t += delta
+	# Dururken dövüş duruşu: ayaklar açık, ağırlık hafifçe öne-arkaya kayar (canlı bekleme).
+	var idle_k: float = 1.0 - speed_k
+	var shift: float = sin(_breath_t * 2.3) * 1.5 * idle_k
+	var stride: float = 11.0 * speed_k
+	var lift_a: float = maxf(0.0, cos(_walk_phase)) * 8.0 * speed_k
+	var lift_b: float = maxf(0.0, -cos(_walk_phase)) * 8.0 * speed_k
+	var g_back := Vector2(-face * (6.0 + 5.0 * idle_k) + sin(_walk_phase) * stride + shift, foot_y - lift_a)
+	var g_front := Vector2(face * (7.0 + 4.0 * idle_k) - sin(_walk_phase) * stride + shift, foot_y - lift_b)
 	# Havada: dizler öne toplanır.
 	var a_back := Vector2(face * 2.0, foot_y - 12.0)
 	var a_front := Vector2(face * 9.0, foot_y - 15.0)
@@ -752,7 +760,8 @@ func _update_limb_pose(delta: float) -> void:
 	else:
 		_hand_main = Vector2(face * 12.0, -6.0 - FighterArt.BODY_LIFT)
 	# Boştaki el: yürürken sallanır, havada dengeye açılır, savunmada kabzaya gelir.
-	var g_free := Vector2(-face * 8.0 - sin(_walk_phase) * 5.0 * speed_k, 4.0 - FighterArt.BODY_LIFT)
+	var g_free := Vector2(-face * (8.0 + 3.0 * idle_k) - sin(_walk_phase) * 7.0 * speed_k,
+		4.0 - FighterArt.BODY_LIFT + sin(_breath_t * 2.3 + 0.8) * 1.6 * idle_k - 3.0 * idle_k)
 	var a_free := Vector2(-face * 22.0, -22.0 - FighterArt.BODY_LIFT)
 	var free: Vector2 = g_free.lerp(a_free, _air_blend)
 	if guard_held:
@@ -760,9 +769,11 @@ func _update_limb_pose(delta: float) -> void:
 	_hand_free = _hand_free.lerp(free, clampf(delta * 14.0, 0.0, 1.0))
 
 	if is_down():
-		_foot_back = Vector2(-14.0, foot_y - 2.0)
-		_foot_front = Vector2(15.0, foot_y - 4.0)
-		_hand_free = Vector2(-face * 20.0, 8.0 - FighterArt.BODY_LIFT)
+		# Yere yığılınca: bacaklar dağınık, boştaki kol yana düşer; nefes alıp verir gibi hafif kıpırdar.
+		var heave: float = sin(_breath_t * 3.0) * 1.2
+		_foot_back = Vector2(-16.0, foot_y - 2.0 + heave * 0.3)
+		_foot_front = Vector2(17.0, foot_y - 6.0)
+		_hand_free = Vector2(-face * 22.0, 10.0 - FighterArt.BODY_LIFT + heave)
 
 
 func _show_body_name() -> bool:
