@@ -96,7 +96,7 @@ func _draw() -> void:
 		FighterSprites.draw_limb(self, Transform2D.IDENTITY, sprite, Vector2.ZERO, Vector2(length, 0.0), face, sprite_lower, tint)
 		if fighter and gear_part != "":
 			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, Vector2.ZERO, Vector2(length, 0.0),
-				int(fighter.get("armor_style")))
+				int(fighter.get("armor_style")), face)
 		return
 	# Aşama 9: koyu kenar çizgisi + gövdeyle aynı ışıkta ince parlak şerit.
 	var ink: Color = color.darkened(0.6)

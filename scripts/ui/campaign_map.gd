@@ -137,32 +137,34 @@ func _build() -> void:
 	UiStyle.panel(self, Vector2(160, 700), Vector2(1600, 240))
 	_info = RichTextLabel.new()
 	_info.bbcode_enabled = true
-	_info.position = Vector2(190, 715)
-	_info.size = Vector2(1540, 220)
-	_info.add_theme_font_size_override("normal_font_size", 22)
-	_info.add_theme_font_size_override("bold_font_size", 23)
+	_info.position = Vector2(196, 718)
+	_info.size = Vector2(1150, 212)
+	_info.scroll_active = false
+	_info.add_theme_font_size_override("normal_font_size", 24)
+	_info.add_theme_font_size_override("bold_font_size", 25)
+	_info.add_theme_constant_override("line_separation", 6)
 	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_info)
+	# Sağda sıradaki maçın arenası (küçük resim, altın çerçeve).
+	var pic := Control.new()
+	pic.position = Vector2(1376, 718)
+	pic.size = Vector2(360, 204)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, pic.size)
+		var id: String = "kut" if _t >= Campaign.TOURNAMENTS else str(_order[mini(_t, _order.size() - 1)])
+		pic.draw_rect(r, Color(0.05, 0.04, 0.03))
+		UiStyle.draw_thumb(pic, UiStyle.arena_texture(id), r, Color(0.9, 0.9, 0.9))
+		pic.draw_rect(r, Color(0.85, 0.66, 0.32, 0.9), false, 2.0))
+	add_child(pic)
 
-	var back := _button("Ana menü  (Esc)", Vector2(260, 970))
-	back.pressed.connect(func() -> void: get_tree().change_scene_to_file(Campaign.MENU_SCENE))
-	var gear := _button("Teçhizat  (P)", Vector2(620, 970))
-	gear.pressed.connect(_open.bind(EQUIPMENT_SCENE))
-	var train := _button("Antrenman  (T)", Vector2(980, 970))
-	train.pressed.connect(_open.bind(TRAINING_SCENE))
-	var fight := _button("Savaş  (Enter)" if not Campaign.is_finished() else "Ana menü", Vector2(1340, 970))
-	fight.pressed.connect(_fight)
-	fight.grab_focus.call_deferred()
-
-
-func _button(text: String, pos: Vector2) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.position = pos
-	b.size = Vector2(330, 64)
-	b.add_theme_font_size_override("font_size", 26)
-	add_child(b)
-	return b
+	var row := UiStyle.button_row(self, [
+		[tr("Ana menü  (Esc)"), func() -> void: get_tree().change_scene_to_file(Campaign.MENU_SCENE)],
+		[tr("Teçhizat  (P)"), _open.bind(EQUIPMENT_SCENE)],
+		[tr("Antrenman  (T)"), _open.bind(TRAINING_SCENE)],
+		[tr("Savaş  (Enter)") if not Campaign.is_finished() else tr("Ana menü"), _fight],
+	], 968.0, 360.0, 28.0, 66.0, 26)
+	row[3].grab_focus.call_deferred()
 
 
 func _col_x(i: int) -> float:
@@ -178,7 +180,7 @@ func _draw_grid() -> void:
 		var x: float = _col_x(i)
 		var col_rect := Rect2(x, TOP - 10, COL_W, 66 + Campaign.MATCHES_PER * (CELL_H + 8))
 		var lit: float = 0.65 if i == _t else 0.4
-		UiStyle.draw_cover(_grid, UiStyle.arena_texture(tribe.id), col_rect, Color(lit, lit, lit))
+		UiStyle.draw_thumb(_grid, UiStyle.arena_texture(tribe.id), col_rect, Color(lit, lit, lit))
 		var head := Rect2(x, TOP - 10, COL_W, 56)
 		_grid.draw_rect(head, Color(tribe.body_color.darkened(0.6), 0.85))
 		_grid.draw_string(font, Vector2(x, TOP + 26), tr(tribe.display_name), HORIZONTAL_ALIGNMENT_CENTER, COL_W, 24,
@@ -194,7 +196,7 @@ func _draw_grid() -> void:
 	# Final.
 	var fx: float = _col_x(Campaign.TOURNAMENTS)
 	var flit: float = 0.65 if _t >= Campaign.TOURNAMENTS else 0.4
-	UiStyle.draw_cover(_grid, UiStyle.arena_texture("kut"), Rect2(fx, TOP - 10, COL_W, 66 + Campaign.MATCHES_PER * (CELL_H + 8)),
+	UiStyle.draw_thumb(_grid, UiStyle.arena_texture("kut"), Rect2(fx, TOP - 10, COL_W, 66 + Campaign.MATCHES_PER * (CELL_H + 8)),
 		Color(flit, flit, flit))
 	var fh := Rect2(fx, TOP - 10, COL_W, 56)
 	_grid.draw_rect(fh, Color(0.25, 0.05, 0.05, 0.85))

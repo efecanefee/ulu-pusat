@@ -27,6 +27,8 @@ enum Stance { IDLE, ATTACK, GUARD }
 var hilt_style: int = 0
 ## Silah görünüşü: 0 kılıç (Pusat), 1 çift taraflı balta (Kara Tolun).
 var weapon_style: int = 0
+## Destan'da kazanılan tamgalar (boy kimlikleri): Pusat'ın bıçağında altın işaretler olarak parlar.
+var tamga_marks: Array = []
 var _swing_buffer: float = 0.0
 
 @export_group("Boşta (imleci yavaşça izler)")
@@ -571,6 +573,24 @@ func _draw() -> void:
 		Vector2(21.0, -w * 0.5), Vector2(length - 10.0, -w * 0.5),
 		Vector2(length, 0.0), Vector2(length - 10.0, w * 0.5), Vector2(21.0, w * 0.5)
 	]), blade_color)
+	_draw_tamga_marks(w)
+
+
+## Kazanılan her tamga için bıçağın ortasında küçük, hafifçe nabız gibi parlayan altın baklava.
+func _draw_tamga_marks(w: float) -> void:
+	var n: int = tamga_marks.size()
+	if n <= 0:
+		return
+	var x0: float = 30.0
+	var x1: float = length - 22.0
+	var step: float = (x1 - x0) / float(maxi(n - 1, 1)) if n > 1 else 0.0
+	var pulse: float = 0.6 + 0.4 * sin(Time.get_ticks_msec() / 1000.0 * 2.4)
+	var r: float = clampf(w * 0.32, 1.8, 3.2)
+	for i in n:
+		var c := Vector2(x0 + step * i if n > 1 else (x0 + x1) * 0.5, 0.0)
+		draw_circle(c, r * 2.2, Color(1.0, 0.8, 0.35, 0.18 * pulse))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]),
+			Color(1.0, 0.84, 0.4).lerp(Color(1.0, 0.95, 0.75), 0.4 * pulse))
 
 
 ## Kara Tolun'un çift taraflı baltası: uzun sap, ucunda iki yanlı hilal ağız.

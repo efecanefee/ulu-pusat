@@ -85,6 +85,8 @@ func _ready() -> void:
 	# Kukla nötr kalır.
 	FighterStats.apply(player, Tribes.get_selected(), Equipment.get_equipped_items(), Equipment.get_tamga_count())
 	ArenaBackdrop.attach(get_node_or_null("Arena"), "oba")  # antrenman: obanın gece talim yeri
+	if player.sword and Campaign.is_active():
+		player.sword.set("tamga_marks", Campaign.get_beaten())  # kazanılan tamgalar Pusat'ta parlar
 	player.surface_y = trampoline.get_surface_y()
 	dummy.surface_y = trampoline.get_surface_y()
 	_default_block_chance = ai.block_chance

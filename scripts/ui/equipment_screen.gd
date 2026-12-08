@@ -167,8 +167,9 @@ func _build() -> void:
 	_cards_root.position = Vector2(MID_X, LEFT.position.y + 84)
 	_cards_root.size = Vector2(CARD.x * 2.0 + 20.0, 640)
 	add_child(_cards_root)
-	_count_label = _label("", Vector2(MID_X, LEFT.end.y - 34), Vector2(CARD.x * 2.0 + 20.0, 30), 19)
-	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# "2 / 3 açıldı": sekmelerin üstünde, sağa yaslı (boşlukta yüzmesin).
+	_count_label = _label("", Vector2(MID_X, LEFT.position.y - 36), Vector2(CARD.x * 2.0 + 20.0, 30), 19)
+	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_count_label.modulate = Color(0.85, 0.8, 0.7)
 
 	# Sağ: ayrıntı ve değerler.
@@ -180,12 +181,12 @@ func _build() -> void:
 	_detail.draw.connect(_draw_detail)
 	add_child(_detail)
 
-	var back := _button(tr("Geri  (Esc)"), Vector2(360, 975))
-	back.pressed.connect(func() -> void: get_tree().change_scene_to_file(_back_scene()))
-	var train := _button(tr("Antrenmana başla  (T)"), Vector2(770, 975))
-	train.pressed.connect(func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
-	var fight := _button(tr("Turnuva haritası  (Enter)") if Campaign.from_map else tr("Maça başla  (Enter)"), Vector2(1180, 975))
-	fight.pressed.connect(func() -> void: get_tree().change_scene_to_file(_fight_scene()))
+	UiStyle.button_row(self, [
+		[tr("Geri  (Esc)"), func() -> void: get_tree().change_scene_to_file(_back_scene())],
+		[tr("Antrenmana başla  (T)"), func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE)],
+		[tr("Turnuva haritası  (Enter)") if Campaign.from_map else tr("Maça başla  (Enter)"),
+			func() -> void: get_tree().change_scene_to_file(_fight_scene())],
+	], 975.0, 420.0)
 
 
 func _build_cards() -> void:
@@ -264,6 +265,17 @@ func _draw_card(card: Control, item: EquipmentData, unlocked: bool) -> void:
 
 func _draw_icon(ci: CanvasItem, item: EquipmentData, r: Rect2) -> void:
 	var c: Vector2 = r.get_center()
+	# Boyalı teçhizat resmi varsa simge olarak o gösterilir (en-boy oranı korunur, kutuya sığar).
+	var painted: Texture2D = null
+	if int(item.slot) == 0:
+		painted = FighterSprites.armor_tex(int(item.style), "torso")
+	elif int(item.slot) == 2:
+		painted = FighterSprites.helmet_tex(int(item.style))
+	if painted:
+		var ts := Vector2(painted.get_width(), painted.get_height())
+		var k: float = minf((r.size.x - 8.0) / ts.x, (r.size.y - 8.0) / ts.y)
+		ci.draw_texture_rect(painted, Rect2(c - ts * k * 0.5, ts * k), false)
+		return
 	match int(item.slot):
 		0:
 			ci.draw_set_transform(c + Vector2(0, 8), 0.0, Vector2.ONE * 2.6)
@@ -307,9 +319,11 @@ func _draw_preview() -> void:
 	var r := Rect2(Vector2.ZERO, LEFT.size)
 	var tex: Texture2D = UiStyle.arena_texture(str(_tribe.get("id")))
 	if tex:
-		UiStyle.draw_cover(ci, tex, r.grow(-3), Color(0.55, 0.55, 0.6, 0.9))
-	# Altta koyu zemin, savaşçı öne çıksın.
-	ci.draw_rect(Rect2(0, r.size.y - 260, r.size.x, 260), Color(0, 0, 0, 0.45))
+		UiStyle.draw_thumb(ci, tex, r.grow(-3), Color(0.5, 0.5, 0.55, 0.92))
+	# Altta yumuşak geçişli koyu zemin: savaşçı öne çıksın, parça adları okunsun.
+	for i in 24:
+		var gy: float = r.size.y - 300.0 + i * 12.5
+		ci.draw_rect(Rect2(3, gy, r.size.x - 6, 12.5), Color(0.02, 0.015, 0.01, 0.75 * float(i + 1) / 24.0))
 	var armor: int = 0
 	var hilt: int = 0
 	var helmet: int = -1
@@ -349,8 +363,8 @@ func _draw_detail() -> void:
 	if item and Equipment.is_unlocked(item.id):
 		y = _text(ci, tr(item.display_name), Vector2(x, y), 27, GOLD, w, 2) + 6.0
 		_badge(ci, tr(item.weight), Vector2(x, y), _weight_color(item.weight))
-		y += 42.0
-		y = _text(ci, tr(item.description), Vector2(x, y), 17, Color(0.85, 0.83, 0.8), w, 4) + 10.0
+		y += 26.0 + 30.0  # rozetin altı + bir satır boşluk (yazının taban çizgisi)
+		y = _text(ci, tr(item.description), Vector2(x, y), 18, Color(0.85, 0.83, 0.8), w, 4) + 10.0
 		var fx: Array = item.get_effects()
 		if fx.is_empty():
 			y = _text(ci, tr("Nötr: hiçbir değeri değiştirmez."), Vector2(x, y), 18, Color(0.75, 0.75, 0.75), w, 1)
@@ -365,22 +379,22 @@ func _draw_detail() -> void:
 		y = _text(ci, tr("Destan'da bir boyun şampiyonunu yendiğinde onun armağanı burada açılır."),
 			Vector2(x, y), 17, Color(0.8, 0.78, 0.74), w, 4)
 	# Değer çubukları: kuşanılan hâl, üstüne gelinen parça varsa farkı.
-	y = maxf(y + 16.0, 400.0)
-	_text(ci, tr("Toplam (boy + teçhizat)"), Vector2(x, y), 19, GOLD, w, 1)
-	y += 30.0
+	y = maxf(y + 16.0, 390.0)
+	_text(ci, tr("Toplam (boy + teçhizat)"), Vector2(x, y), 20, GOLD, w, 1)
+	y += 26.0
 	var now: Dictionary = FighterStats.compute(_tribe, _equipped, 0)
 	var after: Dictionary = now
 	if _hover and Equipment.is_unlocked(_hover.id):
 		var trial: Array = _equipped.duplicate()
 		trial[int(_hover.slot)] = _hover
 		after = FighterStats.compute(_tribe, trial, 0)
-	var bar_x: float = x + 190.0
-	var bar_w: float = w - 190.0 - 40.0
+	var bar_x: float = x + 200.0
+	var bar_w: float = w - 200.0 - 42.0
 	for row in STAT_ROWS:
 		var k: String = row[0]
 		var v0: int = now[k]
 		var v1: int = after[k]
-		_text(ci, tr(str(row[1])), Vector2(x, y + 14), 15, Color(0.86, 0.84, 0.8), 185, 1)
+		_text(ci, tr(str(row[1])), Vector2(x, y + 15), 17, Color(0.86, 0.84, 0.8), 196, 1)
 		var bar := Rect2(bar_x, y + 2, bar_w, 12)
 		ci.draw_rect(bar, Color(1, 1, 1, 0.08))
 		var cx: float = bar.position.x + bar.size.x * 0.5
@@ -395,8 +409,8 @@ func _draw_detail() -> void:
 		ci.draw_rect(Rect2(a, bar.position.y, maxf(b - a, 2.0), bar.size.y), col)
 		if v1 != v0:
 			ci.draw_line(Vector2(px.call(v0), bar.position.y - 3), Vector2(px.call(v0), bar.end.y + 3), Color(1, 1, 1, 0.85), 2.0)
-		_text(ci, str(v1), Vector2(bar.end.x + 8, y + 14), 15, col, 40, 1)
-		y += 27.0
+		_text(ci, str(v1), Vector2(bar.end.x + 8, y + 15), 17, col, 40, 1)
+		y += 30.0
 
 
 # ----------------------------------------------------------------------------- yardımcılar
@@ -473,16 +487,6 @@ func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int) -> Lab
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
-
-
-func _button(text: String, pos: Vector2) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.position = pos
-	b.size = Vector2(380, 70)
-	b.add_theme_font_size_override("font_size", 28)
-	add_child(b)
-	return b
 
 
 func _sfx(sound: String, volume_db: float, pitch: float) -> void:

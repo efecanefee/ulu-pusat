@@ -198,9 +198,9 @@ Sıradaki: %s · %s = Next: %s · %s
 Destanı bitirdin (%s). = You finished the saga (%s).
 
 // 1.0.0 test turu: maç, antrenman, harita ve kavim ekranlarındaki eksik çeviriler
-DÜŞÜRDÜ!  %s +1 = KNOCKDOWN!  %s +1
-GÜÇLÜ VURUŞ!  %s +%d = STRONG HIT!  %s +%d
-Temiz vuruş  %s +%d = Clean hit  %s +%d
+DÜŞÜRDÜ! %s +1 = KNOCKDOWN! %s +1
+GÜÇLÜ VURUŞ! %s +%d = STRONG HIT! %s +%d
+Temiz vuruş: %s +%d = Clean hit: %s +%d
 %s KAZANDI\nR: yeni maç = %s WINS\nR: new match
 %s tamgası ve %s senin! = The %s tamga and %s are yours!
 teçhizat = gear
@@ -302,3 +302,13 @@ Oğuzların Kınık boyundan çıktılar. Tuğrul ve Çağrı Beyler önderliği
 Obası bir kervansarayın çevresine kurulmuş düzenli bir ordugâh. Usta disiplin ve sabır öğretir. Sivri miğfer, tepesinde kanat açmış çakır kuşu (Kınık boyunun ongunu), örgülü saç, zincir zırh, firuze süsler. = Their camp is an orderly camp set up around a caravanserai. The master teaches discipline and patience. Pointed helmet crowned with a goshawk spreading its wings (the ongun of the Kınık clan), braided hair, chain mail, turquoise ornaments.
 Sen (%s) = You (%s)
 Kuzeyin Demir Ordusu = The Iron Army of the North
+// 1.0.1 arayüz cilası
+%s KAZANDI = %s WINS
+Yeni maç  (R) = New match  (R)
+Devam  (Enter) = Continue  (Enter)
+Tekrar dene  (Enter) = Try again  (Enter)
+Turnuva haritası  (M) = Tournament map  (M)
+Yemin et  (Enter) = Swear the oath  (Enter)
+Dil = Language
+Tuşlar = Controls
+Fare: sol tık savur, sağ tık savun.  Gamepad: A zıpla, X savur, RB savun. = Mouse: left click swing, right click guard.  Gamepad: A jump, X swing, RB guard.

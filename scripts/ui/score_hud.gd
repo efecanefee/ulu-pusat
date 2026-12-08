@@ -5,15 +5,18 @@ extends Control
 
 const GOLD := Color(0.86, 0.68, 0.3)
 const INK := Color(0.04, 0.03, 0.02, 0.95)
-const BAR_W := 560.0
+const BAR_W := 520.0
 const BAR_H := 18.0
 const Y := 74.0
-const GAP := 90.0  # ortadaki boşluğun yarısı (puan yazısı burada)
+const GAP := 130.0  # ortadaki boşluğun yarısı (puan yazısı burada)
 
 var left: Node2D
 var right: Node2D
 var combat: Node
 var _shown := {}  # yumuşak dolma için gösterilen değer
+## Oyuncunun kazandığı tamgalar (boy kimlikleri). Doluysa sol çubuğun altında yedi küçük madalyon görünür.
+var tamgas: Array = []
+const TAMGA_ORDER := ["gokturk", "hun", "uygur", "kipcak", "pecenek", "karluk", "selcuklu"]
 
 
 func _ready() -> void:
@@ -34,8 +37,41 @@ func _draw() -> void:
 	if combat == null:
 		return
 	var goal: int = maxi(int(combat.get("knockdowns_to_win")), 1)
+	# Ortada skor levhası (yazısı match_manager'daki Score etiketi).
+	var plate := Rect2(960.0 - 120.0, 44.0, 240.0, 70.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.035, 0.025, 0.82)
+	sb.border_color = GOLD
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 8
+	draw_style_box(sb, plate)
+	draw_line(plate.position + Vector2(18, plate.size.y - 12), plate.end - Vector2(18, 12), Color(GOLD, 0.35), 1.0)
 	_bar(left, 960.0 - GAP, -1.0, goal)
 	_bar(right, 960.0 + GAP, 1.0, goal)
+	_tamga_row()
+
+
+## Pusat'ın tamgaları: kazanılanlar altın ve parlak, kalanlar sönük halka.
+func _tamga_row() -> void:
+	if tamgas.is_empty():
+		return
+	var y: float = Y + BAR_H + 26.0
+	var x: float = 960.0 - GAP - BAR_W + 10.0
+	for id in TAMGA_ORDER:
+		var c := Vector2(x, y)
+		var got: bool = tamgas.has(id)
+		draw_circle(c, 13.0, INK)
+		if got:
+			draw_circle(c, 11.0, Color(0.32, 0.22, 0.08))
+			draw_arc(c, 11.0, 0.0, TAU, 24, GOLD, 2.0)
+			draw_set_transform(c, 0.0, Vector2.ONE * 0.55)
+			_tamga(Vector2.ZERO, id, Color(1.0, 0.9, 0.6))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			draw_arc(c, 10.0, 0.0, TAU, 24, Color(GOLD, 0.3), 1.5)
+		x += 32.0
 
 
 func _bar(f: Node2D, inner_x: float, dir: float, goal: int) -> void:

@@ -167,16 +167,21 @@ func _build() -> void:
 		bar.min_value = 75
 		bar.max_value = 125
 		bar.show_percentage = false
-		bar.position = Vector2(790, y + 6)
-		bar.size = Vector2(260, 22)
+		bar.position = Vector2(790, y + 8)
+		bar.size = Vector2(260, 18)
+		UiStyle.style_bar(bar)
 		add_child(bar)
 		_stat_bars.append(bar)
 		_stat_values.append(_label("", Vector2(1062, y), Vector2(140, 34), 22))
-	_history_label = _label("", Vector2(1220, 550), Vector2(520, 180), 19)
-	_history_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ingame_label = _label("", Vector2(1220, 735), Vector2(520, 170), 19)
-	_ingame_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ingame_label.modulate = Color(0.85, 0.85, 0.7)
+	# Tarihte / Oyunda: alt alta, aralarında sabit boşluk (yazı uzunluğu ne olursa olsun).
+	var info := VBoxContainer.new()
+	info.position = Vector2(1220, 556)
+	info.size = Vector2(516, 350)
+	info.add_theme_constant_override("separation", 18)
+	add_child(info)
+	_history_label = _wrap_label(info, 20)
+	_ingame_label = _wrap_label(info, 20)
+	_ingame_label.modulate = Color(0.88, 0.84, 0.68)
 
 	var note := _label("Değerler yalnızca oyun dengesi içindir; tarihteki gerçek savaş gücünü göstermez. Puanlar (1 / 2) her boyda aynıdır.",
 		Vector2(160, 925), Vector2(1600, 30), 17)
@@ -184,19 +189,18 @@ func _build() -> void:
 	note.modulate = Color(0.65, 0.65, 0.7)
 
 	if Campaign.choosing_tribe:
-		var back := _button("Ana menü  (Esc)", Vector2(560, 970))
-		back.pressed.connect(func() -> void:
-			Campaign.choosing_tribe = false
-			get_tree().change_scene_to_file(Campaign.MENU_SCENE))
-		var swear := _button("Yemin et  (Enter)", Vector2(980, 970))
-		swear.pressed.connect(_swear)
+		UiStyle.button_row(self, [
+			[tr("Ana menü  (Esc)"), func() -> void:
+				Campaign.choosing_tribe = false
+				get_tree().change_scene_to_file(Campaign.MENU_SCENE)],
+			[tr("Yemin et  (Enter)"), _swear],
+		], 970.0, 420.0)
 		return
-	var gear := _button("Teçhizat  (P)", Vector2(360, 970))
-	gear.pressed.connect(func() -> void: _start(EQUIPMENT_SCENE))
-	var train := _button("Antrenmana başla  (T)", Vector2(770, 970))
-	train.pressed.connect(func() -> void: _start(TRAINING_SCENE))
-	var fight := _button("Maça başla  (Enter)", Vector2(1180, 970))
-	fight.pressed.connect(func() -> void: _start(MATCH_SCENE))
+	UiStyle.button_row(self, [
+		[tr("Teçhizat  (P)"), func() -> void: _start(EQUIPMENT_SCENE)],
+		[tr("Antrenmana başla  (T)"), func() -> void: _start(TRAINING_SCENE)],
+		[tr("Maça başla  (Enter)"), func() -> void: _start(MATCH_SCENE)],
+	], 970.0, 420.0)
 
 
 func _draw_card(b: Button, i: int) -> void:
@@ -206,7 +210,7 @@ func _draw_card(b: Button, i: int) -> void:
 	var inner := r.grow(-6)
 	b.draw_rect(inner, t.body_color.darkened(0.65))
 	var lit: float = 0.75 if i == _index else 0.42
-	UiStyle.draw_cover(b, UiStyle.arena_texture(t.id), inner, Color(lit, lit, lit))
+	UiStyle.draw_thumb(b, UiStyle.arena_texture(t.id), inner, Color(lit, lit, lit))
 	b.draw_rect(Rect2(inner.position.x, inner.end.y - 100, inner.size.x, 100), Color(0.02, 0.015, 0.01, 0.72))
 	if i == _index:
 		b.draw_rect(r.grow(-3), Color(1.0, 0.82, 0.42), false, 4.0)
@@ -234,14 +238,14 @@ func _label(text: String, pos: Vector2, size_px: Vector2, font_size: int) -> Lab
 	return l
 
 
-func _button(text: String, pos: Vector2) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.position = pos
-	b.size = Vector2(380, 70)
-	b.add_theme_font_size_override("font_size", 28)
-	add_child(b)
-	return b
+func _wrap_label(parent: Control, font_size: int) -> Label:
+	var l := Label.new()
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(516, 0)
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_constant_override("line_spacing", 3)
+	parent.add_child(l)
+	return l
 
 
 func _sfx(sound: String, volume_db: float, pitch: float) -> void:

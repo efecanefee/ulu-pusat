@@ -117,6 +117,35 @@ const TRIM_GOLD := Color(0.86, 0.68, 0.3)
 const GEAR_INK := Color(0.05, 0.035, 0.025, 0.95)
 
 
+## Boyalı teçhizat resimleri (assets/gear/): zırh başına gövde, ön kol (kolluk) ve baldır (dizlik),
+## miğfer başına tek resim. Resim varsa kodla çizilen eski zırhın yerine kullanılır.
+##   assets/gear/armor_<stil>/{torso,forearm,shin}.png · assets/gear/helmet_<stil>.png
+## HELMET_FIT: [alın noktasının resimdeki x, y oranı, genişlik çarpanı (tepe kutusuna göre)].
+const HELMET_FIT := {
+	7: [0.62, 0.50, 1.55], 3: [0.52, 0.52, 1.35], 6: [0.50, 0.62, 1.45],
+}
+const ARMOR_TORSO_W := 1.06  # zırh gövdesi boyalı gövdeden biraz geniş (kenarlar örtülsün)
+static var _gear_cache: Dictionary = {}
+
+
+static func _gear(path: String) -> Texture2D:
+	if not _gear_cache.has(path):
+		_gear_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _gear_cache[path]
+
+
+static func armor_tex(armor: int, part: String) -> Texture2D:
+	if armor <= 0:
+		return null
+	return _gear("res://assets/gear/armor_%d/%s.png" % [armor, part])
+
+
+static func helmet_tex(kind: int) -> Texture2D:
+	if kind < 0:
+		return null
+	return _gear("res://assets/gear/helmet_%d.png" % kind)
+
+
 ## Gövde zırhı ve miğfer. draw_body'den hemen sonra çağrılır.
 static func draw_gear(ci: CanvasItem, up: Transform2D, s: Dictionary, face: float, head_c: Vector2,
 		armor: int, helmet: int, down: bool) -> void:
@@ -125,10 +154,32 @@ static func draw_gear(ci: CanvasItem, up: Transform2D, s: Dictionary, face: floa
 	var mirror: Transform2D = up * Transform2D(0.0, Vector2(1.0 if face >= 0.0 else -1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(mirror)
 	if armor > 0:
-		var torso: Texture2D = s["torso"]
-		var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
-		_draw_cuirass(ci, minf(tw, 34.0), armor)
-	if helmet >= 0:
+		var painted: Texture2D = armor_tex(armor, "torso")
+		if painted:
+			# Boyalı zırh gövdesi, kavmin gövde resminin yerine oturur (yaka ve etek aynı yükseklikte).
+			var pw: float = TORSO_H * float(painted.get_width()) / float(painted.get_height()) * ARMOR_TORSO_W
+			_tex(ci, painted, Rect2(-pw * 0.5, TORSO_TOP, pw, TORSO_H), Color.WHITE)
+		else:
+			var torso: Texture2D = s["torso"]
+			var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
+			_draw_cuirass(ci, minf(tw, 34.0), armor)
+	var htex: Texture2D = helmet_tex(helmet)
+	if htex and HELMET_FIT.has(helmet):
+		# Boyalı miğfer: resmin alın noktası başın tepe kutusunun alt ortasına (alına) oturur.
+		var sk2: Rect2 = s["skull"]
+		var k2: float = HEAD_SIZE / maxf(maxf(sk2.size.x, sk2.size.y), 1.0)
+		var origin2: Vector2 = head_c - (sk2.position + sk2.size * 0.5) * k2
+		var cr2: Rect2 = s.get("crown", Rect2(sk2.position, Vector2(sk2.size.x, sk2.size.y * 0.42)))
+		var brow := origin2 + Vector2(cr2.position.x + cr2.size.x * 0.5, cr2.end.y) * k2
+		var fit: Array = HELMET_FIT[helmet]
+		var hw: float = cr2.size.x * k2 * float(fit[2])
+		var hh: float = hw * float(htex.get_height()) / float(htex.get_width())
+		var xf2: Transform2D = mirror
+		if down:
+			xf2 = xf2 * Transform2D(0.35, head_c) * Transform2D(0.0, -head_c)
+		ci.draw_set_transform_matrix(xf2)
+		_tex(ci, htex, Rect2(brow - Vector2(hw * float(fit[0]), hh * float(fit[1])), Vector2(hw, hh)), Color.WHITE)
+	elif helmet >= 0:
 		# Miğfer, boyalı başın tepesine (kendi miğferinin/saçının üstüne) tam oturur.
 		var sk: Rect2 = s["skull"]
 		var k: float = HEAD_SIZE / maxf(maxf(sk.size.x, sk.size.y), 1.0)
@@ -261,8 +312,15 @@ static func _draw_helmet(ci: CanvasItem, c: Vector2, r: float, kind: int) -> voi
 
 
 ## Kol ve bacak zırhı. part: upper_arm / forearm / thigh / shin. a eklem, b uç (base uzayında).
-static func draw_limb_gear(ci: CanvasItem, base: Transform2D, part: String, a: Vector2, b: Vector2, armor: int) -> void:
+static func draw_limb_gear(ci: CanvasItem, base: Transform2D, part: String, a: Vector2, b: Vector2, armor: int,
+		face: float = 1.0) -> void:
 	if armor <= 0:
+		return
+	# Boyalı zırh varsa: ön kol ve baldır kendi resmiyle (kolluk, dizlik) çizilir; üst kol ve uyluk sade kalır.
+	if armor_tex(armor, "torso") != null:
+		var gt: Texture2D = armor_tex(armor, part) if part in ["forearm", "shin"] else null
+		if gt:
+			draw_limb(ci, base, gt, a, b, face, true)
 		return
 	var d: Vector2 = b - a
 	var L: float = d.length()

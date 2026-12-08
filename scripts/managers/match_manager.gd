@@ -24,6 +24,7 @@ const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
 const ArenaLayout := preload("res://scripts/arena/arena_layout.gd")
 const ChampionPower := preload("res://scripts/ai/champion_power.gd")
 const ScoreHud := preload("res://scripts/ui/score_hud.gd")
+const ResultPanel := preload("res://scripts/ui/result_panel.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -62,6 +63,11 @@ var _won: bool = false
 var _lost: bool = false
 var _win_result: Dictionary = {}
 var _announce_label: Label
+var _result: Control
+## Kurallar/tuşlar yazısı maç başında birkaç saniye görünür, sonra kaybolur; F1 ile geri gelir.
+const INFO_SHOW_TIME := 7.0
+var _info_left: float = INFO_SHOW_TIME
+var _info_manual: bool = false
 var _phase2: bool = false
 ## Finalde 2. evre (kara duman) oyuncu bu puana ulaşınca başlar.
 const PHASE2_POINTS := 15
@@ -131,9 +137,6 @@ func _ready() -> void:
 	result_label.visible = false
 	# Okunurluk: boyalı arka plan üstünde koyu konturlu yazılar; sonuç yazısı ortada, panelli, satır kaydırmalı.
 	UiStyle.banner(result_label, 54)
-	score_label.position = Vector2(760.0, 44.0)
-	score_label.size = Vector2(400.0, 60.0)
-	score_label.add_theme_font_size_override("font_size", 38)
 	# Duyurular (kara duman, Umay'ın oku...) puan çubuklarının altında ayrı satırda.
 	_announce_label = Label.new()
 	_announce_label.position = Vector2(360.0, 112.0)
@@ -158,8 +161,28 @@ func _ready() -> void:
 	hud.set("combat", combat)
 	score_label.get_parent().add_child(hud)
 	score_label.get_parent().move_child(hud, 0)
+	# Kazanılan tamgalar: puan çubuğunun altında ve Pusat'ın bıçağında görünür.
+	var beaten: Array = Campaign.get_beaten() if Campaign.is_active() else []
+	hud.set("tamgas", beaten)
+	if player.sword:
+		player.sword.set("tamga_marks", beaten)
 	for lb in [player_label, enemy_label, score_label, info_label]:
 		UiStyle.outline(lb)
+	# Kurallar ve tuşlar: ekranın altında, davulun koyu tahtası üstünde (duyurularla çakışmaz).
+	info_label.position = Vector2(160.0, 984.0)
+	info_label.size = Vector2(1600.0, 80.0)
+	info_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	info_label.add_theme_font_size_override("font_size", 19)
+	info_label.add_theme_constant_override("line_spacing", 2)
+	# Skor: tamga madalyonları arasındaki koyu levhanın üstünde, büyük.
+	score_label.position = Vector2(810.0, 40.0)
+	score_label.size = Vector2(300.0, 70.0)
+	score_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	score_label.add_theme_font_size_override("font_size", 44)
+	score_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
+	# Maç sonu penceresi (tıklanır düğmeli).
+	_result = ResultPanel.new()
+	$UI.add_child(_result)
 
 	for f in [player, enemy]:
 		var oh := Overhead.new()
@@ -203,7 +226,7 @@ func _ready() -> void:
 
 
 func _on_knockdown(attacker: Node2D, _target: Node2D) -> void:
-	_announce = tr("DÜŞÜRDÜ!  %s +1") % str(attacker.get("display_name"))
+	_announce = tr("DÜŞÜRDÜ! %s +1") % str(attacker.get("display_name"))
 	_announce_time = 1.5
 	_sfx("knockdown", 0.0, 1.0)
 	feedback.call("slowmo", knockdown_slowmo_scale, knockdown_slowmo_time)
@@ -221,12 +244,12 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 		return  # Eski biçimde duyuruyu _on_knockdown yapar.
 	var who: String = str(attacker.get("display_name"))
 	if strong:
-		_announce = tr("GÜÇLÜ VURUŞ!  %s +%d") % [who, points]
+		_announce = tr("GÜÇLÜ VURUŞ! %s +%d") % [who, points]
 		_sfx("knockdown", -4.0, 1.15)
 		feedback.call("slowmo", knockdown_slowmo_scale, knockdown_slowmo_time * 0.6)
 		_pop(score_label, 1.6, Color(1.0, 0.6, 0.2))
 	else:
-		_announce = tr("Temiz vuruş  %s +%d") % [who, points]
+		_announce = tr("Temiz vuruş: %s +%d") % [who, points]
 		_sfx("beep", -8.0, 1.3)
 		_pop(score_label, 1.25, Color(1.0, 0.9, 0.5))
 	_announce_time = 1.2
@@ -239,10 +262,15 @@ func _on_match_over(winner: Node2D) -> void:
 	if _campaign:
 		_campaign_over(winner == player)
 		return
-	if winner == player:
-		result_label.text = "KAZANDIN!\nR: yeni maç"
-	else:
-		result_label.text = tr("%s KAZANDI\nR: yeni maç") % str(winner.get("display_name"))
+	result_label.visible = false
+	var score := "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
+	var title: String = tr("KAZANDIN!") if winner == player else tr("%s KAZANDI") % str(winner.get("display_name"))
+	_result.call("show_result", title, winner == player, [], score, [
+		[tr("Yeni maç  (R)"), _restart],
+		[tr("Ana menü"), func() -> void:
+			Engine.time_scale = 1.0
+			get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")],
+	])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -264,7 +292,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_T:
 			trampoline.toggle_mode()
 		KEY_F1:
-			info_label.visible = not info_label.visible
+			_toggle_info()
 
 
 func _record_match_stats(player_won: bool) -> void:
@@ -302,6 +330,7 @@ func _restart() -> void:
 	ai.enabled = true
 	_manual_guard = false
 	result_label.visible = false
+	_result.call("hide_result")
 	if _campaign:
 		_reset_final()
 	_announce_time = 0.0
@@ -377,11 +406,19 @@ func _process(delta: float) -> void:
 	player_label.text = "%s%s" % [player.display_name, "  — YERDE" if player.is_down() else ""]
 	# Yapay zekâ durumu yalnızca F1 bilgi ekranı açıkken (geliştirici bilgisi).
 	var ai_text: String = ""
-	if info_label.visible and OS.is_debug_build():
+	if info_label.visible and _info_manual and OS.is_debug_build():
 		ai_text = "  (%s)" % (("YZ: " + ai.get_state_name()) if ai.enabled else "YZ kapalı")
 	enemy_label.text = "%s%s%s" % [enemy.display_name, ai_text, "  — " + tr("YERDE") if enemy.is_down() else ""]
 
 	score_label.text = "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
+	if _countdown_left <= 0.0 and _info_left > 0.0 and not _info_manual:
+		_info_left -= delta / maxf(Engine.time_scale, 0.001)
+		if _info_left <= 0.0:
+			var tw := create_tween()
+			tw.tween_property(info_label, "modulate:a", 0.0, 0.8)
+			tw.tween_callback(func() -> void:
+				if not _info_manual:
+					info_label.visible = false)
 	_announce_time = maxf(_announce_time - delta, 0.0)
 	_announce_label.text = tr(_announce) if _announce_time > 0.0 else ""
 
@@ -469,7 +506,7 @@ func _campaign_over(player_won: bool) -> void:
 	if player_won:
 		_won = true
 		_win_result = Campaign.record_win()
-		var text := "KAZANDIN!"
+		var lines: Array = []
 		if bool(_win_result.get("final", false)):
 			Achievements.unlock("kut_arenasi")
 		if str(_win_result["champion"]) != "":
@@ -478,12 +515,20 @@ func _campaign_over(player_won: bool) -> void:
 				Achievements.unlock("yedi_tamga")
 			var tribe := Tribes.get_by_id(str(_win_result["champion"]))
 			var item = Equipment.get_by_id(str(_win_result["reward"]))
-			text += "\n" + tr("%s tamgası ve %s senin!") % [tr(tribe.display_name), tr(item.display_name) if item else tr("teçhizat")]
+			lines.append(tr("%s tamgası ve %s senin!") % [tr(tribe.display_name), tr(item.display_name) if item else tr("teçhizat")])
 			_sfx("knockdown", 0.0, 0.8)
-		result_label.text = text + "\nEnter: devam"
+		result_label.visible = false
+		_result.call("show_result", tr("KAZANDIN!"), true, lines, _score_text(), [
+			[tr("Devam  (Enter)"), _continue_after_win]])
 	else:
 		_lost = true
-		result_label.text = tr("%s KAZANDI\nEnter: tekrar dene · M: turnuva haritası") % str(_cm["name"])
+		result_label.visible = false
+		_result.call("show_result", tr("%s KAZANDI") % str(_cm["name"]), false, [], _score_text(), [
+			[tr("Tekrar dene  (Enter)"), func() -> void:
+				_lost = false
+				_restart()],
+			[tr("Turnuva haritası  (M)"), func() -> void: get_tree().change_scene_to_file(Campaign.MAP_SCENE)],
+		])
 
 
 func _campaign_input(key: InputEventKey) -> void:
@@ -502,7 +547,17 @@ func _campaign_input(key: InputEventKey) -> void:
 				_lost = false
 				_restart()
 		KEY_F1:
-			info_label.visible = not info_label.visible
+			_toggle_info()
+
+
+func _score_text() -> String:
+	return "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
+
+
+func _toggle_info() -> void:
+	_info_manual = true
+	info_label.visible = not info_label.visible
+	info_label.modulate.a = 1.0
 
 
 func _continue_after_win() -> void:

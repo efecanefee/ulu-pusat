@@ -636,9 +636,7 @@ func _draw() -> void:
 		"hair": hair_style, "hair_color": hair_color, "beard": beard_style, "beard_color": beard_color,
 		"sprite_id": get_sprite_id(), "sprite_tint": sprite_tint,
 	})
-	if tribe_id == "":
-		var font: Font = ThemeDB.fallback_font
-		draw_string(font, Vector2(-30, -46), display_name, HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color.WHITE)
+	# Ad, başın üstündeki etikette yazar (fighter_overhead); gövdeye ayrıca yazılmaz.
 
 
 func get_sprite_id() -> String:

@@ -213,9 +213,9 @@ static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col
 	if not sp.is_empty():
 		var xf: Transform2D = _cur_xf
 		FighterSprites.draw_limb(ci, xf, sp["thigh"], hip, j[0], face, false, tint)
-		FighterSprites.draw_limb_gear(ci, xf, "thigh", hip, j[0], _cur_armor)
+		FighterSprites.draw_limb_gear(ci, xf, "thigh", hip, j[0], _cur_armor, face)
 		FighterSprites.draw_limb(ci, xf, sp["shin"], j[0], j[1], face, true, tint)
-		FighterSprites.draw_limb_gear(ci, xf, "shin", j[0], j[1], _cur_armor)
+		FighterSprites.draw_limb_gear(ci, xf, "shin", j[0], j[1], _cur_armor, face)
 		return
 	_limb_ink(ci, [hip, j[0], j[1]], col, LIMB_W, 4.5)
 	ci.draw_line(hip, j[0], col, LIMB_W)
@@ -230,9 +230,9 @@ static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2
 	var j: Array[Vector2] = ik(shoulder, hand, ARM_LEN, ARM_LEN, bend)
 	if not sp.is_empty():
 		FighterSprites.draw_limb(ci, _cur_xf, sp["upper_arm"], shoulder, j[0], face, false, tint)
-		FighterSprites.draw_limb_gear(ci, _cur_xf, "upper_arm", shoulder, j[0], _cur_armor)
+		FighterSprites.draw_limb_gear(ci, _cur_xf, "upper_arm", shoulder, j[0], _cur_armor, face)
 		FighterSprites.draw_limb(ci, _cur_xf, sp["forearm"], j[0], j[1], face, true, tint)
-		FighterSprites.draw_limb_gear(ci, _cur_xf, "forearm", j[0], j[1], _cur_armor)
+		FighterSprites.draw_limb_gear(ci, _cur_xf, "forearm", j[0], j[1], _cur_armor, face)
 		return
 	_limb_ink(ci, [shoulder, j[0], j[1]], col, LIMB_W - 1.0, 3.5)
 	ci.draw_line(shoulder, j[0], col, LIMB_W - 1.0)

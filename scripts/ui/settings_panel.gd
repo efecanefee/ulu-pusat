@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal closed
 
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
+
 var _root: Control
 var _waiting_action: String = ""
 var _key_buttons: Dictionary = {}
@@ -31,32 +33,53 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.72)
+	dim.color = Color(0, 0, 0, 0.78)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 
+	# İki sütunlu pencere: solda dil, ses ve görüntü; sağda tuşlar. 1080p ekrana rahat sığar.
 	var panel := PanelContainer.new()
-	panel.position = Vector2(460, 90)
-	panel.size = Vector2(1000, 900)
+	panel.position = Vector2(200, 110)
+	panel.size = Vector2(1520, 860)
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(0.96))
 	_root.add_child(panel)
 	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 34)
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 56)
+	margin.add_theme_constant_override("margin_top", 30)
+	margin.add_theme_constant_override("margin_bottom", 34)
 	panel.add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	margin.add_child(box)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 18)
+	margin.add_child(outer)
 
 	var title := Label.new()
 	title.text = "AYARLAR"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_font_size_override("font_size", 52)
 	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	box.add_child(title)
+	outer.add_child(title)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.color = Color(0.85, 0.66, 0.32, 0.45)
+	outer.add_child(rule)
 
-	var lr := _row(box, "Dil / Language")
-	var lang := OptionButton.new()
-	lang.custom_minimum_size = Vector2(300, 48)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 80)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(cols)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 14)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 14)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
+
+	_section(left, "Dil / Language")
+	var lr := _row(left, "Dil")
+	var lang := _option()
 	lang.add_item("Türkçe")
 	lang.add_item("English")
 	lang.select(1 if st and st.language == "en" else 0)
@@ -67,56 +90,77 @@ func _build() -> void:
 			s2.apply_language())
 	lr.add_child(lang)
 
-	_section(box, "Ses")
-	_first = _slider(box, "Genel ses", st.master if st else 1.0, func(v: float) -> void: _change("master", v, true))
-	_slider(box, "Müzik", st.music if st else 0.8, func(v: float) -> void: _change("music", v, true))
-	_slider(box, "Efektler", st.sfx if st else 0.9, func(v: float) -> void: _change("sfx", v, true))
+	_section(left, "Ses")
+	_first = _slider(left, "Genel ses", st.master if st else 1.0, func(v: float) -> void: _change("master", v, true))
+	_slider(left, "Müzik", st.music if st else 0.8, func(v: float) -> void: _change("music", v, true))
+	_slider(left, "Efektler", st.sfx if st else 0.9, func(v: float) -> void: _change("sfx", v, true))
 
-	_section(box, "Görüntü")
-	_check(box, "Tam ekran", st.fullscreen if st else false, func(on: bool) -> void: _change("fullscreen", on, false))
-	var row := _row(box, "Pencere boyutu")
-	_res_button = OptionButton.new()
-	_res_button.custom_minimum_size = Vector2(300, 48)
+	_section(left, "Görüntü")
+	_check(left, "Tam ekran", st.fullscreen if st else false, func(on: bool) -> void: _change("fullscreen", on, false))
+	var row := _row(left, "Pencere boyutu")
+	_res_button = _option()
 	for r in (st.resolutions() if st else []):
 		_res_button.add_item("%d x %d" % [r.x, r.y])
 	if st:
 		_res_button.select(st.resolution)
 	_res_button.item_selected.connect(func(i: int) -> void: _change("resolution", i, false))
 	row.add_child(_res_button)
-	_check(box, "Dikey eşitleme (V-Sync)", st.vsync if st else true, func(on: bool) -> void: _change("vsync", on, false))
+	_check(left, "Dikey eşitleme (V-Sync)", st.vsync if st else true, func(on: bool) -> void: _change("vsync", on, false))
 
-	_section(box, "Tuşlar  (fare: sol tık savur, sağ tık ya da Shift savun · gamepad: A zıpla, X savur, RB savun)")
+	_section(right, "Tuşlar")
 	if st:
 		for a in st.rebindable():
-			var r := _row(box, str(a[1]))
+			var r := _row(right, str(a[1]))
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(300, 46)
+			b.custom_minimum_size = Vector2(300, 50)
+			b.add_theme_font_size_override("font_size", 22)
 			b.text = st.key_name(str(a[0]))
 			b.pressed.connect(_start_rebind.bind(str(a[0])))
 			r.add_child(b)
 			_key_buttons[str(a[0])] = b
+	var help := Label.new()
+	help.text = "Fare: sol tık savur, sağ tık savun.  Gamepad: A zıpla, X savur, RB savun."
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size = Vector2(600, 0)
+	help.add_theme_font_size_override("font_size", 19)
+	help.modulate = Color(0.78, 0.75, 0.7)
+	right.add_child(help)
 
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom.add_theme_constant_override("separation", 24)
-	box.add_child(bottom)
+	bottom.add_theme_constant_override("separation", 28)
+	outer.add_child(bottom)
 	var reset := Button.new()
 	reset.text = "Tuşları sıfırla"
-	reset.custom_minimum_size = Vector2(280, 60)
+	reset.custom_minimum_size = Vector2(340, 64)
+	reset.add_theme_font_size_override("font_size", 26)
 	reset.pressed.connect(_reset_keys)
 	bottom.add_child(reset)
 	var back := Button.new()
-	back.text = "Geri (Esc)"
-	back.custom_minimum_size = Vector2(280, 60)
+	back.text = "Geri  (Esc)"
+	back.custom_minimum_size = Vector2(340, 64)
+	back.add_theme_font_size_override("font_size", 26)
 	back.pressed.connect(_close)
 	bottom.add_child(back)
+
+
+func _option() -> OptionButton:
+	var o := OptionButton.new()
+	o.custom_minimum_size = Vector2(300, 50)
+	o.add_theme_font_size_override("font_size", 22)
+	o.get_popup().add_theme_font_size_override("font_size", 22)
+	return o
 
 
 func _section(parent: Control, text: String) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 26)
+	l.add_theme_font_size_override("font_size", 27)
 	l.add_theme_color_override("font_color", Color(0.95, 0.75, 0.4))
+	if parent.get_child_count() > 0:
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0, 6)
+		parent.add_child(gap)
 	parent.add_child(l)
 
 
@@ -125,8 +169,9 @@ func _row(parent: Control, text: String) -> HBoxContainer:
 	h.add_theme_constant_override("separation", 20)
 	var l := Label.new()
 	l.text = text
-	l.custom_minimum_size = Vector2(560, 0)
-	l.add_theme_font_size_override("font_size", 22)
+	l.custom_minimum_size = Vector2(300, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_font_size_override("font_size", 23)
 	h.add_child(l)
 	parent.add_child(h)
 	return h
@@ -140,9 +185,31 @@ func _slider(parent: Control, text: String, value: float, cb: Callable) -> Contr
 	s.step = 0.05
 	s.value = value
 	s.custom_minimum_size = Vector2(300, 40)
+	_style_slider(s)
 	s.value_changed.connect(cb)
 	h.add_child(s)
 	return s
+
+
+## Altın dolgulu kaydırıcı (varsayılan beyaz/gri yerine oyunun renkleri).
+func _style_slider(s: HSlider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.03, 0.025, 0.02, 0.9)
+	track.border_color = Color(0.55, 0.42, 0.22, 0.9)
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(5)
+	track.content_margin_top = 5
+	track.content_margin_bottom = 5
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.86, 0.68, 0.3)
+	fill.set_corner_radius_all(5)
+	fill.content_margin_top = 5
+	fill.content_margin_bottom = 5
+	var fill_hi := fill.duplicate() as StyleBoxFlat
+	fill_hi.bg_color = Color(1.0, 0.82, 0.45)
+	s.add_theme_stylebox_override("slider", track)
+	s.add_theme_stylebox_override("grabber_area", fill)
+	s.add_theme_stylebox_override("grabber_area_highlight", fill_hi)
 
 
 func _check(parent: Control, text: String, on: bool, cb: Callable) -> void:

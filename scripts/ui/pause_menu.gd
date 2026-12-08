@@ -4,6 +4,8 @@ extends CanvasLayer
 ## Kullanım: var menu := PauseMenu.new(); menu.alt_scene_path = "..."; add_child(menu);
 ##           menu.restart_requested.connect(yeniden_baslat_fonksiyonu)
 
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
+
 signal restart_requested
 signal opened
 signal closed
@@ -72,7 +74,7 @@ func _build() -> void:
 	add_child(_root)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
+	dim.color = Color(0.02, 0.015, 0.01, 0.8)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 
@@ -80,15 +82,34 @@ func _build() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 
+	# Bronz çerçeveli pencere içinde başlık ve düğmeler.
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(0.9))
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 60)
+	margin.add_theme_constant_override("margin_top", 30)
+	margin.add_theme_constant_override("margin_bottom", 40)
+	panel.add_child(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
-	center.add_child(box)
+	box.add_theme_constant_override("separation", 14)
+	margin.add_child(box)
 
 	var title := Label.new()
 	title.text = title_text
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 64)
+	title.add_theme_font_size_override("font_size", 58)
+	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	UiStyle.outline(title, 6)
 	box.add_child(title)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.color = Color(0.85, 0.66, 0.32, 0.45)
+	box.add_child(rule)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 6)
+	box.add_child(gap)
 
 	_first_button = _button(box, "Devam  (Esc)", close)
 	_button(box, "Yeniden başla", func() -> void:
@@ -116,8 +137,8 @@ func _open_settings() -> void:
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(460, 72)
-	b.add_theme_font_size_override("font_size", 30)
+	b.custom_minimum_size = Vector2(480, 66)
+	b.add_theme_font_size_override("font_size", 28)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b

@@ -101,3 +101,79 @@ static func draw_cover(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color = C
 	var src_size: Vector2 = r.size / k
 	var src := Rect2((ts - src_size) * 0.5, src_size)
 	ci.draw_texture_rect_region(tex, r, src, tint)
+
+
+## Resmi verilen boyuta ortadan kırpıp küçültülmüş yeni bir doku olarak döndürür (önbellekli).
+## Büyük resimleri küçük kartlara doğrudan çizmek bazı ekran kartlarında düz gri/beyaz görünüyordu;
+## önceden küçültülmüş kopya her yerde aynı görünür.
+static var _thumbs := {}
+
+
+static func cover_thumb(tex: Texture2D, size_px: Vector2) -> Texture2D:
+	if tex == null or size_px.x < 2.0 or size_px.y < 2.0:
+		return null
+	var key := "%s|%d|%d" % [tex.resource_path, int(size_px.x), int(size_px.y)]
+	if _thumbs.has(key):
+		return _thumbs[key]
+	var img: Image = tex.get_image()
+	if img == null:
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	var ts := Vector2(img.get_width(), img.get_height())
+	var k: float = maxf(size_px.x / ts.x, size_px.y / ts.y)
+	var src_size: Vector2 = (size_px / k).floor()
+	var src_pos: Vector2 = ((ts - src_size) * 0.5).floor()
+	img = img.get_region(Rect2i(Vector2i(src_pos), Vector2i(src_size)))
+	img.resize(int(size_px.x), int(size_px.y), Image.INTERPOLATE_CUBIC)
+	var out := ImageTexture.create_from_image(img)
+	_thumbs[key] = out
+	return out
+
+
+## Kartın arkasına boyun arena resmini çizer (küçültülmüş kopya ile).
+static func draw_thumb(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color = Color.WHITE) -> void:
+	var th := cover_thumb(tex, r.size)
+	if th != null:
+		ci.draw_texture_rect(th, r, false, tint)
+
+
+## Altın dolgulu ince değer çubuğu (ProgressBar teması).
+static func style_bar(bar: ProgressBar, fill: Color = Color(0.86, 0.68, 0.3)) -> void:
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.03, 0.025, 0.02, 0.85)
+	bg.border_color = Color(0.55, 0.42, 0.22, 0.9)
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(4)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = fill
+	fg.set_corner_radius_all(4)
+	fg.border_color = fill.lightened(0.35)
+	fg.border_width_top = 2
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fg)
+
+
+## Ekranın altındaki düğme sırası: eşit genişlik, eşit aralık, yatayda ortalı.
+## items: [[yazı, Callable], ...]. Düğmeleri sırayla döndürür.
+static func button_row(parent: Control, items: Array, y: float, width: float = 380.0, gap: float = 28.0,
+		height: float = 70.0, font_size: int = 28) -> Array[Button]:
+	var out: Array[Button] = []
+	var n: int = items.size()
+	var total: float = width * n + gap * (n - 1)
+	var x: float = (1920.0 - total) * 0.5
+	for it in items:
+		var b := Button.new()
+		b.text = str(it[0])
+		b.position = Vector2(x, y)
+		b.size = Vector2(width, height)
+		b.custom_minimum_size = Vector2(width, height)
+		b.clip_text = true
+		b.add_theme_font_size_override("font_size", font_size)
+		if it.size() > 1 and it[1] is Callable:
+			b.pressed.connect(it[1])
+		parent.add_child(b)
+		out.append(b)
+		x += width + gap
+	return out
