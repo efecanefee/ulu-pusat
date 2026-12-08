@@ -122,9 +122,11 @@ const GEAR_INK := Color(0.05, 0.035, 0.025, 0.95)
 ##   assets/gear/armor_<stil>/{torso,forearm,shin}.png · assets/gear/helmet_<stil>.png
 ## HELMET_FIT: [alın noktasının resimdeki x, y oranı, genişlik çarpanı (tepe kutusuna göre)].
 const HELMET_FIT := {
-	7: [0.62, 0.50, 1.55], 3: [0.52, 0.52, 1.35], 6: [0.50, 0.62, 1.45],
+	7: [0.65, 0.655, 2.7], 3: [0.45, 0.45, 1.55], 6: [0.58, 0.60, 1.6],
 }
-const ARMOR_TORSO_W := 1.06  # zırh gövdesi boyalı gövdeden biraz geniş (kenarlar örtülsün)
+## Zırh gövdesi kavmin gövde resmini örtsün: genişlik kavim gövdesinin bu katı, boy TORSO_H'nin bu katı.
+const ARMOR_TORSO_W := 0.96
+const ARMOR_TORSO_H := 1.04
 static var _gear_cache: Dictionary = {}
 
 
@@ -157,8 +159,11 @@ static func draw_gear(ci: CanvasItem, up: Transform2D, s: Dictionary, face: floa
 		var painted: Texture2D = armor_tex(armor, "torso")
 		if painted:
 			# Boyalı zırh gövdesi, kavmin gövde resminin yerine oturur (yaka ve etek aynı yükseklikte).
-			var pw: float = TORSO_H * float(painted.get_width()) / float(painted.get_height()) * ARMOR_TORSO_W
-			_tex(ci, painted, Rect2(-pw * 0.5, TORSO_TOP, pw, TORSO_H), Color.WHITE)
+			var torso0: Texture2D = s["torso"]
+			var tw0: float = TORSO_H * float(torso0.get_width()) / float(torso0.get_height())
+			var pw: float = maxf(tw0 * ARMOR_TORSO_W, TORSO_H * float(painted.get_width()) / float(painted.get_height()))
+			var ph: float = TORSO_H * ARMOR_TORSO_H
+			_tex(ci, painted, Rect2(-pw * 0.5, TORSO_TOP - (ph - TORSO_H) * 0.3, pw, ph), Color.WHITE)
 		else:
 			var torso: Texture2D = s["torso"]
 			var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())

@@ -24,14 +24,18 @@ func _ready() -> void:
 func show_result(title: String, won: bool, lines: Array, score_text: String, buttons: Array) -> void:
 	for c in get_children():
 		c.queue_free()
+	# Tam ekranı kapla (CanvasLayer altında çapa her zaman güvenilir değil; boyutu açıkça ver).
+	var vs: Vector2 = get_viewport_rect().size
+	position = Vector2.ZERO
+	size = vs
 	_dim = ColorRect.new()
 	_dim.color = Color(0.02, 0.015, 0.01, 0.55)
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim.size = vs
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.size = vs
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	_panel = PanelContainer.new()

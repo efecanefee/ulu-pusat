@@ -108,6 +108,36 @@ func _finish_match(sc: Node, player_wins: bool) -> void:
 	await _wait(150)
 
 
+## Teçhizatı aç ve kuşan (boyalı zırh/miğfer görüntüsü için).
+func _equip(armor: String, helmet: String) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load("user://progress.cfg")
+	for id in ["pecenek_deri_zirh", "hun_pullu_zirh", "gokturk_kurt_migfer", "kipcak_maske_migfer",
+			"selcuklu_cakir_migfer", "uygur_hafif_kabza", "karluk_agir_kabza"]:
+		cfg.set_value("unlocks", id, true)
+	cfg.set_value("equipment", "armor", armor)
+	cfg.set_value("equipment", "helmet", helmet)
+	cfg.save("user://progress.cfg")
+
+
+func _gear_shots() -> void:
+	var sets := [["pecenek_deri_zirh", "gokturk_kurt_migfer"], ["hun_pullu_zirh", "kipcak_maske_migfer"],
+			["oba_zirh", "selcuklu_cakir_migfer"]]
+	var i := 0
+	for g in sets:
+		i += 1
+		_equip(g[0], g[1])
+		Campaign.in_match = false
+		var eq: Node = await _open("res://scenes/main/equipment.tscn")
+		await _shot("4%d_gear_screen" % i)
+		eq.call("_select_slot", 2)
+		await _wait(10)
+		await _shot("4%d_gear_screen_helmet" % i)
+		await _open("res://scenes/main/match.tscn", 240)
+		await _shot("4%d_gear_match" % i)
+	_equip("oba_zirh", "oba_migfer")
+
+
 func _screens(prefix: String) -> void:
 	Campaign.in_match = false
 	var menu: Node = await _open("res://scenes/main/main_menu.tscn")
@@ -187,6 +217,9 @@ func _run() -> void:
 	await _finish_match(m, false)
 	await _shot("33_champion_lose")
 	Campaign.in_match = false
+
+	# Boyalı teçhizat: ekran ve maçta görünüş.
+	await _gear_shots()
 
 	# İngilizce.
 	_set_lang("en")
