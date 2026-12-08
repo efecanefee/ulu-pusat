@@ -49,6 +49,8 @@ func _ready() -> void:
 	if get_node_or_null("/root/Sfx"):
 		get_node("/root/Sfx").call("play_music", _music_for(Campaign.story_id))
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Kök Control tıkı yutmasın: fare tıkı _unhandled_input'a ulaşıp sayfayı ilerletsin.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_build()
