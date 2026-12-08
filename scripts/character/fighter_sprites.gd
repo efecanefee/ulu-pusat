@@ -123,7 +123,7 @@ const GEAR_INK := Color(0.05, 0.035, 0.025, 0.95)
 ## Miğfer resimleri siperlik bandının altından kesilidir (yüz açık kalır, zincir/maske yok).
 ## HELMET_FIT: [alın noktasının resimdeki x, y oranı, genişlik çarpanı (tepe kutusuna göre)].
 const HELMET_FIT := {
-	7: [0.635, 0.93, 2.5], 3: [0.546, 0.93, 1.36], 6: [0.58, 0.93, 1.35],
+	7: [0.635, 0.97, 2.2], 3: [0.546, 0.97, 1.32], 6: [0.58, 0.97, 1.3],
 }
 ## Zırh gövdesi kavmin gövde resmini örtsün: genişlik kavim gövdesinin bu katı, boy TORSO_H'nin bu katı.
 const ARMOR_TORSO_W := 0.96

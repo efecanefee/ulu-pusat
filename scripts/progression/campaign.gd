@@ -58,6 +58,20 @@ static var choosing_tribe: bool = false    # kavim seçimi Destan için mi
 static var story_id: String = ""           # gösterilecek hikâye
 static var story_next: String = ""         # hikâyeden sonra açılacak sahne
 static var from_map: bool = false          # teçhizat/antrenman ekranı haritadan mı açıldı
+static var _input_block_until: int = 0     # ms: sahne geçişinden hemen sonra tuşlar yutulur
+
+
+## Sahne değişirken art arda basılan tuşlar (Enter/Space/Esc/tık) yeni ekrana geçip
+## onu da atlatmasın: kısa süre bütün girdi yok sayılır.
+static func block_input(tree: SceneTree, sec: float = 0.5) -> void:
+	_input_block_until = Time.get_ticks_msec() + int(sec * 1000.0)
+	tree.root.gui_disable_input = true
+	tree.create_timer(sec, true, false, true).timeout.connect(func() -> void:
+		tree.root.gui_disable_input = false)
+
+
+static func input_blocked() -> bool:
+	return Time.get_ticks_msec() < _input_block_until
 
 
 # ------------------------------------------------------------------ kayıt

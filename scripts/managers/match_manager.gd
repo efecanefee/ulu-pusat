@@ -563,6 +563,7 @@ func _toggle_info() -> void:
 func _continue_after_win() -> void:
 	Engine.time_scale = 1.0
 	Campaign.in_match = false
+	Campaign.block_input(get_tree())
 	var story: String = str(_win_result.get("story", ""))
 	if story != "":
 		Campaign.story_id = story

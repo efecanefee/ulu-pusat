@@ -32,6 +32,7 @@ var _step: int = 0
 var _scene_id: String = ""
 var _choosing: bool = false
 var _ending_shown: bool = false
+var _leaving: bool = false  # sahneden çıkılıyor: başka girdi işlenmez
 var _backdrop: Control
 var _box: Control
 var _portrait_l: Control
@@ -51,6 +52,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_build()
+	Campaign.block_input(get_tree(), 0.35)
 	_load_scene(Campaign.story_id)
 
 
@@ -165,11 +167,15 @@ func _goto(i: int) -> void:
 
 
 func _finish() -> void:
+	if _leaving:
+		return
 	_voice.stop()
 	_duck(false)
 	if Campaign.story_id == StoryData.CHOICE_AFTER and not _ending_shown:
 		_show_choice()
 		return
+	_leaving = true
+	Campaign.block_input(get_tree())
 	if _ending_shown:
 		get_tree().change_scene_to_file(Campaign.MENU_SCENE)
 		return
@@ -207,14 +213,17 @@ func _choose(ending_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _choosing:
+	if _choosing or _leaving or not is_inside_tree():
+		return
+	if Campaign.input_blocked():  # önceki ekrandan taşan basışlar sayfa atlatmasın
+		get_viewport().set_input_as_handled()
 		return
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo:
 		match key.physical_keycode:
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				get_viewport().set_input_as_handled()  # sahne değişmeden önce (sonra görüntü alanı yok)
 				_advance()
-				get_viewport().set_input_as_handled()
 			KEY_ESCAPE:
 				get_viewport().set_input_as_handled()
 				_step = _steps.size()
@@ -222,6 +231,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().set_input_as_handled()
 		_advance()
 
 

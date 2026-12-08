@@ -69,6 +69,8 @@ func _ready() -> void:
 # ----------------------------------------------------------------------------- girdi
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Campaign.input_blocked():
+		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return

@@ -240,6 +240,9 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Campaign.input_blocked():
+		get_viewport().set_input_as_handled()
+		return
 	var key := event as InputEventKey
 	if key and key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
 		if get_node_or_null("SettingsPanel") == null and get_node_or_null("AchievementsPanel") == null:
