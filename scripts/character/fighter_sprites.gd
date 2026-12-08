@@ -120,9 +120,10 @@ const GEAR_INK := Color(0.05, 0.035, 0.025, 0.95)
 ## Boyalı teçhizat resimleri (assets/gear/): zırh başına gövde, ön kol (kolluk) ve baldır (dizlik),
 ## miğfer başına tek resim. Resim varsa kodla çizilen eski zırhın yerine kullanılır.
 ##   assets/gear/armor_<stil>/{torso,forearm,shin}.png · assets/gear/helmet_<stil>.png
+## Miğfer resimleri siperlik bandının altından kesilidir (yüz açık kalır, zincir/maske yok).
 ## HELMET_FIT: [alın noktasının resimdeki x, y oranı, genişlik çarpanı (tepe kutusuna göre)].
 const HELMET_FIT := {
-	7: [0.65, 0.655, 2.7], 3: [0.45, 0.45, 1.55], 6: [0.58, 0.60, 1.6],
+	7: [0.635, 0.93, 2.5], 3: [0.546, 0.93, 1.36], 6: [0.58, 0.93, 1.35],
 }
 ## Zırh gövdesi kavmin gövde resmini örtsün: genişlik kavim gövdesinin bu katı, boy TORSO_H'nin bu katı.
 const ARMOR_TORSO_W := 0.96
