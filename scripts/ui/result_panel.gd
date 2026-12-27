@@ -132,10 +132,9 @@ const QUIET := 0.6
 var _last_press_ms: int = 0
 
 
-func _input(event: InputEvent) -> void:
-	if not visible:
-		return
-	if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed():
+## Girişler kapalıyken (block_input) _input çağrılmaz; o yüzden tuş durumu her karede yoklanır.
+func _process(_delta: float) -> void:
+	if visible and Input.is_anything_pressed():
 		_last_press_ms = Time.get_ticks_msec()
 
 
