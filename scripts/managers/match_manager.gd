@@ -412,10 +412,14 @@ func _say_start() -> void:
 	if not _campaign:
 		return
 	_talk = MatchTalk.lines_for(str(_cm.get("kind", "")), str(_cm.get("tribe_id", "")), str(_cm.get("name", "")))
+	# Konuşma "BAŞLA!" yazısı söndükten sonra başlar (geri sayım yazısının üstüne binmesin).
+	var after: float = countdown_step * 3.0 + 0.9
 	if _talk.has("start"):
-		SpeechBubble.say(enemy, tr(str(_talk["start"])), 2.8)
+		get_tree().create_timer(after, true, false, true).timeout.connect(func() -> void:
+			if is_instance_valid(enemy):
+				SpeechBubble.say(enemy, tr(str(_talk["start"])), 2.8))
 	if _talk.has("kayra_start"):
-		get_tree().create_timer(2.9, true, false, true).timeout.connect(func() -> void:
+		get_tree().create_timer(after + 2.9, true, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(player):
 				SpeechBubble.say(player, tr(str(_talk["kayra_start"])), 2.6))
 

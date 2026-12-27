@@ -143,6 +143,14 @@ func _run() -> void:
 		var story: Node = await _open(Campaign.STORY_SCENE, 50)
 		if story == null:
 			continue
+		# 2.0: sinematikli sahnede önce bir kare al, sonra sinematiği geç.
+		if story.get("_cine") != null:
+			await _wait(150)
+			await _shot("40_story_%s_cine" % sid)
+			var cine: Node = story.get("_cine")
+			if cine:
+				cine.call("_finish")
+			await _wait(30)
 		var steps: int = (story.get("_steps") as Array).size()
 		var picks: Array = []
 		for k in 6:

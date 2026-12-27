@@ -86,7 +86,12 @@ func _load_scene(id: String) -> void:
 		# Boy seçimlerine göre "Yedi boyun hâli" sayfası (tribe_choices.gd).
 		var epi: Array = TribeChoices.epilogue_page(Campaign.tournament_order(Campaign.player_tribe_id()))
 		if not epi.is_empty():
-			pages = pages + [epi]
+			# "— SON —" sayfasından önce gelsin.
+			var last: String = str(pages[-1][1]) if not pages.is_empty() else ""
+			if last.length() < 20 and (last.contains("SON") or last.contains("END")):
+				pages = pages.slice(0, pages.size() - 1) + [epi] + [pages[-1]]
+			else:
+				pages = pages + [epi]
 	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
 	var boy: String = tr(tribe.display_name) if tribe else tr("Göktürkler")
 	_steps = StorySteps.build(id, pages, boy, Callable(_box, "fits"))

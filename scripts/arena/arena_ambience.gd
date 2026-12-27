@@ -172,18 +172,34 @@ func _draw_shadows() -> void:
 	_shadows.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+func _edge_fade(u: float) -> float:
+	return clampf(minf(u, 1.0 - u) * 6.0, 0.0, 1.0)
+
+
 ## Ön plan: zemine yakın kayan sis şeridi, eğik ışık huzmeleri ve öndeki parçacıklar.
 func _draw_front() -> void:
 	var fx: Array = FOG.get(theme, FOG["oba"])
 	var fog: Color = fx[0]
 	if fog.a > 0.0:
-		for i in 7:
-			var x: float = fmod(i * 330.0 + _t * (18.0 + i * 3.0), 1900.0) + 60.0
-			var y: float = FLOOR_Y - 30.0 + sin(_t * 0.4 + i) * 10.0
-			_front.draw_set_transform(Vector2(x, y), 0.0, Vector2(1.0, 0.28))
-			for k in 4:
-				_front.draw_circle(Vector2.ZERO, 260.0 - k * 50.0, Color(fog.r, fog.g, fog.b, fog.a * 0.3))
-		_front.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Zemine yakın, arena içinde kalan yumuşak sis şeridi (üstü ve altı saydam), yavaşça nefes alır.
+		var x0: float = 170.0
+		var x1: float = 1750.0
+		var top: float = FLOOR_Y - 110.0
+		var mid: float = FLOOR_Y - 25.0
+		var bot: float = FLOOR_Y + 30.0
+		var seg: int = 16
+		for i in seg:
+			var xa: float = lerpf(x0, x1, float(i) / seg)
+			var xb: float = lerpf(x0, x1, float(i + 1) / seg)
+			var aa: float = fog.a * (0.55 + 0.45 * sin(_t * 0.35 + i * 0.7)) * _edge_fade(float(i) / seg)
+			var ab: float = fog.a * (0.55 + 0.45 * sin(_t * 0.35 + (i + 1) * 0.7)) * _edge_fade(float(i + 1) / seg)
+			var c0 := Color(fog.r, fog.g, fog.b, 0.0)
+			var ca := Color(fog.r, fog.g, fog.b, aa)
+			var cb := Color(fog.r, fog.g, fog.b, ab)
+			_front.draw_polygon(PackedVector2Array([Vector2(xa, top), Vector2(xb, top), Vector2(xb, mid), Vector2(xa, mid)]),
+				PackedColorArray([c0, c0, cb, ca]))
+			_front.draw_polygon(PackedVector2Array([Vector2(xa, mid), Vector2(xb, mid), Vector2(xb, bot), Vector2(xa, bot)]),
+				PackedColorArray([ca, cb, c0, c0]))
 	var ray: Color = fx[1]
 	if ray.a > 0.0:
 		for i in 4:
