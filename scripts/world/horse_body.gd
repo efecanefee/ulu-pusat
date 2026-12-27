@@ -1,0 +1,68 @@
+extends Node3D
+## At modeli: hıza göre duruş, yürüyüş, tırıs, eşkin ya da dörtnal oynatır; istenirse sırtına binici koyar.
+## Model: BlendSwap 28627 (fdoss001), taban ağ: BlendSwap 17172 (Tarnyloo, CC BY 4.0). Eyer ve koşum bu oyun için yapıldı.
+
+const Kit := preload("res://scripts/world/world_kit.gd")
+const Folk := preload("res://scripts/world/folk_body.gd")
+
+## [en düşük hız, hareket, hareketin doğal hızı]
+const GAITS := [[0.0, "dur", 1.0], [0.2, "yuru", 1.25], [2.2, "tiris", 3.0], [4.6, "eskin", 5.6], [7.6, "dortnal", 9.0]]
+const SEAT := Vector3(0.0, 0.66, 0.13)      # eyerde binicinin durduğu yer (ayak hizası sıfır)
+
+var speed: float = 0.0
+var rider: Folk
+var player: AnimationPlayer
+var _gait: int = -1
+var _beat: float = 0.0
+var hoof_db: float = -100.0       # nal sesi; duyulsun istenen at için yükseltilir
+
+
+## coat: tüy rengi çarpanı (beyaz = doru).
+func build(rider_model: String = "", coat: Color = Color.WHITE) -> void:
+	var n: Node3D = Kit.make("at/at")
+	add_child(n)
+	player = Kit.animations(n)
+	if coat != Color.WHITE:
+		var dark: StandardMaterial3D = Kit.material("at_doru").duplicate()
+		dark.albedo_color = coat
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				if mi.get_surface_override_material(i) == Kit.material("at_doru"):
+					mi.set_surface_override_material(i, dark)
+	if rider_model != "":
+		var skel: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
+		var at := BoneAttachment3D.new()
+		at.bone_name = "spine_004"
+		skel.add_child(at)
+		rider = Folk.new()
+		at.add_child(rider)
+		rider.build(rider_model, "bin")
+		rider.transform = skel.get_bone_global_rest(skel.find_bone("spine_004")).affine_inverse() * Transform3D(Basis(), SEAT)
+	_pick(0)
+
+
+func _pick(g: int) -> void:
+	if g == _gait:
+		return
+	_gait = g
+	player.play(GAITS[g][1], 0.3)
+
+
+func _process(delta: float) -> void:
+	if player == null:
+		return
+	var g: int = 0
+	for i in GAITS.size():
+		if speed >= GAITS[i][0] - (0.25 if i <= _gait else 0.0):      # sınırda titremesin
+			g = i
+	_pick(g)
+	player.speed_scale = clampf(speed / GAITS[g][2], 0.75, 1.5) if g > 0 else 1.0
+	if g > 0 and hoof_db > -60.0:
+		_beat += delta * player.speed_scale / player.current_animation_length * (3.0 if g >= 3 else 4.0 if g == 1 else 2.0)
+		if _beat >= 1.0:
+			_beat = fmod(_beat, 1.0)
+			var sfx: Node = get_node_or_null("/root/Sfx")
+			if sfx:
+				sfx.play("nal", hoof_db + (4.0 if g >= 3 else 0.0), randf_range(0.9, 1.12), 0.05)
+	if rider:
+		rider.idle = "bin_dortnal" if g >= 3 else "bin"

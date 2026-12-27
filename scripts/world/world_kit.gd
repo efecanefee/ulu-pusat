@@ -2,7 +2,7 @@ extends RefCounted
 ## 3D dünyanın parça kutusu: modelleri (assets/world/uygur/*.glb) yükler ve malzemelerini ada göre takar.
 ## GLB'lerde resim yoktur; bütün modeller aynı kaplamaları paylaşır (assets/world/tex). Böylece ekran kartı belleği az dolar.
 
-const MODELS := "res://assets/world/uygur/%s.glb"
+const MODELS := "res://assets/world/%s.glb"
 const TEX := "res://assets/world/tex/%s.webp"
 const LEAF := preload("res://assets/world/shaders/yaprak.gdshader")
 
@@ -12,8 +12,21 @@ const DEFS := {
 	"toprak": ["toprak", 0.95, false], "fener": ["fener_kagidi", 0.8, false],
 	"kumas_kirmizi": ["kumas_kirmizi", 0.95, true], "kumas_mavi": ["kumas_mavi", 0.95, true], "kumas_krem": ["kumas_krem", 0.95, true],
 	"hali_kirmizi": ["hali_kirmizi", 0.95, true], "hali_mavi": ["hali_mavi", 0.95, true],
-	"sac": ["ahsap", 0.9, false], "kaftan": ["kumas_kirmizi", 0.95, true],
+	"ten_genc": ["ten_genc", 0.62, false], "ten_orta": ["ten_orta", 0.62, false], "ten_yasli": ["ten_yasli", 0.68, false], "ten_kadin": ["ten_kadin", 0.58, false],
+	"goz": ["goz", 0.12, false], "kas": ["kas", 0.9, true], "kas_ak": ["kas_ak", 0.9, true],
+	"sac": ["sac_tel", 0.62, true], "sac_dip": ["sac_dip", 0.7, true], "sac_ak": ["sac_tel", 0.7, true], "sac_ak_dip": ["sac_dip", 0.75, true],
+	"kurk": ["kurk", 0.95, true], "kurk_tel": ["kurk_tel", 0.95, true], "yele": ["yele", 0.65, true],
+	"ipek_kirmizi": ["ipek_kirmizi", 0.6, true], "ipek_mavi": ["ipek_mavi", 0.6, true], "ipek_yesil": ["ipek_yesil", 0.6, true],
+	"keten_kahve": ["keten_kahve", 0.95, true], "keten_krem": ["keten_krem", 0.95, true], "yun_koyu": ["yun_koyu", 0.95, true],
+	"kumas_kara": ["kumas_kara", 0.95, true], "kece_kara": ["kece_kara", 0.95, true], "kece": ["kece", 0.95, true],
+	"altin": ["altin", 0.38, true], "altin_serit": ["altin_serit", 0.6, true], "deri": ["deri", 0.68, true], "zirh": ["zirh", 0.55, true],
+	"kaya": ["kaya", 0.95, false], "ot": ["ot", 0.95, true],
+	"at_doru": ["at_doru", 0.62, false], "at_toynak": ["at_toynak", 0.7, false], "demir": ["demir", 0.45, true],
 }
+## Saç, kürk ve yele telleri: açık gri kaplama burada renklendirilir.
+const TINT := {"sac": Color(0.13, 0.095, 0.08), "sac_dip": Color(0.11, 0.08, 0.07), "sac_ak": Color(0.86, 0.84, 0.80), "sac_ak_dip": Color(0.70, 0.68, 0.65)}
+const STRANDS := ["sac", "sac_ak", "kurk_tel", "yele", "kas", "kas_ak", "ot"]
+const METAL := {"altin": 0.75, "demir": 0.7}
 
 static var _mats: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -32,9 +45,9 @@ static func material(name: String) -> Material:
 	else:
 		var s := StandardMaterial3D.new()
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		if key == "ten":
-			s.albedo_color = Color(0.72, 0.49, 0.35)
-			s.roughness = 0.75
+		if key == "at_goz":
+			s.albedo_color = Color(0.03, 0.018, 0.012)
+			s.roughness = 0.06
 		elif DEFS.has(key):
 			var d: Array = DEFS[key]
 			s.albedo_texture = load(TEX % d[0])
@@ -45,6 +58,20 @@ static func material(name: String) -> Material:
 			if ResourceLoader.exists(TEX % (d[0] + "_n")):
 				s.normal_enabled = true
 				s.normal_texture = load(TEX % (d[0] + "_n"))
+			if TINT.has(key):
+				s.albedo_color = TINT[key]
+			if METAL.has(key):
+				s.metallic = METAL[key]
+				s.metallic_specular = 0.5
+			if key in STRANDS:
+				s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				s.alpha_scissor_threshold = 0.35
+				s.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+				s.alpha_antialiasing_edge = 0.25
+			if key.begins_with("ten_"):
+				s.subsurf_scatter_enabled = true
+				s.subsurf_scatter_strength = 0.18
+				s.subsurf_scatter_skin_mode = true
 			if key == "fener":
 				s.emission_enabled = true
 				s.emission_texture = s.albedo_texture
@@ -58,10 +85,10 @@ static func material(name: String) -> Material:
 	return m
 
 
-## Modeli kurar. solid: "mesh" = birebir çarpışma, "" = çarpışmasız.
+## Modeli kurar. Klasörsüz ad = assets/world/uygur; diğerleri "insan/kayra", "at/at" gibi yazılır. solid: "mesh" = birebir çarpışma, "" = çarpışmasız.
 static func make(name: String, solid: String = "") -> Node3D:
 	if not _scenes.has(name):
-		_scenes[name] = load(MODELS % name)
+		_scenes[name] = load(MODELS % (name if "/" in name else "uygur/" + name))
 	var n: Node3D = (_scenes[name] as PackedScene).instantiate()
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
@@ -76,3 +103,11 @@ static func make(name: String, solid: String = "") -> Node3D:
 static func clear() -> void:
 	_mats.clear()
 	_scenes.clear()
+
+
+## Modelin hareket oynatıcısını bulur ve bütün hareketleri döngüye alır.
+static func animations(n: Node3D) -> AnimationPlayer:
+	var p: AnimationPlayer = n.find_children("*", "AnimationPlayer", true, false)[0]
+	for a in p.get_animation_list():
+		p.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	return p

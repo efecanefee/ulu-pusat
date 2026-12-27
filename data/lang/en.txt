@@ -473,7 +473,6 @@ Pusat fısıldıyor: bu kez farklı olacak. = Pusat whispers: this time will be 
 Düşük = Low
 Orta = Medium
 Yüksek = High
-3D köy (deneme) = 3D village (trial)
 Devam: E = Continue: E
 İpucu: %d / %d = Clues: %d / %d
 E: %s ile konuş = E: Talk to the %s
@@ -503,3 +502,29 @@ Bu meydanın töresi başkadır. Kılıcı tam zamanında karşılayan da puan a
 Sen de mi dövüşeceksin? Kılıcın çok eski. = Are you going to fight too? Your sword is so old.
 Eski olan daha çok şey görmüştür. = Old things have seen more.
 O zaman ona sor. Belki kazanmayı biliyordur. = Then ask it. Maybe it knows how to win.
+
+// 3D yolculuk: kervan yolu
+3D yolculuk (deneme) = 3D journey (trial)
+Atın nefesi = Horse's breath
+Köye %d m = %d m to the village
+Kervan yolu. At yolu kendi izler: A/D ile yana kaç, W ile dörtnala kalk, S ile yavaşla. = The caravan road. The horse follows the road by itself: dodge with A/D, gallop with W, slow down with S.
+Atın nefesi kesildi. Toparlanana kadar dörtnala kalkamaz. = Your horse is out of breath. It can't gallop until it recovers.
+At kayaya takıldı ve hızını yitirdi. Kayaların yanından dolan. = The horse tripped on a rock and lost its speed. Ride around the rocks.
+Yol ikiye ayrılıyor. Solda kısa ama taşlı kanyon, sağda açık ama daha uzun kervan yolu. Yolun o yanına geç. = The road splits. On the left, a short but rocky canyon; on the right, the open but longer caravan road. Move to that side of the road.
+Kervan yolu = Caravan road
+Kanyon = Canyon
+Kum fırtınası! Kara Tamgalı atlılar arkanda. Ünlemi görünce yana kaç, kayaları aralarına al. = Sandstorm! The Black Tamga riders are behind you. Dodge when you see the exclamation mark, and keep the rocks between you.
+Bir atlı kayaya takıldı! Kayaları aralarına almaya devam et. = A rider tripped on a rock! Keep the rocks between you.
+Uygur köyüne vardın. = You have reached the Uyghur village.
+Kervancı = Caravan trader
+Dur yolcu! Tekerim kırıldı, güneş de batıyor. = Stop, traveler! My wheel is broken, and the sun is going down.
+Uygur köyüne ne kadar var? = How far is the Uyghur village?
+Atla az kaldı. Ama ufka bak: kum kalkıyor. Kum kalkınca Kara Tamgalı atlılar da kalkar. = Not far on horseback. But look at the horizon: the sand is rising. When the sand rises, so do the Black Tamga riders.
+Tekeri birlikte takarsak ben de yola çıkarım. Karar senin. = If we fit the wheel together, I can be on my way too. It's your choice.
+Atından in, yardım et = Get off your horse and help
+Yoluna devam et = Ride on
+Tamam, dönüyor! Param yok ama suyum var. Atına içir, nefesi açılır. = There, it turns! I have no money, but I have water. Let your horse drink, it will breathe easier.
+Bir de şunu bil: Bitig Er karşı duruşa geçince sakın vurma. Darben sana döner. = And know this: when Bitig Er takes his counter stance, don't strike. Your blow will come back to you.
+Yolun açık olsun. = May your road be open.
+Beni bekleyenler var. = There are people waiting for me.
+Herkesi bir bekleyen var, yolcu. Git hadi, fırtına seni burada bulmasın. = Everyone has someone waiting, traveler. Go on, don't let the storm find you here.

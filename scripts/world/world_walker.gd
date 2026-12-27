@@ -3,8 +3,8 @@ extends CharacterBody3D
 
 const Folk := preload("res://scripts/world/folk_body.gd")
 
-const WALK := 2.6
-const RUN := 5.4
+const WALK := 1.9
+const RUN := 4.8
 const TURN := 10.0
 
 var locked: bool = false                 # konuşurken true: karakter durur
@@ -30,7 +30,7 @@ func _ready() -> void:
 	add_child(cs)
 	body = Folk.new()
 	add_child(body)
-	body.build("orgu", "kumas_krem", Color(0.34, 0.45, 0.72))
+	body.build("kayra")
 	_arm = SpringArm3D.new()
 	_arm.spring_length = 3.6
 	_arm.margin = 0.15

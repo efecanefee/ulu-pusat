@@ -2,6 +2,8 @@ extends CanvasLayer
 ## 3D dünyada konuşma kutusu, "E" ipucu yazısı ve toplanan ipuçları.
 
 signal finished
+## Oyuncu bir seçenek seçti (sırası).
+signal chosen(index: int)
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
@@ -15,6 +17,8 @@ var _hint: Label
 var _clue: Label
 var _toast: Label
 var _shown: float = 0.0
+var _options: Array[Button] = []
+var _toast_tw: Tween
 
 
 func _ready() -> void:
@@ -71,6 +75,39 @@ func start(lines: Array) -> void:
 	_show()
 
 
+## Kararı sorar: seçenekler ekranda düğme olur; 1/2 tuşu, gamepad ya da fare ile seçilir.
+func ask(who: String, question: String, options: Array) -> void:
+	_lines = [[who, question]]
+	_i = 0
+	active = true
+	_panel.visible = true
+	hint("")
+	_show()
+	_text.visible_ratio = 1.0
+	var items: Array = []
+	for i in options.size():
+		items.append(["%d. %s" % [i + 1, tr(str(options[i]))], pick.bind(i)])
+	_options = UiStyle.button_row(_root(), items, 700.0, 560.0, 40.0, 74.0, 25)
+	_options[0].grab_focus()
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func asking() -> bool:
+	return not _options.is_empty()
+
+
+func pick(i: int) -> void:
+	if i >= _options.size():
+		return
+	for b in _options:
+		b.queue_free()
+	_options.clear()
+	active = false
+	_panel.visible = false
+	chosen.emit(i)
+
+
 func _show() -> void:
 	_name.text = tr(str(_lines[_i][0]))
 	_text.text = tr(str(_lines[_i][1]))
@@ -80,7 +117,7 @@ func _show() -> void:
 
 ## Önce yazının tamamını gösterir, sonraki basışta ilerler.
 func advance() -> void:
-	if not active:
+	if not active or asking():
 		return
 	if _text.visible_ratio < 1.0:
 		_text.visible_ratio = 1.0
@@ -108,9 +145,17 @@ func clues(n: int, total: int) -> void:
 	_clue.text = tr("İpucu: %d / %d") % [n, total]
 
 
+## İpucu sayacı yolda gizlenir.
+func clues_visible(on: bool) -> void:
+	_clue.visible = on
+
+
 func toast(t: String) -> void:
 	_toast.text = tr(t)
+	if _toast_tw:
+		_toast_tw.kill()
 	var tw := create_tween()
+	_toast_tw = tw
 	tw.tween_property(_toast, "modulate:a", 1.0, 0.4)
 	tw.tween_interval(4.5)
 	tw.tween_property(_toast, "modulate:a", 0.0, 0.8)

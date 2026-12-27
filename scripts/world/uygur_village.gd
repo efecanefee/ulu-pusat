@@ -9,6 +9,8 @@ const Quality := preload("res://scripts/world/world_quality.gd")
 const Walker := preload("res://scripts/world/world_walker.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
+const Horse := preload("res://scripts/world/horse_body.gd")
+const Journey := preload("res://scripts/world/journey.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 const WARM := Color(1.0, 0.65, 0.36)
 
@@ -38,15 +40,15 @@ const GLOWS := [
 ]
 ## Halk. clue = Bitig Er hakkında ipucu verir.
 const FOLK := [
-	{"id": "katip", "name": "Kâtip", "at": [3.6, 9.4], "yaw": 200, "hat": "tac", "cloth": "kumas_kirmizi", "clue": "Bitig Er ilk vuruşu yapmaz. Bekler.",
+	{"id": "katip", "name": "Kâtip", "at": [3.6, 9.4], "yaw": 335, "model": "katip", "clue": "Bitig Er ilk vuruşu yapmaz. Bekler.",
 		"lines": [["Kâtip", "Adını deftere yazacağım, yolcu. Bitig Er'in karşısına çıkan herkesin adı burada."], ["Kayra", "Kaçı kazandı?"], ["Kâtip", "Sayfanın o yanı boş. Çünkü hepsi önce saldırdı. O ise yalnızca bekledi."]]},
-	{"id": "demirci", "name": "Demirci", "at": [6.2, -8.2], "yaw": 250, "hat": "kulah", "cloth": "kumas_krem", "tint": Color(0.62, 0.52, 0.45), "clue": "Bitig Er savunduktan hemen sonra vurur.",
+	{"id": "demirci", "name": "Demirci", "at": [6.2, -8.2], "yaw": 250, "model": "demirci", "idle": "is", "clue": "Bitig Er savunduktan hemen sonra vurur.",
 		"lines": [["Demirci", "Bitig Er'in kılıcını ben bilerim. Ağzı hep aynı yerden körelir."], ["Kayra", "Neresinden?"], ["Demirci", "Savunduğu yerden. Darbeyi karşılar, sonra hiç beklemeden döner. Vurduysan orada durma."], ["Demirci", "Seninkinin pası da tuhaf. Silinmek istemiyor gibi."]]},
-	{"id": "fenerci", "name": "Fener ustası", "at": [-3.3, -5.2], "yaw": 60, "hat": "orgu", "cloth": "kumas_kirmizi", "tint": Color(0.9, 0.8, 0.6),
+	{"id": "fenerci", "name": "Fener ustası", "at": [-3.3, -5.2], "yaw": 60, "model": "fenerci", "idle": "uzan",
 		"lines": [["Fener ustası", "Her feneri bir yolcu için yakarız. Dönen söndürür."], ["Kayra", "Sönmeyenler?"], ["Fener ustası", "Onları da biz bekleriz."]]},
-	{"id": "tuccar", "name": "Tüccar", "at": [-3.9, 5.3], "yaw": 100, "hat": "kulah", "cloth": "kumas_krem", "tint": Color(0.30, 0.55, 0.50), "clue": "Tam zamanında savunursan meydan sana puan yazar.",
+	{"id": "tuccar", "name": "Tüccar", "at": [-3.9, 5.3], "yaw": 100, "model": "tuccar", "clue": "Tam zamanında savunursan meydan sana puan yazar.",
 		"lines": [["Tüccar", "İpek mi, haber mi? Bu akşam haber daha ucuz."], ["Kayra", "Haber."], ["Tüccar", "Bu meydanın töresi başkadır. Kılıcı tam zamanında karşılayan da puan alır. Bitig Er bunu herkesten iyi bilir."]]},
-	{"id": "cocuk", "name": "Çocuk", "at": [2.6, -8.0], "yaw": 180, "hat": "orgu", "cloth": "kumas_krem", "h": 0.68, "wander": 2.2,
+	{"id": "cocuk", "name": "Çocuk", "at": [2.6, -8.0], "yaw": 180, "model": "cocuk", "wander": 2.2,
 		"lines": [["Çocuk", "Sen de mi dövüşeceksin? Kılıcın çok eski."], ["Kayra", "Eski olan daha çok şey görmüştür."], ["Çocuk", "O zaman ona sor. Belki kazanmayı biliyordur."]]},
 ]
 
@@ -95,7 +97,10 @@ func _ready() -> void:
 	talk = TalkBox.new()
 	add_child(talk)
 	talk.finished.connect(_talk_done)
-	talk.clues(0, clue_total())
+	if Journey.helped:
+		clues["kervanci"] = true            # yolda yardım edilen kervancının ipucu
+	talk.clues(clues.size(), clue_total())
+	_tied_horse()
 	talk.toast("Uygur köyü. Halkla konuş, Bitig Er hakkında ipucu topla. Sonra kuzey kapısından arenaya gir.")
 	var probe := ReflectionProbe.new()          # ekran yansıması kapalıyken suyun göreceği hazır görüntü
 	probe.position = at(1.2, -2.0, 1.4)
@@ -119,7 +124,7 @@ func apply_quality(level: int = -1) -> void:
 
 
 func clue_total() -> int:
-	return FOLK.filter(func(f: Dictionary) -> bool: return f.has("clue")).size()
+	return FOLK.filter(func(f: Dictionary) -> bool: return f.has("clue")).size() + int(Journey.helped)
 
 
 func _sky_and_light() -> void:
@@ -339,10 +344,47 @@ func _people() -> void:
 		add_child(root)
 		var b := Folk.new()
 		root.add_child(b)
-		b.build(f["hat"], f["cloth"], f.get("tint", Color.WHITE), float(f.get("h", 1.0)))
+		b.build(f["model"], f.get("idle", "dur"))
+		_tools(f["id"], root, b)
 		if not f.has("wander"):
 			_post(root.position, 0.32, 1.8)
 		folk.append({"def": f, "root": root, "body": b, "home": root.position, "goal": root.position, "wait": 1.0, "turn": root.rotation.y})
+
+
+## Ustaların işi: demircinin önünde örs ve elinde çekiç, fener ustasının ellerinde yanan bir fener.
+func _tools(id: String, root: Node3D, b: Folk) -> void:
+	if id == "demirci":
+		var anvil: Node3D = Kit.make("ors")
+		anvil.position = Vector3(-0.04, 0.0, 0.62)
+		anvil.scale = Vector3.ONE * 1.3
+		root.add_child(anvil)
+		_post(root.position + Vector3(0, 0, 0.62).rotated(Vector3.UP, root.rotation.y), 0.3, 1.2)
+		var y := Vector3(0.305, -0.705, 0.675).normalized()          # sap: vuruş anında örse uzanır
+		var x: Vector3 = y.cross(Vector3(0.3, 0.7, 0.7)).normalized()
+		b.hold(Kit.make("cekic"), "wrist_R", Transform3D(Basis(x, y, x.cross(y)), Vector3(-0.045, -0.04, 0.062)))
+	elif id == "fenerci":
+		var lamp := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.165
+		sm.height = 0.36
+		lamp.mesh = sm
+		lamp.material_override = Kit.material("fener")
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lamp.position = Vector3(0, 1.64, 0.24)
+		root.add_child(lamp)
+		_omni(root.position + Vector3(0, 1.62, 0.42).rotated(Vector3.UP, root.rotation.y), 0.8, 4.5, false)
+
+
+## Kapının yanında bekleyen, Kayra'nın bindiği at.
+func _tied_horse() -> void:
+	var h := Horse.new()
+	add_child(h)
+	h.build()
+	h.position = at(-5.4, -17.6)
+	h.rotation.y = deg_to_rad(155)
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.9, 1.9, 1.9)
+	_solid(box, h.position + Vector3(0, 0.95, 0))
 
 
 func _process(delta: float) -> void:
@@ -409,6 +451,7 @@ func use() -> void:
 		_speaking = _near
 		_speaking["body"].talking = true
 		player.locked = true
+		player.body.listening = true
 		player.face(_speaking["root"].global_position - player.global_position)
 		talk.start(_speaking["def"]["lines"])
 	elif _at_gate:
@@ -421,6 +464,7 @@ func _talk_done() -> void:
 	player.locked = false
 	var d: Dictionary = _speaking["def"]
 	_speaking["body"].talking = false
+	player.body.listening = false
 	_speaking = {}
 	if d.has("clue") and not clues.has(d["id"]):
 		clues[d["id"]] = true
