@@ -123,10 +123,32 @@ func show_result(title: String, won: bool, lines: Array, score_text: String, but
 	t.scale = Vector2.ONE * 1.25
 	tw.tween_property(t, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if first:
-		var fb: Button = first
-		get_tree().create_timer(INPUT_GRACE, true, false, true).timeout.connect(func() -> void:
-			if is_instance_valid(fb) and fb.is_inside_tree() and visible:
-				fb.grab_focus())
+		_arm_focus(first, INPUT_GRACE)
+
+
+## Tuşlar bırakılmadan düğme seçilmez: vuruş tuşuna peş peşe basan oyuncu sonucu kaçırmasın.
+## Bekleme bittiğinde son QUIET sn içinde tuşa basılmışsa biraz daha beklenir.
+const QUIET := 0.6
+var _last_press_ms: int = 0
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed():
+		_last_press_ms = Time.get_ticks_msec()
+
+
+func _arm_focus(fb: Button, wait: float) -> void:
+	get_tree().create_timer(wait, true, false, true).timeout.connect(func() -> void:
+		if not (is_instance_valid(fb) and fb.is_inside_tree() and visible):
+			return
+		var since: float = (Time.get_ticks_msec() - _last_press_ms) / 1000.0
+		if since < QUIET:
+			Campaign.block_input(get_tree(), QUIET - since + 0.05)
+			_arm_focus(fb, QUIET - since + 0.05)
+			return
+		fb.grab_focus())
 
 
 func hide_result() -> void:

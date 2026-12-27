@@ -21,7 +21,7 @@ const TITLES := {
 }
 const TEXTS := {
 	"air_bonus": "Havadan vurulan puanlık vuruş +1 puan.",
-	"parry_point": "Tam zamanlı savunma (parry) savunana 1 puan getirir.",
+	"parry_point": "Tam zamanlı savunma (savuşturma) savunana 1 puan getirir.",
 	"heavy_three": "Güçlü vuruş 3 puan.",
 	"break_two": "Savunmayı kırmak 2 puan.",
 	"comeback": "3 puan ya da daha çok gerideyken her puanlık vuruş +1.",

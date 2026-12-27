@@ -93,9 +93,11 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	FighterSprites.gear_tint = tint
 	# Gövde ve baş BODY_LIFT kadar yukarıda çizilir (uzun bacaklar için).
 	var up: Transform2D = drawn * Transform2D(0.0, Vector2(0.0, -BODY_LIFT))
-	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında).
+	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında). Öndeki bacak da gövdenin arkasında:
+	# uyluk beline kadar çıkıp karnı örtmesin, bel, kemer ve etek görünsün (Efecan, 2.2).
 	if limbs:
 		_leg(ci, hip_back, pose.get("foot_back", Vector2(-7, 40)), knee_dir, cloth_back, boot, sp, face, back_tint)
+		_leg(ci, hip_front, pose.get("foot_front", Vector2(7, 40)), knee_dir, cloth, boot, sp, face, tint)
 	if limbs:
 		_arm(ci, sh_free, pose.get("hand_free", Vector2(-face * 8, 4 - BODY_LIFT)), Vector2(-face * 0.3, 1.0), cloth_back, skin, sp, face, back_tint)
 
@@ -111,11 +113,10 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 		_draw_code_body(ci, look, face, body, acc, skin, headgear, down, up)
 	ci.draw_set_transform_matrix(drawn)
 
-	# Öndeki bacak ve kılıç kolu.
+	# Kılıç kolu.
 	if not limbs:
 		ci.draw_set_transform_matrix(base)
 		return
-	_leg(ci, hip_front, pose.get("foot_front", Vector2(7, 40)), knee_dir, cloth, boot, sp, face, tint)
 	_arm(ci, sh_main, pose.get("hand_main", Vector2(face * 12, -6 - BODY_LIFT)), Vector2(face * 0.2, 1.0), cloth, skin, sp, face, tint)
 	ci.draw_set_transform_matrix(base)
 

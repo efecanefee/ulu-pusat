@@ -14,6 +14,7 @@ extends Node2D
 ##   karluk   Kalkan Karşılığı  yarım saniyelik karşılama duruşu: bu arada vuran 1 sn sersemler.
 ##   selcuklu Mızrak Dürtüşü    kılıç %40 uzar, uzaktan dürter.
 
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const COOLDOWN := 6.0
 
 const KINDS := {
@@ -465,7 +466,7 @@ func _draw() -> void:
 		return
 	var col: Color = COLORS.get(kind, Color.WHITE)
 	# Hazır göstergesi: başın üstünde küçük elmas; dolarken yay.
-	var c := Vector2(0, -98)
+	var c := Vector2(36, -112)
 	var pts := PackedVector2Array([c + Vector2(0, -8), c + Vector2(8, 0), c + Vector2(0, 8), c + Vector2(-8, 0)])
 	if is_ready():
 		var p: float = 0.75 + 0.25 * sin(_clock * 4.0)
@@ -501,7 +502,7 @@ func _draw() -> void:
 		draw_arc(lp, r * 0.7, PI, TAU, 30, Color(1, 1, 1, _ring * 0.5), 3.0)
 	if _popup_left > 0.0:
 		var font2: Font = ThemeDB.fallback_font
-		var txt: String = tr(move_name(kind)).to_upper()
+		var txt: String = UiStyle.upper(tr(move_name(kind)))
 		var a2: float = clampf(_popup_left * 2.0, 0.0, 1.0)
 		var y: float = -210.0 - (1.0 - a2) * 14.0
 		var w: float = font2.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x

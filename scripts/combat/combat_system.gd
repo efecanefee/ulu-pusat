@@ -269,7 +269,7 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 			(sword as RigidBody2D).call_deferred("apply_central_impulse", away * 900.0 * (sword as RigidBody2D).mass)
 		guard_event.emit("parry", attacker, defender, point)
 		if rule == "parry_point" and not is_match_over():
-			rule_bonus.emit(defender, "Bilge töresi: parry +1")
+			rule_bonus.emit(defender, "Bilge töresi: savuşturma +1")
 			_add_points(defender, attacker, 1, false)
 	else:
 		if attacker.has_method("lock_attack"):

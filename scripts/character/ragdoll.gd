@@ -214,6 +214,9 @@ func _physics_process(delta: float) -> void:
 		# Öndeki kol/bacak gövdenin önünde, arkadaki arkasında ve daha koyu çizilir.
 		# Parçalar top_level: z sırası savaşçıdan miras kalmaz, savaşçının z'sine göre mutlak verilir.
 		var z: int = fighter.z_index + (1 if front else -1)
+		# Bacaklar gövdenin arkasında (öndeki az arkada): bel, kemer ve etek uyluğun üstünde görünsün.
+		if String(L["kind"]) == "leg":
+			z = fighter.z_index - (1 if front else 2)
 		upper.z_as_relative = false
 		lower.z_as_relative = false
 		upper.z_index = z
