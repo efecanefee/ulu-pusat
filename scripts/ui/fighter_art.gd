@@ -265,21 +265,34 @@ static func _limb_ink(ci: CanvasItem, pts: Array, col: Color, w: float, end_r: f
 
 ## Seçim ekranı için dik duran figür (kılıcı önde tutar).
 ## Büyük çizildiğinden kontur ekranda ~1.5 piksele indirilir (kalın siyah kenar "kesik parça" gibi duruyordu).
+## Menü duruşları (kavim seçimi her boya kendi duruşunu verir):
+## [ön el, arka el, arka ayak, ön ayak, kılıç yönü]. 0 = teçhizat ekranındaki varsayılan duruş.
+const MENU_POSES := [
+	[Vector2(15, -4), Vector2(-11, 7), Vector2(-13, 40), Vector2(12, 40), Vector2(0.56, -0.83)],   # 0 kılıç önde, yukarı
+	[Vector2(14, 4), Vector2(-12, 6), Vector2(-15, 40), Vector2(14, 40), Vector2(0.55, 0.83)],    # 1 kılıç aşağıda, sakin bekleyiş
+	[Vector2(13, -2), Vector2(7, 1), Vector2(-17, 40), Vector2(15, 40), Vector2(0.42, -0.91)],  # 2 iki elle tutuş, geniş duruş
+	[Vector2(17, -10), Vector2(-9, -2), Vector2(-18, 40), Vector2(16, 40), Vector2(0.94, -0.33)],  # 3 kılıç ileri uzanmış, saldırıya hazır
+	[Vector2(12, 0), Vector2(-12, 8), Vector2(-11, 40), Vector2(10, 40), Vector2(0.17, -0.98)],   # 4 kılıç dik, selam
+]
+
+
 static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgear: int, acc: Color, body_color: Color,
-		armor: int = 0, hilt: int = 0, sprite_id: String = "", helmet: int = -1) -> void:
+		armor: int = 0, hilt: int = 0, sprite_id: String = "", helmet: int = -1, pose_id: int = 0) -> void:
 	ci.draw_set_transform(center, 0.0, Vector2.ONE * scale_f)
 	FighterSprites.outline_mul = clampf(1.15 / (scale_f * VIS_SCALE), 0.1, 1.0)
+	var mp: Array = MENU_POSES[clampi(pose_id, 0, MENU_POSES.size() - 1)]
+	var hand: Vector2 = (mp[0] as Vector2) - Vector2(0, BODY_LIFT)
 	var pose := {
-		"face": 1.0, "foot_back": Vector2(-13, 40), "foot_front": Vector2(12, 40),
-		"hand_main": Vector2(15, -4 - BODY_LIFT), "hand_free": Vector2(-11, 7 - BODY_LIFT), "down": false,
+		"face": 1.0, "foot_back": mp[2], "foot_front": mp[3],
+		"hand_main": hand, "hand_free": (mp[1] as Vector2) - Vector2(0, BODY_LIFT), "down": false,
 		"xf": Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center),
 	}
 	# Kılıç, boyalı yumruğun içinden geçer: yumruk ön kol resminin ucunda, el noktasının biraz ötesindedir.
-	var hand := Vector2(15, -4 - BODY_LIFT)
 	var j: Array[Vector2] = ik(Vector2(6, SHOULDER_Y), hand, ARM_LEN, ARM_LEN, Vector2(0.2, 1.0))
 	var grip: Vector2 = hand + (hand - j[0]).normalized() * ARM_LEN * 0.16
+	var sd: Vector2 = (mp[4] as Vector2).normalized()
 	ci.draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center) * vis_xf())
-	draw_menu_sword(ci, grip + Vector2(0.56, -0.83) * 3.2, Vector2(0.56, -0.83), 48.0, hilt)
+	draw_menu_sword(ci, grip + sd * 3.2, sd, 48.0, hilt)
 	draw_fighter(ci, pose, {"body_color": body_color, "accent": acc, "headgear": headgear, "armor": armor,
 		"sprite_id": sprite_id, "helmet": helmet})
 	FighterSprites.outline_mul = 1.0
