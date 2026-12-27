@@ -503,7 +503,7 @@ func _draw() -> void:
 		var font2: Font = ThemeDB.fallback_font
 		var txt: String = tr(move_name(kind)).to_upper()
 		var a2: float = clampf(_popup_left * 2.0, 0.0, 1.0)
-		var y: float = -178.0 - (1.0 - a2) * 16.0
+		var y: float = -210.0 - (1.0 - a2) * 14.0
 		var w: float = font2.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		draw_string_outline(font2, Vector2(-w * 0.5, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 7, Color(0, 0, 0, a2))
 		draw_string(font2, Vector2(-w * 0.5, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(col.r, col.g, col.b, a2))

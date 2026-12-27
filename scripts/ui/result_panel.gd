@@ -6,7 +6,7 @@ extends Control
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 ## Maç bitince kısa süre tuşlar yok sayılır: vururken basılan Boşluk/Enter düğmeye basmasın.
-const INPUT_GRACE := 1.0
+const INPUT_GRACE := 1.6
 
 const WIN_COLOR := Color(1.0, 0.85, 0.4)
 const LOSE_COLOR := Color(1.0, 0.5, 0.42)

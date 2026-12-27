@@ -100,7 +100,7 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_spawn_impact(point, 1.0, Color(1.0, 0.92, 0.5))
 			_sfx("parry", 0.0, randf_range(0.96, 1.04))
 			slowmo(0.35, 0.45)
-			_float_text(point, tr("PARRY!"), Color(1.0, 0.88, 0.35), 54)
+			_float_text(point, tr("SAVUŞTURMA!"), Color(1.0, 0.88, 0.35), 54)
 		"break":
 			_start_hitstop(hitstop_max)
 			_shake = maxf(_shake, shake_max)
