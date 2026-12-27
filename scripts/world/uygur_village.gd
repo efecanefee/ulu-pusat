@@ -1,0 +1,456 @@
+extends Node3D
+## Uygur köyü (3D yolculuğun ilk örneği): fenerli meydan, su kanalı, pazar ve arenanın kapısı.
+## Yerleşim aşağıdaki tablolardadır: x sağa, y kuzeye (kapıya) metre; açı derece. Kuzey = Godot'ta -Z.
+
+signal arena_entered
+
+const Kit := preload("res://scripts/world/world_kit.gd")
+const Quality := preload("res://scripts/world/world_quality.gd")
+const Walker := preload("res://scripts/world/world_walker.gd")
+const Folk := preload("res://scripts/world/folk_body.gd")
+const TalkBox := preload("res://scripts/world/talk_box.gd")
+const MENU := "res://scenes/main/main_menu.tscn"
+const WARM := Color(1.0, 0.65, 0.36)
+
+## model, x, y, açı, ölçek, çarpışma
+const PLACES := [
+	["zemin", 0, 0, 0, 1.0, "mesh"], ["kanal", 0, 0, 0, 1.0, "mesh"], ["kopru", 1.2, -4.0, 0, 1.0, "mesh"], ["daglar", 0, 0, 0, 1.0, ""],
+	["kapi", 0.6, 13, 0, 1.0, "mesh"], ["sur", -8.1, 13.6, 0, 1.0, "mesh"], ["sur", -14.1, 13.6, 0, 1.0, "mesh"], ["sur", -20.1, 13.6, 0, 1.0, "mesh"],
+	["sur", 9.3, 13.6, 0, 1.0, "mesh"], ["sur", 15.3, 13.6, 0, 1.0, "mesh"], ["sur", 21.3, 13.6, 0, 1.0, "mesh"],
+	["kapi", 0.6, -21, 180, 1.0, "mesh"], ["sur", -8.1, -21.6, 180, 1.0, "mesh"], ["sur", -14.1, -21.6, 180, 1.0, "mesh"], ["sur", -20.1, -21.6, 180, 1.0, "mesh"],
+	["sur", 9.3, -21.6, 180, 1.0, "mesh"], ["sur", 15.3, -21.6, 180, 1.0, "mesh"], ["sur", 21.3, -21.6, 180, 1.0, "mesh"],
+	["ev", -13.2, 9.2, 90, 1.0, "mesh"], ["ev", -14.0, 3.9, 90, 1.12, "mesh"], ["ev", -13.4, -1.6, 90, 1.0, "mesh"], ["ev", -14.2, -7.2, 90, 1.15, "mesh"], ["ev", -13.3, -12.8, 90, 1.0, "mesh"], ["ev", -13.8, -18.0, 90, 1.05, "mesh"],
+	["ev", 15.0, 9.0, -90, 1.1, "mesh"], ["ev", 14.4, 3.5, -90, 1.0, "mesh"], ["ev", 15.3, -2.0, -90, 1.15, "mesh"], ["ev", 14.5, -7.6, -90, 1.0, "mesh"], ["ev", 15.1, -13.2, -90, 1.1, "mesh"], ["ev", 14.4, -18.4, -90, 1.0, "mesh"],
+	["tezgah_kirmizi", -5.6, 5.6, 58, 1.0, "mesh"], ["tezgah_mavi", -6.4, 0.6, 80, 1.0, "mesh"], ["tezgah_kirmizi", -6.2, -8.4, 96, 1.0, "mesh"],
+	["tezgah_mavi", 7.6, 6.0, -60, 1.0, "mesh"], ["tezgah_kirmizi", 8.4, 1.0, -80, 1.0, "mesh"], ["tezgah_mavi", 8.3, -9.0, -98, 1.0, "mesh"],
+	["kup", -4.0, 10.2, 20, 1.0, "mesh"], ["kup", -3.35, 10.8, 80, 0.7, "mesh"], ["kup", 5.3, 10.3, 0, 1.0, "mesh"], ["kup", -3.9, 2.6, 40, 0.75, "mesh"], ["kup", 5.6, 3.6, 130, 0.85, "mesh"], ["kup", 9.6, -5.2, 10, 1.0, "mesh"], ["kup", -9.6, -4.4, 60, 0.9, "mesh"], ["kup", -9.0, -3.7, 60, 0.6, "mesh"],
+	["hali_kirmizi", -3.4, -0.9, 68, 1.0, ""], ["hali_mavi", 5.9, -1.2, -72, 1.0, ""], ["hali_mavi", -3.4, -7.6, 100, 1.0, ""],
+	["kavak", -7.8, 10.4, 10, 1.0, ""], ["kavak", -10.0, 11.0, 200, 0.85, ""], ["kavak", 9.8, 10.8, 90, 1.05, ""], ["kavak", 11.6, 9.8, 300, 0.8, ""],
+	["kavak", -9.6, -10.8, 50, 1.1, ""], ["kavak", 11.0, -4.6, 160, 1.0, ""], ["kavak", 10.6, -14.5, 250, 0.95, ""], ["kavak", -8.8, -16.6, 100, 0.9, ""],
+]
+## Fener direkleri: x, y, açı
+const LAMPS := [[-2.2, 3.4, 0], [4.9, 6.6, 180], [4.6, -0.6, 180], [-2.4, -6.4, 0], [4.7, -11.0, 180], [-2.3, -15.0, 0]]
+## Kapı, tezgâh ve pencere ışıkları: x, y, yükseklik, güç, menzil
+const GLOWS := [
+	[0.6, 10.9, 3.7, 1.6, 9.0], [-1.45, 10.6, 4.1, 0.9, 7.0], [2.65, 10.6, 4.1, 0.9, 7.0], [0.6, 11.9, 8.6, 0.8, 8.0], [0.6, 17.5, 3.2, 3.0, 14.0],
+	[-5.0, 4.9, 1.7, 0.7, 4.5], [-5.6, -0.2, 1.7, 0.7, 4.5], [-5.4, -9.2, 1.7, 0.7, 4.5], [7.0, 5.1, 1.7, 0.7, 4.5], [7.6, 1.9, 1.7, 0.7, 4.5], [7.5, -8.2, 1.7, 0.7, 4.5],
+	[0.6, -18.8, 3.7, 1.2, 9.0], [-10.4, 6.0, 2.2, 0.7, 6.0], [-10.4, -10.0, 2.2, 0.7, 6.0], [11.6, 6.0, 2.2, 0.7, 6.0], [11.6, -10.5, 2.2, 0.7, 6.0],
+]
+## Halk. clue = Bitig Er hakkında ipucu verir.
+const FOLK := [
+	{"id": "katip", "name": "Kâtip", "at": [3.6, 9.4], "yaw": 200, "hat": "tac", "cloth": "kumas_kirmizi", "clue": "Bitig Er ilk vuruşu yapmaz. Bekler.",
+		"lines": [["Kâtip", "Adını deftere yazacağım, yolcu. Bitig Er'in karşısına çıkan herkesin adı burada."], ["Kayra", "Kaçı kazandı?"], ["Kâtip", "Sayfanın o yanı boş. Çünkü hepsi önce saldırdı. O ise yalnızca bekledi."]]},
+	{"id": "demirci", "name": "Demirci", "at": [6.2, -8.2], "yaw": 250, "hat": "kulah", "cloth": "kumas_krem", "tint": Color(0.62, 0.52, 0.45), "clue": "Bitig Er savunduktan hemen sonra vurur.",
+		"lines": [["Demirci", "Bitig Er'in kılıcını ben bilerim. Ağzı hep aynı yerden körelir."], ["Kayra", "Neresinden?"], ["Demirci", "Savunduğu yerden. Darbeyi karşılar, sonra hiç beklemeden döner. Vurduysan orada durma."], ["Demirci", "Seninkinin pası da tuhaf. Silinmek istemiyor gibi."]]},
+	{"id": "fenerci", "name": "Fener ustası", "at": [-3.3, -5.2], "yaw": 60, "hat": "orgu", "cloth": "kumas_kirmizi", "tint": Color(0.9, 0.8, 0.6),
+		"lines": [["Fener ustası", "Her feneri bir yolcu için yakarız. Dönen söndürür."], ["Kayra", "Sönmeyenler?"], ["Fener ustası", "Onları da biz bekleriz."]]},
+	{"id": "tuccar", "name": "Tüccar", "at": [-3.9, 5.3], "yaw": 100, "hat": "kulah", "cloth": "kumas_krem", "tint": Color(0.30, 0.55, 0.50), "clue": "Tam zamanında savunursan meydan sana puan yazar.",
+		"lines": [["Tüccar", "İpek mi, haber mi? Bu akşam haber daha ucuz."], ["Kayra", "Haber."], ["Tüccar", "Bu meydanın töresi başkadır. Kılıcı tam zamanında karşılayan da puan alır. Bitig Er bunu herkesten iyi bilir."]]},
+	{"id": "cocuk", "name": "Çocuk", "at": [2.6, -8.0], "yaw": 180, "hat": "orgu", "cloth": "kumas_krem", "h": 0.68, "wander": 2.2,
+		"lines": [["Çocuk", "Sen de mi dövüşeceksin? Kılıcın çok eski."], ["Kayra", "Eski olan daha çok şey görmüştür."], ["Çocuk", "O zaman ona sor. Belki kazanmayı biliyordur."]]},
+]
+
+var env: Environment
+var moon: DirectionalLight3D
+var lamps: Array = []
+var player: Walker
+var talk: TalkBox
+var folk: Array = []
+var clues: Dictionary = {}
+var _near: Dictionary = {}
+var _speaking: Dictionary = {}
+var _at_gate: bool = false
+var _leaving: bool = false
+var _t: float = 0.0
+
+
+static func at(x: float, y: float, h: float = 0.0) -> Vector3:
+	return Vector3(x, h, -y)
+
+
+func _ready() -> void:
+	_sky_and_light()
+	for p in PLACES:
+		var n: Node3D = Kit.make(p[0], p[5])
+		n.position = at(p[1], p[2])
+		n.rotation.y = deg_to_rad(p[3])
+		n.scale = Vector3.ONE * float(p[4])
+		add_child(n)
+		if p[0] == "kavak":
+			_post(n.position, 0.22, 4.0)
+		elif p[0] == "daglar":
+			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_water()
+	_lights()
+	_city()
+	_bounds()
+	_bridge_ramp()
+	_dust()
+	_people()
+	player = Walker.new()
+	player.position = at(-1.6, -17.2, 0.15)
+	add_child(player)
+	player.face(Vector3(0, 0, -1))
+	talk = TalkBox.new()
+	add_child(talk)
+	talk.finished.connect(_talk_done)
+	talk.clues(0, clue_total())
+	talk.toast("Uygur köyü. Halkla konuş, Bitig Er hakkında ipucu topla. Sonra kuzey kapısından arenaya gir.")
+	var probe := ReflectionProbe.new()          # ekran yansıması kapalıyken suyun göreceği hazır görüntü
+	probe.position = at(1.2, -2.0, 1.4)
+	probe.size = Vector3(40, 16, 48)
+	probe.origin_offset = Vector3(0, 0.2, 0)
+	probe.box_projection = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	add_child(probe)
+	apply_quality()
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", "hikaye")
+
+
+func apply_quality(level: int = -1) -> void:
+	var st: Node = get_node_or_null("/root/Settings")
+	if level < 0:
+		level = int(st.graphics) if st else Quality.DEFAULT
+	Quality.apply(level, env, moon, lamps, get_viewport())
+
+
+func clue_total() -> int:
+	return FOLK.filter(func(f: Dictionary) -> bool: return f.has("clue")).size()
+
+
+func _sky_and_light() -> void:
+	env = Environment.new()
+	var sky := Sky.new()
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://assets/world/shaders/gece_goku.gdshader")
+	sky.sky_material = sm
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.36, 0.40, 0.68)
+	env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.25
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.1
+	env.fog_light_color = Color(0.30, 0.24, 0.34)
+	env.fog_density = 0.012
+	env.fog_sky_affect = 0.15
+	env.fog_height = 0.9
+	env.fog_height_density = 0.09
+	env.volumetric_fog_density = 0.015
+	env.volumetric_fog_albedo = Color(0.86, 0.82, 0.88)
+	env.volumetric_fog_emission = Color(0.10, 0.09, 0.17)
+	env.volumetric_fog_emission_energy = 0.25
+	env.volumetric_fog_anisotropy = 0.35
+	env.volumetric_fog_length = 70.0
+	env.volumetric_fog_sky_affect = 0.25
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 2.2
+	env.ssil_intensity = 0.8
+	env.ssr_max_steps = 96
+	env.ssr_fade_in = 0.1
+	env.ssr_fade_out = 1.5
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var mist := FogVolume.new()                 # yere ve suya çöken alçak sis (hacimli sis açıkken görünür)
+	mist.size = Vector3(60, 3.2, 70)
+	mist.position = at(0, -3, 0.9)
+	var fm := FogMaterial.new()
+	fm.density = 0.028
+	fm.albedo = Color(0.85, 0.82, 0.92)
+	fm.height_falloff = 1.1
+	fm.edge_fade = 0.2
+	mist.material = fm
+	add_child(mist)
+	moon = DirectionalLight3D.new()
+	moon.rotation_degrees = Vector3(-38, 148, 0)
+	moon.light_color = Color(0.55, 0.66, 1.0)
+	moon.light_energy = 0.42
+	moon.light_angular_distance = 0.6
+	moon.light_volumetric_fog_energy = 0.8
+	moon.shadow_enabled = true
+	moon.shadow_blur = 1.4
+	add_child(moon)
+
+
+func _omni(pos: Vector3, energy: float, reach: float, shadow: bool) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = pos
+	l.light_color = WARM
+	l.light_energy = energy
+	l.omni_range = reach
+	l.omni_attenuation = 1.25
+	l.light_size = 0.12
+	l.light_volumetric_fog_energy = 1.3
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 45.0
+	l.distance_fade_length = 12.0
+	l.shadow_bias = 0.06
+	l.set_meta("golge", shadow)
+	l.set_meta("guc", energy)
+	add_child(l)
+	lamps.append(l)
+	return l
+
+
+func _lights() -> void:
+	for p in LAMPS:
+		var n: Node3D = Kit.make("fener_diregi")
+		n.position = at(p[0], p[1])
+		n.rotation.y = deg_to_rad(p[2])
+		add_child(n)
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # ışık fenerin içinde: kendi kağıdı gölge yapmasın
+		_post(n.position, 0.25, 3.5)
+		_omni(at(p[0] + (0.85 if p[2] == 0 else -0.85), p[1], 2.8), 2.4, 10.0, true)
+	for g in GLOWS:
+		_omni(at(g[0], g[1], g[2]), g[3], g[4], false)
+
+
+func _water() -> void:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(4.4, 18.8)
+	mi.mesh = pm
+	mi.position = at(1.2, -3.0, -0.22)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/world/shaders/su.gdshader")
+	mi.material_override = m
+	add_child(mi)
+
+
+## Surların ardındaki şehir: aynı ev modeli, ışıklı pencerelerle yamaca dizilir.
+func _city() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	for i in 44:
+		var a: float = rng.randf_range(0.0, TAU)
+		var r: float = rng.randf_range(31.0, 58.0)
+		var x: float = sin(a) * r
+		var y: float = cos(a) * r - 4.0
+		var out: float = maxf(maxf(y - 21.0, -25.0 - y), absf(x) - 24.0)
+		if out < 4.0:
+			continue
+		var n: Node3D = Kit.make("ev")
+		n.position = at(x, y, minf(out * 0.34, 16.0) - 0.7)
+		n.scale = Vector3(1, rng.randf_range(1.0, 1.5), 1) * rng.randf_range(1.0, 1.5)
+		n.look_at_from_position(n.position, Vector3(0, n.position.y, 4), Vector3.UP, true)
+		add_child(n)
+
+
+func _post(pos: Vector3, radius: float, height: float) -> void:
+	var c := CylinderShape3D.new()
+	c.radius = radius
+	c.height = height
+	_solid(c, pos + Vector3(0, height * 0.5, 0))
+
+
+func _solid(shape: Shape3D, pos: Vector3) -> void:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	b.position = pos
+	b.add_child(cs)
+	add_child(b)
+
+
+## Görünmez sınırlar: evlerin arasından ve kapıların ötesine çıkılmaz. Kanala düşülmez.
+func _bounds() -> void:
+	for d in [[-12.2, -4.0, 0.4, 40.0], [13.4, -4.0, 0.4, 40.0], [0.6, 15.6, 8.0, 0.4], [0.6, -20.6, 8.0, 0.4]]:
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(d[2], 8, d[3])
+		_solid(bx, at(d[0], d[1], 4.0))
+	for seg in [[-12.3, -5.0], [-3.0, 6.4]]:         # köprünün iki yanı
+		for s: float in [-1.0, 1.0]:
+			var len_y: float = seg[1] - seg[0]
+			var steps: int = int(ceilf(len_y / 1.2))
+			for i in steps:
+				var y: float = seg[0] + (i + 0.5) * len_y / steps
+				var bx := BoxShape3D.new()
+				bx.size = Vector3(0.3, 1.6, len_y / steps + 0.1)
+				_solid(bx, at(1.2 + 0.5 * sin(y * 0.25) + s * 1.62, y, 0.8))
+	for y: float in [-12.3, 6.4]:
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(3.6, 1.6, 0.3)
+		_solid(bx, at(1.2 + 0.5 * sin(y * 0.25), y, 0.8))
+
+
+## Köprünün üstüne görünmez, pürüzsüz bir yay koyar: tahta kenarları basamak olup oyuncuyu durdurmasın.
+func _bridge_ramp() -> void:
+	var pts := PackedVector3Array()
+	for z: float in [-0.95, 0.95]:
+		pts.append(Vector3(-3.1, -0.05, z))
+		pts.append(Vector3(3.1, -0.05, z))
+		for i in 9:
+			var t: float = i / 8.0
+			pts.append(Vector3(-2.5 + 5.0 * t, 0.34 * sin(PI * t) + 0.245, z))
+	var c := ConvexPolygonShape3D.new()
+	c.points = pts
+	_solid(c, at(1.2, -4.0))
+
+
+## Fener ışığında uçuşan toz.
+func _dust() -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 260
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.visibility_aabb = AABB(Vector3(-14, -1, -16), Vector3(28, 9, 36))
+	p.position = at(0, -4, 2.2)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(12, 2.4, 16)
+	pm.gravity = Vector3.ZERO
+	pm.initial_velocity_min = 0.05
+	pm.initial_velocity_max = 0.22
+	pm.spread = 180.0
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.35
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.02, 0.02)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_color = Color(1.0, 0.85, 0.6, 0.5)
+	q.material = m
+	p.draw_pass_1 = q
+	add_child(p)
+
+
+func _people() -> void:
+	for f in FOLK:
+		var root := Node3D.new()
+		root.position = at(f["at"][0], f["at"][1])
+		root.rotation.y = deg_to_rad(float(f["yaw"]))
+		add_child(root)
+		var b := Folk.new()
+		root.add_child(b)
+		b.build(f["hat"], f["cloth"], f.get("tint", Color.WHITE), float(f.get("h", 1.0)))
+		if not f.has("wander"):
+			_post(root.position, 0.32, 1.8)
+		folk.append({"def": f, "root": root, "body": b, "home": root.position, "goal": root.position, "wait": 1.0, "turn": root.rotation.y})
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	for i in lamps.size():
+		var l: OmniLight3D = lamps[i]
+		l.light_energy = float(l.get_meta("guc")) * (1.0 + 0.05 * sin(_t * 7.3 + i * 2.1) + 0.04 * sin(_t * 12.7 + i * 5.3))
+	for f: Dictionary in folk:
+		_live(f, delta)
+	_look_around()
+
+
+func _live(f: Dictionary, delta: float) -> void:
+	var root: Node3D = f["root"]
+	var to_player: Vector3 = player.global_position - root.global_position
+	var want: float = f["turn"]
+	f["body"].speed = 0.0
+	if _speaking == f or (to_player.length() < 2.6 and not f["def"].has("wander")):
+		want = atan2(to_player.x, to_player.z)
+	elif f["def"].has("wander") and not talk.active:
+		var d: Vector3 = f["goal"] - root.position
+		d.y = 0.0
+		if d.length() < 0.15:
+			f["wait"] -= delta
+			if f["wait"] < 0.0:
+				f["wait"] = randf_range(0.4, 2.2)
+				var a: float = randf() * TAU
+				f["goal"] = f["home"] + Vector3(cos(a), 0, sin(a)) * randf_range(0.6, float(f["def"]["wander"])) * Vector3(0.35, 0, 1.0)
+		else:
+			root.position += d.normalized() * minf(1.9 * delta, d.length())
+			f["body"].speed = 1.9
+			want = atan2(d.x, d.z)
+			f["turn"] = want
+	root.rotation.y = lerp_angle(root.rotation.y, want, 1.0 - exp(-7.0 * delta))
+
+
+func _look_around() -> void:
+	if talk.active or _leaving:
+		return
+	_near = {}
+	var best: float = 2.1
+	for f: Dictionary in folk:
+		var d: float = f["root"].global_position.distance_to(player.global_position)
+		if d < best:
+			best = d
+			_near = f
+	var g: Vector3 = player.global_position - at(0.6, 13.0)
+	_at_gate = _near.is_empty() and absf(g.x) < 1.6 and absf(g.z) < 2.6
+	if not _near.is_empty():
+		talk.hint(tr("E: %s ile konuş") % tr(_near["def"]["name"]))
+	elif _at_gate:
+		talk.hint("E: Arenaya gir")
+	else:
+		talk.hint("")
+
+
+## E tuşu: konuş, konuşmayı ilerlet ya da arenaya gir.
+func use() -> void:
+	if _leaving:
+		return
+	if talk.active:
+		talk.advance()
+	elif not _near.is_empty():
+		_speaking = _near
+		_speaking["body"].talking = true
+		player.locked = true
+		player.face(_speaking["root"].global_position - player.global_position)
+		talk.start(_speaking["def"]["lines"])
+	elif _at_gate:
+		_leaving = true
+		arena_entered.emit()
+		_leave()
+
+
+func _talk_done() -> void:
+	player.locked = false
+	var d: Dictionary = _speaking["def"]
+	_speaking["body"].talking = false
+	_speaking = {}
+	if d.has("clue") and not clues.has(d["id"]):
+		clues[d["id"]] = true
+		talk.clues(clues.size(), clue_total())
+		talk.toast(d["clue"])
+
+
+## Deneme sürümünde kapı ana menüye döner; destana bağlanınca Uygur turnuvasını açacak.
+func _leave() -> void:
+	get_tree().change_scene_to_file(MENU)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo() or not event.is_pressed():
+		return
+	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START:
+		get_viewport().set_input_as_handled()
+		_leaving = true
+		_leave()
+	elif event is InputEventKey and event.physical_keycode in [KEY_E, KEY_ENTER] or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
+		get_viewport().set_input_as_handled()
+		use()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if talk.active:
+			talk.advance()
+		elif DisplayServer.get_name() != "headless":
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Quality.restore(get_viewport())
+	Kit.clear()

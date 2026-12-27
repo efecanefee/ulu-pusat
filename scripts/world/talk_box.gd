@@ -1,0 +1,116 @@
+extends CanvasLayer
+## 3D dünyada konuşma kutusu, "E" ipucu yazısı ve toplanan ipuçları.
+
+signal finished
+
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
+
+var active: bool = false
+var _lines: Array = []
+var _i: int = 0
+var _panel: Panel
+var _name: Label
+var _text: Label
+var _hint: Label
+var _clue: Label
+var _toast: Label
+var _shown: float = 0.0
+
+
+func _ready() -> void:
+	layer = 5
+	_panel = UiStyle.panel(_root(), Vector2(360, 800), Vector2(1200, 210), 0.86)
+	_name = _label(_panel, Vector2(44, 22), Vector2(1100, 44), 30, Color(1.0, 0.86, 0.5))
+	_text = _label(_panel, Vector2(44, 70), Vector2(1112, 90), 27, Color(0.96, 0.93, 0.87))
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var next := _label(_panel, Vector2(44, 168), Vector2(1112, 30), 18, Color(0.8, 0.75, 0.65))
+	next.text = "Devam: E"
+	next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel.visible = false
+	_hint = _label(_root(), Vector2(460, 940), Vector2(1000, 50), 28, Color(1.0, 0.9, 0.65))
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiStyle.outline(_hint)
+	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 40), 26, Color(1.0, 0.86, 0.5))
+	_clue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	UiStyle.outline(_clue)
+	_toast = _label(_root(), Vector2(360, 60), Vector2(1200, 90), 28, Color(1.0, 0.92, 0.72))
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiStyle.outline(_toast)
+	_toast.modulate.a = 0.0
+
+
+func _root() -> Control:
+	if has_node("Kok"):
+		return get_node("Kok")
+	var c := Control.new()
+	c.name = "Kok"
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	return c
+
+
+func _label(parent: Control, pos: Vector2, sz: Vector2, font: int, col: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = sz
+	l.add_theme_font_size_override("font_size", font)
+	l.add_theme_color_override("font_color", col)
+	parent.add_child(l)
+	return l
+
+
+## lines: [["Konuşan", "metin"], ...]
+func start(lines: Array) -> void:
+	_lines = lines
+	_i = 0
+	active = true
+	_panel.visible = true
+	hint("")
+	_show()
+
+
+func _show() -> void:
+	_name.text = tr(str(_lines[_i][0]))
+	_text.text = tr(str(_lines[_i][1]))
+	_text.visible_ratio = 0.0
+	_shown = 0.0
+
+
+## Önce yazının tamamını gösterir, sonraki basışta ilerler.
+func advance() -> void:
+	if not active:
+		return
+	if _text.visible_ratio < 1.0:
+		_text.visible_ratio = 1.0
+		return
+	_i += 1
+	if _i < _lines.size():
+		_show()
+		return
+	active = false
+	_panel.visible = false
+	finished.emit()
+
+
+func _process(delta: float) -> void:
+	if active and _text.visible_ratio < 1.0:
+		_shown += delta * 48.0
+		_text.visible_ratio = minf(1.0, _shown / maxf(1.0, _text.text.length()))
+
+
+func hint(t: String) -> void:
+	_hint.text = tr(t) if t != "" else ""
+
+
+func clues(n: int, total: int) -> void:
+	_clue.text = tr("İpucu: %d / %d") % [n, total]
+
+
+func toast(t: String) -> void:
+	_toast.text = tr(t)
+	var tw := create_tween()
+	tw.tween_property(_toast, "modulate:a", 1.0, 0.4)
+	tw.tween_interval(4.5)
+	tw.tween_property(_toast, "modulate:a", 0.0, 0.8)

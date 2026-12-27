@@ -7,6 +7,7 @@ signal closed
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const Difficulty := preload("res://scripts/managers/difficulty.gd")
+const WorldQuality := preload("res://scripts/world/world_quality.gd")
 
 var _root: Control
 var _waiting_action: String = ""
@@ -115,6 +116,14 @@ func _build() -> void:
 	_res_button.item_selected.connect(func(i: int) -> void: _change("resolution", i, false))
 	row.add_child(_res_button)
 	_check(left, "Dikey eşitleme (V-Sync)", st.vsync if st else true, func(on: bool) -> void: _change("vsync", on, false))
+
+	var gr := _row(left, "3D görüntü kalitesi")
+	var gq := _option()
+	for n in WorldQuality.NAMES:
+		gq.add_item(tr(n))
+	gq.select(clampi(int(st.graphics) if st else WorldQuality.DEFAULT, 0, 2))
+	gq.item_selected.connect(func(i: int) -> void: _change("graphics", i, false))
+	gr.add_child(gq)
 
 	_section(right, "Tuşlar")
 	if st:

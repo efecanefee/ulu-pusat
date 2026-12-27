@@ -1,0 +1,41 @@
+extends RefCounted
+## 3D bölümlerin görüntü kalitesi: 0 Düşük, 1 Orta, 2 Yüksek (Settings.graphics).
+## Düşük: basit mesafe sisi, fener gölgesi yok. Orta: hacimli sis. Yüksek: ekran yansıması ve dolaylı ışık da var.
+
+const NAMES := ["Düşük", "Orta", "Yüksek"]
+const DEFAULT := 1
+
+
+## Hacimli sis ve ekran yansıması yalnızca Forward+ modunda var; eski kartlarda Godot basit moda düşer.
+static func advanced() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
+static func apply(level: int, env: Environment, moon: DirectionalLight3D, lamps: Array, vp: Viewport) -> void:
+	var q: int = clampi(level, 0, 2) if advanced() else 0
+	env.fog_enabled = q == 0
+	env.volumetric_fog_enabled = q >= 1
+	env.ssao_enabled = q >= 1
+	env.ssil_enabled = q >= 2
+	env.ssr_enabled = q >= 2
+	env.glow_enabled = true
+	if q >= 1:
+		RenderingServer.environment_set_volumetric_fog_volume_size(96 if q == 2 else 64, 96 if q == 2 else 48)
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = [35.0, 50.0, 70.0][q]
+	for i in lamps.size():
+		var l: OmniLight3D = lamps[i]
+		var important: bool = l.get_meta("golge", false)
+		l.shadow_enabled = important and (q == 2 or (q == 1 and i % 2 == 0))
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 and advanced() else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = 0.75 if q == 0 else 1.0
+
+
+## 2D ekranlara dönerken pencere ayarlarını eski hâline getirir.
+static func restore(vp: Viewport) -> void:
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = 1.0

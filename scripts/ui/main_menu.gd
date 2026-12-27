@@ -114,6 +114,7 @@ func _build() -> void:
 	status.visible = status.text != ""
 	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
+	_button(box, "3D köy (deneme)", func() -> void: get_tree().change_scene_to_file("res://scenes/world/uygur_village.tscn"))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
 	_button(box, "Başarımlar", _open_achievements)
 	_button(box, "Ayarlar", _open_settings)
