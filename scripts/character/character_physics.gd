@@ -143,6 +143,8 @@ var guard_held: bool = false
 var swing_pressed: bool = false
 ## Space / sol tık basılı tutuluyor mu (güç biriktirme). Yapay zekâ kullanmazsa normal savuruş.
 var swing_held: bool = false
+## Boy hareketi tuşu (E / Y) basıldı (tek seferlik; tribe_move.gd).
+var move_pressed: bool = false
 ## Kavim çarpanları (TribeData.apply_to doldurur; 1 = Göktürk / nötr).
 ## Vurduğun rakibi ne kadar savurduğun:
 var knockback_dealt: float = 1.0
@@ -270,6 +272,9 @@ func _attach_sword() -> void:
 	sword = sword_scene.instantiate()
 	sword.name = "Sword"
 	sword.top_level = true
+	# top_level: z sırası miras kalmaz. Kılıç gövdenin ve bacağın önünde, kılıç kolunun arkasında çizilir.
+	sword.z_as_relative = false
+	sword.z_index = z_index + 1
 	sword.set("owner_body", self)
 	add_child(sword)
 	sword.global_transform = Transform2D(rotation, hand_anchor.global_position)
@@ -403,6 +408,7 @@ func get_guard_break() -> float:
 func _cancel_swing() -> void:
 	swing_pressed = false
 	swing_held = false
+	move_pressed = false
 	if sword and sword.has_method("cancel_swing"):
 		sword.call("cancel_swing")
 
@@ -495,9 +501,15 @@ func _physics_process(delta: float) -> void:
 			# Yığılmışken hiçbir kontrol, kendini toparlama ya da zıplama yok: gövde serbestçe savrulur.
 			jump_pressed = false
 			swing_pressed = false
+			move_pressed = false
 			return
 	elif _since_hit > poise_regen_delay:
 		poise = minf(poise + poise_regen * delta, max_poise)
+
+	if move_pressed:
+		move_pressed = false
+		if has_meta("tribe_move"):
+			get_meta("tribe_move").call("try_use")
 
 	var inertia_now: float = get_moment_of_inertia()
 	var tilt: float = get_tilt()
@@ -779,7 +791,7 @@ func _update_limb_pose(delta: float) -> void:
 
 	# Kılıç eli: kılıcın kabzası (bıçağın başından biraz içeri).
 	if sword:
-		var grip: Vector2 = sword.global_position + Vector2.from_angle(sword.global_rotation) * 6.0
+		var grip: Vector2 = sword.global_position + Vector2.from_angle(sword.global_rotation) * 14.0
 		_hand_main = to_local(grip)
 	else:
 		_hand_main = Vector2(face * 12.0, -6.0 - FighterArt.BODY_LIFT)

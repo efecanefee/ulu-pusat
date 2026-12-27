@@ -16,6 +16,7 @@ const REBINDABLE := [
 	["dive", "Dalış (havada)", "Dive (in air)"],
 	["swing", "Savur (basılı: güç topla)", "Swing (hold: charge)"],
 	["guard", "Savun", "Guard"],
+	["tribe_move", "Boy hareketi", "Tribe move"],
 ]
 ## Türkçe seçiliyken tuş adları da Türkçe görünsün.
 const KEY_NAMES_TR := {"Space": "Boşluk", "Shift": "Shift", "Ctrl": "Ctrl", "Enter": "Enter", "Escape": "Esc",
@@ -224,6 +225,7 @@ func _ensure_gamepad() -> void:
 	_add_joy_button("dive", JOY_BUTTON_B)
 	_add_joy_button("swing", JOY_BUTTON_X)
 	_add_joy_button("guard", JOY_BUTTON_RIGHT_SHOULDER)
+	_add_joy_button("tribe_move", JOY_BUTTON_Y)
 	_add_joy_axis("guard", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_add_joy_axis("swing", JOY_AXIS_TRIGGER_RIGHT, 1.0)
 

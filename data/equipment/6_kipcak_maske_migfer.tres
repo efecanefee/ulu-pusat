@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_eq")
 id = "kipcak_maske_migfer"
-display_name = "Kıpçak yüz maskeli miğferi"
+display_name = "Kıpçak sivri miğferi"
 slot = 2
 weight = "ağır"
 tribe_id = "kipcak"

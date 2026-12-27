@@ -344,7 +344,7 @@ func _build_ui() -> void:
 	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_help_label = _label(ui, Vector2(180, 1000), Vector2(1560, 40), 18)
 	_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_help_label.text = tr("A/D yürü · W zıpla · S dalış (havada) · Space/Sol tık vur (basılı tut: güç) · Sağ tık/Shift savunma · N sonraki ders · B önceki · R baştan · T trambolin · F1 · Esc menü")
+	_help_label.text = tr("A/D yürü · W zıpla · S dalış (havada) · Boşluk/Sol tık vur (basılı tut: güç) · Sağ tık/Shift savunma · E boy hareketi · N sonraki ders · B önceki · R baştan · T trambolin · F1 · Esc menü")
 	_banner = _label(ui, Vector2(460, 330), Vector2(1000, 260), 72)
 	UiStyle.banner(_banner, 60, 1300.0)
 

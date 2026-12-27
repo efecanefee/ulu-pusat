@@ -139,7 +139,7 @@ func _show_step() -> void:
 	var has_portrait: bool = _update_portraits(s)
 	_box.call("show_step", s, not has_portrait)
 	_play_voice(s)
-	_hint.text = tr("Devam  (Enter · Space · tık)      Atla  (Esc)") + "      %d / %d" % [_step + 1, _steps.size()]
+	_hint.text = tr("Devam  (Enter · Boşluk · tık)      Atla  (Esc)") + "      %d / %d" % [_step + 1, _steps.size()]
 
 
 ## Konuşanı portre yuvasına yerleştirir: ilk gelen sola, ikinci sağa; üçüncü kişi en uzun süredir

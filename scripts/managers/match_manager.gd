@@ -27,6 +27,7 @@ const ScoreHud := preload("res://scripts/ui/score_hud.gd")
 const ResultPanel := preload("res://scripts/ui/result_panel.gd")
 const Difficulty := preload("res://scripts/managers/difficulty.gd")
 const TribeRules := preload("res://scripts/combat/tribe_rules.gd")
+const TribeMove := preload("res://scripts/combat/tribe_move.gd")
 const MatchTalk := preload("res://scripts/progression/match_talk.gd")
 const SpeechBubble := preload("res://scripts/ui/speech_bubble.gd")
 const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
@@ -302,6 +303,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
+	if Campaign.input_blocked():
+		return
 	if _campaign:
 		_campaign_input(key)
 		return
@@ -355,6 +358,8 @@ func _restart() -> void:
 	for f in [player, enemy]:
 		if f.has_meta("gear"):
 			f.get_meta("gear").call("reset")
+		if f.has_meta("tribe_move"):
+			f.get_meta("tribe_move").call("reset")
 	ai.enabled = true
 	_manual_guard = false
 	result_label.visible = false
@@ -376,6 +381,7 @@ func _start_countdown() -> void:
 		_announce_time = countdown_step * 3.0 + 2.5
 	_rule_time_left = TribeRules.TIME_LIMIT if combat.rule == "timed" else -1.0
 	_say_start()
+	_show_move_cards()
 	if _rule_time_left > 0.0 and _timer_label == null:
 		_timer_label = Label.new()
 		_timer_label.position = Vector2(860.0, 0.0)  # skor levhasının üstü (alttaki duyuru yazısıyla çakışmasın)
@@ -387,6 +393,50 @@ func _start_countdown() -> void:
 		$UI.add_child(_timer_label)
 	if _timer_label:
 		_timer_label.visible = _rule_time_left > 0.0
+
+
+## Maç başında iki küçük kart: iki tarafın boy hareketi (geri sayımla birlikte belirir, sonra söner).
+var _move_cards: Array = []
+
+
+func _show_move_cards() -> void:
+	for c in _move_cards:
+		if is_instance_valid(c):
+			c.queue_free()
+	_move_cards.clear()
+	var sides := [[player, 70.0, HORIZONTAL_ALIGNMENT_LEFT], [enemy, 1450.0, HORIZONTAL_ALIGNMENT_RIGHT]]
+	for sd in sides:
+		var f: Node = sd[0]
+		var k: String = TribeMove.kind_for(str(f.get("tribe_id")))
+		if k == "":
+			continue
+		var acc: Color = f.get("accent_color") if f.get("accent_color") is Color else Color(1, 0.85, 0.5)
+		var box := VBoxContainer.new()
+		box.position = Vector2(float(sd[1]), 150.0)
+		box.size = Vector2(400.0, 80.0)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var who := Label.new()
+		who.text = UiStyle.upper(tr("Boy hareketi") + (" (E)" if f == player else ""))
+		who.horizontal_alignment = sd[2]
+		who.add_theme_font_size_override("font_size", 18)
+		who.add_theme_color_override("font_color", Color(0.93, 0.86, 0.66))
+		UiStyle.outline(who, 6)
+		var nm := Label.new()
+		nm.text = tr(TribeMove.move_name(k))
+		nm.horizontal_alignment = sd[2]
+		nm.add_theme_font_size_override("font_size", 34)
+		nm.add_theme_color_override("font_color", acc.lightened(0.45))
+		UiStyle.outline(nm, 8)
+		box.add_child(who)
+		box.add_child(nm)
+		$UI.add_child(box)
+		box.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(box, "modulate:a", 1.0, 0.4)
+		tw.tween_interval(countdown_step * 3.0 + 1.6)
+		tw.tween_property(box, "modulate:a", 0.0, 0.8)
+		tw.tween_callback(box.queue_free)
+		_move_cards.append(box)
 
 
 ## Kervan töresi: süre işler; bitince önde olan kazanır, eşitse ilk puan kazanır.
@@ -518,17 +568,28 @@ func _process(delta: float) -> void:
 	_announce_time = maxf(_announce_time - delta, 0.0)
 	_announce_label.text = tr(_announce) if _announce_time > 0.0 else ""
 
-	var rule: String = tr("İlk %d puan kazanır · Savunulmayan vuruş +1, güçlü vuruş (basılı tut / dalış) +2 · Savunmaya gelen vuruş puan getirmez") \
+	var rule: String = tr("İlk %d puan kazanır · Güçlü vuruş +2") \
 		if not combat.uses_poise() else tr("İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır")
 	if combat.rule != "":
 		rule += " · %s: %s" % [tr(TribeRules.title(combat.rule)), tr(TribeRules.text(combat.rule))]
 	rule += "\n"
+	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
 	if _campaign:
-		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win \
-			+ tr("Sol tık/Space saldırı (basılı tut: güçlü) · Sağ tık/Shift savunma · A/D · W · S · R maçı baştan başlat · F1 · Esc menü")
+		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win + keys
 		return
-	info_label.text = rule % combat.knockdowns_to_win \
-		+ tr("Fare/Sol tık/Space saldırı · Sağ tık/Shift savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü")
+	# Deneme tuşları (K, G, T) yalnızca geliştirme sürümünde yazılır.
+	if OS.is_debug_build():
+		keys += " · K/G/T"
+	info_label.text = rule % combat.knockdowns_to_win + keys
+
+
+## "Boy hareketi: E (Kurt Adımı)" — oyuncunun boyunun hareketi.
+func _move_hint() -> String:
+	var k: String = TribeMove.kind_for(str(player.get("tribe_id")))
+	if k == "":
+		return tr("Boy hareketi: E")
+	return tr("Boy hareketi: E") + " (" + tr(TribeMove.move_name(k)) + ")"
+
 
 
 ## Rakibin görünüşünü oyuncudan ayırır (yalnızca renk; fizik değişmez).

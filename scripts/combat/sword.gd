@@ -1,6 +1,7 @@
 extends RigidBody2D
 
 const SwordPaint := preload("res://scripts/combat/sword_paint.gd")
+const TribeMoveColors: Dictionary = preload("res://scripts/combat/tribe_move.gd").COLORS
 ## Kılıç (GDD §5.3): karakterden bağımsız fiziksel nesne.
 ##
 ## Kılıcın yerel +x ekseni bıçak boyuncadır; orijini (0,0) kabzadır ve karakterin eline
@@ -137,6 +138,13 @@ var _charge_player: AudioStreamPlayer
 var _full_flash: float = 0.0
 var _swing_side: float = 1.0
 var _swing_center: float = 0.0  # rakibe doğru açı (dünya)
+# Boy hareketi (tribe_move.gd) savuruşu: yay ve süre geçici olarak değişir (< 0 = normal savuruş).
+var _ov_before: float = -1.0
+var _ov_after: float = -1.0
+var _ov_strike: float = -1.0
+var _ov_charge: float = 0.0
+## Boy hareketi savuruşunda en uzun hazırlık (sn).
+const SPECIAL_WINDUP := 0.12
 ## Aşama 9: kılıç izi (savuruşta bıçağın arkasında solan şerit).
 @export var trail_enabled: bool = true
 @export var trail_points: int = 9
@@ -233,6 +241,7 @@ func cancel_swing() -> void:
 	_swing_striking = false
 	_charge_time = 0.0
 	_charge_ratio = 0.0
+	_clear_special()
 
 
 ## Şu anki vuruşun gücü (0 normal, 1 dolu). Yalnızca vuruş anında anlamlıdır.
@@ -278,6 +287,7 @@ func _physics_process(delta: float) -> void:
 			_charge_time = 0.0
 			_charge_ratio = 0.0
 			_spam_heat += 1.0
+			_clear_special()
 			_aim_swing_at_enemy()
 	_spam_heat = maxf(_spam_heat - delta * 1.3, 0.0)
 	if is_swinging():
@@ -287,7 +297,7 @@ func _physics_process(delta: float) -> void:
 			# yukarıda bekler ve güç birikir; bırakılınca (ve kılıç başlangıca varınca) vuruş başlar.
 			if swing_retarget:
 				_aim_swing_at_enemy()
-			var held: bool = owner_body.get("swing_held") == true
+			var held: bool = owner_body.get("swing_held") == true and _ov_strike <= 0.0
 			if held:
 				_charge_time += delta
 			var start_err: float = absf(wrapf(_swing_start_angle() - rotation, -PI, PI))
@@ -295,12 +305,16 @@ func _physics_process(delta: float) -> void:
 			var fd: float = _fatigue_delay()
 			var can_strike: bool = (_swing_time >= swing_windup_min * gm + fd and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
 					or _swing_time >= swing_windup_max * gm + fd
+			if _ov_strike > 0.0:
+				can_strike = start_err < deg_to_rad(swing_windup_tolerance_deg) or _swing_time >= SPECIAL_WINDUP
 			# Tuş basılı kaldıkça vuruş yok; yalnızca bırakınca vurur.
 			if can_strike and not held:
 				_swing_striking = true
 				_swing_time = 0.0
 				# Kısa basış (~0.15 sn) normal savuruştur; ondan sonrası güç biriktirir.
 				_charge_ratio = clampf((_charge_time - 0.15) / charge_full_time, 0.0, 1.0)
+				if _ov_strike > 0.0:
+					_charge_ratio = _ov_charge
 				_lunge()
 				if _charge_ratio > 0.5:
 					_sfx("swing_heavy", 0.0, randf_range(0.95, 1.05))
@@ -308,6 +322,7 @@ func _physics_process(delta: float) -> void:
 					_sfx("swing", -3.0 + 3.0 * _charge_ratio, randf_range(0.93, 1.08))
 		elif _swing_time > _current_strike_time():
 			_swing_time = -1.0
+			_clear_special()
 
 	stance = Stance.GUARD if guard else (Stance.ATTACK if (attack or is_swinging()) else Stance.IDLE)
 	var target: float = to_aim.angle() if to_aim.length() > 4.0 else rotation
@@ -395,7 +410,8 @@ func _aim_swing_at_enemy() -> void:
 ## soldaki için ters yönde döner; böylece kılıç hep tepeden gelir.
 func _swing_target_angle() -> float:
 	var start: float = _swing_start_angle()
-	var end: float = _swing_center + _swing_side * deg_to_rad(swing_arc_after_deg)
+	var after: float = _ov_after if _ov_after >= 0.0 else swing_arc_after_deg
+	var end: float = _swing_center + _swing_side * deg_to_rad(after)
 	if not _swing_striking:
 		return start
 	var t: float = clampf(_swing_time / _current_strike_time(), 0.0, 1.0)
@@ -404,6 +420,8 @@ func _swing_target_angle() -> float:
 
 ## Biriken güce göre vuruş süresi (Uygur kabzası zincirde kısaltır).
 func _current_strike_time() -> float:
+	if _ov_strike > 0.0:
+		return _ov_strike
 	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio) * _gear_mult()
 
 
@@ -428,7 +446,41 @@ func get_charge() -> float:
 
 
 func _swing_start_angle() -> float:
-	return _swing_center - _swing_side * deg_to_rad(swing_arc_before_deg)
+	var before: float = _ov_before if _ov_before >= 0.0 else swing_arc_before_deg
+	return _swing_center - _swing_side * deg_to_rad(before)
+
+
+## Boy hareketi için hazırlıksız özel savuruş: hemen vuruş aşamasında başlar, rakibe tam kilitlidir.
+## before/after: yayın rakip yönünden önceki/sonraki açısı (derece). Küçük yay = dürtüş.
+func special_swing(before_deg: float, after_deg: float, strike_time: float, charge: float = 0.0) -> void:
+	_swing_buffer = 0.0
+	_ov_before = before_deg
+	_ov_after = after_deg
+	_ov_strike = strike_time
+	var enemy: Node2D = _find_enemy()
+	if enemy:
+		var to_enemy: Vector2 = enemy.global_position - global_position
+		_swing_side = 1.0 if to_enemy.x >= 0.0 else -1.0
+		_swing_center = to_enemy.angle()
+	else:
+		var facing: Variant = owner_body.get("facing")
+		_swing_side = float(facing) if facing != null else 1.0
+		_swing_center = 0.0 if _swing_side > 0.0 else PI
+	_charge_time = 0.0
+	_charge_ratio = 0.0
+	_ov_charge = charge
+	_swing_striking = false
+	_swing_time = 0.0
+
+
+func is_special_swing() -> bool:
+	return is_swinging() and _ov_strike > 0.0
+
+
+func _clear_special() -> void:
+	_ov_before = -1.0
+	_ov_after = -1.0
+	_ov_strike = -1.0
 
 
 ## Vuruş başında rakip yakınsa ona doğru küçük bir adım: vuruş daha sık isabet etsin.
@@ -548,7 +600,14 @@ func _draw_trail() -> void:
 	if n < 2:
 		return
 	var col: Color = Color(1.0, 0.95, 0.85)
-	if _charge_ratio > 0.5:
+	# Boyun rengi ize karışır; boy hareketinde hareketin rengi.
+	var acc: Variant = owner_body.get("accent_color") if owner_body else null
+	if acc is Color:
+		col = col.lerp((acc as Color).lightened(0.35), 0.45)
+	if _ov_strike > 0.0 and owner_body and owner_body.has_meta("tribe_move"):
+		var tm: Object = owner_body.get_meta("tribe_move")
+		col = Color(TribeMoveColors.get(str(tm.get("kind")), col))
+	elif _charge_ratio > 0.5:
 		col = Color(1.0, 0.65, 0.25)
 	for i in range(n - 1):
 		var a0: Vector2 = to_local(_trail[i][0])

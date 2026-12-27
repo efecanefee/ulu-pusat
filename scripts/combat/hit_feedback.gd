@@ -52,6 +52,12 @@ func _ready() -> void:
 		_base_pos = _camera.global_position
 		_focus = _base_pos
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("hit_feedback")
+
+
+## Kamera sarsıntısı (boy hareketleri, ör. Yer Sarsan).
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
 
 
 func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:

@@ -4,6 +4,9 @@ extends Control
 ## Kullanım: var rp := ResultPanel.new(); ui.add_child(rp); rp.show_result(...); rp.hide_result()
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
+const Campaign := preload("res://scripts/progression/campaign.gd")
+## Maç bitince kısa süre tuşlar yok sayılır: vururken basılan Boşluk/Enter düğmeye basmasın.
+const INPUT_GRACE := 1.0
 
 const WIN_COLOR := Color(1.0, 0.85, 0.4)
 const LOSE_COLOR := Color(1.0, 0.5, 0.42)
@@ -110,6 +113,7 @@ func show_result(title: String, won: bool, lines: Array, score_text: String, but
 		if first == null:
 			first = b
 	visible = true
+	Campaign.block_input(get_tree(), INPUT_GRACE)
 	# Yumuşak beliriş (ağır çekimden etkilenmez).
 	modulate.a = 0.0
 	_panel.pivot_offset = _panel.size * 0.5
@@ -120,9 +124,9 @@ func show_result(title: String, won: bool, lines: Array, score_text: String, but
 	tw.tween_property(t, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if first:
 		var fb: Button = first
-		(func() -> void:
-			if is_instance_valid(fb) and fb.is_inside_tree():
-				fb.grab_focus()).call_deferred()
+		get_tree().create_timer(INPUT_GRACE, true, false, true).timeout.connect(func() -> void:
+			if is_instance_valid(fb) and fb.is_inside_tree() and visible:
+				fb.grab_focus())
 
 
 func hide_result() -> void:

@@ -52,6 +52,9 @@ enum Plan { ATTACK, FEINT, JUMP }
 ## Rakip savunuyorsa savunmayı kırmak için dolu güç biriktirme olasılığı.
 @export_range(0.0, 1.0) var guard_break_chance: float = 0.5
 
+## Uygun anda boy hareketini (tribe_move.gd) kullanma olasılığı (her 0.4 sn'lik düşünmede).
+@export_range(0.0, 1.0) var move_chance: float = 0.3
+
 @export_group("Mesafeler")
 ## Bu yatay mesafede savurmaya başlar (px).
 @export var attack_range: float = 150.0
@@ -75,6 +78,7 @@ var _plan: Plan = Plan.ATTACK
 
 
 var _was_enabled: bool = false
+var _move_think: float = 0.0
 
 
 func _ready() -> void:
@@ -110,6 +114,7 @@ func _physics_process(delta: float) -> void:
 	_clear_inputs()
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_jump_cooldown = maxf(_jump_cooldown - delta, 0.0)
+	_move_think = maxf(_move_think - delta, 0.0)
 	_state_time += delta
 	_me.aim_point = target.global_position
 
@@ -128,7 +133,10 @@ func _physics_process(delta: float) -> void:
 		if _threat_time >= reaction_time:
 			if not _decided_block:
 				_decided_block = true
-				if _rng.randf() < block_chance:
+				var tm: Object = _me.get_meta("tribe_move") if _me.has_meta("tribe_move") else null
+				if tm and tm.call("ai_defense_ok", target) and _rng.randf() < move_chance * 1.5:
+					_me.move_pressed = true
+				elif _rng.randf() < block_chance:
 					_set_state(State.DEFEND)
 				elif state != State.COUNTER and _rng.randf() < counter_chance:
 					_set_state(State.COUNTER)
@@ -164,6 +172,9 @@ func _physics_process(delta: float) -> void:
 			_approach(to_target, dist_x, dir)
 			if _cooldown > 0.0:
 				pass
+			elif _try_tribe_move():
+				_cooldown = attack_cooldown * _rng.randf_range(0.8, 1.2)
+				_set_state(State.OBSERVE)
 			elif _plan == Plan.JUMP and _me.is_grounded and dist_x < 420.0 and dist_x > attack_range * 0.7:
 				_me.jump_pressed = true
 				_jump_cooldown = 0.6
@@ -203,6 +214,18 @@ func _physics_process(delta: float) -> void:
 			if _state_time > 0.2 and _charge_left <= 0.0 and not _me_swinging():
 				_cooldown = attack_cooldown * _rng.randf_range(0.8, 1.3)
 				_set_state(State.OBSERVE)
+
+
+## Saldırı için boy hareketi: uygun anda, düşünme aralığında bir kez zar atılır.
+func _try_tribe_move() -> bool:
+	if _move_think > 0.0 or not _me.has_meta("tribe_move"):
+		return false
+	_move_think = 0.4
+	var tm: Object = _me.get_meta("tribe_move")
+	if tm.call("ai_offense_ok", target) and _rng.randf() < move_chance:
+		_me.move_pressed = true
+		return true
+	return false
 
 
 func _approach(to_target: Vector2, dist_x: float, dir: float) -> void:

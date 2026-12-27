@@ -256,6 +256,7 @@ static func ai_settings(level: float, style: String) -> Dictionary:
 		"punish_chance": lerpf(0.2, 0.7, l),
 		"parry_chance": lerpf(0.05, 0.4, l / 1.4),
 		"guard_break_chance": lerpf(0.2, 0.7, l / 1.4),
+		"move_chance": lerpf(0.12, 0.45, l / 1.4),
 	}
 	match style:
 		"jumper":

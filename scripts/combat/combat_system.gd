@@ -120,7 +120,10 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 			clash.emit(point, speed)
 			# Kılıç, savunan rakibin kılıcına geldi: blok.
 			if owner is Node2D and owner in _fighters and owner != attacker and not is_match_over():
-				if _is_guarding(owner):
+				var otm: Object = _tm(owner)
+				if otm and otm.call("try_counter", attacker):
+					guard_event.emit("parry", attacker, owner, point)
+				elif _is_guarding(owner):
 					_on_guarded(attacker, owner, point, speed)
 		return
 	if is_match_over():
@@ -139,12 +142,26 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 			ch = (sw as Object).call("get_strike_charge")
 		if target.get_meta("power").call("on_counter_hit", attacker, ch, point):
 			return
+	# Boy hareketi: Uygur Yan Kayış'ta vurulmaz, Karluk Kalkan Karşılığı saldıranı sersemletir.
+	var ttm: Object = _tm(target)
+	if ttm:
+		if ttm.call("is_evading"):
+			return
+		# Atılış hareketleri, rakibin boşta uzattığı kılıca koşarak puan vermez (savuruş ya da savunma gerekir).
+		if ttm.call("dash_armor"):
+			var asw: Variant = attacker.get("sword")
+			if asw is Object and asw != null and (asw as Object).has_method("is_swinging") and not (asw as Object).call("is_swinging"):
+				return
+		if ttm.call("try_counter", attacker):
+			guard_event.emit("parry", attacker, target, point)
+			return
 
 	# Hasarsız sürtünme bekleme süresini harcamasın: hemen ardından gelen gerçek vuruş sayılsın.
 	if damage_for_speed(speed) <= 0.0 and not _is_guarding(target):
 		return
 	var key: String = "%d:%d" % [attacker.get_instance_id(), target.get_instance_id()]
-	if _clock - float(_last_pair_hit.get(key, -10.0)) < pair_cooldown:
+	var ptm: Object = _tm(attacker)
+	if _clock - float(_last_pair_hit.get(key, -10.0)) < pair_cooldown and not (ptm and ptm.call("combo_active") and _clock - float(_last_pair_hit.get(key, -10.0)) > 0.2):
 		return
 	_last_pair_hit[key] = _clock
 
@@ -171,7 +188,8 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 			guard_event.emit("armor", attacker, target, point)
 			return
 		var aid: int = attacker.get_instance_id()
-		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown:
+		var atm: Object = _tm(attacker)
+		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown and not (atm and atm.call("combo_active")):
 			return
 		_last_point[aid] = _clock
 		# Teçhizat: Hun pullu zırhı puanlık vuruşu yutabilir.
@@ -256,6 +274,9 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 	else:
 		if attacker.has_method("lock_attack"):
 			attacker.call("lock_attack")
+		var gtm: Object = _tm(attacker)
+		if gtm:
+			gtm.call("on_guarded")
 		guard_event.emit("block", attacker, defender, point)
 
 
@@ -296,6 +317,13 @@ func end_by_time() -> bool:
 	winner = a if get_score(a) > get_score(b) else b
 	match_over.emit(winner)
 	return true
+
+
+## Savaşçının boy hareketi (tribe_move.gd) ya da null.
+func _tm(f: Object) -> Object:
+	if f != null and f.has_meta("tribe_move"):
+		return f.get_meta("tribe_move")
+	return null
 
 
 ## Savaşçının teçhizat yetenekleri (gear_abilities.gd) ya da null.

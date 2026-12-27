@@ -6,7 +6,7 @@
 script = ExtResource("1_lesson")
 id = "ilk_kilic"
 title = "1. İlk Kılıç"
-description = "Kuklaya yaklaş ve Space ya da sol tıkla vur.
+description = "Kuklaya yaklaş ve Boşluk ya da sol tıkla vur.
 Kılıç kendiliğinden kuklaya döner, sen sadece zamanla."
 goal = 1
 goal_value = 5

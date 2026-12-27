@@ -218,14 +218,23 @@ func _physics_process(delta: float) -> void:
 		lower.z_as_relative = false
 		upper.z_index = z
 		lower.z_index = z
-		# Kılıç kolu: ön kol resmi kabzaya kadar uzatılır (yalnızca çizim; yumruk kılıcı tutar).
+		# Kılıç kolu yalnızca çizimde kabzaya kadar uzanır: omuzdan kabzaya, gerekirse biraz uzatılmış
+		# bir IK zinciri çizilir (fizik parçaları ve isabet alanları olduğu gibi kalır). Bacağın da önünde.
 		if key == "arm_front" and not fighter.call("is_down"):
-			var grip_w: Vector2 = fighter.to_global(target)
-			var tip: Vector2 = lower.to_local(grip_w)
-			tip -= tip.normalized() * seg_len * 0.16
-			var tl: float = tip.length()
-			lower.set("draw_tip", tip if tl > seg_len * 0.6 and tl < seg_len * 1.9 else Vector2.ZERO)
+			upper.z_index = z + 1
+			lower.z_index = z + 1
+			var to_grip: Vector2 = target - root
+			var hand: Vector2 = target - to_grip.normalized() * seg_len * 0.16
+			var need: float = (hand - root).length() / (2.0 * seg_len)
+			var s_len: float = seg_len * clampf(need * 1.04, 1.0, 1.8)
+			var jv: Array[Vector2] = FighterArt.ik(root, hand, s_len, s_len, bend)
+			# Noktalar savaşçının yerel uzayında; parça çizerken kendi uzayına çevirir (titremesin).
+			upper.set("draw_from", root)
+			upper.set("draw_tip", jv[0])
+			lower.set("draw_from", jv[0])
+			lower.set("draw_tip", jv[1])
 		else:
+			upper.set("draw_tip", Vector2.ZERO)
 			lower.set("draw_tip", Vector2.ZERO)
 		var shade: float = 1.0 if front else 0.75
 		upper.modulate = Color(shade, shade, shade)

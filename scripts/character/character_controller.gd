@@ -11,6 +11,7 @@ extends Node
 ##   Sol tık veya Space: rakibe kilitli otomatik savuruş (her seferinde aynı hareket).
 ##                       Basılı tutunca güç birikir, bırakınca daha sert savurur.
 ##   Sağ tık veya Sol Shift: savunma duruşu
+##   E      : boy hareketi (tribe_move.gd)
 ##   (Hiç tuşa basılmazsa karakter kendiliğinden doğrulur.)
 
 const CharacterPhysics := preload("res://scripts/character/character_physics.gd")
@@ -23,6 +24,7 @@ const ACTIONS: Dictionary = {
 	"dive": [KEY_S, KEY_DOWN],
 	"swing": [KEY_SPACE],
 	"guard": [KEY_SHIFT],
+	"tribe_move": [KEY_E],
 }
 const MOUSE_ACTIONS: Dictionary = {
 	"attack": MOUSE_BUTTON_LEFT,
@@ -74,6 +76,8 @@ func _physics_process(_delta: float) -> void:
 	# Sol tık da Space gibi rakibe kilitli otomatik savuruş yapar (Efecan'ın isteği).
 	character.attack_held = false
 	character.guard_held = Input.is_action_pressed("guard")
+	if InputMap.has_action("tribe_move") and Input.is_action_just_pressed("tribe_move"):
+		character.set("move_pressed", true)
 	if Input.is_action_just_pressed("swing") or Input.is_action_just_pressed("attack"):
 		character.swing_pressed = true
 	# set(): karakter dosyası eski bir sürümse hata vermez, sadece etkisiz kalır.

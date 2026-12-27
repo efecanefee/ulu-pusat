@@ -7,6 +7,7 @@ extends Control
 ## Seçim user://progress.cfg dosyasına kaydedilir; maç ve antrenman oradan okur.
 ## Tuşlar: ←/→ (A/D) kavim değiştir · Enter maça başla · T antrenmana başla · P teçhizat · Esc geri
 
+const TribeMove := preload("res://scripts/combat/tribe_move.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
 const FighterArt := preload("res://scripts/ui/fighter_art.gd")
@@ -96,6 +97,9 @@ func _select(i: int, instant: bool = false) -> void:
 	_chips.text = chips
 	_history_label.text = tr(t.history)
 	_ingame_label.text = tr(t.in_game)
+	var mk: String = TribeMove.kind_for(t.id)
+	if mk != "":
+		_ingame_label.text += "\n" + tr("Boy hareketi (E)") + ": " + tr(TribeMove.move_name(mk)) + ". " + tr(TribeMove.move_text(mk))
 	_spawn_motes()
 	for b in _strip:
 		b.queue_redraw()
