@@ -143,8 +143,8 @@ func _build() -> void:
 	UiStyle.panel(self, Vector2(160, 700), Vector2(1600, 240))
 	_info = RichTextLabel.new()
 	_info.bbcode_enabled = true
-	_info.position = Vector2(196, 718)
-	_info.size = Vector2(1150, 212)
+	_info.position = Vector2(232, 732)
+	_info.size = Vector2(1100, 196)
 	_info.scroll_active = false
 	_info.add_theme_font_size_override("normal_font_size", 24)
 	_info.add_theme_font_size_override("bold_font_size", 25)
@@ -153,8 +153,8 @@ func _build() -> void:
 	add_child(_info)
 	# Sağda sıradaki maçın arenası (küçük resim, altın çerçeve).
 	var pic := Control.new()
-	pic.position = Vector2(1376, 718)
-	pic.size = Vector2(360, 204)
+	pic.position = Vector2(1364, 734)
+	pic.size = Vector2(326, 184)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, pic.size)

@@ -580,8 +580,12 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2(0.0, -w * 0.55), Vector2(16.0, w * 1.1)), Color(0.3, 0.2, 0.12))
 			draw_rect(Rect2(Vector2(15.0, -w * 2.0), Vector2(7.0, w * 4.0)), Color(0.6, 0.6, 0.66))
 		_:
-			draw_rect(Rect2(Vector2(0.0, -w * 0.4), Vector2(16.0, w * 0.8)), Color(0.45, 0.3, 0.18))
-			draw_rect(Rect2(Vector2(16.0, -w * 1.6), Vector2(5.0, w * 3.2)), Color(0.8, 0.65, 0.3))
+			draw_rect(Rect2(Vector2(0.0, -w * 0.4), Vector2(16.0, w * 0.8)), Color(0.36, 0.22, 0.12))
+			for i in 4:
+				draw_line(Vector2(2.0 + i * 4.0, -w * 0.4), Vector2(4.0 + i * 4.0, w * 0.4), Color(0.2, 0.12, 0.06), 1.2)
+			draw_circle(Vector2(-1.5, 0.0), w * 0.55, Color(0.82, 0.64, 0.28))
+			draw_rect(Rect2(Vector2(16.0, -w * 1.3), Vector2(5.0, w * 2.6)), Color(0.52, 0.38, 0.14))
+			draw_rect(Rect2(Vector2(16.5, -w * 1.3), Vector2(2.0, w * 2.6)), Color(0.9, 0.74, 0.36))
 	# Bıçak
 	var blade_color: Color = Color(0.85, 0.88, 0.92)
 	if stance == Stance.ATTACK:
@@ -606,11 +610,34 @@ func _draw() -> void:
 		var k: float = _full_flash / 0.25
 		draw_arc(Vector2(length, 0.0), 10.0 + 30.0 * (1.0 - k), 0.0, TAU, 24,
 			Color(1.0, 0.9, 0.6, k), 3.0)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(21.0, -w * 0.5), Vector2(length - 10.0, -w * 0.5),
-		Vector2(length, 0.0), Vector2(length - 10.0, w * 0.5), Vector2(21.0, w * 0.5)
-	]), blade_color)
+	_draw_steel_blade(w, blade_color)
 	_draw_tamga_marks(w)
+
+
+## Çelik ağız (2.1): iki yüzü farklı ışık alır, ortada oluk, keskin kenarda parıltı, yumuşak koyu kontur.
+## Duruş rengi (saldırı/savunma/güç) çeliğe karışır.
+func _draw_steel_blade(w: float, tint: Color) -> void:
+	var b0 := Vector2(21.0, 0.0)
+	var sh := Vector2(length - 10.0, 0.0)
+	var tip := Vector2(length, 0.0)
+	var hw: float = w * 0.5
+	var k := Color(tint.r / 0.88, tint.g / 0.88, tint.b / 0.88)  # varsayılan bıçak rengi = saf çelik
+	var lit_a := Color(0.95, 0.97, 1.0) * k
+	var lit_b := Color(0.66, 0.7, 0.76) * k
+	var dark_a := Color(0.52, 0.55, 0.6) * k
+	var dark_b := Color(0.3, 0.32, 0.36) * k
+	lit_a.a = 1.0
+	lit_b.a = 1.0
+	dark_a.a = 1.0
+	dark_b.a = 1.0
+	draw_polygon(PackedVector2Array([b0 + Vector2(0, -hw), sh + Vector2(0, -hw), tip, b0]),
+		PackedColorArray([lit_b, lit_a, lit_a, lit_b]))
+	draw_polygon(PackedVector2Array([b0, tip, sh + Vector2(0, hw), b0 + Vector2(0, hw)]),
+		PackedColorArray([dark_b, dark_a, dark_a, dark_b]))
+	draw_line(b0 + Vector2(3, 0), sh - Vector2(6, 0), Color(0.18, 0.2, 0.24, 0.8), 1.0, true)
+	draw_line(b0 + Vector2(3, -hw + 0.6), sh + Vector2(0, -hw + 0.6), Color(1, 1, 1, 0.55), 0.8, true)
+	draw_polyline(PackedVector2Array([b0 + Vector2(0, -hw), sh + Vector2(0, -hw), tip, sh + Vector2(0, hw),
+		b0 + Vector2(0, hw), b0 + Vector2(0, -hw)]), Color(0.06, 0.06, 0.08, 0.85), 1.2, true)
 
 
 ## Kazanılan her tamga için bıçağın ortasında küçük, hafifçe nabız gibi parlayan altın baklava.

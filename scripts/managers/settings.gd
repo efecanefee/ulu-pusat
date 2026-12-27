@@ -53,6 +53,7 @@ func _ready() -> void:
 	load_settings()
 	_load_translations()
 	apply_all()
+	preload("res://scripts/ui/ui_style.gd").apply_theme()
 
 
 func load_settings() -> void:

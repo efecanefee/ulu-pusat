@@ -2,6 +2,8 @@ extends RefCounted
 ## Oyun içi yazıların okunurluğu: koyu kontur ve büyük duyurular için yarı saydam panel.
 ## Boyalı arka planların üstünde yazılar kaybolmasın, uzun yazılar ekrandan taşmasın.
 
+const OrnateBox := preload("res://scripts/ui/ornate_box.gd")
+
 
 ## Yazıya koyu kontur ve gölge verir.
 static func outline(lb: Label, size: int = 7) -> void:
@@ -60,8 +62,20 @@ static func screen_bg(parent: Control, dim: float = 0.6) -> void:
 	parent.add_child(shade)
 
 
-## Koyu, altın kenarlı panel kutusu.
-static func panel_box(bg_alpha: float = 0.78) -> StyleBoxFlat:
+## Süslü panel kutusu (2.1): deri zemin + koçboynuzu köşeli altın çerçeve. Dokular yoksa eski düz kutu.
+static func panel_box(bg_alpha: float = 0.78) -> StyleBox:
+	if frame_tex("frame_panel") != null:
+		var ob: StyleBox = OrnateBox.new()
+		ob.set("frame", frame_tex("frame_panel"))
+		ob.set("leather", frame_tex("leather_tile"))
+		ob.set("leather_alpha", clampf(bg_alpha + 0.1, 0.0, 1.0))
+		ob.set_content_margin_all(40.0)
+		return ob
+	return flat_panel_box(bg_alpha)
+
+
+## Eski düz panel kutusu.
+static func flat_panel_box(bg_alpha: float = 0.78) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.035, 0.025, bg_alpha)
 	sb.border_color = Color(0.85, 0.66, 0.32, 0.8)
@@ -141,11 +155,14 @@ static func draw_thumb(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color = C
 
 ## Altın dolgulu ince değer çubuğu (ProgressBar teması).
 static func style_bar(bar: ProgressBar, fill: Color = Color(0.86, 0.68, 0.3)) -> void:
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.03, 0.025, 0.02, 0.85)
-	bg.border_color = Color(0.55, 0.42, 0.22, 0.9)
-	bg.set_border_width_all(1)
-	bg.set_corner_radius_all(4)
+	var bg: StyleBox = frame_box("bar_slot", 6.0, true)
+	if not (bg is StyleBoxTexture):
+		var fb := StyleBoxFlat.new()
+		fb.bg_color = Color(0.03, 0.025, 0.02, 0.85)
+		fb.border_color = Color(0.55, 0.42, 0.22, 0.9)
+		fb.set_border_width_all(1)
+		fb.set_corner_radius_all(4)
+		bg = fb
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = fill
 	fg.set_corner_radius_all(4)
@@ -196,7 +213,7 @@ static func frame_tex(name: String) -> Texture2D:
 static func frame_box(name: String, margin: float, draw_center: bool = false, content: float = 0.0) -> StyleBox:
 	var t: Texture2D = frame_tex(name)
 	if t == null:
-		return panel_box()
+		return flat_panel_box()
 	var sb := StyleBoxTexture.new()
 	sb.texture = t
 	sb.texture_margin_left = margin
@@ -298,3 +315,27 @@ static func draw_stat_bar(ci: CanvasItem, slot: Rect2, a: float, b: float, col: 
 	ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
 		PackedColorArray([top, top, bot, bot]))
 	ci.draw_line(r.position + Vector2(0, 0.5), Vector2(r.end.x, r.position.y + 0.5), Color(1, 1, 1, 0.35), 1.0)
+
+
+## Bütün oyunun düğmelerine süslü görünüm (proje temasına yazılır; Settings açılışta çağırır).
+static func apply_theme() -> void:
+	var th: Theme = ThemeDB.get_project_theme()
+	if th == null or frame_tex("btn_normal") == null:
+		return
+	for t in ["Button", "OptionButton", "MenuButton", "CheckButton"]:
+		th.set_stylebox("normal", t, frame_box("btn_normal", 20.0, true, 12.0))
+		th.set_stylebox("hover", t, frame_box("btn_hover", 20.0, true, 12.0))
+		th.set_stylebox("pressed", t, frame_box("btn_pressed", 20.0, true, 12.0))
+		th.set_stylebox("hover_pressed", t, frame_box("btn_pressed", 20.0, true, 12.0))
+		th.set_stylebox("focus", t, frame_box("btn_hover", 20.0, true, 12.0))
+		var dis: StyleBox = frame_box("btn_normal", 20.0, true, 12.0)
+		dis.set("modulate_color", Color(0.6, 0.6, 0.6, 0.7))
+		th.set_stylebox("disabled", t, dis)
+		th.set_color("font_color", t, Color(0.93, 0.85, 0.66))
+		th.set_color("font_hover_color", t, Color(1.0, 0.93, 0.72))
+		th.set_color("font_pressed_color", t, Color(1.0, 0.88, 0.55))
+		th.set_color("font_focus_color", t, Color(1.0, 0.93, 0.72))
+		th.set_color("font_outline_color", t, Color(0.05, 0.03, 0.02))
+		th.set_constant("outline_size", t, 6)
+	th.set_stylebox("panel", "Panel", panel_box(0.9))
+	th.set_stylebox("panel", "PanelContainer", panel_box(0.9))

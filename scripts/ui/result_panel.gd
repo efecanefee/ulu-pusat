@@ -39,9 +39,10 @@ func show_result(title: String, won: bool, lines: Array, score_text: String, but
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	_panel = PanelContainer.new()
-	var sb := UiStyle.panel_box(0.9)
-	sb.border_color = (WIN_COLOR if won else LOSE_COLOR).darkened(0.15)
-	sb.set_border_width_all(3)
+	var sb: StyleBox = UiStyle.panel_box(0.9)
+	if sb is StyleBoxFlat:
+		(sb as StyleBoxFlat).border_color = (WIN_COLOR if won else LOSE_COLOR).darkened(0.15)
+		(sb as StyleBoxFlat).set_border_width_all(3)
 	_panel.add_theme_stylebox_override("panel", sb)
 	_panel.custom_minimum_size = Vector2(980, 0)
 	center.add_child(_panel)
