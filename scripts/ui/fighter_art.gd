@@ -1,4 +1,6 @@
 extends RefCounted
+
+const _SwordPaint := preload("res://scripts/combat/sword_paint.gd")
 ## Savaşçının geçici çizimi: baş, gövde, iki kol, iki bacak (yalnızca görünüş).
 ## Fizik tek gövdedir (40x80 dikdörtgen); kol ve bacaklar bu kutunun içinde çizilir ve
 ## ters kinematik (iki kemik) ile istenen el/ayak noktasına uzanır. Aşama 9'da gerçek çizimler gelecek.
@@ -286,6 +288,8 @@ static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgea
 
 ## Menüdeki kılıç: çelik ağız (iki yüzü farklı ışık alan, ortada oluk), altın balçak, deri sapı, topuz.
 static func draw_menu_sword(ci: CanvasItem, grip: Vector2, dir_in: Vector2, length: float, hilt: int) -> void:
+	if _SwordPaint.draw(ci, hilt, grip, dir_in, length, 1.2):
+		return
 	var dir: Vector2 = dir_in.normalized()
 	var n := Vector2(-dir.y, dir.x)
 	var base: Vector2 = grip + dir * 3.0

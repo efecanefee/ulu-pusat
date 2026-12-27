@@ -1,4 +1,6 @@
 extends RigidBody2D
+
+const SwordPaint := preload("res://scripts/combat/sword_paint.gd")
 ## Kılıç (GDD §5.3): karakterden bağımsız fiziksel nesne.
 ##
 ## Kılıcın yerel +x ekseni bıçak boyuncadır; orijini (0,0) kabzadır ve karakterin eline
@@ -568,8 +570,11 @@ func _draw() -> void:
 		_draw_axe()
 		return
 	var w: float = blade_width
-	# Kabza ve balçak (pusata göre).
-	match hilt_style:
+	var painted: bool = SwordPaint.tex(hilt_style) != null
+	# Kabza ve balçak (pusata göre). Boyalı kılıç resmi varsa kabzayı da o çizer.
+	match -1 if painted else hilt_style:
+		-1:
+			pass
 		1:  # Hafif kabza: ince, sarı-yeşil iplik sargılı, küçük balçak.
 			draw_rect(Rect2(Vector2(0.0, -w * 0.3), Vector2(16.0, w * 0.6)), Color(0.35, 0.55, 0.45))
 			for i in 4:
@@ -610,7 +615,11 @@ func _draw() -> void:
 		var k: float = _full_flash / 0.25
 		draw_arc(Vector2(length, 0.0), 10.0 + 30.0 * (1.0 - k), 0.0, TAU, 24,
 			Color(1.0, 0.9, 0.6, k), 3.0)
-	_draw_steel_blade(w, blade_color)
+	if painted:
+		var tint := Color(minf(blade_color.r / 0.86, 1.0), minf(blade_color.g / 0.88, 1.0), minf(blade_color.b / 0.92, 1.0))
+		SwordPaint.draw(self, hilt_style, Vector2(18.5, 0.0), Vector2.RIGHT, length - 18.5, 1.45, tint)
+	else:
+		_draw_steel_blade(w, blade_color)
 	_draw_tamga_marks(w)
 
 

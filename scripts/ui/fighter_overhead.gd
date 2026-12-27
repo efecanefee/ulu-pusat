@@ -21,12 +21,46 @@ var tag_color: Color = Color.WHITE
 var tag_arrow: bool = false
 var _time: float = 0.0
 var _font: Font
+## Ad etiketleri birbirine yaklaşınca yana açılır (iki savaşçı iç içeyken adlar üst üste binmesin).
+static var _all: Array = []
+var _tag_dx: float = 0.0
 
 
 func _ready() -> void:
 	top_level = true  # Gövdeyle birlikte dönmesin.
 	z_index = 50
 	_font = ThemeDB.fallback_font
+	_all.append(self)
+
+
+func _exit_tree() -> void:
+	_all.erase(self)
+
+
+func _tag_w() -> float:
+	return _font.get_string_size(tr(tag), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x if tag != "" and _font else 0.0
+
+
+## Başka bir etiketle çakışıyorsa yana kayma miktarı: ikisi de çakışmanın yarısı kadar karşı yöne.
+func _target_dx() -> float:
+	if tag == "":
+		return 0.0
+	var want: float = 0.0
+	var my_x: float = fighter.global_position.x
+	for o in _all:
+		if o == self or not is_instance_valid(o) or o.tag == "" or o.fighter == null or not is_instance_valid(o.fighter):
+			continue
+		var ox: float = o.fighter.global_position.x
+		if absf(o.fighter.global_position.y + o.offset.y - global_position.y) > 30.0:
+			continue
+		var need: float = (_tag_w() + o._tag_w()) * 0.5 + 10.0
+		var gap: float = absf(my_x - ox)
+		if gap < need:
+			var side: float = signf(my_x - ox)
+			if side == 0.0:
+				side = -1.0 if get_instance_id() < o.get_instance_id() else 1.0
+			want += side * (need - gap) * 0.5
+	return want
 
 
 func _process(delta: float) -> void:
@@ -35,6 +69,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	global_position = fighter.global_position + offset
+	_tag_dx = lerpf(_tag_dx, _target_dx(), clampf(delta * 14.0, 0.0, 1.0))
 	queue_redraw()
 
 
@@ -44,10 +79,11 @@ func _draw() -> void:
 	var half: Vector2 = bar_size * 0.5
 	var rect := Rect2(-half, bar_size)
 	if tag != "":
-		_text(tr(tag), Vector2(0, 18), 20, tag_color)
+		_text(tr(tag), Vector2(_tag_dx, 18), 20, tag_color)
 		if tag_arrow:
 			var bob: float = 2.0 * sin(_time * 5.0)
-			draw_colored_polygon(PackedVector2Array([Vector2(-9, 24 + bob), Vector2(9, 24 + bob), Vector2(0, 35 + bob)]), tag_color)
+			var ax: float = _tag_dx * 0.5
+			draw_colored_polygon(PackedVector2Array([Vector2(ax - 9, 24 + bob), Vector2(ax + 9, 24 + bob), Vector2(0, 35 + bob)]), tag_color)
 	if show_poise:
 		draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.55))
 

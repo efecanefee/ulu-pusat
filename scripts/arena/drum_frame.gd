@@ -93,9 +93,26 @@ func _draw() -> void:
 	ArenaPaint.tpoly(self, body, "wood_dark", Color(0.62, 0.55, 0.5), 0.6, true, 0.0)
 	# Gövdede boydan boya kam davulu süsleri: ince pirinç şeritler.
 	var low: float = (inv * Vector2(0, _main.global_position.y)).y if _main else path[0].y
-	for k in 3:
-		var yy: float = low + 70.0 + k * 55.0
-		draw_line(Vector2(path[0].x - 60.0, yy), Vector2(path[path.size() - 1].x + 60.0, yy), Color(0.75, 0.58, 0.3, 0.35), 3.0)
+	var band_tex: Texture2D = ArenaPaint.tex("drum_body")
+	if band_tex:
+		# 2.1: boyalı davul gövdesi (koçboynuzu ve kurt oymaları, pirinç çiviler, deri bağ) yan yana döşenir.
+		var bx0: float = path[0].x - 60.0
+		var bx1: float = path[path.size() - 1].x + 60.0
+		var by0: float = low + 26.0
+		var by1: float = inv.basis_xform(Vector2(0, 1100.0)).y + inv.origin.y
+		var th: float = 214.0
+		var tw: float = th * float(band_tex.get_width()) / float(band_tex.get_height())
+		var quad := PackedVector2Array([Vector2(bx0, by0), Vector2(bx1, by0), Vector2(bx1, by1), Vector2(bx0, by1)])
+		var uvs := PackedVector2Array()
+		for q in quad:
+			uvs.append(Vector2((q.x - bx0) / tw, (q.y - by0) / th))
+		draw_polygon(quad, PackedColorArray([Color(0.74, 0.68, 0.62)]), uvs, band_tex)
+		ArenaPaint.shade_poly(self, quad, 0.05, 0.45)
+		draw_line(Vector2(bx0, by0), Vector2(bx1, by0), Color(0.08, 0.05, 0.03, 0.85), 3.0)
+	else:
+		for k in 3:
+			var yy: float = low + 70.0 + k * 55.0
+			draw_line(Vector2(path[0].x - 60.0, yy), Vector2(path[path.size() - 1].x + 60.0, yy), Color(0.75, 0.58, 0.3, 0.35), 3.0)
 	# Kasnak: deri hattının hemen altında kesintisiz kalın ahşap şerit.
 	_strip(path, 8.0, 8.0 + RIM, "wood_dark", Color(1, 1, 1))
 	_strip(path, 8.0 + RIM, 12.0 + RIM, "wood", Color(0.9, 0.75, 0.5))
