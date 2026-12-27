@@ -769,10 +769,10 @@ func _reset_final() -> void:
 ## Yapay zekâ ayarı: Destan'da maç sırası + zorluk payı, serbest maçta zorluk seviyesi.
 func _apply_ai() -> void:
 	if _campaign:
-		Campaign.apply_ai(ai, Campaign.ai_settings(Difficulty.campaign_ai_level(float(_cm.get("level", 0.0))),
-				str(_cm.get("style", ""))))
+		Campaign.apply_ai(ai, Difficulty.boost_ai(Campaign.ai_settings(Difficulty.campaign_ai_level(float(_cm.get("level", 0.0))),
+				str(_cm.get("style", "")))))
 	else:
-		Campaign.apply_ai(ai, Campaign.ai_settings(Difficulty.free_ai_level(), ""))
+		Campaign.apply_ai(ai, Difficulty.boost_ai(Campaign.ai_settings(Difficulty.free_ai_level(), "")))
 
 
 ## Umay'ın oku (basit çizim).

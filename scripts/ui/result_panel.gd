@@ -92,7 +92,10 @@ func show_result(title: String, won: bool, lines: Array, score_text: String, but
 	var tw := create_tween().set_ignore_time_scale(true).set_parallel(true)
 	tw.tween_property(self, "modulate:a", 1.0, 0.3)
 	if first:
-		first.grab_focus.call_deferred()
+		var fb: Button = first
+		(func() -> void:
+			if is_instance_valid(fb) and fb.is_inside_tree():
+				fb.grab_focus()).call_deferred()
 
 
 func hide_result() -> void:

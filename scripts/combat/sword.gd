@@ -47,6 +47,9 @@ var _swing_buffer: float = 0.0
 ## Kılıcın arkaya-yukarı kalkma (hazırlık) süresi ve öne-aşağı savrulma süresi (sn).
 ## Hazırlık: kılıç başlangıç açısına varana kadar bekler (en az / en fazla, sn). Böylece
 ## kılıç nerede olursa olsun vuruş hep aynı yerden başlar.
+## Art arda savurma yorgunluğu (zorluk ayarlar; 0 = yok): her savuruş ısı ekler, ısı yüksekse hazırlık uzar.
+@export var spam_fatigue: float = 0.0
+var _spam_heat: float = 0.0
 @export var swing_windup_min: float = 0.06
 @export var swing_windup_max: float = 0.25
 ## Başlangıç açısına "vardı" sayılma toleransı (derece).
@@ -272,7 +275,9 @@ func _physics_process(delta: float) -> void:
 			_swing_striking = false
 			_charge_time = 0.0
 			_charge_ratio = 0.0
+			_spam_heat += 1.0
 			_aim_swing_at_enemy()
+	_spam_heat = maxf(_spam_heat - delta * 1.3, 0.0)
 	if is_swinging():
 		_swing_time += delta
 		if not _swing_striking:
@@ -285,8 +290,9 @@ func _physics_process(delta: float) -> void:
 				_charge_time += delta
 			var start_err: float = absf(wrapf(_swing_start_angle() - rotation, -PI, PI))
 			var gm: float = _gear_mult()
-			var can_strike: bool = (_swing_time >= swing_windup_min * gm and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
-					or _swing_time >= swing_windup_max * gm
+			var fd: float = _fatigue_delay()
+			var can_strike: bool = (_swing_time >= swing_windup_min * gm + fd and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
+					or _swing_time >= swing_windup_max * gm + fd
 			# Tuş basılı kaldıkça vuruş yok; yalnızca bırakınca vurur.
 			if can_strike and not held:
 				_swing_striking = true
@@ -397,6 +403,13 @@ func _swing_target_angle() -> float:
 ## Biriken güce göre vuruş süresi (Uygur kabzası zincirde kısaltır).
 func _current_strike_time() -> float:
 	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio) * _gear_mult()
+
+
+## Hızlı art arda savuruşta hazırlık uzar (üçüncü hızlı savuruştan sonra belirgin; Zor'da en çok ~0.4 sn).
+func _fatigue_delay() -> float:
+	if spam_fatigue <= 0.0:
+		return 0.0
+	return spam_fatigue * clampf(_spam_heat - 1.6, 0.0, 3.0) * 0.12
 
 
 func _gear_mult() -> float:

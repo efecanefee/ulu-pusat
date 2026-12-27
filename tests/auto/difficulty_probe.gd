@@ -10,12 +10,16 @@ const EnemyAI := preload("res://scripts/ai/enemy_ai.gd")
 const SAVES := ["user://progress.cfg", "user://settings.cfg", "user://achievements.cfg"]
 
 var _secs: float = 40.0
+var _reps: int = 1
+var _sum: Dictionary = {}   # etiket -> [oyun, oyuncu puanı toplamı, rakip puanı toplamı, oyuncu galibiyeti]
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0 and args[0].is_valid_float():
 		_secs = float(args[0])
+	if args.size() > 1 and args[1].is_valid_int():
+		_reps = maxi(int(args[1]), 1)
 	_run.call_deferred()
 
 
@@ -93,6 +97,9 @@ func _probe(label: String, bot: String, campaign_tm: Array) -> void:
 	var ps: int = int(combat.call("get_score", player))
 	var es: int = int(combat.call("get_score", enemy))
 	_log("%s bot=%s player=%d enemy=%d time=%.0fs over=%s" % [label, bot, ps, es, t, str(combat.call("is_match_over"))])
+	var key: String = label + " " + bot
+	var a: Array = _sum.get(key, [0, 0, 0, 0])
+	_sum[key] = [a[0] + 1, a[1] + ps, a[2] + es, a[3] + (1 if ps > es else 0)]
 	Campaign.in_match = false
 
 
@@ -103,10 +110,14 @@ func _run() -> void:
 	for d in [0, 1, 2]:
 		_set_diff(d)
 		var dn: String = ["kolay", "normal", "zor"][d]
-		await _probe(dn + " serbest", "spam", [])
-		await _probe(dn + " ilk_oncu", "spam", [0, 0])
-		await _probe(dn + " ilk_oncu", "usta", [0, 0])
-		await _probe(dn + " 3.boy_sampiyon", "usta", [2, 3])
+		for r in _reps:
+			await _probe(dn + " serbest", "spam", [])
+			await _probe(dn + " ilk_oncu", "spam", [0, 0])
+			await _probe(dn + " ilk_oncu", "usta", [0, 0])
+			await _probe(dn + " 3.boy_sampiyon", "usta", [2, 3])
+	for k in _sum:
+		var a: Array = _sum[k]
+		_log("SUM %s games=%d avg_player=%.1f avg_enemy=%.1f player_wins=%d" % [k, a[0], float(a[1]) / a[0], float(a[2]) / a[0], a[3]])
 	_backup(true)
 	_log("done")
 	quit(0)
