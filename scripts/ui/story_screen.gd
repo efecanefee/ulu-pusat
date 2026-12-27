@@ -16,6 +16,7 @@ extends Control
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
+const Cinematic := preload("res://scripts/ui/story/cinematic.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const SpeakerPortrait := preload("res://scripts/ui/speaker_portrait.gd")
@@ -42,13 +43,12 @@ var _hint: Label
 var _title: Label
 var _question: Label
 var _choice_box: VBoxContainer
+var _cine: Control
 var _voice: AudioStreamPlayer
 var _art_info: Dictionary = {}
 
 
 func _ready() -> void:
-	if get_node_or_null("/root/Sfx"):
-		get_node("/root/Sfx").call("play_music", _music_for(Campaign.story_id))
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	# Kök Control tıkı yutmasın: fare tıkı _unhandled_input'a ulaşıp sayfayı ilerletsin.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -56,6 +56,22 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	_build()
 	Campaign.block_input(get_tree(), 0.35)
+	# 2.0: bazı sahnelerden önce kısa sinematik (atlanabilir).
+	if Cinematic.has_clip(Campaign.story_id):
+		_cine = Cinematic.new()
+		_cine.name = "Cinematic"
+		add_child(_cine)
+		_cine.finished.connect(_start_story)
+		_cine.play(Campaign.story_id)
+		return
+	_start_story()
+
+
+func _start_story() -> void:
+	_cine = null
+	if get_node_or_null("/root/Sfx"):
+		get_node("/root/Sfx").call("play_music", _music_for(Campaign.story_id))
+	Campaign.block_input(get_tree(), 0.3)
 	_load_scene(Campaign.story_id)
 
 
@@ -221,7 +237,7 @@ func _choose(ending_id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _choosing or _leaving or not is_inside_tree():
+	if _choosing or _leaving or _cine != null or not is_inside_tree():
 		return
 	if Campaign.input_blocked():  # önceki ekrandan taşan basışlar sayfa atlatmasın
 		get_viewport().set_input_as_handled()

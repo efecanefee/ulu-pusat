@@ -453,3 +453,17 @@ Ozan: Yedi boy, Kayra'yı bir başbuğ olarak değil, bir yoldaş olarak hatırl
 Ozan: Kimi boy onu sevdi, kimi ondan korktu. Bozkır ikisini de unutmadı. = Bard: Some tribes loved him, some feared him. The steppe forgot neither.
 Ozan: Boylar Kayra'nın gücünü hatırladı. Yüzünü hatırlayan pek olmadı. = Bard: The tribes remembered Kayra's strength. Few remembered his face.
 Yedi boyun hâli = The seven tribes, after
+// Sinematikler (cinematic.gd)
+Geçmek için Enter = Press Enter to skip
+Ozan anlatır: Ulu Bozkır'da yedi boy, eski bir töreyle yaşar. = The bard tells: on the Great Steppe, seven tribes live by an old custom.
+Kayra ile Umay, bahar şenliğinde nişanlanacaktı. = Kayra and Umay were to be betrothed at the spring festival.
+O gece Kara Tolun'un akıncıları obayı bastı. Umay götürüldü. = That night Kara Tolun's raiders struck the camp. Umay was taken.
+Yaşlı usta yolu gösterdi: yedi boyun turnuvası. = The old master showed the way: the tournament of the seven tribes.
+Bilge İnal paslı bir kılıç verdi. Adı Pusat'tı. = Bilge İnal gave him a rusty sword. Its name was Pusat.
+Kayra bir boy adına yemin etti. Destan başlıyor. = Kayra swore an oath for a tribe. The saga begins.
+Yedi tamga toplandı. Pusat her gece biraz daha parlıyor. = Seven tamgas gathered. Each night, Pusat glows a little brighter.
+Yolda karşılaşılan o adam hâlâ akıldan çıkmıyor. = The man met on the road is still on his mind.
+Rüyalarda yedi boy birbirine düşüyor. = In dreams, the seven tribes turn on each other.
+Bulutların üstünde dev kam davulu bekliyor: Kut Arenası. = Above the clouds the giant shaman drum waits: the Kut Arena.
+Umay demir kafeste. = Umay is in an iron cage.
+Pusat fısıldıyor: bu kez farklı olacak. = Pusat whispers: this time will be different.
