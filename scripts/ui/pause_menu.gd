@@ -73,43 +73,64 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 
+	# 2.1: maç arkada hafifçe kararır; soldan deri bir şerit kayarak gelir, üstünde başlık ve
+	# kutusuz menü satırları (ana menüyle aynı dil).
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.015, 0.01, 0.8)
+	dim.color = Color(0.02, 0.015, 0.01, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
+	var band := Control.new()
+	band.position = Vector2(0, 0)
+	band.size = Vector2(640, 1080)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.draw.connect(func() -> void:
+		UiStyle.draw_leather(band, Rect2(0, 0, 600, 1080), 0.96)
+		var d0 := Color(0, 0, 0, 0.0)
+		var d1 := Color(0, 0, 0, 0.55)
+		band.draw_polygon(PackedVector2Array([Vector2(300, 0), Vector2(600, 0), Vector2(600, 1080), Vector2(300, 1080)]),
+			PackedColorArray([d0, d1, d1, d0]))
+		band.draw_polygon(PackedVector2Array([Vector2(600, 0), Vector2(640, 0), Vector2(640, 1080), Vector2(600, 1080)]),
+			PackedColorArray([Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.6)]))
+		var g := Color(0.93, 0.76, 0.42)
+		band.draw_line(Vector2(598, 0), Vector2(598, 1080), Color(g, 0.85), 3.0)
+		band.draw_line(Vector2(590, 0), Vector2(590, 1080), Color(g, 0.3), 1.0)
+		for y in [120.0, 540.0, 960.0]:
+			band.draw_colored_polygon(PackedVector2Array([Vector2(598, y - 12), Vector2(608, y), Vector2(598, y + 12), Vector2(588, y)]), g))
+	_root.add_child(band)
+	band.position.x = -640.0
+	var tw := create_tween()
+	tw.tween_property(band, "position:x", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
-
-	# Bronz çerçeveli pencere içinde başlık ve düğmeler.
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(0.9))
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 60)
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_bottom", 40)
-	panel.add_child(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	margin.add_child(box)
+	box.position = Vector2(70, 0)
+	box.size = Vector2(500, 1080)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 2)
+	band.add_child(box)
 
 	var title := Label.new()
 	title.text = title_text
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 58)
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-	UiStyle.outline(title, 6)
+	UiStyle.title(title, 50)
 	box.add_child(title)
-	var rule := ColorRect.new()
-	rule.custom_minimum_size = Vector2(0, 2)
-	rule.color = Color(0.85, 0.66, 0.32, 0.45)
+	var rule := Control.new()
+	rule.custom_minimum_size = Vector2(440, 30)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.draw.connect(func() -> void:
+		var g := Color(0.93, 0.76, 0.42)
+		rule.draw_polygon(PackedVector2Array([Vector2(0, 14), Vector2(420, 14), Vector2(420, 15.5), Vector2(0, 15.5)]),
+			PackedColorArray([Color(g, 0.85), Color(g, 0.0), Color(g, 0.0), Color(g, 0.85)]))
+		rule.draw_colored_polygon(PackedVector2Array([Vector2(0, 8), Vector2(7, 14.75), Vector2(0, 21.5), Vector2(-7, 14.75)]), g))
 	box.add_child(rule)
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 6)
+	gap.custom_minimum_size = Vector2(0, 10)
 	box.add_child(gap)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 0)
+	var holder := MarginContainer.new()
+	holder.add_theme_constant_override("margin_left", -40)
+	holder.add_child(lines)
+	box.add_child(holder)
+	box = lines
 
 	_first_button = _button(box, "Devam  (Esc)", close)
 	_button(box, "Yeniden başla", func() -> void:
@@ -137,8 +158,8 @@ func _open_settings() -> void:
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(480, 66)
-	b.add_theme_font_size_override("font_size", 28)
+	b.custom_minimum_size = Vector2(520, 56)
+	UiStyle.menu_button(b, 27)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b

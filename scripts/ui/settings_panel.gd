@@ -57,8 +57,7 @@ func _build() -> void:
 	var title := Label.new()
 	title.text = "AYARLAR"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 52)
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	UiStyle.title(title, 50)
 	outer.add_child(title)
 	var rule := ColorRect.new()
 	rule.custom_minimum_size = Vector2(0, 2)
@@ -164,8 +163,8 @@ func _option() -> OptionButton:
 func _section(parent: Control, text: String) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 27)
-	l.add_theme_color_override("font_color", Color(0.95, 0.75, 0.4))
+	UiStyle.title(l, 25, Color(0.95, 0.75, 0.4))
+	l.add_theme_constant_override("outline_size", 4)
 	if parent.get_child_count() > 0:
 		var gap := Control.new()
 		gap.custom_minimum_size = Vector2(0, 6)

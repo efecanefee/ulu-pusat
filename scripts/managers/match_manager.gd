@@ -378,10 +378,10 @@ func _start_countdown() -> void:
 	_say_start()
 	if _rule_time_left > 0.0 and _timer_label == null:
 		_timer_label = Label.new()
-		_timer_label.position = Vector2(860.0, 116.0)
-		_timer_label.size = Vector2(200.0, 40.0)
+		_timer_label.position = Vector2(860.0, 0.0)  # skor levhasının üstü (alttaki duyuru yazısıyla çakışmasın)
+		_timer_label.size = Vector2(200.0, 36.0)
 		_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_timer_label.add_theme_font_size_override("font_size", 30)
+		_timer_label.add_theme_font_size_override("font_size", 26)
 		_timer_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
 		UiStyle.outline(_timer_label, 7)
 		$UI.add_child(_timer_label)

@@ -58,9 +58,10 @@ func _on_node_added(n: Node) -> void:
 func _hover(b: BaseButton, on: bool) -> void:
 	if not is_instance_valid(b) or b.disabled:
 		return
-	b.pivot_offset = b.size * 0.5
-	var tw := b.create_tween()
-	tw.tween_property(b, "scale", Vector2.ONE * (HOVER_SCALE if on else 1.0), 0.08)
+	if not b.has_meta("menu_line"):  # menü satırları büyümez (altın çizgi ve baklava yeter)
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE * (HOVER_SCALE if on else 1.0), 0.08)
 	if on and _now() > _quiet_until:
 		_sfx("ui_hover", -12.0, randf_range(0.97, 1.03))
 

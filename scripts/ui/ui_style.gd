@@ -337,5 +337,90 @@ static func apply_theme() -> void:
 		th.set_color("font_focus_color", t, Color(1.0, 0.93, 0.72))
 		th.set_color("font_outline_color", t, Color(0.05, 0.03, 0.02))
 		th.set_constant("outline_size", t, 6)
+	# Açılır listelerde yazı soldaki süs baklavasına binmesin.
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		var sb: StyleBox = th.get_stylebox(st, "OptionButton").duplicate()
+		sb.content_margin_left = 30.0
+		th.set_stylebox(st, "OptionButton", sb)
 	th.set_stylebox("panel", "Panel", panel_box(0.9))
 	th.set_stylebox("panel", "PanelContainer", panel_box(0.9))
+
+
+## Başlık yazı tipi (Cinzel); bütün ekran başlıkları aynı yazıyla görünsün.
+static var _title_font: Font = null
+
+
+static func title_font() -> Font:
+	if _title_font == null and ResourceLoader.exists("res://assets/fonts/Cinzel.ttf"):
+		_title_font = load("res://assets/fonts/Cinzel.ttf")
+	return _title_font
+
+
+## Etikete başlık görünümü: Cinzel, altın, koyu dış çizgi.
+static func title(lb: Label, size: int = 48, col: Color = Color(0.95, 0.8, 0.48)) -> void:
+	var f: Font = title_font()
+	if f:
+		lb.add_theme_font_override("font", f)
+	lb.add_theme_font_size_override("font_size", size)
+	lb.add_theme_color_override("font_color", col)
+	lb.add_theme_constant_override("outline_size", maxi(4, size / 7))
+	lb.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.85))
+
+
+## Menü satırı (ana menü, duraklatma): kutu yok; Cinzel yazı, üzerine gelince/seçilince altın renk,
+## solda parlayan baklava ve altında sağa doğru sönen altın çizgi.
+static func menu_button(b: Button, size: int = 30, align_left: bool = true) -> void:
+	var empty := StyleBoxEmpty.new()
+	empty.content_margin_left = 40.0 if align_left else 0.0
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(st, empty)
+	var f: Font = title_font()
+	if f:
+		b.add_theme_font_override("font", f)
+	b.add_theme_font_size_override("font_size", size)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT if align_left else HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_color_override("font_color", Color(0.86, 0.82, 0.74))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.52))
+	b.add_theme_color_override("font_focus_color", Color(1.0, 0.86, 0.52))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.95, 0.75))
+	b.add_theme_color_override("font_hover_pressed_color", Color(1.0, 0.95, 0.75))
+	b.add_theme_color_override("font_outline_color", Color(0.02, 0.015, 0.01, 0.9))
+	b.add_theme_constant_override("outline_size", 7)
+	b.set_meta("menu_line", true)
+	b.mouse_entered.connect(b.queue_redraw)
+	b.mouse_exited.connect(b.queue_redraw)
+	b.focus_entered.connect(b.queue_redraw)
+	b.focus_exited.connect(b.queue_redraw)
+	b.draw.connect(func() -> void:
+		var on: bool = b.is_hovered() or b.has_focus()
+		if not on:
+			return
+		var cy: float = b.size.y * 0.5
+		var x0: float = 14.0
+		var gold := Color(1.0, 0.82, 0.45)
+		# Baklava.
+		var d := 7.0
+		if align_left:
+			b.draw_colored_polygon(PackedVector2Array([Vector2(x0, cy - d), Vector2(x0 + d, cy), Vector2(x0, cy + d), Vector2(x0 - d, cy)]), gold)
+			b.draw_circle(Vector2(x0, cy), 14.0, Color(1.0, 0.75, 0.35, 0.15))
+		# Alt çizgi: soldan sağa sönen.
+		var y: float = b.size.y - 6.0
+		var w: float = minf(b.size.x - 40.0, 420.0)
+		var clear := Color(gold, 0.0)
+		var solid := Color(gold, 0.9)
+		if align_left:
+			b.draw_polygon(PackedVector2Array([Vector2(40, y), Vector2(40 + w, y), Vector2(40 + w, y + 2), Vector2(40, y + 2)]),
+				PackedColorArray([solid, clear, clear, solid]))
+		else:
+			var cx: float = b.size.x * 0.5
+			b.draw_polygon(PackedVector2Array([Vector2(cx - w * 0.5, y), Vector2(cx, y), Vector2(cx, y + 2), Vector2(cx - w * 0.5, y + 2)]),
+				PackedColorArray([clear, solid, solid, clear]))
+			b.draw_polygon(PackedVector2Array([Vector2(cx, y), Vector2(cx + w * 0.5, y), Vector2(cx + w * 0.5, y + 2), Vector2(cx, y + 2)]),
+				PackedColorArray([solid, clear, clear, solid])))
+
+
+## Türkçede büyük harf: "i" → "İ" (Godot'nun to_upper'ı "I" yapar: "ÇEVIK" gibi yanlışlar çıkar).
+static func upper(s: String) -> String:
+	if TranslationServer.get_locale().begins_with("tr"):
+		s = s.replace("i", "İ")
+	return s.to_upper()

@@ -90,9 +90,9 @@ func _select(i: int, instant: bool = false) -> void:
 	_name_label.text = tr(t.display_name)
 	_name_label.add_theme_color_override("font_color", t.accent_color.lightened(0.35))
 	_tag_label.text = tr(t.tagline)
-	var chips: String = tr(t.playstyle).to_upper()
+	var chips: String = UiStyle.upper(tr(t.playstyle))
 	if t.recommended:
-		chips += "   ·   " + tr("Önerilen").to_upper()
+		chips += "   ·   " + UiStyle.upper(tr("Önerilen"))
 	_chips.text = chips
 	_history_label.text = tr(t.history)
 	_ingame_label.text = tr(t.in_game)
@@ -461,10 +461,8 @@ func _draw_hero() -> void:
 	var lk: Dictionary = _look(t)
 	var feet := Vector2(1270, 870) - _parallax * Vector2(8, 4)
 	# Zemin gölgesi ve ayak altında ışık.
-	_hero.draw_set_transform(feet, 0.0, Vector2(1.0, 0.18))
-	_hero.draw_circle(Vector2.ZERO, 190.0, Color(0, 0, 0, 0.32))
-	_hero.draw_circle(Vector2.ZERO, 120.0, Color(0, 0, 0, 0.28))
-	_hero.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Yumuşak kenarlı gölge (ışık dokusunun siyah hâli, yassı).
+	_hero.draw_texture_rect(_glow, Rect2(feet - Vector2(230, 34), Vector2(460, 68)), false, Color(0, 0, 0, 0.75))
 	var breath: float = sin(_time * 1.8) * 3.0
 	var sc: float = 3.7
 	# draw_figure: merkez, ayakların 40*VIS birim yukarısı.

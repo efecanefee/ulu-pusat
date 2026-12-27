@@ -154,8 +154,7 @@ func _build() -> void:
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(glow)
 	var title := _label(tr("TEÇHİZAT"), Vector2(LEFT.position.x, 46), Vector2(900, 80), 58)
-	title.add_theme_color_override("font_color", GOLD)
-	UiStyle.outline(title)
+	UiStyle.title(title, 58, GOLD)
 	UiStyle.divider(self, LEFT.position.x + 200.0, 108.0, 400.0)
 	var sub := _label(tr("Boyun: %s") % tr(str(_tribe.get("display_name"))) + "   ·   " \
 		+ tr("Kılıcın her zaman Pusat'tır. Teçhizat, Destan'da o boyun şampiyonunu yenince açılır."),
@@ -399,7 +398,7 @@ func _draw_preview() -> void:
 	for i in 3:
 		var e: EquipmentData = shown[i]
 		var y: float = r.size.y - 180 + i * 52
-		_text(ci, tr(Equipment.SLOT_NAMES[i]).to_upper(), Vector2(44, y + 16), 14, GOLD_DIM, 200, 1)
+		_text(ci, UiStyle.upper(tr(Equipment.SLOT_NAMES[i])), Vector2(44, y + 16), 14, GOLD_DIM, 200, 1)
 		_text(ci, tr(e.display_name) if e else "-", Vector2(44, y + 40), 21, Color(0.96, 0.93, 0.86), r.size.x - 80, 1)
 
 

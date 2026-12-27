@@ -6,6 +6,7 @@ extends Control
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
 const TRAINING_SCENE := "res://scenes/main/training.tscn"
 const EQUIPMENT_SCENE := "res://scenes/main/equipment.tscn"
@@ -32,74 +33,72 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	# 2.1: anahtar resim bütün ekranı kaplar (yavaşça yaklaşır, fareyle hafif derinlik), üstünde
+	# dolaşan ışık ve yükselen kıvılcımlar. Menü solda, resmin sakin tarafında; kutusuz satırlar.
+	_glow = _radial()
 	_bg = Control.new()
-	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bg.size = Vector2(1920, 1080)
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg.draw.connect(_draw_bg)
 	add_child(_bg)
-	_build_cover()
+	for i in 70:
+		_embers.append(_ember(true))
 
-	# Sol sütun (kapak resminin solu): logo, alt başlık, durum yazısı ve düğmeler tek bir dikey kutuda,
-	# sütunun ortasında. Hiçbir şey üst üste binmez; çözünürlük değişse de tuval 1920x1080 kalır.
-	var column := CenterContainer.new()
-	column.position = Vector2.ZERO
-	column.size = Vector2(_menu_w(), 1080)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(column)
 	var stack := VBoxContainer.new()
+	stack.position = Vector2(160, 0)
+	stack.size = Vector2(760, 1080)
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_theme_constant_override("separation", 6)
-	column.add_child(stack)
+	stack.add_theme_constant_override("separation", 4)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stack)
 
 	if ResourceLoader.exists("res://assets/ui/logo.png"):
 		var logo := TextureRect.new()
 		logo.texture = load("res://assets/ui/logo.png")
-		logo.custom_minimum_size = Vector2(720, 212)
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		logo.size = Vector2(600, 176)
+		logo.position = Vector2(-42, 0)  # resmin kendi kenar boşluğu: harfler alt satırlarla hizalansın
 		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stack.add_child(logo)
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(600, 176)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(logo)
+		stack.add_child(holder)
 	else:
 		var title := Label.new()
 		title.text = "ULU PUSAT"
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size", 120)
-		title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
-		title.add_theme_constant_override("outline_size", 16)
-		title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+		UiStyle.title(title, 110)
 		stack.add_child(title)
 	var sub := Label.new()
-	sub.text = "Başbuğluk Toyu"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 32)
-	sub.add_theme_color_override("font_color", Color(0.9, 0.86, 0.78))
+	sub.text = tr("Başbuğluk Toyu")
+	UiStyle.title(sub, 30, Color(0.92, 0.88, 0.8))
 	sub.add_theme_constant_override("outline_size", 8)
-	sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	stack.add_child(sub)
-	# Süs çizgisi: alt başlık ile düğmeler arasında.
-	var rule := ColorRect.new()
-	rule.custom_minimum_size = Vector2(0, 2)
-	rule.color = Color(0.86, 0.68, 0.3, 0.6)
-	var rule_box := CenterContainer.new()
-	rule.custom_minimum_size = Vector2(320, 2)
-	rule_box.add_child(rule)
-	stack.add_child(rule_box)
+	var rule := Control.new()
+	rule.custom_minimum_size = Vector2(560, 26)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.draw.connect(func() -> void:
+		var g := Color(0.93, 0.76, 0.42)
+		rule.draw_polygon(PackedVector2Array([Vector2(0, 12), Vector2(520, 12), Vector2(520, 13.5), Vector2(0, 13.5)]),
+			PackedColorArray([Color(g, 0.85), Color(g, 0.0), Color(g, 0.0), Color(g, 0.85)]))
+		rule.draw_colored_polygon(PackedVector2Array([Vector2(0, 6), Vector2(7, 12.75), Vector2(0, 19.5), Vector2(-7, 12.75)]), g))
+	stack.add_child(rule)
 	var status := Label.new()
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 20)
-	status.add_theme_color_override("font_color", Color(0.82, 0.8, 0.7))
+	status.add_theme_font_size_override("font_size", 21)
+	status.add_theme_color_override("font_color", Color(0.9, 0.84, 0.7))
 	status.add_theme_constant_override("outline_size", 6)
-	status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	stack.add_child(status)
-
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 14)
+	spacer.custom_minimum_size = Vector2(0, 18)
 	stack.add_child(spacer)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	var box_center := CenterContainer.new()
-	box_center.add_child(box)
-	stack.add_child(box_center)
+	box.add_theme_constant_override("separation", 2)
+	var box_holder := MarginContainer.new()
+	box_holder.add_theme_constant_override("margin_left", -40)
+	box_holder.add_child(box)
+	stack.add_child(box_holder)
 
 	var active: bool = Campaign.is_active() and not Campaign.is_finished()
 	if active:
@@ -122,9 +121,11 @@ func _build() -> void:
 		get_tree().quit())
 	var ver := Label.new()
 	ver.text = "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
-	ver.position = Vector2(24, 1036)
-	ver.add_theme_font_size_override("font_size", 18)
-	ver.modulate = Color(0.75, 0.72, 0.65, 0.7)
+	ver.position = Vector2(1780, 1040)
+	ver.size = Vector2(120, 24)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver.add_theme_font_size_override("font_size", 16)
+	ver.modulate = Color(0.85, 0.8, 0.7, 0.6)
 	add_child(ver)
 
 
@@ -142,75 +143,32 @@ func _open_settings() -> void:
 	panel.connect("closed", func() -> void: _first.grab_focus())
 
 
-## Kapak resmi (Figma kitap kapağı): bulanık hâli tüm ekran, net hâli sağda dikey. Yoksa eski çizim kalır.
-const COVER := "res://assets/ui/kapak.jpg"
+const KEY_ART := "res://assets/ui/ana_menu.jpg"
 const COVER_BG := "res://assets/ui/kapak_bg.jpg"
-const COVER_W := 720.0
-var _has_cover: bool = false
+var _art: Texture2D
+var _glow: Texture2D
+var _embers: Array = []
+var _parallax := Vector2.ZERO
 
 
-func _menu_w() -> float:
-	return 1920.0 - COVER_W if _has_cover else 1920.0
+func _radial() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.35, Color(1, 1, 1, 0.45))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 256
+	return t
 
 
-func _build_cover() -> void:
-	if not (ResourceLoader.exists(COVER) and ResourceLoader.exists(COVER_BG)):
-		return
-	_has_cover = true
-	var bg := TextureRect.new()
-	bg.texture = load(COVER_BG) as Texture2D
-	bg.position = Vector2.ZERO
-	bg.size = Vector2(1920, 1080)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	var art := TextureRect.new()
-	art.texture = load(COVER) as Texture2D
-	art.position = Vector2(1920.0 - COVER_W, 0)
-	art.size = Vector2(COVER_W, 1080)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(art)
-	# Resmin sol kenarı arka plana yumuşakça karışır (keskin dikiş olmasın): saydamlık maskesi.
-	var sh := Shader.new()
-	sh.code = """shader_type canvas_item;
-uniform float fade = 0.42;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float a = smoothstep(0.0, fade, UV.x);
-	c.a *= a * a * (3.0 - 2.0 * a);
-	COLOR = c * COLOR;
-}"""
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	art.material = mat
-	art.position = Vector2(1920.0 - COVER_W - 160.0, 0)
-	art.size = Vector2(COVER_W + 160.0, 1080)
-	# Bulanık arka plan daha koyu ve sade (lekeler kirli görünmesin), kenarlarda hafif karartma.
-	bg.modulate = Color(0.5, 0.46, 0.43)
-	var vg := Gradient.new()
-	vg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	vg.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.15), Color(0, 0, 0, 0.6)])
-	var vt := GradientTexture2D.new()
-	vt.gradient = vg
-	vt.fill = GradientTexture2D.FILL_RADIAL
-	vt.fill_from = Vector2(0.35, 0.45)
-	vt.fill_to = Vector2(1.05, 1.0)
-	vt.width = 256
-	vt.height = 144
-	var vignette := TextureRect.new()
-	vignette.texture = vt
-	vignette.size = Vector2(1920, 1080)
-	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vignette.stretch_mode = TextureRect.STRETCH_SCALE
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(vignette)
-	move_child(vignette, art.get_index())
-	var tw := create_tween().set_loops()
-	tw.tween_property(art, "modulate", Color(1.06, 1.02, 0.96), 3.0).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(art, "modulate", Color(1, 1, 1), 3.0).set_trans(Tween.TRANS_SINE)
+func _ember(anywhere: bool) -> Array:
+	var p := Vector2(randf_range(700, 1920), randf() * 1080.0 if anywhere else 1100.0)
+	return [p, Vector2(randf_range(-18, 6), randf_range(-70, -30)), randf_range(1.2, 3.2), randf() * TAU]
 
 
 func _continue() -> void:
@@ -232,8 +190,8 @@ func _new_campaign() -> void:
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(460, 60)
-	b.add_theme_font_size_override("font_size", 28)
+	b.custom_minimum_size = Vector2(560, 58)
+	UiStyle.menu_button(b, 30)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
@@ -258,20 +216,47 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if not _has_cover:
-		_bg.queue_redraw()
+	var vp: Vector2 = get_viewport_rect().size
+	var m: Vector2 = get_viewport().get_mouse_position() / maxf(vp.x, 1.0) * 1920.0
+	var want: Vector2 = ((m - Vector2(960, 540)) / Vector2(960, 540)).clamp(Vector2(-1, -1), Vector2(1, 1))
+	_parallax = _parallax.lerp(want, clampf(delta * 2.0, 0.0, 1.0))
+	for e in _embers:
+		var p: Vector2 = e[0]
+		p += (e[1] as Vector2) * delta + Vector2(sin(_time * 1.4 + e[3]) * 14.0 * delta, 0)
+		e[0] = p
+		if p.y < -20.0:
+			var n: Array = _ember(false)
+			e[0] = n[0]
+			e[1] = n[1]
+	_bg.queue_redraw()
 
 
 func _draw_bg() -> void:
-	if _has_cover:
-		return
-	_bg.draw_rect(Rect2(0, 0, 1920, 1080), Color(0.06, 0.07, 0.1))
-	# Dev kam davulu (arena) silüeti.
-	var c := Vector2(960, 1250)
-	_bg.draw_circle(c, 620, Color(0.12, 0.1, 0.09))
-	_bg.draw_arc(c, 620, PI, TAU, 64, Color(0.75, 0.6, 0.3, 0.6), 6.0)
-	_bg.draw_arc(c, 560, PI, TAU, 64, Color(0.75, 0.6, 0.3, 0.25), 3.0)
-	for i in 30:
-		var x: float = fmod(i * 311.0, 1920.0)
-		var y: float = fmod(i * 157.0 + _time * 12.0, 1080.0)
-		_bg.draw_circle(Vector2(x, 1080.0 - y), 2.0, Color(1.0, 0.7, 0.3, 0.35))
+	if _art == null:
+		var path: String = KEY_ART if ResourceLoader.exists(KEY_ART) else COVER_BG
+		_art = UiStyle.cover_thumb(load(path) as Texture2D, Vector2(1920, 1080)) if ResourceLoader.exists(path) else null
+	_bg.draw_rect(Rect2(0, 0, 1920, 1080), Color(0.03, 0.025, 0.02))
+	if _art:
+		var z: float = 1.05 + 0.025 * sin(_time * 0.1)
+		var sz := Vector2(1920, 1080) * z
+		var off: Vector2 = (Vector2(1920, 1080) - sz) * 0.5 - _parallax * Vector2(24, 12)
+		_bg.draw_texture_rect(_art, Rect2(off, sz), false, Color(0.92, 0.9, 0.88))
+	# Güneşin dolaşan ışığı.
+	var sun := Vector2(1440 + sin(_time * 0.2) * 30.0, 250 + cos(_time * 0.15) * 14.0) - _parallax * 14.0
+	var pulse: float = 0.85 + 0.15 * sin(_time * 0.8)
+	_bg.draw_texture_rect(_glow, Rect2(sun - Vector2(760, 760), Vector2(1520, 1520)), false, Color(1.0, 0.7, 0.4, 0.14 * pulse))
+	_bg.draw_texture_rect(_glow, Rect2(sun - Vector2(240, 240), Vector2(480, 480)), false, Color(1.0, 0.85, 0.6, 0.12 * pulse))
+	# Menünün arkası: soldan sağa açılan karartma, altta ve üstte hafif karartma.
+	var d0 := Color(0.02, 0.012, 0.008, 0.92)
+	var d1 := Color(0.02, 0.012, 0.008, 0.0)
+	_bg.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1100, 0), Vector2(1100, 1080), Vector2(0, 1080)]),
+		PackedColorArray([d0, d1, d1, d0]))
+	_bg.draw_polygon(PackedVector2Array([Vector2(0, 860), Vector2(1920, 860), Vector2(1920, 1080), Vector2(0, 1080)]),
+		PackedColorArray([d1, d1, Color(d0, 0.7), Color(d0, 0.7)]))
+	_bg.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 160), Vector2(0, 160)]),
+		PackedColorArray([Color(d0, 0.45), Color(d0, 0.45), d1, d1]))
+	for e in _embers:
+		var p: Vector2 = (e[0] as Vector2) - _parallax * 30.0
+		var tw: float = 0.6 + 0.4 * sin(_time * 3.0 + e[3])
+		_bg.draw_circle(p, e[2] * 2.6, Color(1.0, 0.55, 0.2, 0.1 * tw))
+		_bg.draw_circle(p, e[2] * 0.7, Color(1.0, 0.85, 0.5, 0.85 * tw))
