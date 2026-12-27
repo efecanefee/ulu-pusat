@@ -20,10 +20,10 @@ func _grab() -> void:
 	var p: Node2D = _mm.get("player")
 	var img: Image = root.get_texture().get_image()
 	var c: Vector2 = p.get_global_transform_with_canvas().origin
-	var r := Rect2i(int(c.x) - 110, int(c.y) - 170, 220, 260)
+	var r := Rect2i(int(c.x) - 90, int(c.y) - 150, 180, 220)
 	r = r.intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
 	var sub: Image = img.get_region(r)
-	sub.resize(sub.get_width() * 2, sub.get_height() * 2, Image.INTERPOLATE_LANCZOS)
+	sub.resize(sub.get_width() * 3, sub.get_height() * 3, Image.INTERPOLATE_LANCZOS)
 	_frames.append(sub)
 
 
@@ -38,6 +38,13 @@ func _run() -> void:
 		enemy_ai.set("enabled", false)
 		enemy_ai.process_mode = Node.PROCESS_MODE_DISABLED
 	await _wait(230)
+	if _mm.get("ai"):
+		_mm.get("ai").set("enabled", false)
+		_mm.get("ai").process_mode = Node.PROCESS_MODE_DISABLED
+	var en: Node2D = _mm.get("enemy")
+	if en:
+		en.global_position.x += 500.0
+	await _wait(30)
 	await _grab()  # dururken
 	Input.action_press("move_right")
 	await _wait(14)
@@ -58,6 +65,16 @@ func _run() -> void:
 	await _wait(20)
 	await _grab()  # savunma
 	Input.action_release("guard")
+	await _wait(20)
+	Input.action_press("jump")
+	await _wait(10)
+	Input.action_release("jump")
+	await _grab()  # zıplama
+	await _wait(80)
+	var pl: Node = _mm.get("player")
+	pl.set("down_time", 3.0)
+	await _wait(30)
+	await _grab()  # yere yığılmış
 	var w := 0
 	var h := 0
 	for f in _frames:

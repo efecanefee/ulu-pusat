@@ -17,12 +17,13 @@ const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 const BODY_LIFT := 10.0
 const HIP_Y := 10.0 - BODY_LIFT
 const SHOULDER_Y := -13.0 - BODY_LIFT
+const SHOULDER_X := 2.0    # yandan görünüş: iki omuz gövdenin ortasında, biri öne biri arkaya az kaymış
 const LEG_LEN := 21.0      # üst ve alt bacak
 const ARM_LEN := 16.0      # üst kol ve ön kol
 const LIMB_W := 7.0
 ## Başın merkezi (yükseltilmiş). HEAD_C0: gövde çiziminin kendi (yükseltilmemiş) koordinatında.
-const HEAD_C0 := Vector2(0, -28)
-const HEAD_C := Vector2(0, -28 - BODY_LIFT)
+const HEAD_C0 := Vector2(0, -32)
+const HEAD_C := Vector2(0, -32 - BODY_LIFT)
 const HEAD_R := 11.0
 const DEFAULT_SKIN := Color(0.92, 0.76, 0.60)
 ## Çizim büyütmesi: figür fizik kutusundan (40x80) büyük çizilir; ayaklar kutunun altında kalır,
@@ -80,8 +81,8 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 
 	var hip_back := Vector2(-face * 4.0, HIP_Y)
 	var hip_front := Vector2(face * 4.0, HIP_Y)
-	var sh_free := Vector2(-face * 6.0, SHOULDER_Y)
-	var sh_main := Vector2(face * 6.0, SHOULDER_Y)
+	var sh_free := Vector2(-face * SHOULDER_X, SHOULDER_Y)
+	var sh_main := Vector2(face * SHOULDER_X, SHOULDER_Y)
 	var knee_dir := Vector2(face, 0.0)
 
 	var limbs: bool = not pose.get("no_limbs", false)
@@ -268,11 +269,11 @@ static func _limb_ink(ci: CanvasItem, pts: Array, col: Color, w: float, end_r: f
 ## Menü duruşları (kavim seçimi her boya kendi duruşunu verir):
 ## [ön el, arka el, arka ayak, ön ayak, kılıç yönü]. 0 = teçhizat ekranındaki varsayılan duruş.
 const MENU_POSES := [
-	[Vector2(15, -4), Vector2(-11, 7), Vector2(-13, 40), Vector2(12, 40), Vector2(0.56, -0.83)],   # 0 kılıç önde, yukarı
-	[Vector2(14, 4), Vector2(-12, 6), Vector2(-15, 40), Vector2(14, 40), Vector2(0.55, 0.83)],    # 1 kılıç aşağıda, sakin bekleyiş
-	[Vector2(13, -2), Vector2(7, 1), Vector2(-17, 40), Vector2(15, 40), Vector2(0.42, -0.91)],  # 2 iki elle tutuş, geniş duruş
-	[Vector2(17, -10), Vector2(-9, -2), Vector2(-18, 40), Vector2(16, 40), Vector2(0.94, -0.33)],  # 3 kılıç ileri uzanmış, saldırıya hazır
-	[Vector2(12, 0), Vector2(-12, 8), Vector2(-11, 40), Vector2(10, 40), Vector2(0.17, -0.98)],   # 4 kılıç dik, selam
+	[Vector2(15, -4), Vector2(16, 0), Vector2(-13, 40), Vector2(12, 40), Vector2(0.56, -0.83)],   # 0 kılıç önde, yukarı
+	[Vector2(14, 4), Vector2(15, 2), Vector2(-15, 40), Vector2(14, 40), Vector2(0.55, 0.83)],    # 1 kılıç aşağıda, sakin bekleyiş
+	[Vector2(13, -2), Vector2(9, 1), Vector2(-17, 40), Vector2(15, 40), Vector2(0.42, -0.91)],  # 2 iki elle tutuş, geniş duruş
+	[Vector2(17, -10), Vector2(15, -3), Vector2(-18, 40), Vector2(16, 40), Vector2(0.94, -0.33)],  # 3 kılıç ileri uzanmış, saldırıya hazır
+	[Vector2(12, 0), Vector2(15, 3), Vector2(-11, 40), Vector2(10, 40), Vector2(0.17, -0.98)],   # 4 kılıç dik, selam
 ]
 
 
@@ -288,7 +289,7 @@ static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgea
 		"xf": Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center),
 	}
 	# Kılıç, boyalı yumruğun içinden geçer: yumruk ön kol resminin ucunda, el noktasının biraz ötesindedir.
-	var j: Array[Vector2] = ik(Vector2(6, SHOULDER_Y), hand, ARM_LEN, ARM_LEN, Vector2(0.2, 1.0))
+	var j: Array[Vector2] = ik(Vector2(SHOULDER_X, SHOULDER_Y), hand, ARM_LEN, ARM_LEN, Vector2(0.2, 1.0))
 	var grip: Vector2 = hand + (hand - j[0]).normalized() * ARM_LEN * 0.16
 	var sd: Vector2 = (mp[4] as Vector2).normalized()
 	ci.draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center) * vis_xf())

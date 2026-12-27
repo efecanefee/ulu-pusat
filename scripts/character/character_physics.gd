@@ -784,9 +784,10 @@ func _update_limb_pose(delta: float) -> void:
 	else:
 		_hand_main = Vector2(face * 12.0, -6.0 - FighterArt.BODY_LIFT)
 	# Boştaki el: yürürken sallanır, havada dengeye açılır, savunmada kabzaya gelir.
-	var g_free := Vector2(-face * (8.0 + 3.0 * idle_k) - sin(_walk_phase) * 7.0 * speed_k,
-		4.0 - FighterArt.BODY_LIFT + sin(_breath_t * 2.3 + 0.8) * 1.6 * idle_k - 3.0 * idle_k)
-	var a_free := Vector2(-face * 22.0, -22.0 - FighterArt.BODY_LIFT)
+	# Yandan görünüşte arka kol da önde: yumruk göğsün önünde, dirsek aşağıda (dövüş duruşu).
+	var g_free := Vector2(face * (14.0 + 1.0 * idle_k) - sin(_walk_phase) * 3.0 * speed_k,
+		-1.0 - FighterArt.BODY_LIFT + sin(_breath_t * 2.3 + 0.8) * 1.2 * idle_k)
+	var a_free := Vector2(face * 13.0, -8.0 - FighterArt.BODY_LIFT)
 	var free: Vector2 = g_free.lerp(a_free, _air_blend)
 	if guard_held:
 		free = _hand_main + Vector2(-face * 4.0, 5.0)

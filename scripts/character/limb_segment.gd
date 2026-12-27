@@ -28,6 +28,9 @@ var sprite: Texture2D
 var sprite_lower: bool = false
 ## Teçhizat çizimi için parça adı: upper_arm / forearm / thigh / shin.
 var gear_part: String = ""
+## Yalnızca çizim: ön kolun ucu bu yerel noktaya uzatılır (yumruk kılıcın kabzasını tutsun).
+## Vector2.ZERO ise parça kendi boyunda çizilir. Fizik ve isabet alanı değişmez.
+var draw_tip: Vector2 = Vector2.ZERO
 
 var _snap_pending: bool = false
 var _snap_xf: Transform2D
@@ -94,11 +97,12 @@ func _draw() -> void:
 			if t is Color:
 				tint = t
 		var arm_style: int = int(fighter.get("armor_style")) if fighter else 0
+		var tip: Vector2 = draw_tip if draw_tip != Vector2.ZERO else Vector2(length, 0.0)
 		FighterSprites.draw_limb(self, Transform2D.IDENTITY, FighterSprites.worn(gear_part, sprite, arm_style), Vector2.ZERO,
-			Vector2(length, 0.0), face, sprite_lower, tint, FighterSprites.worn_wmul(gear_part, sprite, arm_style))
+			tip, face, sprite_lower, tint, FighterSprites.worn_wmul(gear_part, sprite, arm_style))
 		if fighter and gear_part != "":
 			FighterSprites.gear_tint = tint
-			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, Vector2.ZERO, Vector2(length, 0.0),
+			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, Vector2.ZERO, tip,
 				int(fighter.get("armor_style")), face)
 		return
 	# Aşama 9: koyu kenar çizgisi + gövdeyle aynı ışıkta ince parlak şerit.

@@ -25,6 +25,15 @@ const TORSO_H := 44.0        # gövde resminin yüksekliği (etek dahil)
 const HEAD_SIZE := 27.0      # kafatası kutusunun uzun kenarı bu boya ölçeklenir
 const LIMB_WIDTH_MUL := 1.15 # kol/bacak resimlerinin kalınlık çarpanı
 const LOWER_EXTRA := 1.32    # ön kol/baldır resmi parçadan bu kadar uzun (el ve çizme taşar)
+## Gövde resimleri yandan çizilir (boyun dahil). TORSO_CAP: omuz yuvarlağının resimdeki [x, y] oranı;
+## bu nokta omuz eklemine (SHOULDER_C), resmin alt kenarı eteğin bitişine oturur.
+const TORSO_CAP := {
+	"gokturk": [0.467, 0.17], "uygur": [0.416, 0.15], "kipcak": [0.435, 0.18], "hun": [0.486, 0.20],
+	"pecenek": [0.434, 0.19], "karluk": [0.483, 0.17], "karluk_kadin": [0.435, 0.19], "selcuklu": [0.388, 0.17],
+	"kara_tolun": [0.355, 0.17], "armor_1": [0.391, 0.20], "armor_2": [0.38, 0.18],
+}
+const SHOULDER_C := Vector2(0.0, -13.0)  # omuz eklemi (gövde çizim uzayı)
+const TORSO_DEPTH := 1.42  # yan gövde kalın kolların arkasında ince kalmasın
 
 ## Koyu dış kontur kalınlığı (çizim birimi): savaşçı boyalı arka plandan ayrışsın.
 const OUTLINE := 1.3
@@ -126,6 +135,7 @@ static func get_set(id: String) -> Dictionary:
 			break
 		s[p] = load(path)
 	if not s.is_empty():
+		s["id"] = id
 		var tex: Texture2D = s["head"]
 		var sk: Array = SKULL.get(id, [0, 0, tex.get_width(), tex.get_height()])
 		s["skull"] = Rect2(sk[0], sk[1], sk[2] - sk[0], sk[3] - sk[1])
@@ -156,21 +166,25 @@ static func draw_limb(ci: CanvasItem, base: Transform2D, tex: Texture2D, a: Vect
 	ci.draw_set_transform_matrix(base)
 
 
+## Yandan gövde resminin çizim kutusu: omuz yuvarlağı omuz eklemine, alt kenar `bottom` hizasına.
+static func torso_rect(tex: Texture2D, id: String, bottom: float) -> Rect2:
+	var cap: Array = TORSO_CAP.get(id, [0.4, 0.18])
+	var h: float = (bottom - SHOULDER_C.y) / (1.0 - float(cap[1]))
+	var w: float = h * float(tex.get_width()) / float(tex.get_height()) * TORSO_DEPTH
+	return Rect2(SHOULDER_C.x - w * float(cap[0]), bottom - h, w, h)
+
+
 ## Gövde ve başı çizer. up: gövde çiziminin dönüşümü (fighter_art'taki "up").
 static func draw_body(ci: CanvasItem, up: Transform2D, s: Dictionary, face: float, head_c: Vector2,
 		tint: Color, down: bool, armor: int = 0) -> void:
 	var mirror: Transform2D = up * Transform2D(0.0, Vector2(1.0 if face >= 0.0 else -1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(mirror)
-	var torso: Texture2D = s["torso"]
-	var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
 	var worn_torso: Texture2D = armor_tex(armor, "torso")
 	if worn_torso:
 		# Zırh giyilir: kavmin gövde resmi yerine zırhlı gövde çizilir (üst üste iki kat değil).
-		var pw: float = maxf(tw * ARMOR_TORSO_W, TORSO_H * float(worn_torso.get_width()) / float(worn_torso.get_height()))
-		var ph: float = TORSO_H * ARMOR_TORSO_H
-		_tex_living(ci, worn_torso, Rect2(-pw * 0.5, TORSO_TOP - (ph - TORSO_H) * 0.3, pw, ph), tint * GEAR_DIM, face)
+		_tex_living(ci, worn_torso, torso_rect(worn_torso, "armor_%d" % armor, ARMOR_BOTTOM), tint * GEAR_DIM, face)
 	else:
-		_tex_living(ci, torso, Rect2(-tw * 0.5, TORSO_TOP, tw, TORSO_H), tint, face)
+		_tex_living(ci, s["torso"], torso_rect(s["torso"], String(s.get("id", "")), TORSO_TOP + TORSO_H), tint, face)
 	var head: Texture2D = s["head"]
 	var sk: Rect2 = s["skull"]
 	var k: float = HEAD_SIZE / maxf(maxf(sk.size.x, sk.size.y), 1.0)
@@ -201,9 +215,8 @@ const GEAR_INK := Color(0.05, 0.035, 0.025, 0.95)
 const HELMET_FIT := {
 	7: [0.689, 0.405, 2.55], 3: [0.546, 0.93, 1.36], 6: [0.58, 0.93, 1.35],
 }
-## Zırh gövdesi kavmin gövde resmini örtsün: genişlik kavim gövdesinin bu katı, boy TORSO_H'nin bu katı.
-const ARMOR_TORSO_W := 0.96
-const ARMOR_TORSO_H := 1.12
+## Zırh gövdesi kavmin gövdesinden biraz uzun (diz üstüne iner).
+const ARMOR_BOTTOM := 25.5
 static var _gear_cache: Dictionary = {}
 
 

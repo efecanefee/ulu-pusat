@@ -48,8 +48,8 @@ func _build() -> void:
 			arm_up = Color(0.66, 0.65, 0.63)
 			arm_low = Color(0.56, 0.55, 0.54)
 			leg_up = Color(0.6, 0.59, 0.57)
-	_make_limb("arm_l", Vector2(-6, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
-	_make_limb("arm_r", Vector2(6, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
+	_make_limb("arm_l", Vector2(-FighterArt.SHOULDER_X, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
+	_make_limb("arm_r", Vector2(FighterArt.SHOULDER_X, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
 	_make_limb("leg_l", Vector2(-4, FighterArt.HIP_Y), -1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
 	_make_limb("leg_r", Vector2(4, FighterArt.HIP_Y), 1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
 	apply_sprites(String(fighter.call("get_sprite_id")))
@@ -212,9 +212,21 @@ func _physics_process(delta: float) -> void:
 		upper.set("muscle", muscle)
 		lower.set("muscle", muscle)
 		# Öndeki kol/bacak gövdenin önünde, arkadaki arkasında ve daha koyu çizilir.
-		var z: int = 1 if front else -1
+		# Parçalar top_level: z sırası savaşçıdan miras kalmaz, savaşçının z'sine göre mutlak verilir.
+		var z: int = fighter.z_index + (1 if front else -1)
+		upper.z_as_relative = false
+		lower.z_as_relative = false
 		upper.z_index = z
 		lower.z_index = z
+		# Kılıç kolu: ön kol resmi kabzaya kadar uzatılır (yalnızca çizim; yumruk kılıcı tutar).
+		if key == "arm_front" and not fighter.call("is_down"):
+			var grip_w: Vector2 = fighter.to_global(target)
+			var tip: Vector2 = lower.to_local(grip_w)
+			tip -= tip.normalized() * seg_len * 0.16
+			var tl: float = tip.length()
+			lower.set("draw_tip", tip if tl > seg_len * 0.6 and tl < seg_len * 1.9 else Vector2.ZERO)
+		else:
+			lower.set("draw_tip", Vector2.ZERO)
 		var shade: float = 1.0 if front else 0.75
 		upper.modulate = Color(shade, shade, shade)
 		lower.modulate = Color(shade, shade, shade)
