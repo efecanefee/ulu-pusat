@@ -13,9 +13,8 @@ const DEFS := {
 	"kumas_kirmizi": ["kumas_kirmizi", 0.95, true], "kumas_mavi": ["kumas_mavi", 0.95, true], "kumas_krem": ["kumas_krem", 0.95, true],
 	"hali_kirmizi": ["hali_kirmizi", 0.95, true], "hali_mavi": ["hali_mavi", 0.95, true],
 	"ten_genc": ["ten_genc", 0.62, false], "ten_orta": ["ten_orta", 0.62, false], "ten_yasli": ["ten_yasli", 0.68, false], "ten_kadin": ["ten_kadin", 0.58, false],
-	"goz": ["goz", 0.12, false], "kas": ["kas", 0.9, true], "kas_ak": ["kas_ak", 0.9, true],
-	"sac": ["sac_tel", 0.62, true], "sac_dip": ["sac_dip", 0.7, true], "sac_ak": ["sac_tel", 0.7, true], "sac_ak_dip": ["sac_dip", 0.75, true],
-	"kurk": ["kurk", 0.95, true], "kurk_tel": ["kurk_tel", 0.95, true], "yele": ["yele", 0.65, true],
+	"goz": ["goz", 0.12, false],
+	"kurk": ["kurk", 0.95, true], "yele": ["yele", 0.65, true],
 	"ipek_kirmizi": ["ipek_kirmizi", 0.6, true], "ipek_mavi": ["ipek_mavi", 0.6, true], "ipek_yesil": ["ipek_yesil", 0.6, true],
 	"keten_kahve": ["keten_kahve", 0.95, true], "keten_krem": ["keten_krem", 0.95, true], "yun_koyu": ["yun_koyu", 0.95, true],
 	"kumas_kara": ["kumas_kara", 0.95, true], "kece_kara": ["kece_kara", 0.95, true], "kece": ["kece", 0.95, true],
@@ -23,16 +22,22 @@ const DEFS := {
 	"kaya": ["kaya", 0.95, false], "ot": ["ot", 0.95, true],
 	"at_doru": ["at_doru", 0.62, false], "at_toynak": ["at_toynak", 0.7, false], "demir": ["demir", 0.45, true],
 }
-## Saç, kürk ve yele telleri: açık gri kaplama burada renklendirilir.
-const TINT := {"sac": Color(0.13, 0.095, 0.08), "sac_dip": Color(0.11, 0.08, 0.07), "sac_ak": Color(0.86, 0.84, 0.80), "sac_ak_dip": Color(0.70, 0.68, 0.65)}
+const HAIR := preload("res://assets/world/shaders/sac.gdshader")
+## Saç ve kürk telleri: [kaplama, renk, parlaklık]; _kep = saç dibindeki yumuşak kenarlı katman, _dip = örgü
+const STRAND := {
+	"sac": ["sac_tel", Color(0.165, 0.115, 0.090), 1.0], "sac_kep": ["sac_kep", Color(0.115, 0.080, 0.064), 0.0], "sac_dip": ["sac_dip", Color(0.185, 0.130, 0.100), 0.8],
+	"sac_ak": ["sac_tel", Color(0.80, 0.76, 0.69), 0.45], "sac_ak_kep": ["sac_kep", Color(0.80, 0.74, 0.65), 0.0], "sac_ak_dip": ["sac_dip", Color(0.84, 0.79, 0.71), 0.45],
+	"kurk_tel": ["kurk_tel", Color(1, 1, 1), 0.35],
+}
 ## Kaplamasız malzemeler: [renk, pürüzlülük, kabartması ödünç alınan kaplama ("" = düz)]
 const PLAIN := {
 	"yun_ak": [Color(0.66, 0.60, 0.50), 1.0, "keten_krem"], "yun_kara": [Color(0.10, 0.08, 0.07), 1.0, "keten_krem"],
 	"tuy": [Color(0.42, 0.19, 0.08), 0.75, ""], "tuy_kara": [Color(0.045, 0.05, 0.055), 0.45, ""], "tuy_gri": [Color(0.42, 0.44, 0.50), 0.6, ""],
 	"ibik": [Color(0.62, 0.05, 0.03), 0.6, ""], "gaga": [Color(0.62, 0.42, 0.14), 0.6, ""], "deri_koyu": [Color(0.07, 0.055, 0.05), 0.6, ""],
+	"bag": [Color(0.30, 0.05, 0.04), 0.8, ""], "sarik_ak": [Color(0.72, 0.65, 0.52), 1.0, "keten_krem"], "sarik_kirmizi": [Color(0.42, 0.075, 0.055), 1.0, "keten_krem"],
 	"kul": [Color(0.09, 0.08, 0.08), 1.0, ""], "saz": [Color(0.52, 0.38, 0.19), 0.9, ""], "kor": [Color(0.12, 0.03, 0.01), 1.0, ""],
 }
-const STRANDS := ["sac", "sac_ak", "kurk_tel", "yele", "kas", "kas_ak", "ot"]
+const STRANDS := ["yele", "ot"]
 const METAL := {"altin": 0.75, "demir": 0.7}
 
 static var _mats: Dictionary = {}
@@ -49,6 +54,13 @@ static func material(name: String) -> Material:
 		sm.shader = LEAF
 		sm.set_shader_parameter("tex", load(TEX % "yaprak"))
 		m = sm
+	elif STRAND.has(key):
+		var hm := ShaderMaterial.new()
+		hm.shader = HAIR
+		hm.set_shader_parameter("tel", load(TEX % STRAND[key][0]))
+		hm.set_shader_parameter("renk", STRAND[key][1])
+		hm.set_shader_parameter("parlak", STRAND[key][2])
+		m = hm
 	else:
 		var s := StandardMaterial3D.new()
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -76,8 +88,6 @@ static func material(name: String) -> Material:
 			if ResourceLoader.exists(TEX % (d[0] + "_n")):
 				s.normal_enabled = true
 				s.normal_texture = load(TEX % (d[0] + "_n"))
-			if TINT.has(key):
-				s.albedo_color = TINT[key]
 			if METAL.has(key):
 				s.metallic = METAL[key]
 				s.metallic_specular = 0.5

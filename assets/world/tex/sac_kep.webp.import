@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://diwf8l1sbuq2"
-path.bptc="res://.godot/imported/kas_ak.webp-117073c22f3e2273a71b9cf17a28dfcf.bptc.ctex"
+uid="uid://dqc4dvo0hq6c5"
+path.bptc="res://.godot/imported/sac_kep.webp-d0498599a269026d438d5e0ced61a573.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/world/tex/kas_ak.webp"
-dest_files=["res://.godot/imported/kas_ak.webp-117073c22f3e2273a71b9cf17a28dfcf.bptc.ctex"]
+source_file="res://assets/world/tex/sac_kep.webp"
+dest_files=["res://.godot/imported/sac_kep.webp-d0498599a269026d438d5e0ced61a573.bptc.ctex"]
 
 [params]
 

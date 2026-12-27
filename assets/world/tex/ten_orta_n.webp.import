@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dd1l5swdqa0l5"
-path.bptc="res://.godot/imported/kas.webp-1cc4c58b222d919a4e9ae89af95e4c36.bptc.ctex"
+uid="uid://cy8dinguks0pl"
+path.bptc="res://.godot/imported/ten_orta_n.webp-9ace8b3ecdcccd6f2a469618a51f3d0e.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/world/tex/kas.webp"
-dest_files=["res://.godot/imported/kas.webp-1cc4c58b222d919a4e9ae89af95e4c36.bptc.ctex"]
+source_file="res://assets/world/tex/ten_orta_n.webp"
+dest_files=["res://.godot/imported/ten_orta_n.webp-9ace8b3ecdcccd6f2a469618a51f3d0e.bptc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
