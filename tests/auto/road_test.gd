@@ -1,0 +1,123 @@
+extends SceneTree
+## Kervan yolu sınaması (penceresiz): iki kararla ve iki yoldan baştan sona gider, fırtınada kovalamacayı dener.
+## Çalıştırma:  godot --headless --path . --fixed-fps 60 -s res://tests/auto/road_test.gd     Son satır: [YOLTEST] done errors=N
+
+const Journey := preload("res://scripts/world/journey.gd")
+var errors: int = 0
+var r: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, what: String) -> void:
+	print("[YOLTEST] ", "tamam  " if ok else "HATA   ", what)
+	if not ok:
+		errors += 1
+
+
+func _open() -> void:
+	change_scene_to_file(Journey.ROAD)
+	await process_frame
+	await process_frame
+	r = current_scene
+
+
+## Yolu süren basit oyuncu: kayalardan ve vuruşlardan kaçar. side: ayrımda tutulacak yan. lazy: kaçmaz, yavaş gider.
+func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
+	var out := {"time": 0.0, "asked": false, "branch": 0, "worst": 3, "fell": false, "trips": 0}
+	var was_chased: bool = false
+	while out["time"] < limit and current_scene == r:
+		await physics_frame
+		if current_scene != r:
+			break
+		out["time"] += 1.0 / 60.0
+		if r.talk.active:
+			if r.talk.asking():
+				out["asked"] = true
+				r.talk.pick(choice)
+			else:
+				r.talk.advance()
+			continue
+		if r.branch != 0:
+			out["branch"] = r.branch
+		if was_chased and not r.chased and not r.done:
+			out["fell"] = true
+			if lazy:
+				return out
+		was_chased = r.chased
+		if r.chased:
+			out["worst"] = mini(out["worst"], r.lives)
+		if r._shake > 0.49 and not r.chased:
+			out["trips"] += 1
+		var goal: float = 0.0
+		if r.s > 330.0 and r.s < 402.0:
+			goal = side * 2.0
+		for k in r.rocks:
+			if (k[3] == 0 or k[3] == r.branch) and k[0] > r.s and k[0] < r.s + 13.0 and absf(k[1] - goal) < k[2] + 1.0:
+				goal = k[1] + (k[2] + 1.15) * (-1.0 if k[1] > 0.0 else 1.0)
+				break
+		for a in r.raiders:
+			if a.warn >= 0.0:
+				goal = r.lat + (3.0 if a.lat < r.lat else -3.0)
+				if absf(goal) > 3.7:
+					goal = r.lat - signf(goal) * 3.0
+		if r.shot != null and r.shot.left < 0.65 and absf(r.lat - r.shot.lat) < 1.4:
+			goal = r.shot.lat + (2.6 if r.shot.lat < 0.0 else -2.6)
+		var x: float = clampf((goal - r.lat) * 2.0, -1.0, 1.0)
+		var y: float = 1.0 if r.breath > 0.4 or (r.chased and not r.tired) else 0.01
+		if lazy and r.chased:
+			x = 0.01
+			y = -0.6
+		r.test_input = Vector2(x, y)
+	return out
+
+
+## Ateş başı: bütün soruları sorar, hatırayı görür, kalkar.
+func _camp() -> void:
+	var c: Node = current_scene
+	var shown: bool = false
+	var count: int = 0
+	var t: float = 0.0
+	while current_scene == c and t < 120.0:
+		await physics_frame
+		if current_scene != c:
+			break
+		t += 1.0 / 60.0
+		shown = shown or c.talk.speaker() == "Ses"
+		count = c.asked.size()
+		if c.talk.asking():
+			c.talk.pick(0)
+		elif c.talk.active:
+			c.use()
+	_check(shown and count == 3, "ateş başında sorular ve Pusat'ın hatırası")
+	await process_frame
+	await process_frame
+
+
+func _run() -> void:
+	root.get_node("Settings").set("fullscreen", false)
+	await _open()
+	_check(r.map.shape(r.map.middle(200.0), 200.0).y > 0.9 and r.rocks.size() > 25, "yol ve %d engel kuruldu" % r.rocks.size())
+	var gap: float = 0.0
+	for i in 950:                                      # yol yüzeyi sert basamak yapmasın
+		for b in ([-1, 1] if i > 400 and i < 690 else [0]):
+			gap = maxf(gap, absf(r.map.point(i + 1.0, 0.0, b).y - r.map.point(i, 0.0, b).y))
+	_check(gap < 0.45, "yol düzgün (en dik adım %.2f m)" % gap)
+	var a: Dictionary = await _ride(0, -1.0, false, 260.0)
+	_check(a["asked"] and Journey.helped, "kervancıya yardım seçeneği çalışıyor")
+	_check(a["branch"] == -1, "soldan kanyona giriyor")
+	await process_frame
+	await process_frame
+	_check(current_scene != null and current_scene.scene_file_path == Journey.CAMP, "kampa varıyor (%.0f sn, kalan can %d, düştü: %s, takılma %d)" % [a["time"], a["worst"], a["fell"], a["trips"]])
+	await _camp()
+	_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "ateş başından köye geçiliyor")
+	if current_scene and "clues" in current_scene:
+		_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
+	await _open()
+	a = await _ride(1, 1.0, true, 260.0)
+	_check(not Journey.helped and a["branch"] == 1, "yardımsız ve kervan yolundan gidiyor")
+	_check(a["fell"] and r.s < r.STORM and r.lives == 3, "kaçmayan yakalanıyor ve fırtınanın başından deniyor (%.0f sn)" % a["time"])
+	print("[YOLTEST] done errors=", errors)
+	quit(errors)

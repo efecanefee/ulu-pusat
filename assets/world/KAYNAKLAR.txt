@@ -1,0 +1,13 @@
+3D bölümde kullanılan dış kaynaklar
+
+At (assets/world/at/at.glb, assets/world/tex/at_doru.webp, at_toynak.webp)
+  "Horse" - fdoss001, https://www.blendswap.com/blend/28627
+  Taban ağ: Tarnyloo, https://www.blendswap.com/blend/17172
+  Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Değiştirildi: ağ, iskelet ve yürüyüşler sadeleştirildi; yele, kuyruk, eyer ve koşum bu oyun için yeniden yapıldı.
+
+İnsanlar (assets/world/insan/*.glb, assets/world/tex/ten_*.webp, goz.webp, kas*.webp)
+  Beden, deri, göz ve kaş: MakeHuman temel verileri, http://www.makehumancommunity.org
+  Lisans: CC0 1.0. Saç, sakal, kıyafet, başlık ve hareketler bu oyun için yapıldı.
+
+Diğer bütün 3D modeller, kaplamalar ve yol sesleri bu oyun için üretildi.

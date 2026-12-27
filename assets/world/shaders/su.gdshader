@@ -1,0 +1,27 @@
+shader_type spatial;
+// Kanal suyu. Saydam DEĞİL: ekran yansıması (SSR) yalnızca opak yüzeylerde çalışır.
+render_mode specular_schlick_ggx;
+uniform vec3 deep : source_color = vec3(0.012, 0.035, 0.045);
+uniform float ripple = 0.055;
+varying vec3 wpos;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float waves(vec2 p) {
+	return vn(p * 1.7 + vec2(0.0, TIME * 0.35)) * 0.6 + vn(p * 4.3 + vec2(TIME * 0.22, TIME * 0.6)) * 0.3 + vn(p * 9.0 - vec2(TIME * 0.4, 0.0)) * 0.1;
+}
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = wpos.xz;
+	const float e = 0.06;
+	float h = waves(p);
+	vec3 n = normalize(vec3(-(waves(p + vec2(e, 0.0)) - h) / e * ripple, 1.0, -(waves(p + vec2(0.0, e)) - h) / e * ripple));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	ALBEDO = deep;
+	ROUGHNESS = 0.04;
+	SPECULAR = 0.75;
+}

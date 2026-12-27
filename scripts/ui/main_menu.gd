@@ -4,6 +4,7 @@ extends Control
 ##   Serbest maç: kavim seç, rastgele rakiple tek maç.
 ##   Antrenman  · Teçhizat · Çık
 
+const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
@@ -113,6 +114,7 @@ func _build() -> void:
 	status.visible = status.text != ""
 	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
+	_button(box, "3D yolculuk (deneme)", func() -> void: WorldLoader.open(get_tree(), "res://scenes/world/caravan_road.tscn", "Yola çıkılıyor"))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
 	_button(box, "Başarımlar", _open_achievements)
 	_button(box, "Ayarlar", _open_settings)
