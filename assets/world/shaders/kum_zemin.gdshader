@@ -7,10 +7,12 @@ uniform sampler2D yol_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D kaya : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D kaya_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 wp;
+varying vec3 vn;
 varying vec3 wn;
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = NORMAL;
+	vn = (MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -34,4 +36,9 @@ void fragment() {
 	SPECULAR = 0.25;
 	NORMAL_MAP = mix(mix(texture(kum_n, a).rgb, texture(yol_n, wp.xz * 0.21).rgb, road), texture(kaya_n, side * 0.13).rgb, stone);
 	NORMAL_MAP_DEPTH = mix(mix(1.1, 0.5, road), 0.4, stone);
+}
+// Yüzeyin kendisi ışığa dönük değilse kabartma dokusu parlamasın (kanyon duvarındaki ışık çizgisi).
+void light() {
+	float facing = smoothstep(0.03, 0.22, dot(normalize(vn), LIGHT));
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * facing * ATTENUATION * LIGHT_COLOR / PI;
 }

@@ -109,7 +109,9 @@ func _run() -> void:
 	button.pressed.emit()
 	var t0: int = Time.get_ticks_msec()
 	var r: Node = await _scene(Journey.ROAD)
-	_check(r != null, "kervan yolu aciliyor (%.1f sn)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	while get_tree().root.has_node("WorldLoader"):
+		await get_tree().process_frame
+	_check(r != null, "kervan yolu aciliyor (perde kalkana kadar %.1f sn)" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	await _play_road(r)
 	var v: Node = await _scene(Journey.VILLAGE)
 	_check(v != null and v.clues.has("kervanci"), "koye variliyor, kervancinin ipucu geliyor")
