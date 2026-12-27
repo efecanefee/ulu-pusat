@@ -121,6 +121,7 @@ func apply_quality(level: int = -1) -> void:
 	if level < 0:
 		level = int(st.graphics) if st else Quality.DEFAULT
 	Quality.apply(level, env, moon, lamps, get_viewport())
+	env.tonemap_exposure = 1.9 if level == 2 else 1.4       # Yüksek'te gölgeler koyulaşır: yüzler seçilsin
 
 
 func clue_total() -> int:
