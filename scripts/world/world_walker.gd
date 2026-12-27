@@ -97,6 +97,7 @@ func face(dir: Vector3, k: float = 1.0) -> void:
 
 func _process(delta: float) -> void:
 	_place_camera(1.0 - exp(-14.0 * delta))
+	body.visible = _pair != Vector3.INF or _arm.get_hit_length() > 1.3      # duvara sıkışınca sırttaki kılıç ekranı kaplamasın
 
 
 ## Konuşma kamerası: iki kişiyi yandan, açık olan taraftan çeker. Vector3.INF ile normale döner.

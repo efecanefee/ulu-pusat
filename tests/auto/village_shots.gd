@@ -52,6 +52,10 @@ func _run() -> void:
 			v.player.position = Vector3(-2.0, 0.1, 6.6)
 			v.player.yaw = 0.15
 			v.player.test_input = Vector2(0, 0.6)
+		elif n == "halk":                     # duvara sıkışan oyun kamerası
+			v.player.camera.current = true
+			v.player.position = Vector3(-1.3, 0.1, 9.9)
+			v.player.yaw = 0.5
 		elif VIEWS.has(n):
 			v.talk.visible = false
 			cam.current = true

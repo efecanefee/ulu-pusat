@@ -25,6 +25,8 @@ func _run() -> void:
 	c.apply_quality(int(args[0]) if args.size() > 0 else 1)
 	c.env.volumetric_fog_temporal_reprojection_enabled = false
 	c.hud.visible = false
+	for i in (0 if args.size() > 1 and args[1].begins_with("genis") else 90):      # açılış konuşması sonraki çekimi ezmesin
+		await process_frame
 	for n in (args[1] if args.size() > 1 else "genis,kutlug,kayra,soru,hatira").split(","):
 		c._ghost.visible = n == "hatira"
 		if n == "kutlug":
