@@ -216,7 +216,8 @@ static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col
 	var j: Array[Vector2] = ik(hip, foot, LEG_LEN, LEG_LEN, bend)
 	if not sp.is_empty():
 		var xf: Transform2D = _cur_xf
-		FighterSprites.draw_limb(ci, xf, sp["thigh"], hip, j[0], face, false, tint)
+		FighterSprites.draw_limb(ci, xf, FighterSprites.worn("thigh", sp["thigh"], _cur_armor), hip, j[0], face, false, tint,
+			FighterSprites.worn_wmul("thigh", sp["thigh"], _cur_armor))
 		FighterSprites.gear_tint = tint
 		FighterSprites.draw_limb_gear(ci, xf, "thigh", hip, j[0], _cur_armor, face)
 		FighterSprites.draw_limb(ci, xf, FighterSprites.worn("shin", sp["shin"], _cur_armor), j[0], j[1], face, true,
@@ -235,7 +236,8 @@ static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2
 		sp: Dictionary = {}, face: float = 1.0, tint: Color = Color.WHITE) -> void:
 	var j: Array[Vector2] = ik(shoulder, hand, ARM_LEN, ARM_LEN, bend)
 	if not sp.is_empty():
-		FighterSprites.draw_limb(ci, _cur_xf, sp["upper_arm"], shoulder, j[0], face, false, tint)
+		FighterSprites.draw_limb(ci, _cur_xf, FighterSprites.worn("upper_arm", sp["upper_arm"], _cur_armor), shoulder, j[0], face,
+			false, tint, FighterSprites.worn_wmul("upper_arm", sp["upper_arm"], _cur_armor))
 		FighterSprites.gear_tint = tint
 		FighterSprites.draw_limb_gear(ci, _cur_xf, "upper_arm", shoulder, j[0], _cur_armor, face)
 		FighterSprites.draw_limb(ci, _cur_xf, FighterSprites.worn("forearm", sp["forearm"], _cur_armor), j[0], j[1], face,
@@ -270,9 +272,12 @@ static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgea
 		"hand_main": Vector2(15, -4 - BODY_LIFT), "hand_free": Vector2(-11, 7 - BODY_LIFT), "down": false,
 		"xf": Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center),
 	}
-	var grip := Vector2(15, -4 - BODY_LIFT)
+	# Kılıç, boyalı yumruğun içinden geçer: yumruk ön kol resminin ucunda, el noktasının biraz ötesindedir.
+	var hand := Vector2(15, -4 - BODY_LIFT)
+	var j: Array[Vector2] = ik(Vector2(6, SHOULDER_Y), hand, ARM_LEN, ARM_LEN, Vector2(0.2, 1.0))
+	var grip: Vector2 = hand + (hand - j[0]).normalized() * ARM_LEN * 0.16
 	ci.draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center) * vis_xf())
-	draw_menu_sword(ci, grip, Vector2(0.56, -0.83), 50.0, hilt)
+	draw_menu_sword(ci, grip + Vector2(0.56, -0.83) * 3.2, Vector2(0.56, -0.83), 48.0, hilt)
 	draw_fighter(ci, pose, {"body_color": body_color, "accent": acc, "headgear": headgear, "armor": armor,
 		"sprite_id": sprite_id, "helmet": helmet})
 	FighterSprites.outline_mul = 1.0
@@ -300,23 +305,26 @@ static func draw_menu_sword(ci: CanvasItem, grip: Vector2, dir_in: Vector2, leng
 		PackedColorArray([lit_b, lit_a, lit_a, lit_b]))
 	ci.draw_polygon(PackedVector2Array([base, tip, shoulder - n * hw * 0.8, base - n * hw]),
 		PackedColorArray([dark_b, dark_a, dark_a, dark_b]))
+	# Yumuşak (kenar yumuşatmalı) kontur: çokgen kenarları tırtıklı görünmesin.
+	ci.draw_polyline(PackedVector2Array([base + n * hw, shoulder + n * hw * 0.8, tip, shoulder - n * hw * 0.8, base - n * hw]),
+		Color(0.08, 0.08, 0.1, 0.9), 0.5, true)
 	# Oluk ve keskin kenar parıltısı.
 	ci.draw_line(base + dir * 2.0, shoulder - dir * 4.0, Color(0.2, 0.22, 0.26, 0.8), 0.7)
 	ci.draw_line(base + n * hw * 0.95 + dir * 2.0, shoulder + n * hw * 0.8, Color(1, 1, 1, 0.55), 0.45)
 	# Balçak.
 	var gold := Color(0.86, 0.66, 0.28) if hilt != 2 else Color(0.62, 0.63, 0.68)
 	var gold_dark := gold.darkened(0.45)
-	var gw: float = 8.0 if hilt == 2 else (5.5 if hilt == 1 else 6.5)
-	ci.draw_line(grip + n * (gw + 0.6), grip - n * (gw + 0.6), ink, 3.6)
-	ci.draw_line(grip + n * gw, grip - n * gw, gold_dark, 2.6)
-	ci.draw_line(grip + n * gw + dir * 0.5, grip - n * gw + dir * 0.5, gold, 1.3)
+	var gw: float = 4.6 if hilt == 2 else (3.4 if hilt == 1 else 3.9)
+	ci.draw_line(grip + n * (gw + 0.6), grip - n * (gw + 0.6), ink, 3.6, true)
+	ci.draw_line(grip + n * gw, grip - n * gw, gold_dark, 2.6, true)
+	ci.draw_line(grip + n * gw + dir * 0.5, grip - n * gw + dir * 0.5, gold, 1.3, true)
 	ci.draw_circle(grip + n * gw, 1.5, gold)
 	ci.draw_circle(grip - n * gw, 1.5, gold)
 	# Sap (deri sargı) ve topuz.
 	var grip_end: Vector2 = grip - dir * 9.0
 	var wrap := Color(0.36, 0.22, 0.12) if hilt != 1 else Color(0.22, 0.42, 0.36)
-	ci.draw_line(grip - dir * 0.8, grip_end, ink, 3.6)
-	ci.draw_line(grip - dir * 0.8, grip_end, wrap, 2.4)
+	ci.draw_line(grip - dir * 0.8, grip_end, ink, 3.6, true)
+	ci.draw_line(grip - dir * 0.8, grip_end, wrap, 2.4, true)
 	for i in 4:
 		var q: Vector2 = grip - dir * (2.0 + i * 2.0)
 		ci.draw_line(q + n * 1.2, q - n * 1.2 - dir * 0.8, wrap.darkened(0.4), 0.6)

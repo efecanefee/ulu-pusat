@@ -199,7 +199,7 @@ const GEAR_INK := Color(0.05, 0.035, 0.025, 0.95)
 ## Miğfer resimleri siperlik bandının altından kesilidir (yüz açık kalır, zincir/maske yok).
 ## HELMET_FIT: [alın noktasının resimdeki x, y oranı, genişlik çarpanı (tepe kutusuna göre)].
 const HELMET_FIT := {
-	7: [0.635, 0.93, 2.5], 3: [0.546, 0.93, 1.36], 6: [0.58, 0.93, 1.35],
+	7: [0.689, 0.405, 2.55], 3: [0.546, 0.93, 1.36], 6: [0.58, 0.93, 1.35],
 }
 ## Zırh gövdesi kavmin gövde resmini örtsün: genişlik kavim gövdesinin bu katı, boy TORSO_H'nin bu katı.
 const ARMOR_TORSO_W := 0.96
@@ -399,7 +399,7 @@ static func armor_tint() -> Color:
 
 ## Giyilen parça: boyalı zırhın kolluğu/çizmesi kavmin ön kol/baldır resminin yerine geçer.
 static func worn(part: String, base_tex: Texture2D, armor: int) -> Texture2D:
-	if armor > 0 and part in ["forearm", "shin"] and armor_tex(armor, "torso") != null:
+	if armor > 0 and part in ["upper_arm", "forearm", "thigh", "shin"] and armor_tex(armor, "torso") != null:
 		var t: Texture2D = armor_tex(armor, part)
 		if t:
 			return t
@@ -458,7 +458,7 @@ static func draw_limb_gear(ci: CanvasItem, base: Transform2D, part: String, a: V
 	# Boyalı zırh varsa: ön kol ve baldır worn() ile kavim resminin yerine çizilmiştir (kolluk, çizme);
 	# üst kolu gövde zırhının kolu sarar, uyluk zırhın eteği altında kalır.
 	if armor_tex(armor, "torso") != null:
-		if part == "upper_arm":
+		if part == "upper_arm" and armor_tex(armor, "upper_arm") == null:
 			var sl: Texture2D = armor_tex(armor, "sleeve")
 			if sl:
 				_draw_sleeve(ci, base, sl, a, b, face)
