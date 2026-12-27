@@ -71,6 +71,13 @@ func _play(sid: String, next: String, mode: String) -> String:
 		_log("OPEN FAIL " + sid)
 		_errors += 1
 		return ""
+	# 2.0: bazı sahneler atlanabilir sinematikle açılır; önce onu geç.
+	var tries := 0
+	while is_instance_valid(story) and story.get("_cine") != null and tries < 40:
+		await _wait(45)
+		_key(KEY_ENTER)
+		tries += 1
+	await _wait(20)
 	var steps: int = (story.get("_steps") as Array).size()
 	_log("%s steps=%d mode=%s" % [sid, steps, mode])
 	var presses := 0

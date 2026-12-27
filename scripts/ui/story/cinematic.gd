@@ -40,12 +40,10 @@ static func has_clip(scene_id: String) -> bool:
 
 func play(scene_id: String) -> void:
 	var c: Array = CLIPS[scene_id]
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	size = get_viewport_rect().size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
 	bg.color = Color.BLACK
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.size = size
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)

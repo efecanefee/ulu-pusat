@@ -8,7 +8,7 @@ const DEFAULT := 1
 ## Destan'da yapay zekâ seviyesine eklenen pay (0 = ilk öncü, 1 = son şampiyon).
 const CAMPAIGN_AI_OFFSET := [-0.15, 0.35, 0.65]
 ## Serbest maçta yapay zekâ seviyesi.
-const FREE_AI_LEVEL := [0.2, 0.8, 1.2]
+const FREE_AI_LEVEL := [0.2, 0.8, 1.3]
 ## Oyuncunun savuruşu rakibe ne kadar yönelir (1 = tam kilit, 0 = yalnızca baktığı yöne).
 const SWING_ASSIST := [1.0, 0.55, 0.3]
 ## Savuruş başında rakibe doğru atılma: menzil (px) ve hız.
@@ -17,7 +17,7 @@ const LUNGE_SPEED := [320.0, 240.0, 180.0]
 ## Savuruş hazırlığında rakip yön değiştirirse kılıç da dönsün mü (Kolay'da evet).
 const RETARGET := [true, false, false]
 ## Art arda savurma yorgunluğu: tuşa durmadan basınca hazırlık uzar (rakip görüp savunur). 0 = yok.
-const SPAM_FATIGUE := [0.0, 0.7, 1.2]
+const SPAM_FATIGUE := [0.0, 0.9, 1.5]
 ## Yapay zekânın savunma/karşılık şanslarına eklenen pay.
 const AI_DEFENSE_BONUS := [0.0, 0.08, 0.18]
 
