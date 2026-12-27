@@ -39,7 +39,7 @@ func show_text(f: Node2D, msg: String, secs: float) -> void:
 
 
 func _wrap(msg: String) -> PackedStringArray:
-	var font: Font = get_theme_default_font()
+	var font: Font = ThemeDB.fallback_font
 	var out: PackedStringArray = []
 	var cur: String = ""
 	for w in msg.split(" "):
@@ -70,7 +70,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _left <= 0.0 or _lines.is_empty():
 		return
-	var font: Font = get_theme_default_font()
+	var font: Font = ThemeDB.fallback_font
 	var a: float = clampf(minf(_left, _total - _left) * 4.0, 0.0, 1.0)
 	var lh: float = FONT_SIZE + 6.0
 	var h: float = lh * _lines.size() + PAD * 2.0 - 6.0

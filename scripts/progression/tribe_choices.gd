@@ -100,7 +100,7 @@ static func epilogue_page(order: Array) -> Array:
 		var c: String = get_choice(str(t))
 		if c == "" or not BY_TRIBE.has(t):
 			continue
-		lines.append(TranslationServer.translate(str(BY_TRIBE[t]["end_" + c])))
+		lines.append(str(TranslationServer.translate(str(BY_TRIBE[t]["end_" + c]))))
 	if lines.is_empty():
 		return []
 	var n: int = bond_count()
@@ -111,5 +111,5 @@ static func epilogue_page(order: Array) -> Array:
 		close = "Ozan: Kimi boy onu sevdi, kimi ondan korktu. Bozkır ikisini de unutmadı."
 	else:
 		close = "Ozan: Boylar Kayra'nın gücünü hatırladı. Yüzünü hatırlayan pek olmadı."
-	lines.append(TranslationServer.translate(close))
-	return [TranslationServer.translate("Yedi boyun hâli"), "\n\n".join(lines), "ozan"]
+	lines.append(str(TranslationServer.translate(close)))
+	return [str(TranslationServer.translate("Yedi boyun hâli")), "\n\n".join(lines), "ozan"]

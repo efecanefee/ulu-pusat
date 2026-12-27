@@ -232,7 +232,7 @@ func _draw() -> void:
 	if _chain_left > 0.0:
 		draw_arc(Vector2(0, -10), 48.0, _t * 8.0, _t * 8.0 + PI, 16, Color(0.4, 0.8, 1.0, 0.7), 3.0)
 	if _popup_left > 0.0 and _popup != "":
-		var font: Font = get_theme_default_font()
+		var font: Font = ThemeDB.fallback_font
 		var a2: float = clampf(_popup_left * 2.0, 0.0, 1.0)
 		var y: float = -150.0 - (1.0 - a2) * 20.0
 		var w: float = font.get_string_size(_popup, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
