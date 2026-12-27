@@ -93,7 +93,9 @@ func _draw() -> void:
 			var t: Variant = fighter.get("sprite_tint")
 			if t is Color:
 				tint = t
-		FighterSprites.draw_limb(self, Transform2D.IDENTITY, sprite, Vector2.ZERO, Vector2(length, 0.0), face, sprite_lower, tint)
+		var arm_style: int = int(fighter.get("armor_style")) if fighter else 0
+		FighterSprites.draw_limb(self, Transform2D.IDENTITY, FighterSprites.worn(gear_part, sprite, arm_style), Vector2.ZERO,
+			Vector2(length, 0.0), face, sprite_lower, tint, FighterSprites.worn_wmul(gear_part, sprite, arm_style))
 		if fighter and gear_part != "":
 			FighterSprites.gear_tint = tint
 			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, Vector2.ZERO, Vector2(length, 0.0),

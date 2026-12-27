@@ -177,3 +177,124 @@ static func button_row(parent: Control, items: Array, y: float, width: float = 3
 		out.append(b)
 		x += width + gap
 	return out
+
+
+# ----------------------------------------------------------------------------- süslü tema (2.1)
+## Deri zemin + altın kabartma çerçeve (köşelerde koçboynuzu). Dokular assets/ui/frame/ (araç: gen_ui_frames.py).
+const FRAME_DIR := "res://assets/ui/frame/"
+static var _frame_cache: Dictionary = {}
+
+
+static func frame_tex(name: String) -> Texture2D:
+	if not _frame_cache.has(name):
+		var path: String = FRAME_DIR + name + ".png"
+		_frame_cache[name] = load(path) if ResourceLoader.exists(path) else null
+	return _frame_cache[name]
+
+
+## 9 dilimli çerçeve kutusu. name: frame_panel / frame_card / frame_card_on / btn_* / bar_slot.
+static func frame_box(name: String, margin: float, draw_center: bool = false, content: float = 0.0) -> StyleBox:
+	var t: Texture2D = frame_tex(name)
+	if t == null:
+		return panel_box()
+	var sb := StyleBoxTexture.new()
+	sb.texture = t
+	sb.texture_margin_left = margin
+	sb.texture_margin_right = margin
+	sb.texture_margin_top = margin
+	sb.texture_margin_bottom = margin
+	sb.draw_center = draw_center
+	if content > 0.0:
+		sb.set_content_margin_all(content)
+	return sb
+
+
+## Deri zemin (döşenen doku), alpha ile koyuluğu ayarlanır.
+static func draw_leather(ci: CanvasItem, r: Rect2, alpha: float = 1.0, tint: Color = Color.WHITE) -> void:
+	var t: Texture2D = frame_tex("leather_tile")
+	if t == null:
+		ci.draw_rect(r, Color(0.08, 0.055, 0.035, alpha))
+		return
+	ci.draw_texture_rect(t, r, true, Color(tint.r, tint.g, tint.b, alpha))
+
+
+## Süslü panel: deri zemin (isteğe bağlı) + üstte altın çerçeve. Çerçeve, sonra eklenen içerikten önce gelir;
+## içeriğin üstünde dursun istenirse front_frame ile ayrıca eklenir.
+static func ornate_panel(parent: Control, pos: Vector2, size_px: Vector2, leather_alpha: float = 0.92) -> Control:
+	var root := Control.new()
+	root.position = pos
+	root.size = size_px
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.draw.connect(func() -> void:
+		var r := Rect2(Vector2(8, 8), size_px - Vector2(16, 16))
+		# gölge
+		var sh := StyleBoxFlat.new()
+		sh.bg_color = Color(0, 0, 0, 0)
+		sh.shadow_color = Color(0, 0, 0, 0.55)
+		sh.shadow_size = 18
+		sh.set_corner_radius_all(6)
+		root.draw_style_box(sh, r)
+		if leather_alpha > 0.0:
+			draw_leather(root, r, leather_alpha)
+			# kenarlara doğru koyulaşma
+			for i in 10:
+				var k: float = float(i) / 10.0
+				root.draw_rect(r.grow(-k * 40.0), Color(0, 0, 0, 0.035), false, 4.0)
+		root.draw_style_box(frame_box("frame_panel", 64.0), Rect2(Vector2.ZERO, size_px)))
+	parent.add_child(root)
+	return root
+
+
+## Yalnız çerçeve (resmin/çizimin ÜSTÜNE): önizleme gibi içeriği çerçeveyle örtmek için.
+static func front_frame(parent: Control, pos: Vector2, size_px: Vector2) -> Control:
+	var fr := Panel.new()
+	fr.position = pos
+	fr.size = size_px
+	fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fr.add_theme_stylebox_override("panel", frame_box("frame_panel", 64.0))
+	parent.add_child(fr)
+	return fr
+
+
+## Düğmeye süslü deri/altın görünüm.
+static func ornate_button(b: Button) -> void:
+	if frame_tex("btn_normal") == null:
+		return
+	b.add_theme_stylebox_override("normal", frame_box("btn_normal", 20.0, true, 10.0))
+	b.add_theme_stylebox_override("hover", frame_box("btn_hover", 20.0, true, 10.0))
+	b.add_theme_stylebox_override("pressed", frame_box("btn_pressed", 20.0, true, 10.0))
+	b.add_theme_stylebox_override("hover_pressed", frame_box("btn_pressed", 20.0, true, 10.0))
+	b.add_theme_stylebox_override("focus", frame_box("btn_hover", 20.0, true, 10.0))
+	b.add_theme_color_override("font_color", Color(0.93, 0.85, 0.66))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.93, 0.72))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.88, 0.55))
+	b.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+	b.add_theme_constant_override("outline_size", 6)
+
+
+## Başlığın altındaki koçboynuzlu ayraç.
+static func divider(parent: Control, center_x: float, y: float, width: float = 520.0) -> void:
+	var t: Texture2D = frame_tex("divider")
+	if t == null:
+		return
+	var tr_ := TextureRect.new()
+	tr_.texture = t
+	tr_.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr_.stretch_mode = TextureRect.STRETCH_SCALE
+	tr_.size = Vector2(width, width * t.get_height() / t.get_width())
+	tr_.position = Vector2(center_x - width * 0.5, y)
+	tr_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(tr_)
+
+
+## Süslü değer çubuğu: koyu oluk + altın kenar; dolgu iki tonlu (üstten ışık).
+static func draw_stat_bar(ci: CanvasItem, slot: Rect2, a: float, b: float, col: Color) -> void:
+	var sb: StyleBox = frame_box("bar_slot", 6.0, true)
+	ci.draw_style_box(sb, slot)
+	var inner := slot.grow(-2.5)
+	var r := Rect2(a, inner.position.y, maxf(b - a, 2.0), inner.size.y)
+	var top := col.lightened(0.25)
+	var bot := col.darkened(0.35)
+	ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([top, top, bot, bot]))
+	ci.draw_line(r.position + Vector2(0, 0.5), Vector2(r.end.x, r.position.y + 0.5), Color(1, 1, 1, 0.35), 1.0)

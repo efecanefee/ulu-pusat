@@ -136,16 +136,34 @@ func _focus() -> EquipmentData:
 
 func _build() -> void:
 	UiStyle.screen_bg(self, 0.7)
+	# Ortada sıcak, loş ışık (çadır içi ocak ışığı gibi); kenarlar karanlık.
+	var glow := TextureRect.new()
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.45)
+	gt.fill_to = Vector2(0.5, 1.15)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.55, 0.32, 0.12, 0.28))
+	g.set_color(1, Color(0, 0, 0, 0.55))
+	gt.gradient = g
+	gt.width = 256
+	gt.height = 144
+	glow.texture = gt
+	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(glow)
 	var title := _label(tr("TEÇHİZAT"), Vector2(LEFT.position.x, 46), Vector2(900, 80), 58)
 	title.add_theme_color_override("font_color", GOLD)
 	UiStyle.outline(title)
+	UiStyle.divider(self, LEFT.position.x + 200.0, 108.0, 400.0)
 	var sub := _label(tr("Boyun: %s") % tr(str(_tribe.get("display_name"))) + "   ·   " \
 		+ tr("Kılıcın her zaman Pusat'tır. Teçhizat, Destan'da o boyun şampiyonunu yenince açılır."),
-		Vector2(LEFT.position.x + 4, 120), Vector2(1700, 32), 20)
+		Vector2(LEFT.position.x + 4, 132), Vector2(1700, 32), 20)
 	sub.modulate = Color(0.85, 0.83, 0.8)
 
 	# Sol: savaşçı önizlemesi (arena resmi önünde).
-	UiStyle.panel(self, LEFT.position, LEFT.size, 0.55)
+	UiStyle.ornate_panel(self, LEFT.position, LEFT.size, 0.0)
 	_preview = Control.new()
 	_preview.position = LEFT.position
 	_preview.size = LEFT.size
@@ -153,6 +171,7 @@ func _build() -> void:
 	_preview.clip_contents = true
 	_preview.draw.connect(_draw_preview)
 	add_child(_preview)
+	UiStyle.front_frame(self, LEFT.position, LEFT.size)
 
 	# Orta: yuva sekmeleri + kartlar.
 	for slot in 3:
@@ -163,6 +182,7 @@ func _build() -> void:
 		b.position = Vector2(MID_X + slot * (CARD.x * 2.0 + 20.0) / 3.0, LEFT.position.y)
 		b.size = Vector2((CARD.x * 2.0 + 20.0) / 3.0 - 10.0, 62)
 		b.add_theme_font_size_override("font_size", 26)
+		UiStyle.ornate_button(b)
 		b.pressed.connect(_select_slot.bind(slot))
 		add_child(b)
 		_tabs.append(b)
@@ -176,7 +196,7 @@ func _build() -> void:
 	_count_label.modulate = Color(0.85, 0.8, 0.7)
 
 	# Sağ: ayrıntı ve değerler.
-	UiStyle.panel(self, RIGHT.position, RIGHT.size, 0.72)
+	UiStyle.ornate_panel(self, RIGHT.position, RIGHT.size, 0.95)
 	_detail = Control.new()
 	_detail.position = RIGHT.position
 	_detail.size = RIGHT.size
@@ -184,12 +204,14 @@ func _build() -> void:
 	_detail.draw.connect(_draw_detail)
 	add_child(_detail)
 
-	UiStyle.button_row(self, [
+	var row: Array[Button] = UiStyle.button_row(self, [
 		[tr("Geri  (Esc)"), func() -> void: get_tree().change_scene_to_file(_back_scene())],
 		[tr("Antrenmana başla  (T)"), func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE)],
 		[tr("Turnuva haritası  (Enter)") if Campaign.from_map else tr("Maça başla  (Enter)"),
 			func() -> void: get_tree().change_scene_to_file(_fight_scene())],
 	], 975.0, 420.0)
+	for b in row:
+		UiStyle.ornate_button(b)
 
 
 func _build_cards() -> void:
@@ -230,24 +252,26 @@ func _draw_card(card: Control, item: EquipmentData, unlocked: bool) -> void:
 	var r := Rect2(Vector2.ZERO, CARD)
 	var equipped: bool = _equipped[_slot] != null and _equipped[_slot].id == item.id
 	var hovered: bool = _hover == item
-	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(10)
-	sb.set_border_width_all(2)
-	if unlocked:
-		sb.bg_color = Color(0.09, 0.065, 0.045, 0.92) if not equipped else Color(0.2, 0.14, 0.07, 0.95)
-		sb.border_color = GOLD if equipped else (GOLD_DIM if hovered else Color(0.45, 0.36, 0.22, 0.7))
-		if equipped:
-			sb.set_border_width_all(3)
-	else:
-		sb.bg_color = Color(0.04, 0.035, 0.035, 0.85)
-		sb.border_color = Color(0.35, 0.33, 0.32, 0.6) if not hovered else Color(0.6, 0.56, 0.5, 0.8)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 6
-	card.draw_style_box(sb, r)
-	var icon_r := Rect2(14, 14, 122, 122)
+	# Deri kart, altın çerçeve; kuşanılan parlak çerçeveli, gizli olan soluk.
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color(0, 0, 0, 0)
+	sh.shadow_color = Color(0, 0, 0, 0.55)
+	sh.shadow_size = 10
+	card.draw_style_box(sh, r.grow(-4))
+	var lt: Color = Color(1.25, 1.1, 0.95) if equipped else (Color(1.05, 1.0, 0.95) if hovered else Color(0.85, 0.85, 0.85))
+	if not unlocked:
+		lt = Color(0.45, 0.45, 0.47)
+	UiStyle.draw_leather(card, r.grow(-4), 1.0, lt)
+	var fr: StyleBox = UiStyle.frame_box("frame_card_on" if equipped else "frame_card", 32.0)
+	card.draw_style_box(fr, r)
+	if not unlocked:
+		card.draw_rect(r.grow(-4), Color(0.05, 0.05, 0.06, 0.35))
+	var icon_r := Rect2(16, 16, 118, 118)
 	var ib := StyleBoxFlat.new()
-	ib.set_corner_radius_all(8)
-	ib.bg_color = Color(0, 0, 0, 0.35)
+	ib.set_corner_radius_all(6)
+	ib.bg_color = Color(0, 0, 0, 0.42)
+	ib.border_color = Color(0.55, 0.42, 0.22, 0.55)
+	ib.set_border_width_all(1)
 	card.draw_style_box(ib, icon_r)
 	if unlocked:
 		_draw_icon(card, item, icon_r)
@@ -270,10 +294,21 @@ func _draw_icon(ci: CanvasItem, item: EquipmentData, r: Rect2) -> void:
 	var c: Vector2 = r.get_center()
 	# Boyalı teçhizat resmi varsa simge olarak o gösterilir (en-boy oranı korunur, kutuya sığar).
 	var painted: Texture2D = null
+	var sp: Dictionary = FighterSprites.get_set(str(_tribe.get("id")))
 	if int(item.slot) == 0:
 		painted = FighterSprites.armor_tex(int(item.style), "torso")
+		if painted == null and not sp.is_empty():
+			painted = sp["torso"]  # Oba zırhı: boyun kendi kıyafeti
 	elif int(item.slot) == 2:
 		painted = FighterSprites.helmet_tex(int(item.style))
+		if painted == null and int(item.style) < 0 and not sp.is_empty():
+			painted = sp["head"]  # Oba başlığı: boyun kendi başlığı
+	elif int(item.slot) == 1:
+		# Kabza: menüdeki çelik kılıç, çapraz.
+		ci.draw_set_transform(c + Vector2(-30, 34), 0.0, Vector2.ONE * 1.55)
+		FighterArt.draw_menu_sword(ci, Vector2(8, -6), Vector2(0.62, -0.78), 48.0, int(item.style))
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	if painted:
 		var ts := Vector2(painted.get_width(), painted.get_height())
 		var k: float = minf((r.size.x - 8.0) / ts.x, (r.size.y - 8.0) / ts.y)
@@ -325,8 +360,8 @@ func _draw_preview() -> void:
 		UiStyle.draw_thumb(ci, tex, r.grow(-3), Color(0.5, 0.5, 0.55, 0.92))
 	# Altta yumuşak geçişli koyu zemin: savaşçı öne çıksın, parça adları okunsun.
 	for i in 24:
-		var gy: float = r.size.y - 300.0 + i * 12.5
-		ci.draw_rect(Rect2(3, gy, r.size.x - 6, 12.5), Color(0.02, 0.015, 0.01, 0.75 * float(i + 1) / 24.0))
+		var gy: float = r.size.y - 240.0 + i * 10.0
+		ci.draw_rect(Rect2(3, gy, r.size.x - 6, 10.0), Color(0.02, 0.015, 0.01, 0.8 * float(i + 1) / 24.0))
 	var armor: int = 0
 	var hilt: int = 0
 	var helmet: int = -1
@@ -347,22 +382,33 @@ func _draw_preview() -> void:
 					helmet = e.style
 					hg = e.style
 	var bob: float = sin(_time * 2.2) * 4.0
-	FighterArt.draw_figure(ci, Vector2(r.size.x * 0.46, 330 + bob), 4.6, hg, _tribe.get("accent_color"),
+	# Uzun miğfer (kurt başı) çerçeveden taşmasın: savaşçı biraz küçülür ve aşağı iner.
+	var tall: bool = helmet == 7
+	var fs: float = 3.5 if tall else 4.0
+	var fy: float = 418.0 if tall else 388.0
+	# Ayak altında yumuşak gölge (savaşçı havada durmasın).
+	var foot_y: float = fy + 40.0 * fs - 6.0
+	for i in 6:
+		var k: float = 1.0 - float(i) / 6.0
+		ci.draw_set_transform(Vector2(r.size.x * 0.47, foot_y), 0.0, Vector2(1.0, 0.22))
+		ci.draw_circle(Vector2.ZERO, (40.0 + i * 16.0) * fs / 4.0, Color(0, 0, 0, 0.1 * k))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	FighterArt.draw_figure(ci, Vector2(r.size.x * 0.47, fy + bob), fs, hg, _tribe.get("accent_color"),
 		_tribe.get("body_color"), armor, hilt, str(_tribe.get("id")), helmet)
 	# Kuşanılan üç parça.
 	for i in 3:
 		var e: EquipmentData = shown[i]
-		var y: float = r.size.y - 230 + i * 72
-		_text(ci, tr(Equipment.SLOT_NAMES[i]).to_upper(), Vector2(34, y + 18), 15, GOLD_DIM, 200, 1)
-		_text(ci, tr(e.display_name) if e else "-", Vector2(34, y + 46), 23, Color(0.96, 0.93, 0.86), r.size.x - 60, 1)
+		var y: float = r.size.y - 180 + i * 52
+		_text(ci, tr(Equipment.SLOT_NAMES[i]).to_upper(), Vector2(44, y + 16), 14, GOLD_DIM, 200, 1)
+		_text(ci, tr(e.display_name) if e else "-", Vector2(44, y + 40), 21, Color(0.96, 0.93, 0.86), r.size.x - 80, 1)
 
 
 func _draw_detail() -> void:
 	var ci: Control = _detail
 	var item: EquipmentData = _focus()
-	var x := 30.0
-	var w: float = RIGHT.size.x - 60.0
-	var y := 46.0
+	var x := 56.0
+	var w: float = RIGHT.size.x - 112.0
+	var y := 74.0
 	if item and Equipment.is_unlocked(item.id):
 		y = _text(ci, tr(item.display_name), Vector2(x, y), 27, GOLD, w, 2) + 6.0
 		_badge(ci, tr(item.weight), Vector2(x, y), _weight_color(item.weight))
@@ -388,7 +434,7 @@ func _draw_detail() -> void:
 		y = _text(ci, tr("Destan'da bir boyun şampiyonunu yendiğinde onun armağanı burada açılır."),
 			Vector2(x, y), 17, Color(0.8, 0.78, 0.74), w, 4)
 	# Değer çubukları: kuşanılan hâl, üstüne gelinen parça varsa farkı.
-	y = maxf(y + 16.0, 390.0)
+	y = maxf(y + 16.0, 388.0)
 	_text(ci, tr("Toplam (boy + teçhizat)"), Vector2(x, y), 20, GOLD, w, 1)
 	y += 26.0
 	var now: Dictionary = FighterStats.compute(_tribe, _equipped, 0)
@@ -397,17 +443,16 @@ func _draw_detail() -> void:
 		var trial: Array = _equipped.duplicate()
 		trial[int(_hover.slot)] = _hover
 		after = FighterStats.compute(_tribe, trial, 0)
-	var bar_x: float = x + 200.0
-	var bar_w: float = w - 200.0 - 42.0
+	var row_h: float = clampf((RIGHT.size.y - 64.0 - y) / float(STAT_ROWS.size()), 21.0, 28.0)
+	var bar_x: float = x + 178.0
+	var bar_w: float = w - 178.0 - 40.0
 	for row in STAT_ROWS:
 		var k: String = row[0]
 		var v0: int = now[k]
 		var v1: int = after[k]
-		_text(ci, tr(str(row[1])), Vector2(x, y + 15), 17, Color(0.86, 0.84, 0.8), 196, 1)
-		var bar := Rect2(bar_x, y + 2, bar_w, 12)
-		ci.draw_rect(bar, Color(1, 1, 1, 0.08))
+		_text(ci, tr(str(row[1])), Vector2(x, y + 15), 17, Color(0.86, 0.84, 0.8), 176, 1)
+		var bar := Rect2(bar_x, y + 1, bar_w, 15)
 		var cx: float = bar.position.x + bar.size.x * 0.5
-		ci.draw_line(Vector2(cx, bar.position.y - 2), Vector2(cx, bar.end.y + 2), Color(1, 1, 1, 0.35), 1.0)
 		var px := func(v: int) -> float:
 			return bar.position.x + bar.size.x * clampf((v - FighterStats.MIN_PCT) / float(FighterStats.MAX_PCT - FighterStats.MIN_PCT), 0.0, 1.0)
 		var better := func(v: int) -> bool:
@@ -415,11 +460,15 @@ func _draw_detail() -> void:
 		var col: Color = Color(0.85, 0.85, 0.85) if v1 == 100 else (GOOD if better.call(v1) else BAD)
 		var a: float = minf(cx, px.call(v1))
 		var b: float = maxf(cx, px.call(v1))
-		ci.draw_rect(Rect2(a, bar.position.y, maxf(b - a, 2.0), bar.size.y), col)
+		UiStyle.draw_stat_bar(ci, bar, a, b, col)
+		# Orta (100) işareti: küçük altın baklava.
+		var dm := Vector2(cx, bar.position.y - 1.5)
+		ci.draw_colored_polygon(PackedVector2Array([dm + Vector2(0, -4), dm + Vector2(3.5, 0), dm + Vector2(0, 4),
+			dm + Vector2(-3.5, 0)]), GOLD)
 		if v1 != v0:
 			ci.draw_line(Vector2(px.call(v0), bar.position.y - 3), Vector2(px.call(v0), bar.end.y + 3), Color(1, 1, 1, 0.85), 2.0)
 		_text(ci, str(v1), Vector2(bar.end.x + 8, y + 15), 17, col, 40, 1)
-		y += 30.0
+		y += row_h
 
 
 # ----------------------------------------------------------------------------- yardımcılar

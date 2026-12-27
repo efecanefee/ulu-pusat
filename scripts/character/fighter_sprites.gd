@@ -32,6 +32,9 @@ const OUTLINE_COLOR := Color(0.03, 0.02, 0.015, 0.95)
 const OUTLINE_DIRS := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1),
 	Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]
 
+## Kontur kalınlığı çarpanı: menüde büyük çizilen savaşçıda kontur kalınlaşmasın (draw_figure ayarlar).
+static var outline_mul: float = 1.0
+
 static var _cache: Dictionary = {}
 ## 2.0 canlılık (fighter_art doldurur, çizimden sonra boşaltır): {"breath": -1..1, "sway": Vector2}.
 ## Boşsa gövde eskisi gibi düz resim çizilir (menü, ekipman ekranı).
@@ -59,8 +62,9 @@ static func _tex_living(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color, f
 		_tex(ci, tex, r, tint)
 		return
 	var oc := Color(OUTLINE_COLOR.r, OUTLINE_COLOR.g, OUTLINE_COLOR.b, OUTLINE_COLOR.a * tint.a)
-	for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-		_mesh(ci, tex, Rect2(r.position + Vector2(d) * OUTLINE * 1.15, r.size), oc, face, false)
+	if outline_mul > 0.0:
+		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			_mesh(ci, tex, Rect2(r.position + Vector2(d) * OUTLINE * outline_mul * 1.15, r.size), oc, face, false)
 	_mesh(ci, tex, r, tint, face, true)
 
 
@@ -102,8 +106,9 @@ static func _mesh(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color, face: f
 ## Resmi koyu konturla çizer.
 static func _tex(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color) -> void:
 	var oc := Color(OUTLINE_COLOR.r, OUTLINE_COLOR.g, OUTLINE_COLOR.b, OUTLINE_COLOR.a * tint.a)
-	for d in OUTLINE_DIRS:
-		ci.draw_texture_rect(tex, Rect2(r.position + Vector2(d) * OUTLINE, r.size), false, oc)
+	if outline_mul > 0.0:
+		for d in OUTLINE_DIRS:
+			ci.draw_texture_rect(tex, Rect2(r.position + Vector2(d) * OUTLINE * outline_mul, r.size), false, oc)
 	ci.draw_texture_rect(tex, r, false, tint)
 
 
@@ -133,7 +138,7 @@ static func get_set(id: String) -> Dictionary:
 ## Kol/bacak resmini a'dan b'ye çizer (a eklem, b uç). flip: bakış yönü (+1 sağ / -1 sol).
 ## lower: ön kol/baldır (el ve çizme ucun ötesine taşar).
 static func draw_limb(ci: CanvasItem, base: Transform2D, tex: Texture2D, a: Vector2, b: Vector2, flip: float,
-		lower: bool, tint: Color = Color.WHITE) -> void:
+		lower: bool, tint: Color = Color.WHITE, wmul: float = 1.0) -> void:
 	if tex == null:
 		return
 	var d: Vector2 = b - a
@@ -143,7 +148,7 @@ static func draw_limb(ci: CanvasItem, base: Transform2D, tex: Texture2D, a: Vect
 	var aspect: float = float(tex.get_width()) / float(tex.get_height())
 	var start: float = -length * 0.18
 	var h: float = length * (LOWER_EXTRA if lower else 1.0) - start + length * (0.0 if lower else 0.12)
-	var w: float = h * aspect * LIMB_WIDTH_MUL
+	var w: float = h * aspect * LIMB_WIDTH_MUL * wmul
 	# Resim uzayında aşağı (+y) yönü uzvun yönüne döner; sola bakarken yatay aynalanır.
 	var xf: Transform2D = base * Transform2D(d.angle() - PI * 0.5, a) * Transform2D(0.0, Vector2(signf(flip) if flip != 0.0 else 1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(xf)
@@ -153,12 +158,19 @@ static func draw_limb(ci: CanvasItem, base: Transform2D, tex: Texture2D, a: Vect
 
 ## Gövde ve başı çizer. up: gövde çiziminin dönüşümü (fighter_art'taki "up").
 static func draw_body(ci: CanvasItem, up: Transform2D, s: Dictionary, face: float, head_c: Vector2,
-		tint: Color, down: bool) -> void:
+		tint: Color, down: bool, armor: int = 0) -> void:
 	var mirror: Transform2D = up * Transform2D(0.0, Vector2(1.0 if face >= 0.0 else -1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(mirror)
 	var torso: Texture2D = s["torso"]
 	var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
-	_tex_living(ci, torso, Rect2(-tw * 0.5, TORSO_TOP, tw, TORSO_H), tint, face)
+	var worn_torso: Texture2D = armor_tex(armor, "torso")
+	if worn_torso:
+		# Zırh giyilir: kavmin gövde resmi yerine zırhlı gövde çizilir (üst üste iki kat değil).
+		var pw: float = maxf(tw * ARMOR_TORSO_W, TORSO_H * float(worn_torso.get_width()) / float(worn_torso.get_height()))
+		var ph: float = TORSO_H * ARMOR_TORSO_H
+		_tex_living(ci, worn_torso, Rect2(-pw * 0.5, TORSO_TOP - (ph - TORSO_H) * 0.3, pw, ph), tint * GEAR_DIM, face)
+	else:
+		_tex_living(ci, torso, Rect2(-tw * 0.5, TORSO_TOP, tw, TORSO_H), tint, face)
 	var head: Texture2D = s["head"]
 	var sk: Rect2 = s["skull"]
 	var k: float = HEAD_SIZE / maxf(maxf(sk.size.x, sk.size.y), 1.0)
@@ -191,7 +203,7 @@ const HELMET_FIT := {
 }
 ## Zırh gövdesi kavmin gövde resmini örtsün: genişlik kavim gövdesinin bu katı, boy TORSO_H'nin bu katı.
 const ARMOR_TORSO_W := 0.96
-const ARMOR_TORSO_H := 1.04
+const ARMOR_TORSO_H := 1.12
 static var _gear_cache: Dictionary = {}
 
 
@@ -222,16 +234,8 @@ static func draw_gear(ci: CanvasItem, up: Transform2D, s: Dictionary, face: floa
 	var mirror: Transform2D = up * Transform2D(0.0, Vector2(1.0 if face >= 0.0 else -1.0, 1.0), 0.0, Vector2.ZERO)
 	ci.draw_set_transform_matrix(mirror)
 	if armor > 0:
-		var painted: Texture2D = armor_tex(armor, "torso")
-		if painted:
-			# Boyalı zırh gövdesi, kavmin gövde resminin yerine oturur (yaka ve etek aynı yükseklikte).
-			var torso0: Texture2D = s["torso"]
-			var tw0: float = TORSO_H * float(torso0.get_width()) / float(torso0.get_height())
-			var pw: float = maxf(tw0 * ARMOR_TORSO_W, TORSO_H * float(painted.get_width()) / float(painted.get_height()))
-			var ph: float = TORSO_H * ARMOR_TORSO_H
-			# Zırh savaşçının rengini/ışığını alır ve gövdeyle aynı şekilde bükülür (2.0: "yapıştırılmış resim" değil).
-			_tex_living(ci, painted, Rect2(-pw * 0.5, TORSO_TOP - (ph - TORSO_H) * 0.3, pw, ph), armor_tint(), face)
-		else:
+		# Boyalı zırh gövdesi draw_body'de kavmin gövdesinin YERİNE çizilir; burada yalnız kodla çizilen eski zırh.
+		if armor_tex(armor, "torso") == null:
 			var torso: Texture2D = s["torso"]
 			var tw: float = TORSO_H * float(torso.get_width()) / float(torso.get_height())
 			_draw_cuirass(ci, minf(tw, 34.0), armor)
@@ -393,6 +397,39 @@ static func armor_tint() -> Color:
 	return gear_tint * GEAR_DIM
 
 
+## Giyilen parça: boyalı zırhın kolluğu/çizmesi kavmin ön kol/baldır resminin yerine geçer.
+static func worn(part: String, base_tex: Texture2D, armor: int) -> Texture2D:
+	if armor > 0 and part in ["forearm", "shin"] and armor_tex(armor, "torso") != null:
+		var t: Texture2D = armor_tex(armor, part)
+		if t:
+			return t
+	return base_tex
+
+
+## Zırh parçası kavim parçasından ince boyalıysa genişlik çarpanı (bilek/baldır kavimdekiyle aynı kalınlıkta).
+static func worn_wmul(part: String, base_tex: Texture2D, armor: int) -> float:
+	var t: Texture2D = worn(part, base_tex, armor)
+	if t == base_tex or base_tex == null:
+		return 1.0
+	var a0: float = float(base_tex.get_width()) / float(base_tex.get_height())
+	var a1: float = float(t.get_width()) / float(t.get_height())
+	return clampf(a0 / a1 * 0.82, 1.0, 1.6)
+
+
+## Zırh kolu: gövde zırhından kesilmiş kol (armor_<n>/sleeve.png) üst kolun üst yarısını sarar.
+static func _draw_sleeve(ci: CanvasItem, base: Transform2D, tex: Texture2D, a: Vector2, b: Vector2, face: float) -> void:
+	var d: Vector2 = b - a
+	var L: float = d.length()
+	if L < 0.01:
+		return
+	var h: float = L * 0.95
+	var w: float = h * float(tex.get_width()) / float(tex.get_height()) * 1.05
+	var xf: Transform2D = base * Transform2D(d.angle() - PI * 0.5, a) * Transform2D(0.0, Vector2(signf(face) if face != 0.0 else 1.0, 1.0), 0.0, Vector2.ZERO)
+	ci.draw_set_transform_matrix(xf)
+	_tex(ci, tex, Rect2(-w * 0.5, -L * 0.22, w, h), armor_tint())
+	ci.draw_set_transform_matrix(base)
+
+
 ## Omuzluk: gövde zırhı resminin üst köşesi üst kola oturur, kolla birlikte döner.
 static func _draw_pauldron(ci: CanvasItem, base: Transform2D, tex: Texture2D, a: Vector2, b: Vector2, face: float) -> void:
 	var d: Vector2 = b - a
@@ -409,7 +446,7 @@ static func _draw_pauldron(ci: CanvasItem, base: Transform2D, tex: Texture2D, a:
 	var r := Rect2(-w * 0.5, -h * 0.35, w, h)
 	var oc := OUTLINE_COLOR
 	for dd in OUTLINE_DIRS:
-		ci.draw_texture_rect_region(tex, Rect2(r.position + Vector2(dd) * OUTLINE, r.size), src, oc)
+		ci.draw_texture_rect_region(tex, Rect2(r.position + Vector2(dd) * OUTLINE * outline_mul, r.size), src, oc)
 	ci.draw_texture_rect_region(tex, r, src, armor_tint())
 	ci.draw_set_transform_matrix(base)
 
@@ -418,13 +455,15 @@ static func draw_limb_gear(ci: CanvasItem, base: Transform2D, part: String, a: V
 		face: float = 1.0) -> void:
 	if armor <= 0:
 		return
-	# Boyalı zırh varsa: ön kol ve baldır kendi resmiyle (kolluk, dizlik) çizilir; üst kol ve uyluk sade kalır.
+	# Boyalı zırh varsa: ön kol ve baldır worn() ile kavim resminin yerine çizilmiştir (kolluk, çizme);
+	# üst kolu gövde zırhının kolu sarar, uyluk zırhın eteği altında kalır.
 	if armor_tex(armor, "torso") != null:
-		var gt: Texture2D = armor_tex(armor, part) if part in ["forearm", "shin"] else null
-		if gt:
-			draw_limb(ci, base, gt, a, b, face, true, armor_tint())
-		elif part == "upper_arm":
-			_draw_pauldron(ci, base, armor_tex(armor, "torso"), a, b, face)
+		if part == "upper_arm":
+			var sl: Texture2D = armor_tex(armor, "sleeve")
+			if sl:
+				_draw_sleeve(ci, base, sl, a, b, face)
+			else:
+				_draw_pauldron(ci, base, armor_tex(armor, "torso"), a, b, face)
 		return
 	var d: Vector2 = b - a
 	var L: float = d.length()
