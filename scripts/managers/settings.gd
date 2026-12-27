@@ -54,6 +54,8 @@ func _ready() -> void:
 	load_settings()
 	_load_translations()
 	apply_all()
+	if "--3d-test" in OS.get_cmdline_user_args():      # kendi kendine deneme ve akıcılık ölçümü
+		add_child((load("res://scripts/world/ride_check.gd") as GDScript).new())
 
 
 func load_settings() -> void:

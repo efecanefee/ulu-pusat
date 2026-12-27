@@ -1,0 +1,232 @@
+extends Node
+## 3D bölümün kendi kendine denemesi ve akıcılık ölçümü. Oyunu şöyle açınca çalışır:
+##   UluPusat.exe -- --3d-test
+## Menüdeki düğmeye basar, yolu ve köyü baştan sona oynar, sonra üç kalitede aynı yerleri ölçer ve oyunu kapatır.
+## Sonuç: user://3d_test/sonuc.txt ve ekran görüntüleri. Ayarları kaydetmez. Bir tuşa ya da fareye basılırsa hemen kapanır.
+
+const Journey := preload("res://scripts/world/journey.gd")
+const OUT := "user://3d_test"
+## Ölçüm yerleri: ad, ilerleme, kol, hız, fırtına
+const SPOTS := [["yol", 70.0, 0, 6.0, 0.0], ["kervan", 206.0, 0, 0.0, 0.0], ["kanyon", 545.0, -1, 10.0, 0.0], ["firtina", 800.0, 0, 10.0, 1.0]]
+const VILLAGE_SPOTS := [["koy_giris", Vector3(-1.6, 0.1, 17.0), 0.0], ["koy_meydan", Vector3(-2.0, 0.1, 6.6), -0.4], ["koy_pazar", Vector3(-1.8, 0.1, -1.0), 1.2]]
+const QUALITY := ["Dusuk", "Orta", "Yuksek"]
+
+var _log: FileAccess
+var _times: PackedFloat32Array = []
+var _on: bool = false
+var _last: int = 0
+var errors: int = 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	DirAccess.make_dir_recursive_absolute(OUT)
+	_log = FileAccess.open(OUT + "/sonuc.txt", FileAccess.WRITE)
+	_run.call_deferred()
+
+
+func _say(t: String) -> void:
+	print("[3DTEST] ", t)
+	_log.store_line(t)
+	_log.flush()
+
+
+func _input(event: InputEvent) -> void:
+	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		_say("DURDURULDU: bilgisayarı kullanan biri tuşa bastı")
+		get_tree().quit(2)
+
+
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_usec()
+	if _on and _last > 0:
+		_times.append((now - _last) / 1000.0)
+	_last = now
+
+
+func _begin() -> void:
+	_times.clear()
+	_last = 0
+	_on = true
+
+
+func _end(what: String) -> void:
+	_on = false
+	if _times.is_empty():
+		return
+	var t: Array = Array(_times)
+	t.sort()
+	var sum: float = 0.0
+	for x: float in t:
+		sum += x
+	var slow: int = t.filter(func(x: float) -> bool: return x > 50.0).size()
+	_say("%s: ortalama %.0f FPS, en yavas yuzde birde %.0f FPS, en uzun kare %.0f ms, 50 ms ustu %d kare (%d kare)" % [what,
+		1000.0 * t.size() / sum, 1000.0 / t[int(t.size() * 0.99)], t[-1], slow, t.size()])
+
+
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec, true, false, true).timeout
+
+
+func _shot(n: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(OUT + "/" + n + ".jpg", 0.88)
+
+
+func _check(ok: bool, what: String) -> void:
+	_say(("tamam  " if ok else "HATA   ") + what)
+	if not ok:
+		errors += 1
+
+
+func _scene(path: String) -> Node:
+	for i in 600:
+		await get_tree().process_frame
+		var s: Node = get_tree().current_scene
+		if s and s.scene_file_path == path:
+			await get_tree().process_frame
+			return s
+	return null
+
+
+func _run() -> void:
+	var st: Node = get_node("/root/Settings")
+	var ds: Vector2i = DisplayServer.window_get_size()
+	_say("Ekran karti: %s | %s | %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method()])
+	_say("Islemci: %s | pencere %dx%d | ekran %.0f Hz" % [OS.get_processor_name(), ds.x, ds.y, DisplayServer.screen_get_refresh_rate()])
+	await _wait(2.5)
+	st.graphics = 1
+	var button: Button = null
+	for b: Button in get_tree().current_scene.find_children("*", "Button", true, false):
+		if b.text.begins_with("3D"):
+			button = b
+	_check(button != null, "ana menude 3D dugmesi var")
+	if button == null:
+		get_tree().quit(1)
+		return
+	button.pressed.emit()
+	var t0: int = Time.get_ticks_msec()
+	var r: Node = await _scene(Journey.ROAD)
+	_check(r != null, "kervan yolu aciliyor (%.1f sn)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	await _play_road(r)
+	var v: Node = await _scene(Journey.VILLAGE)
+	_check(v != null and v.clues.has("kervanci"), "koye variliyor, kervancinin ipucu geliyor")
+	if v:
+		await _play_village(v)
+	await _measure(st)
+	_say("BITTI hata=%d" % errors)
+	get_tree().quit(errors)
+
+
+## Normal hızda baştan sona sürer: kayalardan ve vuruşlardan kaçar.
+func _play_road(r: Node) -> void:
+	_begin()
+	var shots := {"oyun_yol": 60.0, "oyun_ayrim": 385.0, "oyun_kanyon": 540.0, "oyun_firtina": 805.0, "oyun_kapi": 925.0}
+	var t0: int = Time.get_ticks_msec()
+	var worst: int = 3
+	var asked: bool = false
+	while is_instance_valid(r) and get_tree().current_scene == r and Time.get_ticks_msec() - t0 < 300000:
+		await get_tree().physics_frame
+		if not is_instance_valid(r) or get_tree().current_scene != r:
+			break
+		if r.talk.active:
+			await _wait(0.8)
+			if r.talk.asking():
+				asked = true
+				await _shot("oyun_karar")
+				r.talk.pick(0)
+			else:
+				r.talk.advance()
+			continue
+		for n in shots.keys():
+			if r.s > shots[n]:
+				shots.erase(n)
+				await _shot(n)
+				break
+		worst = mini(worst, r.lives)
+		var goal: float = -2.0 if r.s > 330.0 and r.s < 402.0 else 0.0
+		for k in r.rocks:
+			if (k[3] == 0 or k[3] == r.branch) and k[0] > r.s and k[0] < r.s + 13.0 and absf(k[1] - goal) < k[2] + 1.0:
+				goal = k[1] + (k[2] + 1.15) * (-1.0 if k[1] > 0.0 else 1.0)
+				break
+		for a in r.raiders:
+			if a.warn >= 0.0:
+				goal = r.lat + (3.0 if a.lat < r.lat else -3.0)
+				if absf(goal) > 3.7:
+					goal = r.lat - signf(goal) * 3.0
+		r.test_input = Vector2(clampf((goal - r.lat) * 2.0, -1.0, 1.0), 1.0 if r.breath > 0.4 or (r.chased and not r.tired) else 0.01)
+	_end("Yolun tamami, Orta kalite, gercek oyun")
+	_check(asked, "kervanci karari soruluyor")
+	_say("yol suresi %.0f sn, en az kalan can %d" % [(Time.get_ticks_msec() - t0) / 1000.0, worst])
+
+
+func _play_village(v: Node) -> void:
+	_begin()
+	await _wait(1.5)
+	var p: Node3D = v.player
+	var from: Vector3 = p.position
+	p.test_input = Vector2(0, 1)
+	await _wait(3.0)
+	p.test_input = Vector2.ZERO
+	_check(p.position.distance_to(from) > 3.0, "koyde yurunuyor (%.1f m)" % p.position.distance_to(from))
+	for f: Dictionary in v.folk:
+		if f["def"].has("wander"):
+			continue
+		var to: Vector3 = f["root"].position
+		p.position = to + Vector3(-to.x, 0, 0.6).normalized() * 1.5 + Vector3.UP * 0.1
+		p.velocity = Vector3.ZERO
+		p.yaw = atan2(p.position.x - to.x, p.position.z - to.z)
+		await _wait(0.8)
+		v.use()
+		var ok: bool = v.talk.active
+		await _wait(1.0)
+		await _shot("oyun_" + str(f["def"]["id"]))
+		while v.talk.active:
+			v.talk.advance()
+			await _wait(0.15)
+		_check(ok, "%s ile konusuluyor" % f["def"]["id"])
+	_check(v.clues.size() == v.clue_total(), "butun ipuclari toplaniyor (%d/%d)" % [v.clues.size(), v.clue_total()])
+	_end("Koy, Orta kalite, gercek oyun")
+
+
+## Ekran yenileme sınırını kaldırıp aynı yerleri üç kalitede ölçer.
+func _measure(st: Node) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	_say("--- Sinirsiz olcum")
+	for q in 3:
+		st.graphics = q
+		get_tree().change_scene_to_file(Journey.ROAD)
+		var r: Node = await _scene(Journey.ROAD)
+		r.set_physics_process(false)
+		for d in SPOTS:
+			r.s = d[1]
+			r.branch = d[2]
+			r.speed = d[3]
+			r.storm = d[4]
+			r._weather()
+			if d[0] == "firtina":
+				r._start_chase()
+				for i in 3:
+					r.raiders[i].position = r.map.point(d[1] + [1.0, -1.5, 7.0][i], [2.8, -2.6, -2.0][i])
+					r.raiders[i].rotation.y = PI
+					r.raiders[i].body.speed = 9.0
+			r.place()
+			r._camera(1.0)
+			await _wait(1.2)
+			_begin()
+			await _wait(3.0)
+			_end("%s / %s" % [QUALITY[q], d[0]])
+			await _shot("%s_%s" % [QUALITY[q].to_lower(), d[0]])
+		get_tree().change_scene_to_file(Journey.VILLAGE)
+		var v: Node = await _scene(Journey.VILLAGE)
+		for d in VILLAGE_SPOTS:
+			v.player.position = d[1]
+			v.player.yaw = d[2]
+			await _wait(1.2)
+			_begin()
+			await _wait(3.0)
+			_end("%s / %s" % [QUALITY[q], d[0]])
+			await _shot("%s_%s" % [QUALITY[q].to_lower(), d[0]])
