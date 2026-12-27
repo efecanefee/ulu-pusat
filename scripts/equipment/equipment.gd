@@ -35,6 +35,16 @@ static func get_by_id(id: String) -> EquipmentData:
 	return null
 
 
+## Bir boyun teçhizatı (şampiyonu yenince açılan parçalar).
+static func items_of_tribe(tribe_id: String) -> Array:
+	var out: Array = []
+	for r in ALL:
+		var e := r as EquipmentData
+		if e and e.tribe_id == tribe_id:
+			out.append(e)
+	return out
+
+
 static func items_for_slot(slot: int) -> Array:
 	var out: Array = []
 	for r in ALL:

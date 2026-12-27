@@ -11,6 +11,7 @@ weight = "ağır"
 tribe_id = "hun"
 description = "Dağbars'ın armağanı. Dayanıklı ama hantal; trambolinde daha çok çöker."
 style = 2
+ability = "scale_shield"
 knockback_resist = 15
 guard_sturdiness = 10
 air_control = -15

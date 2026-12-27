@@ -6,6 +6,7 @@ extends CanvasLayer
 signal closed
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
+const Difficulty := preload("res://scripts/managers/difficulty.gd")
 
 var _root: Control
 var _waiting_action: String = ""
@@ -89,6 +90,14 @@ func _build() -> void:
 		if s2:
 			s2.apply_language())
 	lr.add_child(lang)
+	var dr := _row(left, "Zorluk")
+	var diff := _option()
+	for n in Difficulty.NAMES:
+		diff.add_item(tr(n))
+	diff.select(clampi(int(st.difficulty) if st else Difficulty.DEFAULT, 0, Difficulty.NAMES.size() - 1))
+	diff.item_selected.connect(func(i: int) -> void: _change("difficulty", i, false))
+	diff.tooltip_text = tr("Kolay: vuruş rakibe kilitlenir. Normal ve Zor: vuruş baktığın yöne gider, rakipler daha uyanık.")
+	dr.add_child(diff)
 
 	_section(left, "Ses")
 	_first = _slider(left, "Genel ses", st.master if st else 1.0, func(v: float) -> void: _change("master", v, true))

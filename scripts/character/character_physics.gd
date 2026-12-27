@@ -335,6 +335,8 @@ func get_hurt() -> float:
 
 ## Kılıç bu savaşçıya (gövde, kol ya da bacak) değdi: kaslar kısa süre gevşer.
 func notify_hit() -> void:
+	if has_meta("gear") and not get_meta("gear").call("allows_limp"):
+		return  # Korkusuz (Kıpçak miğferi): kollar gevşemez.
 	if ragdoll:
 		ragdoll.call("go_limp")
 
@@ -520,6 +522,10 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer = 0.0
 		_coyote_used = true
 		_jump()
+	elif jump_pressed and not can_jump and _air_time > 0.12 and has_meta("gear"):
+		# Teçhizat yeteneği (Peçenek deri zırhı): havada ikinci sıçrayış.
+		if get_meta("gear").call("try_air_jump"):
+			_jump_buffer = 0.0
 	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
 
 	# Kafa yere değdiyse hemen ayağa çevir.
@@ -630,6 +636,7 @@ func _draw() -> void:
 		"face": _look_face, "foot_back": _foot_back, "foot_front": _foot_front,
 		"hand_main": FighterArt.unvis(_hand_main), "hand_free": _hand_free, "down": is_down(),
 		"no_limbs": ragdoll != null, "xf": _scale_xf(),
+		"breath": sin(_breath_t) * (0.0 if is_down() else 1.0), "sway": _sway,
 	}, {
 		"body_color": body_color, "accent": accent_color,
 		"headgear": headgear if tribe_id != "" else -1, "armor": armor_style, "helmet": helmet_style,
@@ -714,7 +721,26 @@ func _process(delta: float) -> void:
 			_hurt_outline.queue_redraw()
 	if limbs_enabled:
 		_update_limb_pose(delta)
+	_update_living(delta)
 	queue_redraw()
+
+
+## 2.0 canlılık: nefes alma ve kumaş/zırh eteğinin harekete göre geride kalması (yalnızca görünüş).
+var _breath_t: float = 0.0
+var _sway: Vector2 = Vector2.ZERO
+var _sway_v: Vector2 = Vector2.ZERO
+
+
+func _update_living(delta: float) -> void:
+	var speed: float = linear_velocity.length()
+	# Dinlenirken yavaş, koşarken/dövüşürken hızlı nefes.
+	_breath_t += delta * lerpf(1.6, 3.4, clampf(speed / 500.0, 0.0, 1.0))
+	# Etek, gövdenin yerel uzayında hızın tersine savrulur (yay + sönüm).
+	var local_v: Vector2 = linear_velocity.rotated(-rotation)
+	var target: Vector2 = (-local_v * 0.012).limit_length(7.0)
+	_sway_v += ((target - _sway) * 60.0 - _sway_v * 9.0) * delta
+	_sway += _sway_v * delta
+	_sway = _sway.limit_length(9.0)
 
 
 ## Kol ve bacakların nereye uzanacağını hesaplar (yalnızca görünüş; fiziğe etkisi yok).

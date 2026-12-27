@@ -16,6 +16,8 @@ extends RefCounted
 ##   reach (menzil)          → kılıç boyu
 ##   mass                    → gövde kütlesi
 
+const GearAbilities := preload("res://scripts/equipment/gear_abilities.gd")
+
 const MIN_PCT := 75
 const MAX_PCT := 125
 ## Pusat'ın gizli gücü: her tamga başına itme gücü ve doğrulma hızı (yüzde puan). Ekranda gösterilmez.
@@ -119,6 +121,15 @@ static func apply(fighter: Node, tribe: Resource, items: Array = [], tamgas: int
 				if int(it.get("style")) >= 0:
 					fighter.set("headgear", int(it.get("style")))
 					fighter.set("helmet_style", int(it.get("style")))
+	# Özel yetenekler (yeniden uygulamada eskisi kaldırılır).
+	var old_gear: Node = fighter.get_node_or_null("GearAbilities")
+	if old_gear:
+		fighter.remove_child(old_gear)
+		old_gear.queue_free()
+	var gear := GearAbilities.new()
+	gear.name = "GearAbilities"
+	fighter.add_child(gear)
+	gear.setup(fighter, items)
 	return s
 
 

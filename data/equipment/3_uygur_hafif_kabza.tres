@@ -11,6 +11,7 @@ weight = "hafif"
 tribe_id = "uygur"
 description = "Bitig Er'in armağanı. Pusat'a takılır: kılıç hızlanır, güç çabuk dolar; ama daha az iter ve kısalır."
 style = 1
+ability = "quick_chain"
 swing_speed = 15
 charge_time = -10
 knockback_power = -15

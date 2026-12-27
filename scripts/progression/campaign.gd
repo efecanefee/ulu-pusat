@@ -109,7 +109,7 @@ static func get_ending() -> String:
 ## Yeni destan: ilerleme, açılan pusatlar ve tamgalar sıfırlanır; kuşanılan pusatlar oba'ya döner.
 static func start_new(tribe_id: String) -> void:
 	var cfg := _load()
-	for sec in ["campaign", "unlocks", "equipment"]:
+	for sec in ["campaign", "unlocks", "equipment", "choices"]:
 		if cfg.has_section(sec):
 			cfg.erase_section(sec)
 	cfg.set_value("campaign", "active", true)
@@ -182,8 +182,9 @@ static func match_info(t: int, m: int) -> Dictionary:
 		"title": "%s — %s" % [_t("%s Turnuvası") % _t(tribe.display_name if tribe else tribe_id),
 			_t("Boy Şampiyonu") if champ else _t("%d. öncü") % (m + 1)],
 		"points": CHAMPION_POINTS if champ else ONCU_POINTS,
-		"style": info["style"] if champ else "",
-		"style_text": _t(info["style_text"]) if champ else _t("Öncü savaşçı"),
+		# Öncüler de boylarının dövüş tarzıyla dövüşür (her boy kendine özgü hissettirsin).
+		"style": info["style"],
+		"style_text": _t(info["style_text"]),
 		"arena": _t(info["arena"]), "level": level,
 	}
 

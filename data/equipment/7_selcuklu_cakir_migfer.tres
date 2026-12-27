@@ -11,6 +11,7 @@ weight = "orta"
 tribe_id = "selcuklu"
 description = "Ilgaz Bey'in armağanı. Tepesinde kanat açmış çakır kuşu (Kınık boyunun ongunu). Savunman sağlamlaşır, kılıcın hızlanır; ama havada ağırsın, yavaş doğrulursun."
 style = 6
+ability = "falcon_dive"
 guard_sturdiness = 15
 swing_speed = 10
 air_control = -15

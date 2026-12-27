@@ -11,6 +11,7 @@ weight = "ağır"
 tribe_id = "kipcak"
 description = "Kurtbay'ın armağanı. Zor savrulursun, savunmaya hızlı geçersin; ama yavaş doğrulursun, havada ağırsın."
 style = 3
+ability = "fearless"
 knockback_resist = 15
 guard_speed = 10
 recover_speed = -15

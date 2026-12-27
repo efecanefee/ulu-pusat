@@ -11,6 +11,7 @@ weight = "ağır"
 tribe_id = "karluk"
 description = "Aybike'nin armağanı. Pusat'a takılır: kılıç daha sert iter ve uzar; ama yavaşlar, güç geç dolar."
 style = 2
+ability = "guard_breaker"
 knockback_power = 15
 reach = 10
 swing_speed = -15

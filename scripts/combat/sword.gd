@@ -75,6 +75,11 @@ var _swing_buffer: float = 0.0
 @export var swing_arc_after_deg: float = 60.0
 ## Bu mesafeden uzaktaki savaşçılar rakip sayılmaz (piksel).
 @export var swing_target_range: float = 900.0
+## Savuruşun rakibe yönelme payı: 1 = tam kilit (yapay zekâ, Kolay), daha azı = oyuncunun baktığı
+## yöne doğru (Normal/Zor; Difficulty ayarlar).
+@export_range(0.0, 1.0) var aim_assist: float = 1.0
+## Hazırlık sırasında rakip kıpırdarsa savuruş yönü güncellensin mi.
+@export var swing_retarget: bool = true
 
 @export_group("Savunma (sağ tık)")
 @export var guard_stiffness: float = 220.0
@@ -271,15 +276,17 @@ func _physics_process(delta: float) -> void:
 	if is_swinging():
 		_swing_time += delta
 		if not _swing_striking:
-			# Hazırlık: rakip kıpırdarsa yönü güncelle. Tuş basılıyken kılıç yukarıda bekler ve
-			# güç birikir; bırakılınca (ve kılıç başlangıca varınca) vuruş başlar.
-			_aim_swing_at_enemy()
+			# Hazırlık: rakip kıpırdarsa yönü güncelle (Kolay ve yapay zekâ). Tuş basılıyken kılıç
+			# yukarıda bekler ve güç birikir; bırakılınca (ve kılıç başlangıca varınca) vuruş başlar.
+			if swing_retarget:
+				_aim_swing_at_enemy()
 			var held: bool = owner_body.get("swing_held") == true
 			if held:
 				_charge_time += delta
 			var start_err: float = absf(wrapf(_swing_start_angle() - rotation, -PI, PI))
-			var can_strike: bool = (_swing_time >= swing_windup_min and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
-					or _swing_time >= swing_windup_max
+			var gm: float = _gear_mult()
+			var can_strike: bool = (_swing_time >= swing_windup_min * gm and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
+					or _swing_time >= swing_windup_max * gm
 			# Tuş basılı kaldıkça vuruş yok; yalnızca bırakınca vurur.
 			if can_strike and not held:
 				_swing_striking = true
@@ -356,8 +363,19 @@ func _aim_swing_at_enemy() -> void:
 	var enemy: Node2D = _find_enemy()
 	if enemy:
 		var to_enemy: Vector2 = enemy.global_position - global_position
-		_swing_center = to_enemy.angle()
 		_swing_side = 1.0 if to_enemy.x >= 0.0 else -1.0
+		if aim_assist >= 0.999:
+			_swing_center = to_enemy.angle()
+		else:
+			# Yarı kilit: savuruş, savaşçının baktığı yatay yön ile rakip yönü arasında bir yere iner.
+			# Rakip tam karşıdaysa yine isabet eder; üstte, altta ya da arkadaysa oyuncu konum almalı.
+			var facing: Variant = owner_body.get("facing")
+			var face: float = float(facing) if facing != null else _swing_side
+			if aim_assist >= 0.5:
+				face = _swing_side  # Normal: rakibe doğru döner ama yüksekliğe tam kilitlenmez
+			_swing_side = face
+			var base: float = 0.0 if face > 0.0 else PI
+			_swing_center = lerp_angle(base, to_enemy.angle(), aim_assist)
 	else:
 		var facing: Variant = owner_body.get("facing")
 		_swing_side = float(facing) if facing != null else 1.0
@@ -376,9 +394,15 @@ func _swing_target_angle() -> float:
 	return lerpf(start, end, t)
 
 
-## Biriken güce göre vuruş süresi.
+## Biriken güce göre vuruş süresi (Uygur kabzası zincirde kısaltır).
 func _current_strike_time() -> float:
-	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio)
+	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio) * _gear_mult()
+
+
+func _gear_mult() -> float:
+	if owner_body and owner_body.has_meta("gear"):
+		return float(owner_body.get_meta("gear").call("swing_time_mult"))
+	return 1.0
 
 
 ## Hazırlıkta biriken güç (0..1), çizim ve arayüz için.

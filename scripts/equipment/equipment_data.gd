@@ -18,6 +18,9 @@ enum Slot { ARMOR, HILT, HELMET }
 ## Görünüş: zırh deseni (0 oba, 1 deri, 2 pullu), kabza (0 oba, 1 hafif, 2 ağır) ya da
 ## miğfer başlığı (-1 = boyun kendi başlığı, diğerleri TribeData.Headgear).
 @export var style: int = 0
+## Özel yetenek (scripts/equipment/gear_abilities.gd): "" yok, "double_jump", "scale_shield",
+## "quick_chain", "guard_breaker", "wolf_howl", "fearless", "falcon_dive".
+@export var ability: String = ""
 
 @export_group("Etkiler (yüzde puan)")
 ## Havada yatay itme ve takla.

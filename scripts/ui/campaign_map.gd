@@ -4,6 +4,7 @@ extends Control
 ## Tuşlar: Enter savaş · P teçhizat · T antrenman · Esc ana menü
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
+const TribeRules := preload("res://scripts/combat/tribe_rules.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const Equipment := preload("res://scripts/equipment/equipment.gd")
 const TribeData := preload("res://scripts/progression/tribe_data.gd")
@@ -93,6 +94,9 @@ func _update_info() -> void:
 	t += tr("Rakip: [b]%s[/b]   ·   Tarzı: %s   ·   İlk [b]%d[/b] puan kazanır") % [m["name"], m["style_text"], m["points"]] + "\n"
 	if m.has("arena"):
 		t += tr("Arena: %s") % m["arena"] + "\n"
+		var rule: String = TribeRules.for_tribe(str(m.get("tribe_id", "")))
+		if rule != "":
+			t += "[color=#e8c890]%s:[/color] %s\n" % [tr(TribeRules.title(rule)), tr(TribeRules.text(rule))]
 	if m["kind"] == "champion":
 		var reward: String = Campaign.reward_for(str(m["tribe_id"]))
 		var item = Equipment.get_by_id(reward)

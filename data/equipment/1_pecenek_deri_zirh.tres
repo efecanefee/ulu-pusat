@@ -11,6 +11,7 @@ weight = "hafif"
 tribe_id = "pecenek"
 description = "Kangar Alp'in armağanı. Akıncı zırhı: hafif ve çevik, ama darbeye karşı kırılgan."
 style = 1
+ability = "double_jump"
 air_control = 15
 move_speed = 10
 knockback_resist = -15

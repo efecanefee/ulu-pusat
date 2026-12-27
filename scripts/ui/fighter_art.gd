@@ -87,6 +87,7 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	var sp: Dictionary = FighterSprites.get_set(String(look.get("sprite_id", "")))
 	var tint: Color = look.get("sprite_tint", Color.WHITE)
 	var back_tint: Color = tint * Color(0.75, 0.75, 0.75)
+	FighterSprites.gear_tint = tint
 	# Gövde ve baş BODY_LIFT kadar yukarıda çizilir (uzun bacaklar için).
 	var up: Transform2D = drawn * Transform2D(0.0, Vector2(0.0, -BODY_LIFT))
 	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında).
@@ -98,8 +99,11 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	# Gövde.
 	ci.draw_set_transform_matrix(up)
 	if not sp.is_empty():
+		FighterSprites.gear_tint = tint
+		FighterSprites.living = {"breath": float(pose.get("breath", 0.0)), "sway": pose.get("sway", Vector2.ZERO)}
 		FighterSprites.draw_body(ci, up, sp, face, HEAD_C0, look.get("sprite_tint", Color.WHITE), down)
 		FighterSprites.draw_gear(ci, up, sp, face, HEAD_C0, _cur_armor, int(look.get("helmet", -1)), down)
+		FighterSprites.living = {}
 	else:
 		_draw_code_body(ci, look, face, body, acc, skin, headgear, down, up)
 	ci.draw_set_transform_matrix(drawn)
@@ -213,6 +217,7 @@ static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col
 	if not sp.is_empty():
 		var xf: Transform2D = _cur_xf
 		FighterSprites.draw_limb(ci, xf, sp["thigh"], hip, j[0], face, false, tint)
+		FighterSprites.gear_tint = tint
 		FighterSprites.draw_limb_gear(ci, xf, "thigh", hip, j[0], _cur_armor, face)
 		FighterSprites.draw_limb(ci, xf, sp["shin"], j[0], j[1], face, true, tint)
 		FighterSprites.draw_limb_gear(ci, xf, "shin", j[0], j[1], _cur_armor, face)
@@ -230,6 +235,7 @@ static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2
 	var j: Array[Vector2] = ik(shoulder, hand, ARM_LEN, ARM_LEN, bend)
 	if not sp.is_empty():
 		FighterSprites.draw_limb(ci, _cur_xf, sp["upper_arm"], shoulder, j[0], face, false, tint)
+		FighterSprites.gear_tint = tint
 		FighterSprites.draw_limb_gear(ci, _cur_xf, "upper_arm", shoulder, j[0], _cur_armor, face)
 		FighterSprites.draw_limb(ci, _cur_xf, sp["forearm"], j[0], j[1], face, true, tint)
 		FighterSprites.draw_limb_gear(ci, _cur_xf, "forearm", j[0], j[1], _cur_armor, face)

@@ -19,6 +19,8 @@ signal match_over(winner: Node2D)
 ## Savunma olayı: kind = "block" (saldıran kısa süre saldıramaz), "parry" (saldıran sersemler),
 ## "break" (dolu güçlü vuruş savunmayı kırdı, savunma bekleme süresine girdi).
 signal guard_event(kind: String, attacker: Node2D, defender: Node2D, point: Vector2)
+## Boy töresi fazladan puan verdi (duyuru için).
+signal rule_bonus(fighter: Node2D, text: String)
 
 enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
 
@@ -46,6 +48,10 @@ enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
 @export var pair_cooldown: float = 0.3
 ## Savunmayı kırmak için gereken güç (0..1; 1 = tam dolu güçlü vuruş).
 @export_range(0.0, 1.0) var guard_break_charge: float = 0.95
+
+## Boy töresi (tribe_rules.gd): "" = töre yok.
+var rule: String = ""
+var _streak: Dictionary = {}      # savaşçı -> rakip puan almadan arka arkaya aldığı puan sayısı
 
 var scores: Dictionary = {}       # savaşçı -> puan
 var winner: Node2D = null
@@ -91,6 +97,7 @@ func restart_match() -> void:
 	_last_pair_hit.clear()
 	_last_point.clear()
 	_last_guard_event.clear()
+	_streak.clear()
 	for f in _fighters:
 		scores[f] = 0
 		if f.has_method("reset_combat_state"):
@@ -167,8 +174,18 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown:
 			return
 		_last_point[aid] = _clock
+		# Teçhizat: Hun pullu zırhı puanlık vuruşu yutabilir.
+		var tg: Object = _gear(target)
+		if tg and tg.call("absorb_point"):
+			guard_event.emit("armor", attacker, target, point)
+			return
 		var strong: bool = speed >= strong_hit_speed
-		_add_points(attacker, target, strong_hit_points if strong else 1, strong)
+		var pts: int = strong_hit_points if strong else 1
+		var ag: Object = _gear(attacker)
+		if ag:
+			pts += int(ag.call("bonus_points"))
+		pts += _rule_hit_bonus(attacker, target, strong)
+		_add_points(attacker, target, pts, strong)
 		return
 
 	var knocked: bool = target.call("take_balance_damage", damage)
@@ -210,12 +227,21 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 	var charge: float = 0.0
 	if sword is Object and sword != null and (sword as Object).has_method("get_strike_charge"):
 		charge = (sword as Object).call("get_strike_charge")
-	if charge >= guard_break_charge:
+	var ag: Object = _gear(attacker)
+	var need: float = float(ag.call("guard_break_charge", guard_break_charge)) if ag else guard_break_charge
+	if charge >= need:
 		if defender.has_method("break_guard"):
 			defender.call("break_guard")
 		if defender.has_method("notify_hit"):
 			defender.call_deferred("notify_hit")
 		guard_event.emit("break", attacker, defender, point)
+		# Karluk ağır kabzası: savunmayı kırmak puan getirir. Hun töresi: kırmak 2 puan.
+		var bp: int = 1 if (ag and ag.call("break_scores")) else 0
+		if rule == "break_two":
+			bp += 2
+			rule_bonus.emit(attacker, "Ordugâh töresi: savunma kırıldı +2")
+		if bp > 0 and not is_match_over():
+			_add_points(attacker, defender, bp, false)
 	elif defender.has_method("in_parry_window") and defender.call("in_parry_window"):
 		if attacker.has_method("stun"):
 			attacker.call("stun")
@@ -224,6 +250,9 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 			var away: Vector2 = ((sword as RigidBody2D).global_position - defender.global_position).normalized()
 			(sword as RigidBody2D).call_deferred("apply_central_impulse", away * 900.0 * (sword as RigidBody2D).mass)
 		guard_event.emit("parry", attacker, defender, point)
+		if rule == "parry_point" and not is_match_over():
+			rule_bonus.emit(defender, "Bilge töresi: parry +1")
+			_add_points(defender, attacker, 1, false)
 	else:
 		if attacker.has_method("lock_attack"):
 			attacker.call("lock_attack")
@@ -234,8 +263,55 @@ func uses_poise() -> bool:
 	return score_mode == ScoreMode.KNOCKDOWNS
 
 
+## Boy töresinin puanlık vuruşa eklediği puan.
+func _rule_hit_bonus(attacker: Node2D, target: Node2D, strong: bool) -> int:
+	match rule:
+		"air_bonus":
+			if not bool(attacker.get("is_grounded")):
+				rule_bonus.emit(attacker, "Sal töresi: havadan +1")
+				return 1
+		"heavy_three":
+			if strong:
+				return 1  # güçlü vuruş 2 + 1 = 3
+		"comeback":
+			if get_score(target) - get_score(attacker) >= 3:
+				rule_bonus.emit(attacker, "Kale töresi: geriden gelen +1")
+				return 1
+		"chain_bonus":
+			if int(_streak.get(attacker, 0)) == 2:
+				rule_bonus.emit(attacker, "Kurt sürüsü: üçüncü vuruş +1")
+				return 1
+	return 0
+
+
+## Süre töresi bitti: önde olan kazanır; eşitse ilk puan kazanır (true = maç bitti).
+func end_by_time() -> bool:
+	if is_match_over() or _fighters.size() < 2:
+		return is_match_over()
+	var a: Node2D = _fighters[0]
+	var b: Node2D = _fighters[1]
+	if get_score(a) == get_score(b):
+		knockdowns_to_win = get_score(a) + 1
+		return false
+	winner = a if get_score(a) > get_score(b) else b
+	match_over.emit(winner)
+	return true
+
+
+## Savaşçının teçhizat yetenekleri (gear_abilities.gd) ya da null.
+func _gear(f: Object) -> Object:
+	if f != null and f.has_meta("gear"):
+		return f.get_meta("gear")
+	return null
+
+
 func _add_points(attacker: Node2D, target: Node2D, points: int, strong: bool) -> void:
 	scores[attacker] = mini(get_score(attacker) + points, knockdowns_to_win)
+	_streak[attacker] = int(_streak.get(attacker, 0)) + 1
+	_streak[target] = 0
+	var ag: Object = _gear(attacker)
+	if ag:
+		ag.call("on_scored", strong)
 	point_scored.emit(attacker, target, points, strong)
 	if get_score(attacker) >= knockdowns_to_win:
 		winner = attacker

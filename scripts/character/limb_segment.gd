@@ -95,6 +95,7 @@ func _draw() -> void:
 				tint = t
 		FighterSprites.draw_limb(self, Transform2D.IDENTITY, sprite, Vector2.ZERO, Vector2(length, 0.0), face, sprite_lower, tint)
 		if fighter and gear_part != "":
+			FighterSprites.gear_tint = tint
 			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, Vector2.ZERO, Vector2(length, 0.0),
 				int(fighter.get("armor_style")), face)
 		return

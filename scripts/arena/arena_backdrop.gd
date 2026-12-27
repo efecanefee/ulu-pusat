@@ -5,6 +5,7 @@ extends Node2D
 ## Arena 1920x1080; trambolin y≈820, duvarlar x 120-160 ve 1760-1800.
 
 const DrumFrame := preload("res://scripts/arena/drum_frame.gd")
+const ArenaAmbience := preload("res://scripts/arena/arena_ambience.gd")
 const FLOOR_Y := 840.0
 const W := 1920.0
 const H := 1080.0
@@ -23,6 +24,8 @@ static func attach(arena: Node, theme_id: String) -> Node2D:
 	(deco if deco else arena).add_child(b)
 	# Üç trambolin tek bir dev davul gibi görünsün.
 	DrumFrame.attach(arena)
+	# 2.0: havadaki parçacıklar, savaşçı gölgeleri, ön plan sisi ve ışık huzmeleri.
+	ArenaAmbience.attach(arena, theme_id)
 	# Duvar ve tavan görselleri temaya uyan koyu ahşap/taş rengine döner.
 	var wall_col: Color = b.call("wall_color")
 	# Boyalı resim varsa düz renkli duvar şeritleri gizlenir; sınırı arka plan koyu kenarlarla gösterir.
@@ -47,8 +50,17 @@ func wall_color() -> Color:
 			return Color(0.33, 0.23, 0.15)
 
 
+const PARALLAX_PAD := 30.0
+const PARALLAX_K := 0.06
+var _parallax: Vector2 = Vector2.ZERO
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	var cam: Camera2D = get_viewport().get_camera_2d() if get_viewport() else null
+	if cam:
+		var off: Vector2 = (cam.get_screen_center_position() - Vector2(W, H) * 0.5) * PARALLAX_K
+		_parallax = off.clamp(Vector2.ONE * -PARALLAX_PAD, Vector2.ONE * PARALLAX_PAD)
 	queue_redraw()
 
 
@@ -73,7 +85,8 @@ func _draw() -> void:
 	if pic:
 		if material == null:
 			material = _calm_material()
-		draw_texture_rect(pic, Rect2(0, 0, W, H), false)
+		# Derinlik: resim kameradan biraz geride kalır (biraz büyük çizilir, kenarlar görünmez).
+		draw_texture_rect(pic, Rect2(Vector2(-PARALLAX_PAD, -PARALLAX_PAD) + _parallax, Vector2(W, H) + Vector2.ONE * PARALLAX_PAD * 2.0), false)
 		_vignette()
 		_arena_edges()
 		return
@@ -190,17 +203,59 @@ func _ground(col: Color) -> void:
 
 
 ## Boyalı resmi biraz soluk ve koyu gösterir: savaşçılar arka plandan ayrışsın.
+## Boyalı arka plan sakinleştirilir (savaşçılar öne çıksın) ve 2.0'da canlandırılır:
+## yavaş kayan bulut gölgeleri, üst kısımda rüzgâr/sıcak titreşimi, temaya göre titreyen sıcak ışık havuzu.
 const CALM_SHADER := """
 shader_type canvas_item;
 uniform float saturation = 0.62;
 uniform float brightness = 0.66;
+uniform float cloud_amount = 0.12;
+uniform vec2 wind = vec2(0.015, 0.0);
+uniform float shimmer = 0.0012;
+uniform vec4 light_color = vec4(1.0, 0.75, 0.45, 0.0);
+uniform vec2 light_pos = vec2(0.5, 0.35);
+uniform float light_radius = 0.4;
+uniform float flicker = 0.0;
+varying vec2 wp;
+varying vec4 vcol;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	wp = VERTEX / vec2(1920.0, 1080.0);
+	vcol = COLOR;
+}
 void fragment() {
-	vec4 c = COLOR;
+	vec2 uv = UV;
+	float top = 1.0 - smoothstep(0.2, 0.62, wp.y);
+	uv.x += sin(wp.y * 46.0 + TIME * 1.4) * shimmer * top;
+	vec4 c = texture(TEXTURE, uv) * vcol;
 	float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 	c.rgb = mix(vec3(g), c.rgb, saturation) * brightness;
+	vec2 q = wp * vec2(2.6, 1.6) + TIME * wind;
+	float n = noise(q) * 0.65 + noise(q * 2.3 + 7.0) * 0.35;
+	c.rgb *= 1.0 - cloud_amount * smoothstep(0.42, 0.78, n);
+	float d = distance(wp * vec2(1.78, 1.0), light_pos * vec2(1.78, 1.0));
+	float fl = 1.0 - flicker * (0.5 + 0.5 * sin(TIME * 7.3) * noise(vec2(TIME * 3.0, 1.0)));
+	c.rgb += light_color.rgb * light_color.a * fl * (1.0 - smoothstep(0.0, light_radius, d)) * (0.6 + 0.4 * c.rgb);
 	COLOR = c;
 }
 """
+
+## Temaya göre canlılık: [rüzgâr (bulut kayması), bulut gölgesi, titreşim, ışık rengi (a = güç), ışık yeri, yarıçap, titreme].
+const THEME_FX := {
+	"gokturk": [Vector2(0.03, 0.0), 0.16, 0.0018, Color(1.0, 0.85, 0.6, 0.10), Vector2(0.75, 0.2), 0.5, 0.0],
+	"pecenek": [Vector2(0.02, 0.004), 0.12, 0.0014, Color(0.7, 0.85, 1.0, 0.08), Vector2(0.5, 0.25), 0.5, 0.0],
+	"uygur": [Vector2(0.01, 0.0), 0.06, 0.0008, Color(1.0, 0.7, 0.35, 0.18), Vector2(0.5, 0.45), 0.42, 0.35],
+	"kipcak": [Vector2(0.035, 0.0), 0.18, 0.002, Color(1.0, 0.8, 0.55, 0.08), Vector2(0.25, 0.25), 0.5, 0.0],
+	"hun": [Vector2(0.02, 0.0), 0.12, 0.0025, Color(1.0, 0.55, 0.25, 0.16), Vector2(0.5, 0.62), 0.45, 0.4],
+	"karluk": [Vector2(0.025, 0.006), 0.14, 0.0006, Color(0.75, 0.85, 1.0, 0.08), Vector2(0.5, 0.2), 0.5, 0.0],
+	"selcuklu": [Vector2(0.012, 0.0), 0.08, 0.0024, Color(1.0, 0.78, 0.45, 0.14), Vector2(0.5, 0.3), 0.5, 0.15],
+	"kut": [Vector2(0.018, -0.004), 0.2, 0.0016, Color(0.9, 0.3, 0.2, 0.16), Vector2(0.5, 0.55), 0.5, 0.5],
+	"oba": [Vector2(0.01, 0.0), 0.08, 0.0006, Color(1.0, 0.6, 0.3, 0.16), Vector2(0.5, 0.7), 0.4, 0.45],
+}
 
 
 func _calm_material() -> ShaderMaterial:
@@ -208,6 +263,14 @@ func _calm_material() -> ShaderMaterial:
 	sh.code = CALM_SHADER
 	var m := ShaderMaterial.new()
 	m.shader = sh
+	var fx: Array = THEME_FX.get(theme, THEME_FX["oba"])
+	m.set_shader_parameter("wind", fx[0])
+	m.set_shader_parameter("cloud_amount", fx[1])
+	m.set_shader_parameter("shimmer", fx[2])
+	m.set_shader_parameter("light_color", fx[3])
+	m.set_shader_parameter("light_pos", fx[4])
+	m.set_shader_parameter("light_radius", fx[5])
+	m.set_shader_parameter("flicker", fx[6])
 	return m
 
 

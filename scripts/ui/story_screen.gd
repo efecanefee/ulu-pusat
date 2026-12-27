@@ -15,6 +15,7 @@ extends Control
 ## Gösterilecek sahne Campaign.story_id, bitince açılacak sahne Campaign.story_next.
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
+const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const SpeakerPortrait := preload("res://scripts/ui/speaker_portrait.gd")
@@ -65,6 +66,11 @@ func _load_scene(id: String) -> void:
 		var secret: Array = _tag_page_voice(StoryData.get_scene(StoryData.SECRET_INTRO), StoryData.SECRET_INTRO)
 		if not secret.is_empty():
 			pages = secret + pages.slice(StoryData.SECRET_INTRO_REPLACES)
+	if id in ["ending_a", "ending_b", "ending_c"]:
+		# Boy seçimlerine göre "Yedi boyun hâli" sayfası (tribe_choices.gd).
+		var epi: Array = TribeChoices.epilogue_page(Campaign.tournament_order(Campaign.player_tribe_id()))
+		if not epi.is_empty():
+			pages = pages + [epi]
 	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
 	var boy: String = tr(tribe.display_name) if tribe else tr("Göktürkler")
 	_steps = StorySteps.build(id, pages, boy, Callable(_box, "fits"))

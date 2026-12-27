@@ -11,6 +11,7 @@ const Tribes := preload("res://scripts/progression/tribes.gd")
 const Equipment := preload("res://scripts/equipment/equipment.gd")
 const EquipmentData := preload("res://scripts/equipment/equipment_data.gd")
 const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
+const GearAbilities := preload("res://scripts/equipment/gear_abilities.gd")
 const FighterArt := preload("res://scripts/ui/fighter_art.gd")
 const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
@@ -367,6 +368,12 @@ func _draw_detail() -> void:
 		_badge(ci, tr(item.weight), Vector2(x, y), _weight_color(item.weight))
 		y += 26.0 + 30.0  # rozetin altı + bir satır boşluk (yazının taban çizgisi)
 		y = _text(ci, tr(item.description), Vector2(x, y), 18, Color(0.85, 0.83, 0.8), w, 4) + 10.0
+		# Özel yetenek (asıl farkı yaratan): altın başlık + tek cümle.
+		if item.ability != "":
+			y = _text(ci, tr("Yetenek: %s") % tr(GearAbilities.ability_name(item.ability)), Vector2(x, y), 19,
+				GOLD, w, 1) + 4.0
+			y = _text(ci, tr(GearAbilities.ability_text(item.ability)), Vector2(x, y), 17,
+				Color(0.95, 0.9, 0.75), w, 3) + 10.0
 		var fx: Array = item.get_effects()
 		if fx.is_empty():
 			y = _text(ci, tr("Nötr: hiçbir değeri değiştirmez."), Vector2(x, y), 18, Color(0.75, 0.75, 0.75), w, 1)
@@ -375,7 +382,7 @@ func _draw_detail() -> void:
 			var good: bool = (v < 0) if e[2] in ["charge_time", "mass"] else (v > 0)
 			_text(ci, tr(str(e[0])), Vector2(x, y), 18, Color(0.9, 0.88, 0.84), w - 70, 1)
 			_text(ci, "%s%d%%" % ["+" if v > 0 else "", v], Vector2(x + w - 64, y), 18, GOOD if good else BAD, 64, 1)
-			y += 25.0
+			y += 22.0
 	else:
 		y = _text(ci, tr("Gizli teçhizat"), Vector2(x, y), 27, GOLD, w, 1) + 10.0
 		y = _text(ci, tr("Destan'da bir boyun şampiyonunu yendiğinde onun armağanı burada açılır."),

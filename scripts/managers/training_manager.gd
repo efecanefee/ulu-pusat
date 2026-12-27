@@ -26,6 +26,7 @@ const Tribes := preload("res://scripts/progression/tribes.gd")
 const Equipment := preload("res://scripts/equipment/equipment.gd")
 const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
 const FighterStats := preload("res://scripts/equipment/fighter_stats.gd")
+const Difficulty := preload("res://scripts/managers/difficulty.gd")
 
 const PROGRESS_PATH := "user://progress.cfg"
 
@@ -84,6 +85,7 @@ func _ready() -> void:
 		get_node("/root/Sfx").call("play_music", "bozkir")
 	# Kukla nötr kalır.
 	FighterStats.apply(player, Tribes.get_selected(), Equipment.get_equipped_items(), Equipment.get_tamga_count())
+	Difficulty.apply_to_player_sword(player.get("sword"))
 	ArenaBackdrop.attach(get_node_or_null("Arena"), "oba")  # antrenman: obanın gece talim yeri
 	if player.sword and Campaign.is_active():
 		player.sword.set("tamga_marks", Campaign.get_beaten())  # kazanılan tamgalar Pusat'ta parlar

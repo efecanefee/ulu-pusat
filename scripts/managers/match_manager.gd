@@ -25,6 +25,11 @@ const ArenaLayout := preload("res://scripts/arena/arena_layout.gd")
 const ChampionPower := preload("res://scripts/ai/champion_power.gd")
 const ScoreHud := preload("res://scripts/ui/score_hud.gd")
 const ResultPanel := preload("res://scripts/ui/result_panel.gd")
+const Difficulty := preload("res://scripts/managers/difficulty.gd")
+const TribeRules := preload("res://scripts/combat/tribe_rules.gd")
+const MatchTalk := preload("res://scripts/progression/match_talk.gd")
+const SpeechBubble := preload("res://scripts/ui/speech_bubble.gd")
+const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
 @export var countdown_step: float = 0.7
@@ -57,6 +62,9 @@ var _pause: PauseMenu
 # Destan (Aşama 8)
 var _campaign: bool = false
 var _cm: Dictionary = {}
+var _talk: Dictionary = {}
+var _mid_said: bool = false
+var _choice_pending: bool = false
 ## Maç boyunca oyuncunun en çok kaç puan geride kaldığı ("Son Nefeste" başarımı için).
 var _max_deficit: int = 0
 var _won: bool = false
@@ -68,6 +76,9 @@ var _result: Control
 const INFO_SHOW_TIME := 7.0
 var _info_left: float = INFO_SHOW_TIME
 var _info_manual: bool = false
+## Kervan töresi (süreli maç): kalan oyun süresi (sn); -1 = süre yok.
+var _rule_time_left: float = -1.0
+var _timer_label: Label
 var _phase2: bool = false
 ## Finalde 2. evre (kara duman) oyuncu bu puana ulaşınca başlar.
 const PHASE2_POINTS := 15
@@ -92,6 +103,12 @@ func _ready() -> void:
 			their_items = [Equipment.get_by_id("hun_pullu_zirh"), Equipment.get_by_id("karluk_agir_kabza")]
 		else:
 			theirs = Tribes.get_by_id(str(_cm["tribe_id"]))
+			# Boy şampiyonu kendi boyunun teçhizatını giyer (yenince oyuncuya geçen teçhizat).
+			if _cm["kind"] == "champion":
+				their_items = Equipment.items_of_tribe(theirs.id)
+	elif Difficulty.level() >= 2:
+		# Zor serbest maç: rakip kendi boyunun teçhizatını giyer.
+		their_items = Equipment.items_of_tribe(theirs.id)
 	FighterStats.apply(player, mine, Equipment.get_equipped_items(), Equipment.get_tamga_count())
 	FighterStats.apply(enemy, theirs, their_items)
 	# Arena görünümü: Destan'da turnuvanın boyu (finalde Kut Arenası), serbest maçta rakibin boyu.
@@ -100,6 +117,12 @@ func _ready() -> void:
 		arena_theme = "kut" if _cm["kind"] == "final" else str(_cm["tribe_id"])
 	ArenaBackdrop.attach(get_node_or_null("Arena"), arena_theme)
 	ArenaLayout.attach(get_node_or_null("Arena"), arena_theme)
+	# Boy töresi: arenanın boyunun puan kuralı (finalde yok).
+	if arena_theme != "kut":
+		combat.rule = TribeRules.for_tribe(arena_theme)
+	combat.rule_bonus.connect(func(_f: Node2D, text: String) -> void:
+		_announce = tr(text)
+		_announce_time = 1.4)
 	if get_node_or_null("/root/Sfx"):
 		get_node("/root/Sfx").call("play_music", "kut" if arena_theme == "kut" else "savas")
 	# Aynı boydan rakip birebir aynı görünmesin: koyu ton + gümüş süsler. Destan'da her rakibin
@@ -123,7 +146,8 @@ func _ready() -> void:
 	if _campaign:
 		enemy.display_name = str(_cm["name"]) if _cm["kind"] == "final" else "%s (%s)" % [_cm["name"], tr(theirs.display_name)]
 		combat.knockdowns_to_win = int(_cm["points"])
-		Campaign.apply_ai(ai, Campaign.ai_settings(float(_cm["level"]), str(_cm["style"])))
+	_apply_ai()
+	Difficulty.apply_to_player_sword(player.get("sword"))
 	player.surface_y = trampoline.get_surface_y()
 	enemy.surface_y = trampoline.get_surface_y()
 	combat.hit_landed.connect(func(_a: Node2D, t: Node2D, _d: float, p: Vector2, s: float) -> void:
@@ -133,6 +157,7 @@ func _ready() -> void:
 		feedback.call("on_guard_event", kind, p))
 	combat.knockdown_scored.connect(_on_knockdown)
 	combat.point_scored.connect(_on_point)
+	combat.point_scored.connect(_on_talk_point)
 	combat.match_over.connect(_on_match_over)
 	result_label.visible = false
 	# Okunurluk: boyalı arka plan üstünde koyu konturlu yazılar; sonuç yazısı ortada, panelli, satır kaydırmalı.
@@ -327,6 +352,9 @@ func _restart() -> void:
 	player.request_reset()
 	enemy.request_reset()
 	combat.restart_match()
+	for f in [player, enemy]:
+		if f.has_meta("gear"):
+			f.get_meta("gear").call("reset")
 	ai.enabled = true
 	_manual_guard = false
 	result_label.visible = false
@@ -342,6 +370,69 @@ func _start_countdown() -> void:
 	_countdown_left = countdown_step * 3.0
 	_countdown_shown = -1
 	_set_locked(true)
+	# Töre maç başında duyurulur.
+	if combat.rule != "":
+		_announce = "%s: %s" % [tr(TribeRules.title(combat.rule)), tr(TribeRules.text(combat.rule))]
+		_announce_time = countdown_step * 3.0 + 2.5
+	_rule_time_left = TribeRules.TIME_LIMIT if combat.rule == "timed" else -1.0
+	_say_start()
+	if _rule_time_left > 0.0 and _timer_label == null:
+		_timer_label = Label.new()
+		_timer_label.position = Vector2(860.0, 116.0)
+		_timer_label.size = Vector2(200.0, 40.0)
+		_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_timer_label.add_theme_font_size_override("font_size", 30)
+		_timer_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+		UiStyle.outline(_timer_label, 7)
+		$UI.add_child(_timer_label)
+	if _timer_label:
+		_timer_label.visible = _rule_time_left > 0.0
+
+
+## Kervan töresi: süre işler; bitince önde olan kazanır, eşitse ilk puan kazanır.
+func _update_rule_timer(delta: float) -> void:
+	if _rule_time_left <= 0.0 or _countdown_left > 0.0 or combat.is_match_over():
+		return
+	_rule_time_left = maxf(_rule_time_left - delta, 0.0)
+	if _timer_label:
+		var s: int = ceili(_rule_time_left)
+		_timer_label.text = "%d:%02d" % [s / 60, s % 60]
+		_timer_label.modulate = Color(1.0, 0.5, 0.4) if s <= 10 else Color.WHITE
+	if _rule_time_left <= 0.0:
+		if not combat.end_by_time():
+			_announce = tr("Süre bitti: ilk puanı alan kazanır!")
+			_announce_time = 3.0
+			if _timer_label:
+				_timer_label.text = tr("ALTIN VURUŞ")
+
+
+## Destan maç konuşmaları (match_talk.gd).
+func _say_start() -> void:
+	_mid_said = false
+	if not _campaign:
+		return
+	_talk = MatchTalk.lines_for(str(_cm.get("kind", "")), str(_cm.get("tribe_id", "")), str(_cm.get("name", "")))
+	if _talk.has("start"):
+		SpeechBubble.say(enemy, tr(str(_talk["start"])), 2.8)
+	if _talk.has("kayra_start"):
+		get_tree().create_timer(2.9, true, false, true).timeout.connect(func() -> void:
+			if is_instance_valid(player):
+				SpeechBubble.say(player, tr(str(_talk["kayra_start"])), 2.6))
+
+
+func _on_talk_point(_a: Node2D, _t: Node2D, _p: int, _s: bool) -> void:
+	if _mid_said or not _talk.has("mid") or combat.is_match_over():
+		return
+	var half: int = int(ceil(combat.knockdowns_to_win * 0.5))
+	if combat.get_score(player) >= half or combat.get_score(enemy) >= half:
+		_mid_said = true
+		SpeechBubble.say(enemy, tr(str(_talk["mid"])), 3.0)
+
+
+func _say_end(player_won: bool) -> void:
+	var k: String = "lose" if player_won else "win"
+	if _talk.has(k):
+		SpeechBubble.say(enemy, tr(str(_talk[k])), 3.5)
 
 
 func _set_locked(locked: bool) -> void:
@@ -392,6 +483,7 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_countdown(delta / maxf(Engine.time_scale, 0.001))
+	_update_rule_timer(delta)
 	if _campaign and _cm.get("kind", "") == "final":
 		_update_final(delta)
 	# Yapay zekâ kapalıysa rakip yalnızca G ile savunur.
@@ -424,6 +516,8 @@ func _process(delta: float) -> void:
 
 	var rule: String = tr("İlk %d puan kazanır · Savunulmayan vuruş +1, güçlü vuruş (basılı tut / dalış) +2 · Savunmaya gelen vuruş puan getirmez") \
 		if not combat.uses_poise() else tr("İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır")
+	if combat.rule != "":
+		rule += " · %s: %s" % [tr(TribeRules.title(combat.rule)), tr(TribeRules.text(combat.rule))]
 	rule += "\n"
 	if _campaign:
 		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win \
@@ -503,6 +597,7 @@ func _kara_tolun_body() -> void:
 
 
 func _campaign_over(player_won: bool) -> void:
+	_say_end(player_won)
 	if player_won:
 		_won = true
 		_win_result = Campaign.record_win()
@@ -518,6 +613,16 @@ func _campaign_over(player_won: bool) -> void:
 			lines.append(tr("%s tamgası ve %s senin!") % [tr(tribe.display_name), tr(item.display_name) if item else tr("teçhizat")])
 			_sfx("knockdown", 0.0, 0.8)
 		result_label.visible = false
+		var champ: String = str(_win_result["champion"])
+		if champ != "" and TribeChoices.has_choice(champ):
+			# Boyun seçimi: sonları değiştirir (Destan). Enter ile geçilmez, seçmek gerekir.
+			_choice_pending = true
+			var c: Dictionary = TribeChoices.BY_TRIBE[champ]
+			lines.append(tr(str(c["q"])))
+			_result.call("show_result", tr("KAZANDIN!"), true, lines, _score_text(), [
+				[tr(str(c["a"])), func() -> void: _pick_tribe_choice(champ, "a")],
+				[tr(str(c["b"])), func() -> void: _pick_tribe_choice(champ, "b")]])
+			return
 		_result.call("show_result", tr("KAZANDIN!"), true, lines, _score_text(), [
 			[tr("Devam  (Enter)"), _continue_after_win]])
 	else:
@@ -560,7 +665,15 @@ func _toggle_info() -> void:
 	info_label.modulate.a = 1.0
 
 
+func _pick_tribe_choice(tribe_id: String, pick: String) -> void:
+	TribeChoices.set_choice(tribe_id, pick)
+	_choice_pending = false
+	_continue_after_win()
+
+
 func _continue_after_win() -> void:
+	if _choice_pending:
+		return
 	Engine.time_scale = 1.0
 	Campaign.in_match = false
 	Campaign.block_input(get_tree())
@@ -650,7 +763,16 @@ func _reset_final() -> void:
 	if _smoke:
 		_smoke.queue_free()
 		_smoke = null
-	Campaign.apply_ai(ai, Campaign.ai_settings(float(_cm.get("level", 0.0)), str(_cm.get("style", ""))))
+	_apply_ai()
+
+
+## Yapay zekâ ayarı: Destan'da maç sırası + zorluk payı, serbest maçta zorluk seviyesi.
+func _apply_ai() -> void:
+	if _campaign:
+		Campaign.apply_ai(ai, Campaign.ai_settings(Difficulty.campaign_ai_level(float(_cm.get("level", 0.0))),
+				str(_cm.get("style", ""))))
+	else:
+		Campaign.apply_ai(ai, Campaign.ai_settings(Difficulty.free_ai_level(), ""))
 
 
 ## Umay'ın oku (basit çizim).
