@@ -413,7 +413,7 @@ func _say_start() -> void:
 		return
 	_talk = MatchTalk.lines_for(str(_cm.get("kind", "")), str(_cm.get("tribe_id", "")), str(_cm.get("name", "")))
 	# Konuşma "BAŞLA!" yazısı söndükten sonra başlar (geri sayım yazısının üstüne binmesin).
-	var after: float = countdown_step * 3.0 + 0.9
+	var after: float = countdown_step * 3.0 + 1.3
 	if _talk.has("start"):
 		get_tree().create_timer(after, true, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(enemy):

@@ -172,6 +172,11 @@ func _run() -> void:
 	Campaign.story_id = "intro"
 	Campaign.story_next = Campaign.MENU_SCENE
 	var en_story: Node = await _open(Campaign.STORY_SCENE, 90)
+	if en_story and en_story.get("_cine") != null:
+		var cine_en: Node = en_story.get("_cine")
+		if cine_en:
+			cine_en.call("_finish")
+		await _wait(30)
 	if en_story:
 		en_story.call("_goto", 4)
 		await _wait(20)
