@@ -453,6 +453,7 @@ func use() -> void:
 		_speaking["body"].talking = true
 		player.locked = true
 		player.body.listening = true
+		player.talk_view(_speaking["root"].global_position)
 		player.face(_speaking["root"].global_position - player.global_position)
 		talk.start(_speaking["def"]["lines"])
 	elif _at_gate:
@@ -466,6 +467,7 @@ func _talk_done() -> void:
 	var d: Dictionary = _speaking["def"]
 	_speaking["body"].talking = false
 	player.body.listening = false
+	player.talk_view(Vector3.INF)
 	_speaking = {}
 	if d.has("clue") and not clues.has(d["id"]):
 		clues[d["id"]] = true

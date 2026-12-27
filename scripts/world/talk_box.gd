@@ -23,21 +23,21 @@ var _toast_tw: Tween
 
 func _ready() -> void:
 	layer = 5
-	_panel = UiStyle.panel(_root(), Vector2(360, 800), Vector2(1200, 210), 0.86)
-	_name = _label(_panel, Vector2(44, 22), Vector2(1100, 44), 30, Color(1.0, 0.86, 0.5))
-	_text = _label(_panel, Vector2(44, 70), Vector2(1112, 90), 27, Color(0.96, 0.93, 0.87))
+	_panel = UiStyle.panel(_root(), Vector2(330, 752), Vector2(1260, 288), 0.86)
+	_name = _label(_panel, Vector2(44, 22), Vector2(1160, 50), 36, Color(1.0, 0.86, 0.5))
+	_text = _label(_panel, Vector2(44, 78), Vector2(1172, 150), 33, Color(0.96, 0.93, 0.87))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var next := _label(_panel, Vector2(44, 168), Vector2(1112, 30), 18, Color(0.8, 0.75, 0.65))
+	var next := _label(_panel, Vector2(44, 238), Vector2(1172, 36), 24, Color(0.8, 0.75, 0.65))
 	next.text = "Devam: E"
 	next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_panel.visible = false
-	_hint = _label(_root(), Vector2(460, 940), Vector2(1000, 50), 28, Color(1.0, 0.9, 0.65))
+	_hint = _label(_root(), Vector2(460, 930), Vector2(1000, 60), 36, Color(1.0, 0.9, 0.65))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiStyle.outline(_hint)
-	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 40), 26, Color(1.0, 0.86, 0.5))
+	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 48), 32, Color(1.0, 0.86, 0.5))
 	_clue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	UiStyle.outline(_clue)
-	_toast = _label(_root(), Vector2(360, 60), Vector2(1200, 90), 28, Color(1.0, 0.92, 0.72))
+	_toast = _label(_root(), Vector2(360, 60), Vector2(1200, 110), 34, Color(1.0, 0.92, 0.72))
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiStyle.outline(_toast)
@@ -67,6 +67,9 @@ func _label(parent: Control, pos: Vector2, sz: Vector2, font: int, col: Color) -
 
 ## lines: [["Konuşan", "metin"], ...]
 func start(lines: Array) -> void:
+	if _toast_tw:
+		_toast_tw.kill()
+	_toast.modulate.a = 0.0            # duyuru yazısı konuşmanın üstünde kalmasın
 	_lines = lines
 	_i = 0
 	active = true
@@ -87,7 +90,7 @@ func ask(who: String, question: String, options: Array) -> void:
 	var items: Array = []
 	for i in options.size():
 		items.append(["%d. %s" % [i + 1, tr(str(options[i]))], pick.bind(i)])
-	_options = UiStyle.button_row(_root(), items, 700.0, 560.0, 40.0, 74.0, 25)
+	_options = UiStyle.button_row(_root(), items, 640.0, 600.0, 40.0, 84.0, 30)
 	_options[0].grab_focus()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

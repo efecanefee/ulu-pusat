@@ -10,6 +10,7 @@ const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Hud := preload("res://scripts/world/ride_hud.gd")
 const Raider := preload("res://scripts/world/raider.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
+const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 
@@ -180,6 +181,7 @@ func _sky_and_light() -> void:
 	sun.light_angular_distance = 0.6
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.2
+	sun.shadow_normal_bias = 1.0
 	add_child(sun)
 	_weather()
 
@@ -206,7 +208,7 @@ func _weather() -> void:
 func _ground_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/world/shaders/kum_zemin.gdshader")
-	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"]]:
+	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"], ["kaya_n", "kaya_n"]]:
 		m.set_shader_parameter(d[0], load(Kit.TEX % d[1]))
 	return m
 
@@ -467,6 +469,7 @@ func _physics_process(delta: float) -> void:
 	place()
 	storm = move_toward(storm, _storm_goal(), delta * 0.16)
 	_weather()
+	hud.visible = not talk.active or locked and not met
 	hud.show_state(breath, tired, lives, chased, GATE - s)
 
 
@@ -663,7 +666,7 @@ func _arrive() -> void:
 	Journey.by_road = true
 	talk.toast("Uygur köyüne vardın.")
 	var tw: Tween = hud.fade(1.0, 1.8)
-	tw.tween_callback(func() -> void: get_tree().change_scene_to_file(Journey.VILLAGE))
+	tw.tween_callback(func() -> void: WorldLoader.open(get_tree(), Journey.VILLAGE, "Köy kapısı açılıyor"))
 
 
 ## Atı yola oturtur.

@@ -14,6 +14,8 @@ var pitch: float = -0.12
 var body: Node3D
 var camera: Camera3D
 var _arm: SpringArm3D
+var _pair: Vector3 = Vector3.INF         # konuşulan kişinin yeri: kamera ikisini yandan görür
+var _pair_yaw: float = 0.0
 
 
 func _ready() -> void:
@@ -97,7 +99,32 @@ func _process(delta: float) -> void:
 	_place_camera(1.0 - exp(-14.0 * delta))
 
 
+## Konuşma kamerası: iki kişiyi yandan, açık olan taraftan çeker. Vector3.INF ile normale döner.
+func talk_view(who: Vector3) -> void:
+	_pair = who
+	if who == Vector3.INF:
+		_arm.spring_length = 3.6
+		return
+	var d: Vector3 = who - global_position
+	var mid: Vector3 = global_position + d * 0.5 + Vector3.UP * 1.45
+	var best: float = -1.0
+	for turn: float in [1.0, -1.0, 1.35, -1.35]:
+		var a: float = atan2(-d.x, -d.z) + turn
+		var out: Vector3 = Basis(Vector3.UP, a) * Vector3(0, 0, 2.9)
+		var ray := PhysicsRayQueryParameters3D.create(mid, mid + out, 1, [get_rid()])
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+		var room: float = mid.distance_to(hit["position"]) if hit else 2.9
+		if room > best + 0.2:
+			best = room
+			_pair_yaw = a
+	_arm.spring_length = 2.5
+
+
 func _place_camera(k: float) -> void:
+	if _pair != Vector3.INF:
+		_arm.global_position = _arm.global_position.lerp((global_position + _pair) * 0.5 + Vector3.UP * 1.35, k)
+		_arm.rotation = Vector3(-0.05, lerp_angle(_arm.rotation.y, _pair_yaw, k), 0)
+		return
 	var to: Vector3 = global_position + Vector3(0, 1.55, 0) + Basis(Vector3.UP, yaw) * Vector3(0.45, 0, 0)
 	_arm.global_position = _arm.global_position.lerp(to, k) if k < 1.0 else to
 	_arm.rotation = Vector3(pitch, yaw, 0)

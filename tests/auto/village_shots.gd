@@ -44,11 +44,24 @@ func _run() -> void:
 			v.player.position = Vector3(-2.0, 0.1, 6.6)
 			v.player.yaw = 0.15
 			v.player.test_input = Vector2(0, 0.6)
-		else:
+		elif VIEWS.has(n):
 			v.talk.visible = false
 			cam.current = true
 			cam.fov = VIEWS[n][2]
 			cam.look_at_from_position(VIEWS[n][0], VIEWS[n][1])
+		if n.begins_with("konus_"):          # konuşma kamerası ve kutusu: konus_fenerci gibi
+			for f: Dictionary in v.folk:
+				if f["def"]["id"] == n.trim_prefix("konus_"):
+					var to: Vector3 = f["root"].position
+					v.player.camera.current = true
+					v.player.position = to + Vector3(-to.x, 0, 0.6).normalized() * 1.5 + Vector3.UP * 0.1
+			RenderingServer.render_loop_enabled = false
+			for i in 20:
+				await physics_frame
+			v.use()
+			for i in 50:
+				await physics_frame
+			RenderingServer.render_loop_enabled = true
 		if n == "oyun":
 			RenderingServer.render_loop_enabled = false
 			for i in 40:

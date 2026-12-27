@@ -528,3 +528,6 @@ Bir de şunu bil: Bitig Er karşı duruşa geçince sakın vurma. Darben sana d�
 Yolun açık olsun. = May your road be open.
 Beni bekleyenler var. = There are people waiting for me.
 Herkesi bir bekleyen var, yolcu. Git hadi, fırtına seni burada bulmasın. = Everyone has someone waiting, traveler. Go on, don't let the storm find you here.
+Yola çıkılıyor = Setting out
+Köy kapısı açılıyor = The village gate is opening
+İlk açılış biraz sürebilir. = The first launch may take a little while.

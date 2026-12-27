@@ -136,4 +136,5 @@ func _chunk(parent: Node3D, mat: Material, us: PackedFloat32Array, s0: float, st
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED      # kanyon duvarının arkasından ışık sızmasın
 	parent.add_child(mi)
