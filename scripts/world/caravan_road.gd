@@ -10,6 +10,8 @@ const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Hud := preload("res://scripts/world/ride_hud.gd")
 const Raider := preload("res://scripts/world/raider.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
+const RoadLife := preload("res://scripts/world/road_life.gd")
+const ArrowShot := preload("res://scripts/world/arrow_shot.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
@@ -42,6 +44,8 @@ var horse: Horse
 var camera: Camera3D
 var hud: Hud
 var talk: TalkBox
+var life: RoadLife
+var shot: ArrowShot                       # havadaki ok (okçu atlı)
 var raiders: Array[Raider] = []
 var rocks: Array = []              # [s, lat, yarıçap, branch]
 
@@ -65,6 +69,7 @@ var _side: float = 0.0
 var _reveal: float = 0.0                  # fırtına başında kameranın atlılara dönüşü (kalan saniye)
 var _away: float = 0.0
 var _pause: float = 0.0                   # iki saldırı arasındaki nefes
+var _turn: int = 0                        # kaçıncı saldırı
 var _last_raider: int = -1
 var _said: Dictionary = {}
 var _cart: Node3D
@@ -83,6 +88,9 @@ func _ready() -> void:
 	_scatter()
 	_stones()
 	_caravan()
+	life = RoadLife.new()
+	add_child(life)
+	life.build(map, CARAVAN)
 	_village_front()
 	_hills = Kit.make("daglar")
 	_hills.scale = Vector3(3.2, 2.6, 3.2)
@@ -472,6 +480,7 @@ func _physics_process(delta: float) -> void:
 	if chased and not done:
 		_chase(delta)
 	place()
+	life.live(delta, horse.position, s, speed > 4.0, talk.active)
 	storm = move_toward(storm, _storm_goal(), delta * 0.16)
 	_weather()
 	hud.visible = not talk.active or locked and not met
@@ -580,6 +589,7 @@ func _decide(i: int) -> void:
 	tw.tween_property(hud._black, "color:a", 0.0, 0.9)
 	tw.tween_callback(func() -> void:
 		_trader.talking = true
+		life.farewell()
 		talk.start(THANKS))
 
 
@@ -616,11 +626,21 @@ func _start_chase() -> void:
 
 ## Yakın kovalamacada sıradaki saldıranı seçer: aynı anda yalnızca biri gelir.
 func _next_attack(delta: float) -> void:
+	if shot != null:
+		_fly_arrow(delta)
+		return
 	for r in raiders:
 		if r.my_turn:
 			return
 	_pause -= delta
 	if _pause > 0.0 or s > GATE - 45.0:
+		return
+	_turn += 1
+	if _turn % 3 == 0:                          # her üçüncü saldırı okçunun
+		shot = ArrowShot.new()
+		add_child(shot)
+		_sfx("charge")
+		_say("okcu", "Öndeki okçu nişan alıyor! Kızıl halka durunca içinden çık.")
 		return
 	for i in range(1, raiders.size() + 1):
 		var n: int = (_last_raider + i) % raiders.size()
@@ -633,9 +653,31 @@ func _next_attack(delta: float) -> void:
 			return
 
 
+## Okçunun oku: halka bir süre Kayra'yı izler, sonra yana uzaklığı kilitlenir.
+func _fly_arrow(delta: float) -> void:
+	if shot.left > ArrowShot.WAIT:
+		shot.lat = lat
+	var archer: Raider = raiders[-1]
+	var was: float = shot.left
+	var down: bool = shot.fly(delta, map.point(s, shot.lat), archer.position + Vector3.UP * 2.1)
+	if was >= ArrowShot.FLY and shot.left < ArrowShot.FLY:
+		_sfx("ok")
+	if not down:
+		return
+	var hit: bool = absf(lat - shot.lat) < ArrowShot.RADIUS
+	_sfx("saplan")
+	shot.stick()
+	shot = null
+	_pause = 1.3
+	if hit:
+		_struck()
+
+
 func _chase(delta: float) -> void:
 	if Raider.CLOSE_CHASE:
 		_next_attack(delta)
+		if raiders.is_empty():
+			return
 	var busy: bool = false
 	for r in raiders:
 		if r.warn >= 0.0:
@@ -677,6 +719,9 @@ func _struck() -> void:
 		return
 	# yeniden dene: fırtınanın başına dön
 	_sfx("knockdown")
+	if shot != null:
+		shot.queue_free()
+		shot = null
 	for r in raiders:
 		r.queue_free()
 	raiders.clear()
@@ -694,9 +739,9 @@ func _struck() -> void:
 func _arrive() -> void:
 	done = true
 	Journey.by_road = true
-	talk.toast("Uygur köyüne vardın.")
+	talk.toast("Fırtına diniyor. Kapının önünde bir ateş yanıyor.")
 	var tw: Tween = hud.fade(1.0, 1.8)
-	tw.tween_callback(func() -> void: WorldLoader.open(get_tree(), Journey.VILLAGE, "Köy kapısı açılıyor"))
+	tw.tween_callback(func() -> void: WorldLoader.open(get_tree(), Journey.CAMP, "Fırtına diniyor"))
 
 
 ## Atı yola oturtur.
@@ -760,9 +805,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		done = true
 		get_tree().change_scene_to_file(MENU)
-	elif event is InputEventKey and talk.asking() and event.physical_keycode in [KEY_1, KEY_2]:
-		get_viewport().set_input_as_handled()
-		talk.pick(0 if event.physical_keycode == KEY_1 else 1)
 	elif event is InputEventKey and event.physical_keycode in [KEY_E, KEY_ENTER] or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A or event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		use()

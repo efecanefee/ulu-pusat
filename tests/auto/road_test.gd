@@ -63,6 +63,8 @@ func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
 				goal = r.lat + (3.0 if a.lat < r.lat else -3.0)
 				if absf(goal) > 3.7:
 					goal = r.lat - signf(goal) * 3.0
+		if r.shot != null and r.shot.left < 0.65 and absf(r.lat - r.shot.lat) < 1.4:
+			goal = r.shot.lat + (2.6 if r.shot.lat < 0.0 else -2.6)
 		var x: float = clampf((goal - r.lat) * 2.0, -1.0, 1.0)
 		var y: float = 1.0 if r.breath > 0.4 or (r.chased and not r.tired) else 0.01
 		if lazy and r.chased:
@@ -70,6 +72,28 @@ func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
 			y = -0.6
 		r.test_input = Vector2(x, y)
 	return out
+
+
+## Ateş başı: bütün soruları sorar, hatırayı görür, kalkar.
+func _camp() -> void:
+	var c: Node = current_scene
+	var shown: bool = false
+	var count: int = 0
+	var t: float = 0.0
+	while current_scene == c and t < 120.0:
+		await physics_frame
+		if current_scene != c:
+			break
+		t += 1.0 / 60.0
+		shown = shown or c._ghost.visible
+		count = c.asked.size()
+		if c.talk.asking():
+			c.talk.pick(0)
+		elif c.talk.active:
+			c.use()
+	_check(shown and count == 3, "ateş başında sorular ve Pusat'ın hatırası")
+	await process_frame
+	await process_frame
 
 
 func _run() -> void:
@@ -86,7 +110,9 @@ func _run() -> void:
 	_check(a["branch"] == -1, "soldan kanyona giriyor")
 	await process_frame
 	await process_frame
-	_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "köye varıyor (%.0f sn, kalan can %d, düştü: %s, takılma %d)" % [a["time"], a["worst"], a["fell"], a["trips"]])
+	_check(current_scene != null and current_scene.scene_file_path == Journey.CAMP, "kampa varıyor (%.0f sn, kalan can %d, düştü: %s, takılma %d)" % [a["time"], a["worst"], a["fell"], a["trips"]])
+	await _camp()
+	_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "ateş başından köye geçiliyor")
 	if current_scene and "clues" in current_scene:
 		_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
 	await _open()

@@ -113,6 +113,10 @@ func _run() -> void:
 		await get_tree().process_frame
 	_check(r != null, "kervan yolu aciliyor (perde kalkana kadar %.1f sn)" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	await _play_road(r)
+	var c: Node = await _scene(Journey.CAMP)
+	_check(c != null, "ates basi sahnesi aciliyor")
+	if c:
+		await _play_camp(c)
 	var v: Node = await _scene(Journey.VILLAGE)
 	_check(v != null and v.clues.has("kervanci"), "koye variliyor, kervancinin ipucu geliyor")
 	if v:
@@ -125,10 +129,11 @@ func _run() -> void:
 ## Normal hızda baştan sona sürer: kayalardan ve vuruşlardan kaçar.
 func _play_road(r: Node) -> void:
 	_begin()
-	var shots := {"oyun_yol": 60.0, "oyun_ayrim": 385.0, "oyun_kanyon": 540.0, "oyun_firtina": 805.0, "oyun_kapi": 925.0}
+	var shots := {"oyun_yol": 60.0, "oyun_yolcu": 88.0, "oyun_coban": 304.0, "oyun_ayrim": 385.0, "oyun_kanyon": 540.0, "oyun_firtina": 805.0, "oyun_kapi": 925.0}
 	var t0: int = Time.get_ticks_msec()
 	var worst: int = 3
 	var asked: bool = false
+	var took: Dictionary = {}
 	while is_instance_valid(r) and get_tree().current_scene == r and Time.get_ticks_msec() - t0 < 300000:
 		await get_tree().physics_frame
 		if not is_instance_valid(r) or get_tree().current_scene != r:
@@ -147,6 +152,15 @@ func _play_road(r: Node) -> void:
 				shots.erase(n)
 				await _shot(n)
 				break
+		if r.chased and r._reveal > 0.9 and r._reveal < 1.3 and not took.has("d"):
+			took["d"] = true
+			await _shot("oyun_donus")
+		if r.shot != null and r.shot.left < 0.45 and not took.has("o"):
+			took["o"] = true
+			await _shot("oyun_okcu")
+		if r.raiders.any(func(a: Node3D) -> bool: return a.warn > 0.0 and a.warn < 0.4) and not took.has("s"):
+			took["s"] = true
+			await _shot("oyun_saldiri")
 		worst = mini(worst, r.lives)
 		var goal: float = -2.0 if r.s > 330.0 and r.s < 402.0 else 0.0
 		for k in r.rocks:
@@ -158,10 +172,36 @@ func _play_road(r: Node) -> void:
 				goal = r.lat + (3.0 if a.lat < r.lat else -3.0)
 				if absf(goal) > 3.7:
 					goal = r.lat - signf(goal) * 3.0
+		if r.shot != null and r.shot.left < 0.65 and absf(r.lat - r.shot.lat) < 1.4:
+			goal = r.shot.lat + (2.6 if r.shot.lat < 0.0 else -2.6)
 		r.test_input = Vector2(clampf((goal - r.lat) * 2.0, -1.0, 1.0), 1.0 if r.breath > 0.4 or (r.chased and not r.tired) else 0.01)
 	_end("Yolun tamami, Orta kalite, gercek oyun")
 	_check(asked, "kervanci karari soruluyor")
 	_say("yol suresi %.0f sn, en az kalan can %d" % [(Time.get_ticks_msec() - t0) / 1000.0, worst])
+
+
+## Ateş başı: üç soruyu da sorar, Pusat'ın hatırasını görüntüler.
+func _play_camp(c: Node) -> void:
+	_begin()
+	await _wait(1.0)
+	await _shot("oyun_kamp_genis")
+	var t0: int = Time.get_ticks_msec()
+	var seen: Dictionary = {}
+	while is_instance_valid(c) and get_tree().current_scene == c and Time.get_ticks_msec() - t0 < 120000:
+		await _wait(0.5)
+		if not is_instance_valid(c) or get_tree().current_scene != c:
+			break
+		var who: String = "Soru" if c.talk.asking() else c.talk.speaker()
+		if who != "" and not seen.has(who):
+			seen[who] = true
+			await _wait(0.4)
+			await _shot("oyun_kamp_%d" % seen.size())
+		if c.talk.asking():
+			c.talk.pick(0)
+		elif c.talk.active:
+			c.talk.advance()
+	_end("Ates basi, Orta kalite, gercek oyun")
+	_check(seen.size() == 4, "ates basinda konusma, sorular ve hatira (%d cekim)" % seen.size())
 
 
 func _play_village(v: Node) -> void:
@@ -190,6 +230,11 @@ func _play_village(v: Node) -> void:
 			await _wait(0.15)
 		_check(ok, "%s ile konusuluyor" % f["def"]["id"])
 	_check(v.clues.size() == v.clue_total(), "butun ipuclari toplaniyor (%d/%d)" % [v.clues.size(), v.clue_total()])
+	for spot in [["oyun_halk_1", Vector3(-1.3, 0.1, 9.9), 0.5], ["oyun_halk_2", Vector3(3.9, 0.1, 8.6), -0.3], ["oyun_ates", Vector3(4.4, 0.1, 13.8), -2.2], ["oyun_guvercin", Vector3(0.6, 0.1, -5.6), 0.0]]:
+		p.position = spot[1]
+		p.yaw = spot[2]
+		await _wait(2.2)
+		await _shot(spot[0])
 	_end("Koy, Orta kalite, gercek oyun")
 
 

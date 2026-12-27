@@ -25,6 +25,13 @@ const DEFS := {
 }
 ## Saç, kürk ve yele telleri: açık gri kaplama burada renklendirilir.
 const TINT := {"sac": Color(0.13, 0.095, 0.08), "sac_dip": Color(0.11, 0.08, 0.07), "sac_ak": Color(0.86, 0.84, 0.80), "sac_ak_dip": Color(0.70, 0.68, 0.65)}
+## Kaplamasız malzemeler: [renk, pürüzlülük, kabartması ödünç alınan kaplama ("" = düz)]
+const PLAIN := {
+	"yun_ak": [Color(0.66, 0.60, 0.50), 1.0, "keten_krem"], "yun_kara": [Color(0.10, 0.08, 0.07), 1.0, "keten_krem"],
+	"tuy": [Color(0.42, 0.19, 0.08), 0.75, ""], "tuy_kara": [Color(0.045, 0.05, 0.055), 0.45, ""], "tuy_gri": [Color(0.42, 0.44, 0.50), 0.6, ""],
+	"ibik": [Color(0.62, 0.05, 0.03), 0.6, ""], "gaga": [Color(0.62, 0.42, 0.14), 0.6, ""], "deri_koyu": [Color(0.07, 0.055, 0.05), 0.6, ""],
+	"kul": [Color(0.09, 0.08, 0.08), 1.0, ""], "saz": [Color(0.52, 0.38, 0.19), 0.9, ""], "kor": [Color(0.12, 0.03, 0.01), 1.0, ""],
+}
 const STRANDS := ["sac", "sac_ak", "kurk_tel", "yele", "kas", "kas_ak", "ot"]
 const METAL := {"altin": 0.75, "demir": 0.7}
 
@@ -48,6 +55,17 @@ static func material(name: String) -> Material:
 		if key == "at_goz":
 			s.albedo_color = Color(0.03, 0.018, 0.012)
 			s.roughness = 0.06
+		elif PLAIN.has(key):
+			var pl: Array = PLAIN[key]
+			s.albedo_color = pl[0]
+			s.roughness = pl[1]
+			if pl[2] != "" and ResourceLoader.exists(TEX % (pl[2] + "_n")):
+				s.normal_enabled = true
+				s.normal_texture = load(TEX % (pl[2] + "_n"))
+			if key == "kor":
+				s.emission_enabled = true
+				s.emission = Color(1.0, 0.22, 0.03)
+				s.emission_energy_multiplier = 3.0
 		elif DEFS.has(key):
 			var d: Array = DEFS[key]
 			s.albedo_texture = load(TEX % d[0])
@@ -86,17 +104,22 @@ static func material(name: String) -> Material:
 
 
 ## Modeli kurar. Klasörsüz ad = assets/world/uygur; diğerleri "insan/kayra", "at/at" gibi yazılır. solid: "mesh" = birebir çarpışma, "" = çarpışmasız.
-static func make(name: String, solid: String = "") -> Node3D:
+## swap: malzeme değişimi, ör. {"ipek_mavi": "ipek_yesil"}; aynı modelden başka kıyafetli insan çıkar.
+static func make(name: String, solid: String = "", swap: Dictionary = {}) -> Node3D:
 	if not _scenes.has(name):
 		_scenes[name] = load(MODELS % (name if "/" in name else "uygur/" + name))
 	var n: Node3D = (_scenes[name] as PackedScene).instantiate()
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var src: Material = mi.mesh.surface_get_material(i)
-			mi.set_surface_override_material(i, material(src.resource_name if src else "kerpic"))
+			mi.set_surface_override_material(i, material(_dress(src.resource_name if src else "kerpic", swap)))
 		if solid == "mesh":
 			mi.create_trimesh_collision()
 	return n
+
+
+static func _dress(mat: String, swap: Dictionary) -> String:
+	return swap.get(mat.get_slice(".", 0), mat)
 
 
 ## Kayıtlı malzemeleri bırakır (3D bölümden 2D'ye dönerken bellek boşalsın).

@@ -7,9 +7,9 @@ signal chosen(index: int)
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
-const TALK_AT := Vector2(330, 826)
-const TALK_SIZE := Vector2(1260, 230)
-const ASK_AT := Vector2(56, 500)         # karar sorulurken kutu solda durur: ortadaki karakteri kapatmaz
+const TALK_AT := Vector2(290, 838)
+const TALK_SIZE := Vector2(1340, 218)
+const ASK_AT := Vector2(56, 552)         # karar sorulurken kutu solda durur: ortadaki karakteri kapatmaz
 const ASK_SIZE := Vector2(720, 230)
 
 var _next: Label
@@ -30,20 +30,20 @@ var _toast_tw: Tween
 func _ready() -> void:
 	layer = 5
 	_panel = UiStyle.panel(_root(), TALK_AT, TALK_SIZE, 0.86)
-	_name = _label(_panel, Vector2(44, 22), Vector2(1160, 50), 36, Color(1.0, 0.86, 0.5))
-	_text = _label(_panel, Vector2(44, 72), Vector2(1172, 146), 33, Color(0.96, 0.93, 0.87))
+	_name = _label(_panel, Vector2(44, 16), Vector2(1160, 50), 38, Color(1.0, 0.86, 0.5))
+	_text = _label(_panel, Vector2(44, 68), Vector2(1172, 140), 38, Color(0.96, 0.93, 0.87))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_next = _label(_panel, Vector2(44, 28), Vector2(1172, 36), 24, Color(0.8, 0.75, 0.65))
+	_next = _label(_panel, Vector2(44, 24), Vector2(1252, 36), 28, Color(0.8, 0.75, 0.65))
 	_next.text = "Devam: E"
 	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_panel.visible = false
-	_hint = _label(_root(), Vector2(460, 930), Vector2(1000, 60), 36, Color(1.0, 0.9, 0.65))
+	_hint = _label(_root(), Vector2(460, 930), Vector2(1000, 60), 40, Color(1.0, 0.9, 0.65))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiStyle.outline(_hint)
-	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 48), 32, Color(1.0, 0.86, 0.5))
+	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 48), 36, Color(1.0, 0.86, 0.5))
 	_clue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	UiStyle.outline(_clue)
-	_toast = _label(_root(), Vector2(360, 60), Vector2(1200, 110), 34, Color(1.0, 0.92, 0.72))
+	_toast = _label(_root(), Vector2(300, 60), Vector2(1320, 120), 40, Color(1.0, 0.92, 0.72))
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiStyle.outline(_toast)
@@ -93,14 +93,15 @@ func ask(who: String, question: String, options: Array) -> void:
 	hint("")
 	_show()
 	_text.visible_ratio = 1.0
-	_place(ASK_AT, ASK_SIZE)
 	_next.visible = false
 	var items: Array = []
 	for i in options.size():
 		items.append(["%d. %s" % [i + 1, tr(str(options[i]))], pick.bind(i)])
-	_options = UiStyle.button_row(_root(), items, 640.0, 720.0, 40.0, 84.0, 30)
+	var top := Vector2(ASK_AT.x, ASK_AT.y - 100.0 * maxi(0, options.size() - 2))
+	_place(top, ASK_SIZE)
+	_options = UiStyle.button_row(_root(), items, 640.0, 720.0, 40.0, 84.0, 34)
 	for i in _options.size():
-		_options[i].position = ASK_AT + Vector2(0, ASK_SIZE.y + 18 + i * 100)
+		_options[i].position = top + Vector2(0, ASK_SIZE.y + 18 + i * 100)
 		_options[i].size = Vector2(ASK_SIZE.x, 84)
 	_options[0].grab_focus()
 	if DisplayServer.get_name() != "headless":
@@ -111,6 +112,18 @@ func _place(pos: Vector2, sz: Vector2) -> void:
 	_panel.position = pos
 	_panel.size = sz
 	_text.size.x = sz.x - 88.0
+
+
+## Konuşanın adı (çevrilmemiş); konuşma yoksa boş.
+func speaker() -> String:
+	return str(_lines[_i][0]) if active and _i < _lines.size() else ""
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var n: int = (event as InputEventKey).physical_keycode - KEY_1
+	if asking() and event.is_pressed() and not event.is_echo() and n >= 0 and n < _options.size():
+		get_viewport().set_input_as_handled()
+		pick(n)
 
 
 func asking() -> bool:

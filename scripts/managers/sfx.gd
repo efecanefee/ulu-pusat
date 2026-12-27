@@ -13,7 +13,7 @@ extends Node
 
 const SOUNDS: Array[String] = [
 	"hit", "clash", "bounce", "swing", "charge", "charge_full", "knockdown", "beep", "go",
-	"swing_heavy", "block", "parry", "guard_break", "body_fall", "ui_hover", "ui_click", "nal",
+	"swing_heavy", "block", "parry", "guard_break", "body_fall", "ui_hover", "ui_click", "nal", "ani", "ok", "saplan",
 ]
 ## Bir sesin çeşitleri: <ad>_1.wav, <ad>_2.wav ... Varsa her çalışta biri seçilir (aynısı üst üste gelmez),
 ## yoksa <ad>.wav çalar.

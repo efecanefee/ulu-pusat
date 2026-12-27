@@ -52,7 +52,7 @@ func _text(root: Control, pos: Vector2, t: String) -> Label:
 	l.position = pos
 	l.size = Vector2(400, 44)
 	l.text = t
-	l.add_theme_font_size_override("font_size", 32)
+	l.add_theme_font_size_override("font_size", 38)
 	l.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
 	UiStyle.outline(l)
 	root.add_child(l)
@@ -66,6 +66,12 @@ func show_state(breath: float, tired: bool, lives: int, chased: bool, metres: fl
 		_pips[i].visible = chased
 		_pips[i].modulate.a = 1.0 if i < lives else 0.2
 	_left.text = tr("Köye %d m") % int(ceilf(maxf(0.0, metres) / 10.0) * 10.0)
+
+
+## Yalnızca kararma perdesi kalsın (at sürülmeyen sahnelerde).
+func only_curtain() -> void:
+	for c: CanvasItem in _black.get_parent().get_children():
+		c.visible = c == _black
 
 
 ## Ekranı karartır (1) ya da açar (0).

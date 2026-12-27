@@ -1,0 +1,40 @@
+extends SkeletonModifier3D
+## Başı ve boynu bir noktaya çevirir (hareketlerin üstüne eklenir). Hedef Vector3.INF ise baş hareketine bırakılır.
+
+const MAX_YAW := 1.15
+const MAX_PITCH := 0.6
+
+var target: Vector3 = Vector3.INF
+var _yaw: float = 0.0
+var _pitch: float = 0.0
+var _head: int = -1
+var _neck: int = -1
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	var sk: Skeleton3D = get_skeleton()
+	if sk == null:
+		return
+	if _head < 0:
+		_head = sk.find_bone("head")
+		_neck = sk.find_bone("neck01")
+	var yaw: float = 0.0
+	var pitch: float = 0.0
+	if target != Vector3.INF:
+		var d: Vector3 = sk.global_transform.affine_inverse() * target - sk.get_bone_global_pose(_head).origin
+		var now: Vector3 = sk.get_bone_global_pose(_head).basis.z          # hareketin kendi bakışı: üstüne eklenecek fark bulunur
+		yaw = wrapf(atan2(d.x, d.z) - atan2(now.x, now.z), -PI, PI)
+		pitch = asin(clampf(now.y, -1.0, 1.0)) - atan2(d.y, Vector2(d.x, d.z).length())
+		if absf(yaw) > 1.9:                  # tam arkada: dönmeye çalışmasın
+			yaw = 0.0
+			pitch = 0.0
+	var k: float = 1.0 - exp(-5.0 * delta)
+	_yaw = lerpf(_yaw, clampf(yaw, -MAX_YAW, MAX_YAW), k)
+	_pitch = lerpf(_pitch, clampf(pitch, -MAX_PITCH, MAX_PITCH), k)
+	if absf(_yaw) + absf(_pitch) < 0.004:
+		return
+	for b: Array in [[_neck, 0.4], [_head, 0.6]]:
+		var turn := Quaternion(Vector3.UP, _yaw * b[1]) * Quaternion(Vector3.RIGHT, _pitch * b[1])
+		var g: Transform3D = sk.get_bone_global_pose(b[0])
+		g.basis = Basis(turn) * g.basis
+		sk.set_bone_global_pose(b[0], g)

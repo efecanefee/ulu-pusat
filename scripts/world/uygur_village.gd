@@ -11,6 +11,7 @@ const Folk := preload("res://scripts/world/folk_body.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
 const Journey := preload("res://scripts/world/journey.gd")
+const Life := preload("res://scripts/world/village_life.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 const WARM := Color(1.0, 0.65, 0.36)
 
@@ -53,6 +54,7 @@ const FOLK := [
 ]
 
 var env: Environment
+var life: Life
 var moon: DirectionalLight3D
 var lamps: Array = []
 var player: Walker
@@ -90,6 +92,12 @@ func _ready() -> void:
 	_bridge_ramp()
 	_dust()
 	_people()
+	life = Life.new()
+	add_child(life)
+	life.build()
+	for sp in life.solids():
+		_post(sp[0], sp[1], 1.8)
+	life.smith = folk.filter(func(f: Dictionary) -> bool: return f["def"]["id"] == "demirci")[0]["body"]
 	player = Walker.new()
 	player.position = at(-1.6, -17.2, 0.15)
 	add_child(player)
@@ -395,6 +403,7 @@ func _process(delta: float) -> void:
 		l.light_energy = float(l.get_meta("guc")) * (1.0 + 0.05 * sin(_t * 7.3 + i * 2.1) + 0.04 * sin(_t * 12.7 + i * 5.3))
 	for f: Dictionary in folk:
 		_live(f, delta)
+	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)
 	_look_around()
 
 
@@ -403,6 +412,7 @@ func _live(f: Dictionary, delta: float) -> void:
 	var to_player: Vector3 = player.global_position - root.global_position
 	var want: float = f["turn"]
 	f["body"].speed = 0.0
+	f["body"].look.target = player.global_position + Vector3(0, 1.55, 0) if to_player.length() < 6.0 else Vector3.INF
 	if _speaking == f or (to_player.length() < 2.6 and not f["def"].has("wander")):
 		want = atan2(to_player.x, to_player.z)
 	elif f["def"].has("wander") and not talk.active:

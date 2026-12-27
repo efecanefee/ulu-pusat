@@ -1,9 +1,12 @@
 extends Node3D
 ## 3D insan: assets/world/insan/<ad>.glb gövdesini ve hareketlerini yönetir.
 ## Dışarıdan yalnızca `speed` (m/sn), `talking` ve `listening` verilir; duruş, yürüme ve koşma buna göre seçilir.
-## Hareketler: dur, yuru, kos, konus, dinle, uzan, otur, bin, bin_dortnal (demircide ayrıca is).
+## Hareketler: dur, yuru, kos, konus, dinle, uzan, otur, otur_konus, otur_is, tasi, tasi_dur, supur,
+## selam, el_salla, bin, bin_dortnal (demircide ayrıca is).
 
 const Kit := preload("res://scripts/world/world_kit.gd")
+
+const HeadLook := preload("res://scripts/world/head_look.gd")
 
 const WALK_SPEED := 1.26        # "yuru" hareketinin ayak kaymadan gittiği hız
 const RUN_SPEED := 3.5          # "kos" hareketinin hızı
@@ -13,6 +16,9 @@ var speed: float = 0.0
 var talking: bool = false
 var listening: bool = false
 var idle: String = "dur"
+var walk: String = "yuru"        # yük taşıyanlarda "tasi"
+var look: HeadLook               # başın döndüğü yer (look_at_point)
+var _gesture: float = 0.0
 var lean: float = 0.0:            # yana eğilme (radyan), atlının uzanması için
 	set(v):
 		lean = v
@@ -22,14 +28,30 @@ var _model: Node3D
 var player: AnimationPlayer
 
 
-func build(model: String, idle_anim: String = "dur") -> void:
+func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> void:
 	idle = idle_anim
-	var n: Node3D = Kit.make("insan/" + model)
+	var n: Node3D = Kit.make("insan/" + model, "", swap)
 	add_child(n)
 	_model = n
 	player = Kit.animations(n)
+	look = HeadLook.new()
+	skeleton().add_child(look)
 	play(idle)
 	player.seek(randf() * player.current_animation_length, true)
+
+
+func skeleton() -> Skeleton3D:
+	return _model.find_children("*", "Skeleton3D", true, false)[0]
+
+
+## Kısa hareket (selam, el_salla): bir kez oynar, sonra eski duruşuna döner.
+func gesture(anim: String) -> void:
+	if _gesture > 0.0 or speed > 0.15:
+		return
+	_gesture = player.get_animation(anim).length
+	player.play(anim, BLEND)
+	player.seek(0.0)
+	player.speed_scale = 1.0
 
 
 func play(anim: String, rate: float = 1.0) -> void:
@@ -38,18 +60,23 @@ func play(anim: String, rate: float = 1.0) -> void:
 	player.speed_scale = rate
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null:
 		return
+	if _gesture > 0.0:
+		_gesture -= delta
+		if speed < 0.15:
+			return
+		_gesture = 0.0
 	if speed > 2.6:
 		play("kos", speed / RUN_SPEED)
 	elif speed > 0.15:
-		play("yuru", clampf(speed / WALK_SPEED, 0.5, 2.0))
+		play(walk, clampf(speed / WALK_SPEED, 0.5, 2.0))
 	elif idle == "uzan":
 		play(idle)                         # elinde fener var: konuşurken de bırakmaz
 	elif talking:
-		play("konus")
-	elif listening:
+		play("otur_konus" if idle.begins_with("otur") else "konus")
+	elif listening and not idle.begins_with("otur"):
 		play("dinle")
 	else:
 		play(idle)
@@ -59,6 +86,6 @@ func _process(_delta: float) -> void:
 func hold(item: Node3D, bone: String, at: Transform3D) -> void:
 	var a := BoneAttachment3D.new()
 	a.bone_name = bone
-	(_model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(a)
+	skeleton().add_child(a)
 	a.add_child(item)
 	item.transform = at

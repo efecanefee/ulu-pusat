@@ -2,6 +2,7 @@ extends RefCounted
 ## Yolda olanları köye taşır (sahne değişirken kaybolmasın diye static).
 
 const ROAD := "res://scenes/world/caravan_road.tscn"
+const CAMP := "res://scenes/world/camp.tscn"
 const VILLAGE := "res://scenes/world/uygur_village.tscn"
 const CARAVAN_CLUE := "Bitig Er karşı duruşa geçince ona vurma: darben sana döner."
 

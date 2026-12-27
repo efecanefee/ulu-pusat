@@ -10,6 +10,13 @@ const VIEWS := {
 	"fenerci": [Vector3(-1.5, 1.6, 4.9), Vector3(-3.3, 1.35, 5.2), 50.0],
 	"katip": [Vector3(2.7, 1.65, -7.9), Vector3(3.6, 1.4, -9.4), 45.0],
 	"demirci": [Vector3(4.4, 1.6, 9.3), Vector3(6.3, 1.25, 8.1), 50.0],
+	"halk_1": [Vector3(-1.3, 1.75, 9.9), Vector3(-4.6, 1.0, 2.0), 62.0],
+	"halk_2": [Vector3(3.6, 1.8, 9.0), Vector3(6.0, 1.0, 0.0), 62.0],
+	"ates": [Vector3(4.2, 1.75, 13.6), Vector3(8.0, 0.8, 16.6), 55.0],
+	"guvercin": [Vector3(0.0, 1.5, -4.6), Vector3(0.8, 0.5, -8.8), 50.0],
+	"hayvan": [Vector3(-7.4, 1.4, -3.6), Vector3(-9.6, 0.3, -6.0), 52.0],
+	"supurge": [Vector3(4.6, 1.65, -7.2), Vector3(6.6, 0.95, -9.0), 50.0],
+	"koyun": [Vector3(8.8, 1.3, -4.6), Vector3(11.0, 0.4, -7.0), 52.0],
 	"geri": [Vector3(3.4, 2.6, -9.5), Vector3(0.6, 2.0, 10.0), 65.0],
 }
 
@@ -23,6 +30,7 @@ func _run() -> void:
 	root.get_node("Settings").set("fullscreen", false)
 	var wide: int = int(args[2]) if args.size() > 2 else 1280      # küçük genişlik = hızlı deneme
 	await process_frame
+	root.get_node("Sfx/UiFx").visible = false
 	root.mode = Window.MODE_WINDOWED
 	root.min_size = Vector2i.ZERO
 	root.size = Vector2i(wide, wide * 9 / 16)
@@ -67,6 +75,8 @@ func _run() -> void:
 			for i in 40:
 				await physics_frame
 			RenderingServer.render_loop_enabled = true
+		if n == "supurge" or n == "halk_1":     # söz balonu da görünsün
+			v.life.people[4 if n == "supurge" else 5].say(v.life.people[4 if n == "supurge" else 5].def["lines"][0])
 		var t0: int = Time.get_ticks_msec()
 		for i in 3:                         # yansıma önceki kareyi kullanır: en az 2 kare gerekir
 			await process_frame

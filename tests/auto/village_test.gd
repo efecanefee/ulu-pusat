@@ -35,6 +35,31 @@ func _walk(from: Vector2, dir: Vector2, seconds: float) -> Vector2:
 	return Vector2(p.position.x, -p.position.z)
 
 
+## Yürüyenlerin yolu duvardan, tezgâhtan ve köprü korkuluğundan geçmemeli; yanlarına gidilince söz söylemeliler.
+func _crowd() -> void:
+	var space: PhysicsDirectSpaceState3D = v.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = SphereShape3D.new()
+	q.shape.radius = 0.26
+	q.collision_mask = 1
+	var bad: int = 0
+	for m in v.life.people:
+		var path: Array = m.def.get("path", [])
+		for i in path.size():
+			var a := Vector3(path[i][0], 0.95, -path[i][1])
+			var b := Vector3(path[(i + 1) % path.size()][0], 0.95, -path[(i + 1) % path.size()][1])
+			for k in 40:
+				q.transform.origin = a.lerp(b, k / 40.0)
+				bad += int(not space.intersect_shape(q, 1).is_empty())
+	_check(bad == 0, "halkın yolları açık (%d engel)" % bad)
+	v.player.position = Vector3(-2.2, 0.1, 7.6)
+	await _steps(150)
+	_check(v.life.people.any(func(m: Node) -> bool: return m.bubble.modulate.a > 0.5), "yanından geçince köylü söz söylüyor")
+	v.player.position = Vector3(0.7, 0.1, -7.4)
+	await _steps(150)
+	_check(v.life.doves.up and v.life.doves.birds[0]["node"].position.y > 1.5, "güvercinler havalanıyor")
+
+
 func _run() -> void:
 	change_scene_to_file("res://scenes/world/uygur_village.tscn")
 	await process_frame
@@ -72,6 +97,8 @@ func _run() -> void:
 			guard += 1
 		_check(not p.locked and guard == f["def"]["lines"].size() * 2, "konuşma bitiyor (%d basış)" % guard)
 	_check(v.clues.size() == v.clue_total() and v.clue_total() == 3, "ipuçları: %d / %d" % [v.clues.size(), v.clue_total()])
+	_check(v.life.people.size() >= 18, "köyde %d kişi daha var" % v.life.people.size())
+	await _crowd()
 	for q in 3:
 		v.apply_quality(q)
 	p.position = Vector3(0.6, 0.1, -12.5)
