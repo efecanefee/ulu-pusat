@@ -361,6 +361,11 @@ func _physics_process(delta: float) -> void:
 	var inertia_c: float = mass * length * length / 12.0
 	var torque: float = accel * inertia_c
 	apply_torque(torque)
+	# Boştayken kılıcın kendi ağırlığı ucu yere doğru eğmesin (ucu zemine giriyordu): yerçekiminin
+	# kabza etrafındaki torku karşılanır. Yalnızca boşta; savuruş ve savunma aynı kalır.
+	if stance == Stance.IDLE:
+		var g: float = float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)) * gravity_scale
+		apply_torque(-mass * g * length * 0.5 * cos(rotation))
 	# Otomatik savuruşta gövdeye tepki uygulanmaz: savuruş karakteri döndürüp yayı bozmasın.
 	if not is_swinging():
 		owner_body.apply_torque(-torque * reaction_factor)
