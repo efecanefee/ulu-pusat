@@ -7,6 +7,12 @@ signal chosen(index: int)
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
+const TALK_AT := Vector2(330, 826)
+const TALK_SIZE := Vector2(1260, 230)
+const ASK_AT := Vector2(56, 500)         # karar sorulurken kutu solda durur: ortadaki karakteri kapatmaz
+const ASK_SIZE := Vector2(720, 230)
+
+var _next: Label
 var active: bool = false
 var _lines: Array = []
 var _i: int = 0
@@ -23,13 +29,13 @@ var _toast_tw: Tween
 
 func _ready() -> void:
 	layer = 5
-	_panel = UiStyle.panel(_root(), Vector2(330, 752), Vector2(1260, 288), 0.86)
+	_panel = UiStyle.panel(_root(), TALK_AT, TALK_SIZE, 0.86)
 	_name = _label(_panel, Vector2(44, 22), Vector2(1160, 50), 36, Color(1.0, 0.86, 0.5))
-	_text = _label(_panel, Vector2(44, 78), Vector2(1172, 150), 33, Color(0.96, 0.93, 0.87))
+	_text = _label(_panel, Vector2(44, 72), Vector2(1172, 146), 33, Color(0.96, 0.93, 0.87))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var next := _label(_panel, Vector2(44, 238), Vector2(1172, 36), 24, Color(0.8, 0.75, 0.65))
-	next.text = "Devam: E"
-	next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_next = _label(_panel, Vector2(44, 28), Vector2(1172, 36), 24, Color(0.8, 0.75, 0.65))
+	_next.text = "Devam: E"
+	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_panel.visible = false
 	_hint = _label(_root(), Vector2(460, 930), Vector2(1000, 60), 36, Color(1.0, 0.9, 0.65))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -87,13 +93,24 @@ func ask(who: String, question: String, options: Array) -> void:
 	hint("")
 	_show()
 	_text.visible_ratio = 1.0
+	_place(ASK_AT, ASK_SIZE)
+	_next.visible = false
 	var items: Array = []
 	for i in options.size():
 		items.append(["%d. %s" % [i + 1, tr(str(options[i]))], pick.bind(i)])
-	_options = UiStyle.button_row(_root(), items, 640.0, 600.0, 40.0, 84.0, 30)
+	_options = UiStyle.button_row(_root(), items, 640.0, 720.0, 40.0, 84.0, 30)
+	for i in _options.size():
+		_options[i].position = ASK_AT + Vector2(0, ASK_SIZE.y + 18 + i * 100)
+		_options[i].size = Vector2(ASK_SIZE.x, 84)
 	_options[0].grab_focus()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _place(pos: Vector2, sz: Vector2) -> void:
+	_panel.position = pos
+	_panel.size = sz
+	_text.size.x = sz.x - 88.0
 
 
 func asking() -> bool:
@@ -106,6 +123,8 @@ func pick(i: int) -> void:
 	for b in _options:
 		b.queue_free()
 	_options.clear()
+	_place(TALK_AT, TALK_SIZE)
+	_next.visible = true
 	active = false
 	_panel.visible = false
 	chosen.emit(i)

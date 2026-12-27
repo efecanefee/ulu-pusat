@@ -4,6 +4,11 @@ extends Node3D
 
 const Horse := preload("res://scripts/world/horse_body.gd")
 
+## true: atlılar iki yanda ve önde at sürer, hep görünür, sırayla saldırır. false: eski kovalamaca (arkadan gelir).
+const CLOSE_CHASE := true
+const FAST := 10.4                 # yakın kovalamacada en yüksek hız: dörtnal bundan biraz hızlı
+const CATCH_UP := 13.0             # geride kalınca yetişme hızı
+
 const PACE := 8.6                  # rahat kovalama hızı (m/sn); dörtnaldan yavaş, eşkinden hızlı
 const WARN := 0.75                 # vuruştan önceki uyarı süresi
 const REACH := 1.75                # yana vuruş menzili
@@ -16,6 +21,8 @@ var rest: float = 0.0              # bu süre boyunca geride kalır
 var warn: float = -1.0
 var side: float = 1.0              # Kayra'nın hangi yanından yaklaşır
 var body: Horse
+var flank: Vector2 = Vector2(5.0, 2.5)   # beklerken Kayra'ya göre yeri: x yana, y öne (metre)
+var my_turn: bool = false          # saldırı sırası onda
 var _mark: MeshInstance3D
 
 
@@ -46,6 +53,8 @@ func build(coat: Color) -> void:
 
 ## Bir adım ilerler. Vuruş bu karede inerse true döner.
 func chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
+	if CLOSE_CHASE:
+		return _close_chase(delta, ps, plat, pspeed)
 	var gap: float = ps - s
 	var want: float = PACE
 	if rest > 0.0:
@@ -77,7 +86,34 @@ func chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
 	return struck
 
 
+## Yakın kovalamaca: yanda bekler; sırası gelince yaklaşır, uyarır, vurur ve yerine döner.
+func _close_chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
+	var slot: Vector2 = Vector2(plat + side * 1.35, 0.7) if my_turn else flank
+	var off: float = ps + slot.y - s                       # artı: yerinin gerisinde
+	var want: float = clampf(pspeed + off * 1.1, 0.0, CATCH_UP if off > 6.0 else FAST)
+	if rest > 0.0:
+		rest -= delta
+		want = minf(want, pspeed * 0.75)
+	speed = move_toward(speed, want, 7.0 * delta)
+	s += speed * delta
+	lat = move_toward(lat, clampf(slot.x, -4.2, 4.2) if my_turn else slot.x, (0.7 if warn >= 0.0 else 3.4) * delta)
+	var struck: bool = false
+	if warn >= 0.0:
+		warn -= delta
+		if warn < 0.0:
+			struck = absf(ps - s) < 2.8 and absf(plat - lat) < REACH
+			my_turn = false
+	elif my_turn and rest <= 0.0 and absf(ps - s) < 2.4 and absf(plat - lat) < 2.3:
+		warn = WARN
+	_mark.visible = warn >= 0.0
+	body.speed = speed
+	if body.rider:
+		body.rider.lean = lerpf(body.rider.lean, (signf(plat - lat) * 0.42 if warn >= 0.0 else 0.0), 1.0 - exp(-9.0 * delta))
+	return struck
+
+
 func stumble() -> void:
+	my_turn = false
 	rest = 5.0
 	warn = -1.0
 	speed = 2.0

@@ -24,6 +24,7 @@ const CARAVAN := 215.0             # kervanın yeri
 const STORM := 715.0               # fırtınanın başladığı yer
 const GATE := 962.0                # köyün kapısı
 const LIVES := 3
+const REVEAL := 2.6                # fırtına başında kamera bu kadar atlılara bakar (sn)
 
 const MEET := [["Kervancı", "Dur yolcu! Tekerim kırıldı, güneş de batıyor."], ["Kayra", "Uygur köyüne ne kadar var?"],
 	["Kervancı", "Atla az kaldı. Ama ufka bak: kum kalkıyor. Kum kalkınca Kara Tamgalı atlılar da kalkar."]]
@@ -61,6 +62,10 @@ var test_input: Vector2 = Vector2.ZERO      # sınama için: x yana, y hız (1 d
 var _look: Vector2 = Vector2.ZERO
 var _shake: float = 0.0
 var _side: float = 0.0
+var _reveal: float = 0.0                  # fırtına başında kameranın atlılara dönüşü (kalan saniye)
+var _away: float = 0.0
+var _pause: float = 0.0                   # iki saldırı arasındaki nefes
+var _last_raider: int = -1
 var _said: Dictionary = {}
 var _cart: Node3D
 var _wheel: Node3D
@@ -511,7 +516,7 @@ func _ride(v: Vector2, delta: float) -> void:
 
 
 func _trip() -> void:
-	if speed < 3.0:
+	if speed < 3.0 or _reveal > 0.0:              # kamera atlılardayken kayaya takılmasın
 		return
 	speed = 1.6
 	breath = maxf(0.0, breath - 0.12)
@@ -594,29 +599,54 @@ func _start_chase() -> void:
 	_music("savas")
 	talk.toast("Kum fırtınası! Kara Tamgalı atlılar arkanda. Ünlemi görünce yana kaç, kayaları aralarına al.")
 	_sfx("charge_full")
-	var back: float = 20.0 if Journey.helped else 32.0      # yardım eden vakit kaybetti: atlılar daha yakın
+	_reveal = REVEAL if Raider.CLOSE_CHASE else 0.0
+	_pause = 3.4
+	var back: float = (7.0 if Journey.helped else 9.5) if Raider.CLOSE_CHASE else 20.0 if Journey.helped else 32.0      # yardım eden vakit kaybetti: atlılar daha yakın
 	for i in 3:
 		var r := Raider.new()
-		r.s = s - back - i * 7.0
+		r.s = s - back - i * (3.5 if Raider.CLOSE_CHASE else 7.0)
 		r.lat = [-2.0, 2.0, 0.0][i]
 		r.side = [-1.0, 1.0, 1.0][i]
 		r.speed = 9.0
+		r.flank = [Vector2(-5.2, 2.6), Vector2(5.2, 2.2), Vector2(-7.6, 7.0)][i]
 		add_child(r)
 		r.build([Color(0.22, 0.18, 0.17), Color(0.36, 0.28, 0.25), Color(0.13, 0.12, 0.13)][i])
 		raiders.append(r)
 
 
+## Yakın kovalamacada sıradaki saldıranı seçer: aynı anda yalnızca biri gelir.
+func _next_attack(delta: float) -> void:
+	for r in raiders:
+		if r.my_turn:
+			return
+	_pause -= delta
+	if _pause > 0.0 or s > GATE - 45.0:
+		return
+	for i in range(1, raiders.size() + 1):
+		var n: int = (_last_raider + i) % raiders.size()
+		var r: Raider = raiders[n]
+		if r.rest <= 0.0 and absf(r.s - s) < 10.0:
+			r.side = signf(r.lat - lat) if absf(r.lat - lat) > 0.1 else 1.0
+			r.my_turn = true
+			_last_raider = n
+			_pause = 1.1
+			return
+
+
 func _chase(delta: float) -> void:
+	if Raider.CLOSE_CHASE:
+		_next_attack(delta)
 	var busy: bool = false
 	for r in raiders:
 		if r.warn >= 0.0:
 			busy = true
 	for r in raiders:
 		if s > GATE - 45.0:
+			r.my_turn = false
 			r.rest = 2.0                       # kapının önünde bırakırlar
 			r.warn = -1.0
 		var before: float = r.warn
-		if busy and r.warn < 0.0 and r.rest <= 0.0:
+		if not Raider.CLOSE_CHASE and busy and r.warn < 0.0 and r.rest <= 0.0:
 			r.rest = 0.25                       # aynı anda yalnızca biri vurur
 		var hit: bool = r.chase(delta, s, lat, speed)
 		if before < 0.0 and r.warn >= 0.0:
@@ -692,13 +722,20 @@ func _camera(delta: float) -> void:
 	var fast: float = clampf((speed - CRUISE) / (GALLOP - CRUISE), 0.0, 1.0)
 	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-0.8 * delta)) if speed > 1.0 else _look
 	var yaw: float = -atan(RoadMap.slope_x(s + 4.0, branch)) + _look.x
+	var show: float = 0.0
+	if _reveal > 0.0:
+		_reveal = maxf(0.0, _reveal - minf(delta, 0.1))
+		show = smoothstep(0.0, 0.7, REVEAL - _reveal) * smoothstep(0.0, 0.6, _reveal)
+		yaw += show * 2.75
+	var away: float = 1.7 if chased and Raider.CLOSE_CHASE else 0.0      # kovalamacada biraz geriden: yanlar görünsün
+	_away = lerpf(_away, away, 1.0 - exp(-1.5 * minf(delta, 1.0)))
 	var back := Vector3(sin(yaw), 0, cos(yaw))
-	var want: Vector3 = horse.position + back * (4.7 + fast * 0.7) + Vector3.UP * (2.55 + _look.y * 3.0) + back.cross(Vector3.UP) * -0.7
+	var want: Vector3 = horse.position + back * (4.7 + fast * 0.7 + _away) + Vector3.UP * (2.55 + _away * 0.35 + _look.y * 3.0) + back.cross(Vector3.UP) * -0.7
 	var floor_y: float = map.height(want.x, -want.z) + 0.7
 	want.y = maxf(want.y, floor_y)
 	camera.position = want if delta >= 1.0 else camera.position.lerp(want, 1.0 - exp(-9.0 * delta))
 	var aim: Vector3 = map.point(s + 7.0, lat * 0.7, branch) + Vector3.UP * 1.5
-	aim = aim.lerp(horse.position + Vector3.UP * 1.9 - back * 6.0, 0.5 if absf(_look.x) < 0.3 else 1.0)
+	aim = aim.lerp(horse.position + Vector3.UP * 1.9 - back * 6.0, lerpf(0.5 if absf(_look.x) < 0.3 else 1.0, 1.0, show))
 	camera.look_at(aim)
 	camera.fov = lerpf(camera.fov, 60.0 + 14.0 * fast, 1.0 - exp(-3.0 * minf(delta, 1.0)))
 	_shake = maxf(0.0, _shake - delta)
