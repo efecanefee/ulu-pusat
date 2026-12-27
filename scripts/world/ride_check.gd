@@ -15,6 +15,12 @@ var _log: FileAccess
 var _times: PackedFloat32Array = []
 var _on: bool = false
 var _last: int = 0
+var _busy: bool = false           # görüntü kaydedilirken geçen süre oyunun değildir
+var _from := Vector3.INF          # yol akıyor mu denetimi
+var _due: float = 0.0
+var _ticks: int = 0
+var _seconds: int = 0
+var _stuck: int = 0
 var errors: int = 0
 
 
@@ -41,6 +47,9 @@ func _process(_delta: float) -> void:
 	var now: int = Time.get_ticks_usec()
 	if _on and _last > 0:
 		_times.append((now - _last) / 1000.0)
+		if now - _last > 50000 and not _busy:
+			var c: Node = get_tree().current_scene
+			_say("  yavas kare: %.0f ms, yer: %s" % [(now - _last) / 1000.0, ("yol %.0f m" % c.s) if c and "s" in c else c.name if c else "gecis"])
 	_last = now
 
 
@@ -72,7 +81,10 @@ func _shot(n: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw
+	_busy = true
 	get_viewport().get_texture().get_image().save_jpg(OUT + "/" + n + ".jpg", 0.88)
+	_last = 0
+	_busy = false
 
 
 func _check(ok: bool, what: String) -> void:
@@ -122,6 +134,7 @@ func _run() -> void:
 	if v:
 		await _play_village(v)
 	await _measure(st)
+	_check(_stuck == 0, "olcum yerlerinde de yol akiyor (toplam %d saniye)" % _seconds)
 	_say("BITTI hata=%d" % errors)
 	get_tree().quit(errors)
 
@@ -162,26 +175,58 @@ func _play_road(r: Node) -> void:
 			took["s"] = true
 			await _shot("oyun_saldiri")
 		worst = mini(worst, r.lives)
-		var goal: float = -2.0 if r.s > 330.0 and r.s < 402.0 else 0.0
-		for k in r.rocks:
-			if (k[3] == 0 or k[3] == r.branch) and k[0] > r.s and k[0] < r.s + 13.0 and absf(k[1] - goal) < k[2] + 1.0:
-				goal = k[1] + (k[2] + 1.15) * (-1.0 if k[1] > 0.0 else 1.0)
-				break
-		for a in r.raiders:
-			if a.warn >= 0.0:
-				goal = r.lat + (3.0 if a.lat < r.lat else -3.0)
-				if absf(goal) > 3.7:
-					goal = r.lat - signf(goal) * 3.0
-		if r.shot != null and r.shot.left < 0.65 and absf(r.lat - r.shot.lat) < 1.4:
-			goal = r.shot.lat + (2.6 if r.shot.lat < 0.0 else -2.6)
-		r.test_input = Vector2(clampf((goal - r.lat) * 2.0, -1.0, 1.0), 1.0 if r.breath > 0.4 or (r.chased and not r.tired) else 0.01)
+		_steer(r)
+		_watch(r)
 	_end("Yolun tamami, Orta kalite, gercek oyun")
 	_check(asked, "kervanci karari soruluyor")
+	_check(_stuck == 0 and _seconds > 60, "at kosarken yol da akiyor (%d saniye denetlendi, %d takilma)" % [_seconds, _stuck])
 	_say("yol suresi %.0f sn, en az kalan can %d" % [(Time.get_ticks_msec() - t0) / 1000.0, worst])
+
+
+## Kayalardan ve vuruşlardan kaçan basit oyuncu.
+func _steer(r: Node) -> void:
+	var goal: float = -2.0 if r.s > 330.0 and r.s < 402.0 else 0.0
+	for k in r.rocks:
+		if (k[3] == 0 or k[3] == r.branch) and k[0] > r.s and k[0] < r.s + 13.0 and absf(k[1] - goal) < k[2] + 1.0:
+			goal = k[1] + (k[2] + 1.15) * (-1.0 if k[1] > 0.0 else 1.0)
+			break
+	for a in r.raiders:
+		if a.warn >= 0.0:
+			goal = r.lat + (3.0 if a.lat < r.lat else -3.0)
+			if absf(goal) > 3.7:
+				goal = r.lat - signf(goal) * 3.0
+	if r.shot != null and r.shot.left < 0.65 and absf(r.lat - r.shot.lat) < 1.4:
+		goal = r.shot.lat + (2.6 if r.shot.lat < 0.0 else -2.6)
+	r.test_input = Vector2(clampf((goal - r.lat) * 2.0, -1.0, 1.0), 1.0 if r.breath > 0.4 or (r.chased and not r.tired) else 0.01)
+
+
+## At koşarken yolun da gerçekten aktığını denetler: her saniye atın aldığı yolu hızıyla karşılaştırır.
+func _watch(r: Node) -> void:
+	var now: Vector3 = r.horse.position
+	if not is_finite(_from.x) or r.locked or r.done:
+		_from = now
+		_due = 0.0
+		_ticks = 0
+		return
+	_due += r.speed / Engine.physics_ticks_per_second
+	_ticks += 1
+	if _ticks < Engine.physics_ticks_per_second:
+		return
+	var went: float = Vector2(now.x - _from.x, now.z - _from.z).length()
+	if _due > 3.0:
+		_seconds += 1
+		if went < _due * 0.7:
+			_stuck += 1
+			_say("  at kosuyor ama yol gitmiyor: %.1f m yerine %.1f m, yol %.0f m" % [_due, went, r.s])
+	_from = now
+	_due = 0.0
+	_ticks = 0
 
 
 ## Ateş başı: üç soruyu da sorar, Pusat'ın hatırasını görüntüler.
 func _play_camp(c: Node) -> void:
+	while get_tree().root.has_node("WorldLoader"):
+		await get_tree().process_frame
 	_begin()
 	await _wait(1.0)
 	await _shot("oyun_kamp_genis")
@@ -238,6 +283,15 @@ func _play_village(v: Node) -> void:
 	_end("Koy, Orta kalite, gercek oyun")
 
 
+## Ölçüm sırasında da at yolda ilerler: hem görüntü doğru olur hem ölçüm gerçek oyuna benzer.
+func _drive(r: Node, sec: float) -> void:
+	var until: int = Time.get_ticks_msec() + int(sec * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await get_tree().physics_frame
+		_steer(r)
+		_watch(r)
+
+
 ## Ekran yenileme sınırını kaldırıp aynı yerleri üç kalitede ölçer.
 func _measure(st: Node) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -247,24 +301,24 @@ func _measure(st: Node) -> void:
 		st.graphics = q
 		get_tree().change_scene_to_file(Journey.ROAD)
 		var r: Node = await _scene(Journey.ROAD)
-		r.set_physics_process(false)
+		r.met = true
 		for d in SPOTS:
 			r.s = d[1]
 			r.branch = d[2]
+			r.lat = 0.0
 			r.speed = d[3]
 			r.storm = d[4]
-			r._weather()
+			r.breath = 1.0
+			r.locked = d[3] == 0.0                # kervanın yanında durur, öbür yerlerde gerçekten sürer
+			_from = Vector3.INF
 			if d[0] == "firtina":
 				r._start_chase()
-				for i in 3:
-					r.raiders[i].position = r.map.point(d[1] + [1.0, -1.5, 7.0][i], [2.8, -2.6, -2.0][i])
-					r.raiders[i].rotation.y = PI
-					r.raiders[i].body.speed = 9.0
+				r._reveal = 0.0
 			r.place()
 			r._camera(1.0)
-			await _wait(1.2)
+			await _drive(r, 1.2)
 			_begin()
-			await _wait(3.0)
+			await _drive(r, 3.0)
 			_end("%s / %s" % [QUALITY[q], d[0]])
 			await _shot("%s_%s" % [QUALITY[q].to_lower(), d[0]])
 		get_tree().change_scene_to_file(Journey.VILLAGE)

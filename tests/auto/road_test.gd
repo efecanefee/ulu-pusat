@@ -85,7 +85,7 @@ func _camp() -> void:
 		if current_scene != c:
 			break
 		t += 1.0 / 60.0
-		shown = shown or c._ghost.visible
+		shown = shown or c.talk.speaker() == "Ses"
 		count = c.asked.size()
 		if c.talk.asking():
 			c.talk.pick(0)

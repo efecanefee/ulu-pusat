@@ -112,6 +112,16 @@ func _close_chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
 	return struck
 
 
+## Yeni bir kovalamaca için sıfırlar.
+func fresh() -> void:
+	warn = -1.0
+	rest = 0.0
+	my_turn = false
+	_mark.visible = false
+	if body.rider:
+		body.rider.lean = 0.0
+
+
 func stumble() -> void:
 	my_turn = false
 	rest = 5.0

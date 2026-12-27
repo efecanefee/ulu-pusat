@@ -228,6 +228,9 @@ func _ghost_setup() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.position = _center + Vector3(-0.35, 0.0, -2.0)
 	_ghost.rotation.y = 0.55
+	_ghost_mat.set_shader_parameter("guc", 0.0)
+	for i in 5:                                   # perde kapalıyken bir kez çizilsin: hatıra başlarken oyun takılmasın
+		await get_tree().process_frame
 	_ghost.visible = false
 
 

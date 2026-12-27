@@ -45,6 +45,7 @@ var camera: Camera3D
 var hud: Hud
 var talk: TalkBox
 var life: RoadLife
+var _ready_band: Array[Raider] = []      # önceden kurulmuş atlılar: kovalamaca başlarken oyun takılmasın
 var shot: ArrowShot                       # havadaki ok (okçu atlı)
 var raiders: Array[Raider] = []
 var rocks: Array = []              # [s, lat, yarıçap, branch]
@@ -117,6 +118,7 @@ func _ready() -> void:
 	talk.finished.connect(_talk_done)
 	talk.chosen.connect(_decide)
 	talk.clues_visible(false)
+	_prepare_band()
 	apply_quality()
 	place()
 	_camera(1.0)
@@ -603,6 +605,27 @@ func _mend() -> void:
 	_cart.add_child(w)
 
 
+## Atlıları ve oku perde kapalıyken kurup birkaç kare çizer; sonra gizler.
+func _prepare_band() -> void:
+	for i in 3:
+		var r := Raider.new()
+		add_child(r)
+		r.build([Color(0.22, 0.18, 0.17), Color(0.36, 0.28, 0.25), Color(0.13, 0.12, 0.13)][i])
+		r.position = map.point(12.0 + i, (i - 1) * 2.0)
+		r._mark.visible = true
+		_ready_band.append(r)
+	var a := ArrowShot.new()
+	add_child(a)
+	a.fly(ArrowShot.FOLLOW + ArrowShot.WAIT - 0.1, map.point(12.0, 0.0), map.point(16.0, 0.0) + Vector3.UP * 2.0)
+	for i in 5:
+		await get_tree().process_frame
+	a.queue_free()
+	for r in _ready_band:
+		r.visible = false
+		r._mark.visible = false
+		r.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 func _start_chase() -> void:
 	chased = true
 	lives = LIVES
@@ -613,14 +636,15 @@ func _start_chase() -> void:
 	_pause = 3.4
 	var back: float = (7.0 if Journey.helped else 9.5) if Raider.CLOSE_CHASE else 20.0 if Journey.helped else 32.0      # yardım eden vakit kaybetti: atlılar daha yakın
 	for i in 3:
-		var r := Raider.new()
+		var r: Raider = _ready_band[i]
+		r.visible = true
+		r.process_mode = Node.PROCESS_MODE_INHERIT
+		r.fresh()
 		r.s = s - back - i * (3.5 if Raider.CLOSE_CHASE else 7.0)
 		r.lat = [-2.0, 2.0, 0.0][i]
 		r.side = [-1.0, 1.0, 1.0][i]
 		r.speed = 9.0
 		r.flank = [Vector2(-5.2, 2.6), Vector2(5.2, 2.2), Vector2(-7.6, 7.0)][i]
-		add_child(r)
-		r.build([Color(0.22, 0.18, 0.17), Color(0.36, 0.28, 0.25), Color(0.13, 0.12, 0.13)][i])
 		raiders.append(r)
 
 
@@ -723,7 +747,8 @@ func _struck() -> void:
 		shot.queue_free()
 		shot = null
 	for r in raiders:
-		r.queue_free()
+		r.visible = false
+		r.process_mode = Node.PROCESS_MODE_DISABLED
 	raiders.clear()
 	chased = false
 	lives = LIVES
