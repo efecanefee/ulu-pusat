@@ -2,9 +2,9 @@ shader_type spatial;
 // Göz küresi: UV ortası göz bebeği. Kornea bombesi, ıslak parlama ve göz kapağının gölgesi (COLOR.r, pişmiş) burada birleşir.
 uniform vec3 iris_ic : source_color = vec3(0.26, 0.145, 0.075);
 uniform vec3 iris_dis : source_color = vec3(0.095, 0.05, 0.03);
-uniform vec3 ak : source_color = vec3(0.47, 0.42, 0.395);
+uniform vec3 ak : source_color = vec3(0.44, 0.39, 0.36);
 const float ACI = 1.75;         // UV kenarının göz merkezine göre açısı (radyan)
-uniform float iris_boy = 0.46;
+uniform float iris_boy = 0.42;
 varying float kapak;
 varying vec2 bak;
 

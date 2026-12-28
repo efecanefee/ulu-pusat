@@ -28,12 +28,12 @@ const CROWD := [
 	# çalışanlar
 	{"model": "genc", "at": [6.6, 9.0], "yaw": 215, "idle": "supur", "hold": "supurge", "lines": ["Kum gelir, süpürürüm. Yine gelir, yine süpürürüm.", "Kolay gelsin diyen de kalmadı."]},
 	{"model": "nine", "at": [-3.5, -7.6], "yaw": 80, "idle": "otur_is", "lines": ["Yün eğiriyorum yavrum. Bu ip senin kınına da olur.", "Annen seni böyle ince mi gönderdi yola?", "Bitig Er'in annesi de burada otururdu."]},
-	{"model": "kadin", "at": [5.9, -1.3], "yaw": 285, "idle": "otur_is", "swap": {"ipek_gok": "keten_koyu", "sac_sari": "sac_kizil", "sac_sari_kep": "sac_kizil_kep", "sac_sari_dip": "sac_kizil_dip"}, "lines": ["Halının deseni köyün haritasıdır. Kırmızı olan kanal.", "Bakması parasız, basması yasak."]},
+	{"model": "kadin", "at": [5.9, -1.3], "yaw": 285, "idle": "otur_is", "swap": {"ipek_gok": "keten_koyu", "sac_kabuk_kadin": "sac_kabuk_umay", "sac_foto_kadin": "sac_foto_umay", "kirpik_foto_kadin": "kirpik_foto_umay", "sac_sari_dip": "sac_kumral_dip"}, "lines": ["Halının deseni köyün haritasıdır. Kırmızı olan kanal.", "Bakması parasız, basması yasak."]},
 	{"model": "tuccar", "at": [-7.5, 0.4], "yaw": 80, "idle": "dur", "swap": {"ipek_mavi": "ipek_yesil"}, "lines": ["Kumaş! Turfan kumaşı! Eskimez, solmaz!", "Dövüşçüye indirim yok. Geri gelen az oluyor."], "greet": "el_salla"},
 	{"model": "kervanci", "at": [9.5, 1.0], "yaw": 275, "idle": "dur", "swap": {"keten_kahve": "yun_kayra"}, "lines": ["Baharat mı, tuz mu? Tuz savaştan önce ucuzdu.", "Bitig Er buradan alışveriş etmez. Hep izler, hep."]},
 	# alışveriş edenler, sohbet edenler
 	{"model": "genc", "at": [-4.9, 0.7], "yaw": 262, "idle": "konus", "swap": {"keten_krem": "keten_kahve"}, "lines": ["Bu paraya iki top verirdin geçen yıl!"]},
-	{"model": "kadin", "at": [6.2, 5.0], "yaw": 125, "idle": "dinle", "swap": {"ipek_gok": "keten_boz", "sac_sari": "sac", "sac_sari_kep": "sac_kep", "sac_sari_dip": "sac_dip"}, "lines": ["Sen şu yeni gelen dövüşçü müsün? Daha uzun sanmıştım."], "greet": "selam"},
+	{"model": "kadin", "at": [6.2, 5.0], "yaw": 125, "idle": "dinle", "swap": {"ipek_gok": "keten_boz", "sac_kabuk_kadin": "sac_kabuk_umay", "sac_foto_kadin": "sac_foto_umay", "kirpik_foto_kadin": "kirpik_foto_umay", "sac_sari_dip": "sac_kumral_dip"}, "lines": ["Sen şu yeni gelen dövüşçü müsün? Daha uzun sanmıştım."], "greet": "selam"},
 	{"model": "nine", "at": [5.4, -5.6], "yaw": 95, "idle": "konus", "swap": {"yun_kayra": "keten_koyu"}, "lines": ["Gençler hep acele eder. Bitig Er de acele edenleri yener."]},
 	{"model": "kervanci", "at": [6.7, -5.7], "yaw": 275, "idle": "dinle", "swap": {"keten_kahve": "keten_krem", "keten_kizil": "kece_mavi"}, "lines": ["Hıh. Bu ayki üçüncü dövüşçü."]},
 	# ateş başı
