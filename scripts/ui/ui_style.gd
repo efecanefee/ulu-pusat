@@ -106,6 +106,16 @@ static func arena_texture(id: String) -> Texture2D:
 	return null
 
 
+## Arena resminin küçültülmüş kopyası, boy kimliğiyle saklanır: her karede diskten
+## yeniden yüklenmez (boy seçimi ekranı bu yüzden 45 FPS'te kalıyordu).
+static var _arena_thumbs := {}
+static func arena_thumb(id: String, size_px: Vector2) -> Texture2D:
+	var key := "%s|%d|%d" % [id, int(size_px.x), int(size_px.y)]
+	if not _arena_thumbs.has(key):
+		_arena_thumbs[key] = cover_thumb(arena_texture(id), size_px)
+	return _arena_thumbs[key]
+
+
 ## Resmi dikdörtgeni kaplayacak şekilde ortadan kırparak çizer.
 static func draw_cover(ci: CanvasItem, tex: Texture2D, r: Rect2, tint: Color = Color.WHITE) -> void:
 	if tex == null:

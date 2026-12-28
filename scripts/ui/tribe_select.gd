@@ -344,7 +344,7 @@ func _radial() -> Texture2D:
 func _draw_bg(i: int, alpha: float) -> void:
 	var t := _tribe(i)
 	# Küçültülmüş kopya (büyük resmi doğrudan çizmek bazı kartlarda düz gri görünüyor; UiStyle.cover_thumb).
-	var tex: Texture2D = UiStyle.cover_thumb(UiStyle.arena_texture(t.id), Vector2(2048, 1152))
+	var tex: Texture2D = UiStyle.arena_thumb(t.id, Vector2(2048, 1152))
 	var z: float = 1.08 + 0.025 * sin(_time * 0.12)
 	var sz := Vector2(1920, 1080) * z
 	var off: Vector2 = (Vector2(1920, 1080) - sz) * 0.5 - _parallax * Vector2(26, 14)
