@@ -12,6 +12,7 @@ const Campfire := preload("res://scripts/world/campfire.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const CampGround := preload("res://scripts/world/camp_ground.gd")
+const MemoryBow := preload("res://scripts/world/memory_bow.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 
 const HELPED := [["Kutluğ", "Geç kaldın. Et iki kere soğudu."], ["Kayra", "Yolda bir kervancıya yardım ettim."], ["Kutluğ", "Biliyorum. Senden önce geçti, bütün yol seni anlatmış. Otur, soğuk et de yenir."]]
@@ -23,6 +24,7 @@ const ASKS := [
 	["Umay'ı hatırlıyor musun?", [["Kutluğ", "Altı yaşındaydı. Yayı boyundan uzundu. Bana \"Usta, sen neden hiç vuramıyorsun?\" diye sordu."], ["Kayra", "Ne dedin?"], ["Kutluğ", "Yaşlandım, dedim. \"Hayır,\" dedi, \"acele ediyorsun.\""], ["Kayra", "Hâlâ öyle söyler."], ["Kutluğ", "O zaman hâlâ haklıdır. Yarın Bitig Er'in karşısında aklında olsun."]], "umay"],
 	["Pusat neden titriyor?", [["Kayra", "Kılıç titriyor. Ateşin yanında bile."], ["Kutluğ", "Demir gece soğur."], ["Kayra", "Bu soğuk değil."]], "pusat"],
 ]
+const TalkLight := preload("res://scripts/world/talk_light.gd")
 const VISION := [["Ses", "Bu kez farklı olacak."]]
 const AFTER := [["Kutluğ", "Kayra. Kayra! Ne gördün?"], ["Kayra", "Ateşin öbür yanında biri vardı. Yüzünü göremedim."], ["Kutluğ", "...Ateşe çok baktın. Gözünü ateşe değil, ateşin başındakine ver."]]
 const BYE := [["Kutluğ", "Ay yükseldi. Bak, kapıyı açıyorlar."], ["Kayra", "Sen gelmiyor musun?"], ["Kutluğ", "Ateş sönene kadar beklerim. Unutma: Bitig Er sabırlıdır. Sen ondan sabırlı ol."]]
@@ -45,6 +47,10 @@ var _ghost: Node3D
 var _ghost_mat: ShaderMaterial
 var _center: Vector3
 var _hide: float = 0.0
+var _light := TalkLight.new()
+var memory: MemoryBow                    # Umay'ın sorusu; gösterilince silinir
+var _gazing: bool = false                # Kayra ateşe dalmış: hatıradan önce ve sonra
+var _wide: SceneTreeTimer
 
 
 func _ready() -> void:
@@ -75,24 +81,42 @@ func _ready() -> void:
 	talk.clues_visible(false)
 	talk.finished.connect(_next)
 	talk.chosen.connect(_pick)
+	add_child(_light)
+	memory = MemoryBow.new()
+	add_child(memory)
 	apply_quality()
 	_shot(1.0)
-	hud.fade(0.0, 2.2)
+	_warm_up()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	if sfx:
 		sfx.play_music("hikaye")
-	_say_later(1.6, (HELPED if Journey.helped else PASSED) + GATE, _ask)
+	_say_later(1.7, (HELPED if Journey.helped else PASSED) + GATE, _ask)
+
+
+## Perde kapalıyken hatıralar birer kez çizilsin: başlarken oyun takılmasın.
+func _warm_up() -> void:
+	_swap(true)
+	for i in 3:
+		await get_tree().process_frame
+	_swap(false)
+	for i in 3:
+		await get_tree().process_frame
+	_ghost.visible = false
+	hud.fade(0.0, 2.2)
 
 
 func apply_quality(level: int = -1) -> void:
 	var st: Node = get_node_or_null("/root/Settings")
 	if level < 0:
 		level = int(st.graphics) if st else Quality.DEFAULT
+	if memory:
+		memory.apply_quality(level, get_viewport())
 	Quality.apply(level, env, moon, [], get_viewport())
 	env.fog_enabled = true
 	env.ssr_enabled = false
+	_light.look(Color(1.0, 0.62, 0.36), Color(0.62, 0.66, 0.95), Color(0.55, 0.70, 1.0), Vector3(0.55, 0.22, 1.5), level)
 
 
 func _sky_and_light() -> void:
@@ -114,9 +138,9 @@ func _sky_and_light() -> void:
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
 	env.fog_light_color = Color(0.20, 0.18, 0.30)
-	env.fog_density = 0.0045
+	env.fog_density = 0.0028
 	env.fog_sky_affect = 0.1
-	env.volumetric_fog_density = 0.008
+	env.volumetric_fog_density = 0.0045
 	env.volumetric_fog_albedo = Color(0.85, 0.80, 0.80)
 	env.volumetric_fog_length = 60.0
 	env.ssao_radius = 1.0
@@ -229,9 +253,6 @@ func _ghost_setup() -> void:
 	_ghost.position = _center + Vector3(-0.35, 0.0, -2.0)
 	_ghost.rotation.y = 0.55
 	_ghost_mat.set_shader_parameter("guc", 0.0)
-	for i in 5:                                   # perde kapalıyken bir kez çizilsin: hatıra başlarken oyun takılmasın
-		await get_tree().process_frame
-	_ghost.visible = false
 
 
 # --- Konuşma akışı ---
@@ -266,7 +287,7 @@ func _pick(i: int) -> void:
 		_bye()
 		return
 	asked.append(left[i][2])
-	_then = _vision if left[i][2] == "pusat" else _after_topic
+	_then = _memory if left[i][2] == "pusat" else _after_topic
 	talk.start(left[i][1])
 
 
@@ -275,6 +296,60 @@ func _after_topic() -> void:
 		_bye()
 	else:
 		_ask()
+
+
+## Kayra ateşe dalar; alevin altını Umay'la geçen bir akşama açılır.
+func _memory() -> void:
+	if memory == null:
+		_vision()
+		return
+	_gazing = true
+	_who = "Ateş"
+	_t = 0.0
+	kayra.look.target = _center + Vector3(0, 0.35, 0)
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx:
+		sfx.play("ani", -4.0)
+	var tw := create_tween()
+	tw.tween_interval(1.1)
+	tw.tween_method(memory.veil, 0.0, 1.0, 0.45)
+	tw.tween_callback(func() -> void:
+		_swap(true)
+		_wide = get_tree().create_timer(4.0)          # önce tablo gibi geniş çekim; basınca kısalır
+		_wide.timeout.connect(_memory_talk))
+	tw.tween_method(memory.veil, 1.0, 0.0, 0.5)
+
+
+func _memory_talk() -> void:
+	_wide = null
+	_then = _memory_end
+	talk.start(MemoryBow.LINES)
+
+
+func _memory_end() -> void:
+	var tw := create_tween()
+	tw.tween_interval(0.7)
+	tw.tween_method(memory.veil, 0.0, 1.0, 0.45)
+	tw.tween_callback(func() -> void: _swap(false))
+	tw.tween_method(memory.veil, 1.0, 0.0, 0.5)
+	tw.tween_interval(0.5)
+	tw.tween_callback(func() -> void:
+		memory.queue_free()
+		memory = null
+		_gazing = false
+		_vision())
+
+
+## Kampla hatıra arasında geçiş: kamera, ışık ve gök birlikte değişir.
+func _swap(to_memory: bool) -> void:
+	if to_memory:
+		_light.off()
+		_light.snap()
+		memory.open()
+	else:
+		memory.close()
+		camera.current = true
+	moon.visible = not to_memory
 
 
 ## Pusat bir hatırasını gösterir: ateş mavileşir, öbür yanda yüzü olmayan bir alp belirir.
@@ -328,10 +403,13 @@ func _leave() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var who: String = talk.speaker()
+	if memory and memory.on:
+		memory.speak(who)
+		return
 	if talk.asking():
 		who = "Soru"
 	elif who == "":
-		who = _who if _ghost.visible else ""
+		who = _who if _ghost.visible or _gazing else ""
 	if who != _who:
 		_who = who
 		_t = 0.0
@@ -342,11 +420,14 @@ func _process(delta: float) -> void:
 
 func _shot(_delta: float) -> void:
 	var slow: float = minf(_t, 14.0)
+	_light.off()
 	match _who:
 		"Kutluğ":
-			_close(kutlug, 0.62, slow)
+			_close(kutlug, 0.62, slow, 1.0)
 		"Kayra":
-			_close(kayra, -0.55, slow)
+			_close(kayra, -0.55, slow, -1.0)
+		"Ateş":                                   # hatıradan önce: yavaşça yüzüne yaklaşır
+			_close(kayra, -0.42, slow * 6.0, -1.0)
 		"Soru":                                   # seçenekler solda: iki kişi sağda dursun
 			_frame(_center + Vector3(-1.0, 1.25, 3.9 - slow * 0.03), _center + Vector3(-1.05, 0.75, 0.0), 50.0)
 		"Ses":
@@ -355,10 +436,12 @@ func _shot(_delta: float) -> void:
 			_frame(_center + Vector3(0.5 - slow * 0.03, 1.55, 5.6 - slow * 0.06), _center + Vector3(0.1, 0.95, 0.0), 48.0)
 
 
-func _close(f: Folk, side: float, slow: float) -> void:
+func _close(f: Folk, side: float, slow: float, key: float) -> void:
 	var head: Vector3 = _head(f)
 	var out: Vector3 = f.global_basis.z.rotated(Vector3.UP, side)
 	_frame(head + out * (1.55 - slow * 0.012) + Vector3(0, 0.10, 0), head + Vector3(0, -0.19, 0), 40.0)
+	_light.aim(head + Vector3(0, 0.08, 0), camera.position, key)
+	_light.snap()
 
 
 func _frame(from: Vector3, to: Vector3, fov: float) -> void:
@@ -367,6 +450,8 @@ func _frame(from: Vector3, to: Vector3, fov: float) -> void:
 
 
 func use() -> void:
+	if _wide:
+		_wide.time_left = 0.0
 	talk.advance()
 
 

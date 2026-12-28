@@ -13,21 +13,29 @@ const DEFS := {
 	"kumas_kirmizi": ["kumas_kirmizi", 0.95, true], "kumas_mavi": ["kumas_mavi", 0.95, true], "kumas_krem": ["kumas_krem", 0.95, true],
 	"hali_kirmizi": ["hali_kirmizi", 0.95, true], "hali_mavi": ["hali_mavi", 0.95, true],
 	"ten_genc": ["ten_genc", 0.62, false], "ten_orta": ["ten_orta", 0.62, false], "ten_yasli": ["ten_yasli", 0.68, false], "ten_kadin": ["ten_kadin", 0.58, false],
-	"goz": ["goz", 0.12, false],
 	"kurk": ["kurk", 0.95, true], "yele": ["yele", 0.65, true],
 	"ipek_kirmizi": ["ipek_kirmizi", 0.6, true], "ipek_mavi": ["ipek_mavi", 0.6, true], "ipek_yesil": ["ipek_yesil", 0.6, true],
 	"keten_kahve": ["keten_kahve", 0.95, true], "keten_krem": ["keten_krem", 0.95, true], "yun_koyu": ["yun_koyu", 0.95, true],
 	"kumas_kara": ["kumas_kara", 0.95, true], "kece_kara": ["kece_kara", 0.95, true], "kece": ["kece", 0.95, true],
 	"altin": ["altin", 0.38, true], "altin_serit": ["altin_serit", 0.6, true], "deri": ["deri", 0.68, true], "zirh": ["zirh", 0.55, true],
+	"keten_kizil": ["keten_kizil", 0.92, true], "keten_boz": ["keten_boz", 0.95, true], "deri_onluk": ["deri_onluk", 0.62, true], "ten_demirci": ["ten_demirci", 0.62, false],
+	"ipek_tuccar": ["ipek_tuccar", 0.58, true], "yaka_tuccar": ["yaka_tuccar", 0.62, true], "kece_mavi": ["kece_mavi", 0.97, true],
+	"ipek_al": ["ipek_al", 0.6, true], "ipek_cimen": ["ipek_cimen", 0.6, true],
+	"serit_katip": ["serit_katip", 0.6, true], "serit_fenerci": ["serit_fenerci", 0.6, true], "serit_ic": ["serit_ic", 0.7, true],
+	"bork_katip": ["bork_katip", 0.95, true], "taki": ["taki", 0.4, true],
+	"kece_umay": ["kece_umay", 0.95, true], "serit_umay": ["serit_umay", 0.95, true], "gumus": ["gumus", 0.36, true], "deri_kizil": ["deri_kizil", 0.6, true],
 	"kaya": ["kaya", 0.95, false], "ot": ["ot", 0.95, true],
 	"at_doru": ["at_doru", 0.62, false], "at_toynak": ["at_toynak", 0.7, false], "demir": ["demir", 0.45, true],
 }
 const HAIR := preload("res://assets/world/shaders/sac.gdshader")
+const HAIR_TIPS := preload("res://assets/world/shaders/sac_uc.gdshader")
+const EYE := preload("res://assets/world/shaders/goz.gdshader")
 ## Saç ve kürk telleri: [kaplama, renk, parlaklık]; _kep = saç dibindeki yumuşak kenarlı katman, _dip = örgü
 const STRAND := {
-	"sac": ["sac_tel", Color(0.165, 0.115, 0.090), 1.0], "sac_kep": ["sac_kep", Color(0.115, 0.080, 0.064), 0.0], "sac_dip": ["sac_dip", Color(0.185, 0.130, 0.100), 0.8],
+	"sac": ["sac_tel", Color(0.115, 0.085, 0.072), 1.0], "sac_kep": ["sac_kep", Color(0.085, 0.062, 0.052), 0.0], "sac_dip": ["sac_dip", Color(0.125, 0.092, 0.078), 0.8],
 	"sac_ak": ["sac_tel", Color(0.80, 0.76, 0.69), 0.45], "sac_ak_kep": ["sac_kep", Color(0.80, 0.74, 0.65), 0.0], "sac_ak_dip": ["sac_dip", Color(0.84, 0.79, 0.71), 0.45],
-	"kurk_tel": ["kurk_tel", Color(1, 1, 1), 0.35],
+	"sac_kir": ["sac_tel", Color(0.70, 0.69, 0.67), 0.45], "sac_kir_kep": ["sac_kep", Color(0.58, 0.56, 0.54), 0.0], "sac_kir_dip": ["sac_dip", Color(0.70, 0.69, 0.67), 0.45],
+	"kurk_tel": ["kurk_tel", Color(1, 1, 1), 0.35], "kirpik": ["sac_dip", Color(0.03, 0.02, 0.018), 0.2], "kirpik_kas": ["sac_dip", Color(0.10, 0.07, 0.055), 0.2], "kirpik_ak": ["sac_dip", Color(0.75, 0.72, 0.66), 0.2],
 }
 ## Kaplamasız malzemeler: [renk, pürüzlülük, kabartması ödünç alınan kaplama ("" = düz)]
 const PLAIN := {
@@ -38,7 +46,7 @@ const PLAIN := {
 	"kul": [Color(0.09, 0.08, 0.08), 1.0, ""], "saz": [Color(0.52, 0.38, 0.19), 0.9, ""], "kor": [Color(0.12, 0.03, 0.01), 1.0, ""],
 }
 const STRANDS := ["yele", "ot"]
-const METAL := {"altin": 0.75, "demir": 0.7}
+const METAL := {"altin": 0.75, "demir": 0.7, "taki": 0.35, "gumus": 0.7}
 
 static var _mats: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -53,14 +61,33 @@ static func material(name: String) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = LEAF
 		sm.set_shader_parameter("tex", load(TEX % "yaprak"))
+		sm.set_shader_parameter("kabartma", load(TEX % "yaprak_n"))
 		m = sm
 	elif STRAND.has(key):
 		var hm := ShaderMaterial.new()
-		hm.shader = HAIR
+		hm.shader = HAIR_TIPS if key.begins_with("kirpik") else HAIR
 		hm.set_shader_parameter("tel", load(TEX % STRAND[key][0]))
 		hm.set_shader_parameter("renk", STRAND[key][1])
 		hm.set_shader_parameter("parlak", STRAND[key][2])
+		hm.set_shader_parameter("uclu", STRAND[key][0] != "sac_dip")
+		hm.set_shader_parameter("kokten", STRAND[key][0] == "sac_tel")
+		hm.set_shader_parameter("cizgi", key.begins_with("kirpik"))
+		if key.ends_with("_kep"):
+			hm.set_shader_parameter("esik", 0.985)          # saç çizgisi bütünüyle yumuşak geçişte
+		if not key.begins_with("kirpik") and not key.ends_with("_dip"):
+			var tips := ShaderMaterial.new()          # yumuşak uçlar ayrı geçişte
+			tips.shader = HAIR_TIPS
+			for u in ["tel", "renk", "parlak", "kokten"]:
+				tips.set_shader_parameter(u, hm.get_shader_parameter(u))
+			tips.render_priority = -1 if key.ends_with("_kep") else 0
+			hm.next_pass = tips
 		m = hm
+	elif key == "goz":
+		var em := ShaderMaterial.new()
+		em.shader = EYE
+		m = em
+	elif key.begins_with("yuz_"):
+		m = _face(key)
 	else:
 		var s := StandardMaterial3D.new()
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -71,9 +98,16 @@ static func material(name: String) -> Material:
 			var pl: Array = PLAIN[key]
 			s.albedo_color = pl[0]
 			s.roughness = pl[1]
-			if pl[2] != "" and ResourceLoader.exists(TEX % (pl[2] + "_n")):
+			if key != "kor":                      # dokusu olmayanlar da üç yönden sarılan ince bir doku ve kabartma alır
+				var woven: bool = pl[2] != ""
+				s.albedo_color = Color(pl[0].r * 1.3, pl[0].g * 1.3, pl[0].b * 1.3) if woven else Color(pl[0].r * 1.9, pl[0].g * 1.9, pl[0].b * 1.9)
+				s.albedo_texture = load(TEX % ("dokuma" if woven else "sac_dip"))
 				s.normal_enabled = true
-				s.normal_texture = load(TEX % (pl[2] + "_n"))
+				s.normal_texture = load(TEX % ("keten_krem_n" if woven else "sac_dip_n"))
+				s.normal_scale = 0.8
+				s.uv1_triplanar = not key.begins_with("sarik")
+				if s.uv1_triplanar:
+					s.uv1_scale = Vector3.ONE * (3.0 if woven else 6.0)
 			if key == "kor":
 				s.emission_enabled = true
 				s.emission = Color(1.0, 0.22, 0.03)
@@ -97,9 +131,10 @@ static func material(name: String) -> Material:
 				s.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
 				s.alpha_antialiasing_edge = 0.25
 			if key.begins_with("ten_"):
-				s.subsurf_scatter_enabled = true
-				s.subsurf_scatter_strength = 0.18
-				s.subsurf_scatter_skin_mode = true
+				_skin(s)
+			if key.begins_with("ipek") or key == "ot":
+				s.backlight_enabled = true                          # ince kumaş ve ot arkadan ışık geçirir
+				s.backlight = Color(0.18, 0.15, 0.10)
 			if key == "fener":
 				s.emission_enabled = true
 				s.emission_texture = s.albedo_texture
@@ -111,6 +146,35 @@ static func material(name: String) -> Material:
 		m = s
 	_mats[key] = m
 	return m
+
+
+## Başın kendi kaplaması: renk, kabartma ve (gölge + parlaklık) haritası. tools dışında kaynak/insan/yuz.py üretir.
+static func _face(key: String) -> StandardMaterial3D:
+	var s := StandardMaterial3D.new()
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	s.albedo_texture = load(TEX % key)
+	s.normal_enabled = true
+	s.normal_texture = load(TEX % (key + "_n"))
+	var orm: Texture2D = load(TEX % (key + "_o"))
+	s.ao_enabled = true
+	s.ao_texture = orm
+	s.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	s.ao_light_affect = 0.25
+	s.roughness_texture = orm
+	s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	s.metallic_specular = 0.42
+	_skin(s)
+	return s
+
+
+static func _skin(s: StandardMaterial3D) -> void:
+	s.subsurf_scatter_enabled = true
+	s.subsurf_scatter_strength = 0.32
+	s.subsurf_scatter_skin_mode = true
+	s.subsurf_scatter_transmittance_enabled = true      # kulak, burun ucu arkadan ışıkta kızarır
+	s.subsurf_scatter_transmittance_color = Color(0.95, 0.24, 0.12)
+	s.subsurf_scatter_transmittance_depth = 0.035
+	s.subsurf_scatter_transmittance_boost = 0.15
 
 
 ## Modeli kurar. Klasörsüz ad = assets/world/uygur; diğerleri "insan/kayra", "at/at" gibi yazılır. solid: "mesh" = birebir çarpışma, "" = çarpışmasız.

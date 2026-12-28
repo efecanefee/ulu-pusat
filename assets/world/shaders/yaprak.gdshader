@@ -2,6 +2,7 @@ shader_type spatial;
 // Kavak yaprağı: kenarı keskin kesilir (sis ve gölgeyle uyumlu), rüzgârda salınır, arkadan ışık geçirir.
 render_mode cull_disabled, depth_prepass_alpha;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D kabartma : hint_normal, filter_linear_mipmap_anisotropic;
 uniform float wind = 0.10;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -16,6 +17,8 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.45;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;
-	BACKLIGHT = c.rgb * 0.35;
+	NORMAL_MAP = texture(kabartma, UV).rgb;
+	NORMAL_MAP_DEPTH = 0.7;
+	BACKLIGHT = c.rgb * 0.45;
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 }

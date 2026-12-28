@@ -8,6 +8,8 @@ const Kit := preload("res://scripts/world/world_kit.gd")
 
 const HeadLook := preload("res://scripts/world/head_look.gd")
 
+const TalkLight := preload("res://scripts/world/talk_light.gd")
+
 const WALK_SPEED := 1.26        # "yuru" hareketinin ayak kaymadan gittiği hız
 const RUN_SPEED := 3.5          # "kos" hareketinin hızı
 const BLEND := 0.22
@@ -33,11 +35,18 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	var n: Node3D = Kit.make("insan/" + model, "", swap)
 	add_child(n)
 	_model = n
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.layers |= TalkLight.LAYER          # konuşma ışığı yalnızca insanlara değer
 	player = Kit.animations(n)
 	look = HeadLook.new()
 	skeleton().add_child(look)
 	play(idle)
 	player.seek(randf() * player.current_animation_length, true)
+
+
+func head_point() -> Vector3:
+	var sk: Skeleton3D = skeleton()
+	return sk.to_global(sk.get_bone_global_pose(sk.find_bone("head")).origin) + Vector3(0, 0.08, 0)
 
 
 func skeleton() -> Skeleton3D:

@@ -14,7 +14,7 @@ const CROWD := [
 		"lines": ["Yol ver yolcu, elma dökülmesin.", "Bitig Er de her sabah buradan elma alır. Hep aynı sayıda.", "Kılıcın ses mi çıkarıyor, bana mı öyle geldi?"]},
 	{"model": "genc", "walk": "tasi", "idle": "tasi_dur", "hold": "kup", "speed": 1.25, "swap": {"kumas_kirmizi": "kumas_mavi"}, "path": [[-8.1, -13.6, 2.5], [-8.2, -6.0], [-8.1, 3.6], [-8.6, 7.4, 4.0], [-8.1, 3.6], [-8.2, -6.0]],
 		"lines": ["Su taşımaktan kol kalmadı. Dövüşmek kolaydır herhalde.", "Kanal kurursa köy de kurur derler."]},
-	{"model": "katip", "speed": 0.8, "swap": {"ipek_kirmizi": "ipek_yesil"}, "path": [[4.0, 8.0, 3.0], [3.9, 3.4], [3.8, -1.6, 2.0], [3.9, 3.4]], "greet": "selam",
+	{"model": "katip", "speed": 0.8, "swap": {"ipek_al": "ipek_cimen", "serit_katip": "serit_fenerci"}, "path": [[4.0, 8.0, 3.0], [3.9, 3.4], [3.8, -1.6, 2.0], [3.9, 3.4]], "greet": "selam",
 		"lines": ["Hoş geldin yolcu. Arena kapısı kuzeyde, acele etme.", "Ben o meydanda dövüştüm. Kırk yıl önce, tek bir vuruşla kaybettim."]},
 	{"model": "tuccar", "speed": 1.05, "swap": {"ipek_mavi": "ipek_kirmizi"}, "path": [[-1.6, 7.6], [-1.6, 1.6, 2.0], [-1.7, -9.0], [-1.5, -1.6]],
 		"lines": ["Kervan gecikti. Kum yüzünden diyorlar.", "O sırtındaki satılık mı? Değil... Bakışından belli."]},
