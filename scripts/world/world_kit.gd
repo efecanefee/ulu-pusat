@@ -46,6 +46,7 @@ const PLAIN := {
 	"bag": [Color(0.30, 0.05, 0.04), 0.8, ""], "sarik_ak": [Color(0.72, 0.65, 0.52), 1.0, "keten_krem"], "sarik_kirmizi": [Color(0.42, 0.075, 0.055), 1.0, "keten_krem"],
 	"kul": [Color(0.09, 0.08, 0.08), 1.0, ""], "saz": [Color(0.52, 0.38, 0.19), 0.9, ""], "kor": [Color(0.12, 0.03, 0.01), 1.0, ""],
 }
+const HAIR_FAR := 8.0            # bu uzaklıktan (m) sonra saç ve kürk seyrek çizilir
 const STRANDS := ["yele", "ot"]
 const METAL := {"altin": 0.75, "demir": 0.7, "taki": 0.35, "gumus": 0.7}
 
@@ -190,6 +191,14 @@ static func make(name: String, solid: String = "", swap: Dictionary = {}) -> Nod
 			mi.set_surface_override_material(i, material(_dress(src.resource_name if src else "kerpic", swap)))
 		if solid == "mesh":
 			mi.create_trimesh_collision()
+		if mi.name == "tel" or mi.name == "teluzak":       # saç, kürk, göz: gölge hesabına girmez, uzakta seyrek hâli çizilir
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.name == "tel":
+				mi.visibility_range_end = HAIR_FAR
+				mi.visibility_range_end_margin = 0.4
+			else:
+				mi.visibility_range_begin = HAIR_FAR
+				mi.visibility_range_begin_margin = 0.4
 	return n
 
 
