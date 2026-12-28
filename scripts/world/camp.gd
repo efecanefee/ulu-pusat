@@ -165,6 +165,7 @@ func _ground() -> void:
 	m.shader = preload("res://assets/world/shaders/kum_zemin.gdshader")
 	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"], ["kaya_n", "kaya_n"]]:
 		m.set_shader_parameter(d[0], load(Kit.TEX % d[1]))
+	m.set_shader_parameter("dalga", 0.45)
 	map.build_near(self, m)
 
 
