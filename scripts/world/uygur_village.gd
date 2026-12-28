@@ -6,12 +6,15 @@ signal arena_entered
 
 const Kit := preload("res://scripts/world/world_kit.gd")
 const Quality := preload("res://scripts/world/world_quality.gd")
+const Mirror := preload("res://scripts/world/water_mirror.gd")
 const Walker := preload("res://scripts/world/world_walker.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
+const TalkLight := preload("res://scripts/world/talk_light.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const Life := preload("res://scripts/world/village_life.gd")
+const Company := preload("res://scripts/world/village_company.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 const WARM := Color(1.0, 0.65, 0.36)
 
@@ -55,16 +58,20 @@ const FOLK := [
 
 var env: Environment
 var life: Life
+var company: Company                    # Serhan ve Efehan
 var moon: DirectionalLight3D
 var lamps: Array = []
+var mirror: Mirror
 var player: Walker
 var talk: TalkBox
+var talk_light := TalkLight.new()
 var folk: Array = []
 var clues: Dictionary = {}
 var _near: Dictionary = {}
 var _speaking: Dictionary = {}
 var _at_gate: bool = false
 var _leaving: bool = false
+var _parting: bool = false             # arenaya girmeden önceki vedalaşma
 var _t: float = 0.0
 
 
@@ -102,6 +109,10 @@ func _ready() -> void:
 	player.position = at(-1.6, -17.2, 0.15)
 	add_child(player)
 	player.face(Vector3(0, 0, -1))
+	company = Company.new()
+	add_child(company)
+	company.build(self)
+	add_child(talk_light)
 	talk = TalkBox.new()
 	add_child(talk)
 	talk.finished.connect(_talk_done)
@@ -116,6 +127,7 @@ func _ready() -> void:
 	probe.origin_offset = Vector3(0, 0.2, 0)
 	probe.box_projection = true
 	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	probe.cull_mask = 0xFFFFF & ~Mirror.HIDDEN_LAYER
 	add_child(probe)
 	apply_quality()
 	if DisplayServer.get_name() != "headless":
@@ -129,6 +141,9 @@ func apply_quality(level: int = -1) -> void:
 	if level < 0:
 		level = int(st.graphics) if st else Quality.DEFAULT
 	Quality.apply(level, env, moon, lamps, get_viewport())
+	env.ssr_enabled = false                    # suyun yansımasını ayna kamerası çiziyor
+	mirror.apply_quality(level)
+	talk_light.look(Color(1.0, 0.72, 0.48), Color(0.66, 0.70, 0.95), Color(0.60, 0.74, 1.0), Vector3(0.7, 0.55, 1.0), level)
 	env.tonemap_exposure = 1.9 if level == 2 else 1.4       # Yüksek'te gölgeler koyulaşır: yüzler seçilsin
 
 
@@ -155,23 +170,20 @@ func _sky_and_light() -> void:
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
 	env.fog_light_color = Color(0.30, 0.24, 0.34)
-	env.fog_density = 0.012
+	env.fog_density = 0.006
 	env.fog_sky_affect = 0.15
 	env.fog_height = 0.9
-	env.fog_height_density = 0.09
-	env.volumetric_fog_density = 0.015
+	env.fog_height_density = 0.045
+	env.volumetric_fog_density = 0.006
 	env.volumetric_fog_albedo = Color(0.86, 0.82, 0.88)
 	env.volumetric_fog_emission = Color(0.10, 0.09, 0.17)
-	env.volumetric_fog_emission_energy = 0.25
+	env.volumetric_fog_emission_energy = 0.15
 	env.volumetric_fog_anisotropy = 0.35
 	env.volumetric_fog_length = 70.0
 	env.volumetric_fog_sky_affect = 0.25
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 2.2
 	env.ssil_intensity = 0.8
-	env.ssr_max_steps = 96
-	env.ssr_fade_in = 0.1
-	env.ssr_fade_out = 1.5
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.08
 	env.adjustment_contrast = 1.04
@@ -182,7 +194,7 @@ func _sky_and_light() -> void:
 	mist.size = Vector3(60, 3.2, 70)
 	mist.position = at(0, -3, 0.9)
 	var fm := FogMaterial.new()
-	fm.density = 0.028
+	fm.density = 0.012
 	fm.albedo = Color(0.85, 0.82, 0.92)
 	fm.height_falloff = 1.1
 	fm.edge_fade = 0.2
@@ -211,6 +223,7 @@ func _omni(pos: Vector3, energy: float, reach: float, shadow: bool) -> OmniLight
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 45.0
 	l.distance_fade_length = 12.0
+	l.distance_fade_shadow = 15.0              # uzaktaki fenerin gölgesi seçilmez, ama kartı çok yorar
 	l.shadow_bias = 0.06
 	l.set_meta("golge", shadow)
 	l.set_meta("guc", energy)
@@ -244,6 +257,9 @@ func _water() -> void:
 	m.shader = preload("res://assets/world/shaders/su.gdshader")
 	mi.material_override = m
 	add_child(mi)
+	mirror = Mirror.new()
+	add_child(mirror)
+	mirror.build(mi, env)
 
 
 ## Surların ardındaki şehir: aynı ev modeli, ışıklı pencerelerle yamaca dizilir.
@@ -340,6 +356,7 @@ func _dust() -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = Color(1.0, 0.85, 0.6, 0.5)
+	m.albedo_texture = Kit.soft_dot()
 	q.material = m
 	p.draw_pass_1 = q
 	add_child(p)
@@ -374,12 +391,12 @@ func _tools(id: String, root: Node3D, b: Folk) -> void:
 	elif id == "fenerci":
 		var lamp := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.165
-		sm.height = 0.36
+		sm.radius = 0.14
+		sm.height = 0.31
 		lamp.mesh = sm
 		lamp.material_override = Kit.material("fener")
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lamp.position = Vector3(0, 1.64, 0.24)
+		lamp.position = Vector3(0, 1.70, 0.24)       # yüzünü kapatmasın
 		root.add_child(lamp)
 		_omni(root.position + Vector3(0, 1.62, 0.42).rotated(Vector3.UP, root.rotation.y), 0.8, 4.5, false)
 
@@ -402,7 +419,9 @@ func _process(delta: float) -> void:
 		var l: OmniLight3D = lamps[i]
 		l.light_energy = float(l.get_meta("guc")) * (1.0 + 0.05 * sin(_t * 7.3 + i * 2.1) + 0.04 * sin(_t * 12.7 + i * 5.3))
 	for f: Dictionary in folk:
-		_live(f, delta)
+		if f != company.serhan:
+			_live(f, delta)
+	company.live(delta)
 	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)
 	_look_around()
 
@@ -443,7 +462,10 @@ func _look_around() -> void:
 			best = d
 			_near = f
 	var g: Vector3 = player.global_position - at(0.6, 13.0)
-	_at_gate = _near.is_empty() and absf(g.x) < 1.6 and absf(g.z) < 2.6
+	var there: bool = absf(g.x) < 1.6 and absf(g.z) < 2.6
+	if there and company.settled(_near):       # söyleyeceğini söyledi: kapıya geçilsin
+		_near = {}
+	_at_gate = _near.is_empty() and there
 	if not _near.is_empty():
 		talk.hint(tr("E: %s ile konuş") % tr(_near["def"]["name"]))
 	elif _at_gate:
@@ -459,17 +481,24 @@ func use() -> void:
 	if talk.active:
 		talk.advance()
 	elif not _near.is_empty():
-		_speaking = _near
-		_speaking["body"].talking = true
-		player.locked = true
-		player.body.listening = true
-		player.talk_view(_speaking["root"].global_position)
-		player.face(_speaking["root"].global_position - player.global_position)
-		talk.start(_speaking["def"]["lines"])
+		if not company.pick_lines(_near):        # uzun sözü bitti: baş üstünde kısa bir söz söyler
+			return
+		_begin(_near)
 	elif _at_gate:
-		_leaving = true
-		arena_entered.emit()
-		_leave()
+		company.come_to_gate()
+		_parting = true
+		_begin(company.serhan)
+
+
+func _begin(f: Dictionary) -> void:
+	_speaking = f
+	_speaking["body"].talking = true
+	player.locked = true
+	player.body.listening = true
+	player.talk_view(_speaking["root"].global_position)
+	player.face(_speaking["root"].global_position - player.global_position)
+	talk_light.aim(_speaking["body"].head_point(), player.talk_eye())
+	talk.start(_speaking["def"]["lines"])
 
 
 func _talk_done() -> void:
@@ -478,7 +507,14 @@ func _talk_done() -> void:
 	_speaking["body"].talking = false
 	player.body.listening = false
 	player.talk_view(Vector3.INF)
+	talk_light.off()
 	_speaking = {}
+	if _parting:
+		_leaving = true
+		arena_entered.emit()
+		_leave()
+		return
+	company.spoke(d)
 	if d.has("clue") and not clues.has(d["id"]):
 		clues[d["id"]] = true
 		talk.clues(clues.size(), clue_total())

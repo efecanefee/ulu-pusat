@@ -1,6 +1,7 @@
 extends RefCounted
 ## 3D bölümlerin görüntü kalitesi: 0 Düşük, 1 Orta, 2 Yüksek (Settings.graphics).
-## Düşük: basit mesafe sisi, fener gölgesi yok. Orta: hacimli sis. Yüksek: ekran yansıması ve dolaylı ışık da var.
+## Düşük: basit mesafe sisi, yalnızca ay/güneş gölgesi, tende ışık geçirgenliği yok. Orta: hacimli sis, suda düzlem yansıması,
+## yumuşak gölge, tende ışık geçirgenliği. Yüksek: hepsinin daha incesi, bütün fenerlerin gölgesi ve dolaylı ışık.
 
 const NAMES := ["Düşük", "Orta", "Yüksek"]
 const DEFAULT := 1
@@ -21,6 +22,11 @@ static func apply(level: int, env: Environment, moon: DirectionalLight3D, lamps:
 	env.glow_enabled = true
 	if q >= 1:
 		RenderingServer.environment_set_volumetric_fog_volume_size(96 if q == 2 else 64, 96 if q == 2 else 48)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
+	RenderingServer.positional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][q], true)
+	RenderingServer.sub_surface_scattering_set_quality([RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM][q])
+	vp.positional_shadow_atlas_size = [1024, 2048, 4096][q]
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q == 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = [35.0, 50.0, 70.0][q]
 	for i in lamps.size():

@@ -43,7 +43,7 @@ func build(road: RoadMap, caravan: float) -> void:
 		k.build(map.point(d[0], d[1]), d[2])
 		k.near = 13.0
 		birds.append(k)
-	family.append(_stand({"model": "kadin", "at": [0, 0], "yaw": 250, "idle": "otur_is", "swap": {"ipek_mavi": "ipek_yesil"}}, caravan + 2.8, 8.2))
+	family.append(_stand({"model": "kadin", "at": [0, 0], "yaw": 250, "idle": "otur_is", "swap": {"ipek_gok": "keten_koyu", "sac_sari": "sac_kizil", "sac_sari_kep": "sac_kizil_kep", "sac_sari_dip": "sac_kizil_dip"}}, caravan + 2.8, 8.2))
 	family.append(_stand({"model": "cocuk", "at": [0, 0], "yaw": 262, "swap": {"keten_krem": "keten_kahve"}}, caravan - 1.4, 4.9))
 	var rug: Node3D = Kit.make("hali_kirmizi")
 	rug.position = family[0].position + Vector3.UP * 0.03

@@ -1,8 +1,10 @@
 shader_type spatial;
-// Kanal suyu. Saydam DEĞİL: ekran yansıması (SSR) yalnızca opak yüzeylerde çalışır.
+// Kanal suyu. Orta ve Yüksek kalitede gerçek düzlem yansıması (water_mirror.gd), Düşükte hazır yansıma küpü.
 render_mode specular_schlick_ggx;
 uniform vec3 deep : source_color = vec3(0.012, 0.035, 0.045);
 uniform float ripple = 0.055;
+uniform sampler2D ayna : filter_linear, repeat_disable;
+uniform bool ayna_var = false;
 varying vec3 wpos;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -24,4 +26,12 @@ void fragment() {
 	ALBEDO = deep;
 	ROUGHNESS = 0.04;
 	SPECULAR = 0.75;
+	if (ayna_var) {
+		vec2 k = n.xz * 0.35 / max(1.0, -VERTEX.z * 0.35);       // dalga yansımayı kaydırır, uzakta daha az
+		vec2 uv = vec2(SCREEN_UV.x + k.x, 1.0 - SCREEN_UV.y + k.y);
+		vec3 r = texture(ayna, clamp(uv, vec2(0.002), vec2(0.998))).rgb;
+		float f = 0.10 + 0.90 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		EMISSION = min(r, vec3(6.0)) * f;
+		RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);                     // aynı yansıma iki kez eklenmesin
+	}
 }

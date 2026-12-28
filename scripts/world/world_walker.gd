@@ -121,6 +121,11 @@ func talk_view(who: Vector3) -> void:
 	_arm.spring_length = 2.5
 
 
+## Konuşma kamerasının yaklaşık yeri (konuşma ışığı buna göre kurulur).
+func talk_eye() -> Vector3:
+	return (global_position + _pair) * 0.5 + Vector3.UP * 1.4 + Basis(Vector3.UP, _pair_yaw) * Vector3(0, 0, 2.5)
+
+
 func _place_camera(k: float) -> void:
 	if _pair != Vector3.INF:
 		_arm.global_position = _arm.global_position.lerp((global_position + _pair) * 0.5 + Vector3.UP * 1.35, k)

@@ -6,6 +6,7 @@ uniform sampler2D yol : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D yol_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D kaya : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D kaya_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float dalga = 1.1;      // kum çizgilerinin kabartma gücü (yatık ay ışığında düşük tutulur)
 varying vec3 wp;
 varying vec3 vn;
 varying vec3 wn;
@@ -35,7 +36,7 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.25;
 	NORMAL_MAP = mix(mix(texture(kum_n, a).rgb, texture(yol_n, wp.xz * 0.21).rgb, road), texture(kaya_n, side * 0.13).rgb, stone);
-	NORMAL_MAP_DEPTH = mix(mix(1.1, 0.5, road), 0.4, stone);
+	NORMAL_MAP_DEPTH = mix(mix(dalga * (0.45 + 0.9 * texture(kum, b * 1.7).g), 0.5, road), 0.4, stone);
 }
 // Yüzeyin kendisi ışığa dönük değilse kabartma dokusu parlamasın (kanyon duvarındaki ışık çizgisi).
 void light() {

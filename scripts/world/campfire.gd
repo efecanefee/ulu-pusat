@@ -93,6 +93,7 @@ func _sparks() -> GPUParticles3D:
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = Color(4.0, 3.0, 2.0)
+	mat.albedo_texture = Kit.soft_dot()
 	q.material = mat
 	p.draw_pass_1 = q
 	return p

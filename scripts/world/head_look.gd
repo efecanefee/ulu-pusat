@@ -1,10 +1,12 @@
 extends SkeletonModifier3D
 ## Başı ve boynu bir noktaya çevirir (hareketlerin üstüne eklenir). Hedef Vector3.INF ise baş hareketine bırakılır.
+## lean: gövde belden yana eğilir; atlının bacakları ve kalçası eyerde kalır.
 
 const MAX_YAW := 1.15
 const MAX_PITCH := 0.6
 
 var target: Vector3 = Vector3.INF
+var lean: float = 0.0
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _head: int = -1
@@ -18,6 +20,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _head < 0:
 		_head = sk.find_bone("head")
 		_neck = sk.find_bone("neck01")
+	if absf(lean) > 0.004:
+		for n: String in ["spine04", "spine03", "spine02"]:
+			var bone: int = sk.find_bone(n)
+			var g: Transform3D = sk.get_bone_global_pose(bone)
+			g.basis = Basis(Vector3.BACK, -lean * 0.45) * g.basis
+			sk.set_bone_global_pose(bone, g)
 	var yaw: float = 0.0
 	var pitch: float = 0.0
 	if target != Vector3.INF:
