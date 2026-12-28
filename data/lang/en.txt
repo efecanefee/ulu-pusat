@@ -311,7 +311,7 @@ Turnuva haritası  (M) = Tournament map  (M)
 Yemin et  (Enter) = Swear the oath  (Enter)
 Dil = Language
 Tuşlar = Controls
-Fare: sol tık savur, sağ tık savun.  Gamepad: A zıpla, X savur, RB savun. = Mouse: left click swing, right click guard.  Gamepad: A jump, X swing, RB guard.
+Fare: sol tık savur, sağ tık savun.  Gamepad: A zıpla, X savur, RB savun, Y boy hareketi. = Mouse: left click swing, right click guard.  Gamepad: A jump, X swing, RB guard, Y tribe move.
 Zorluk = Difficulty
 Kolay = Easy
 Normal = Normal
@@ -635,3 +635,7 @@ Ateşin öbür yanında biri vardı. Yüzünü göremedim. = There was someone a
 Ay yükseldi. Bak, kapıyı açıyorlar. = The moon is up. Look, they're opening the gate.
 Sen gelmiyor musun? = Aren't you coming?
 Ateş sönene kadar beklerim. Unutma: Bitig Er sabırlıdır. Sen ondan sabırlı ol. = I'll wait until the fire dies. Remember: Bitig Er is patient. Be more patient than he is.
+// 2.2.2: eksik çeviriler
+Savun = Guard
+TARİHTE = IN HISTORY
+OYUNDA = IN THE GAME

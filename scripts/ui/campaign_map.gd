@@ -93,7 +93,7 @@ func _update_info() -> void:
 		_info.text = "[b]%s[/b]\n%s" % [tr("Destan tamamlandı."), tr("Yedi boyun tamgası Pusat'ın üzerinde. Ana menüden yeni bir destan başlatabilirsin.")]
 		return
 	var m: Dictionary = Campaign.current_match()
-	var t := "[b][font_size=34]%s[/font_size][/b]\n" % m["title"]
+	var t := "[b][font_size=31]%s[/font_size][/b]\n" % m["title"]
 	t += tr("Rakip: [b]%s[/b]   ·   Tarzı: %s   ·   İlk [b]%d[/b] puan kazanır") % [m["name"], m["style_text"], m["points"]] + "\n"
 	if m.has("arena"):
 		t += tr("Arena: %s") % m["arena"] + "\n"
@@ -166,12 +166,12 @@ func _build() -> void:
 	UiStyle.panel(self, Vector2(160, 700), Vector2(1600, 240))
 	_info = RichTextLabel.new()
 	_info.bbcode_enabled = true
-	_info.position = Vector2(232, 732)
-	_info.size = Vector2(1100, 196)
+	_info.position = Vector2(232, 722)
+	_info.size = Vector2(1100, 210)
 	_info.scroll_active = false
 	_info.add_theme_font_size_override("normal_font_size", 24)
 	_info.add_theme_font_size_override("bold_font_size", 25)
-	_info.add_theme_constant_override("line_separation", 6)
+	_info.add_theme_constant_override("line_separation", 2)
 	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_info)
 	# Sağda sıradaki maçın arenası (küçük resim, altın çerçeve).
