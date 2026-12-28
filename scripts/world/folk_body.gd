@@ -24,8 +24,8 @@ var _gesture: float = 0.0
 var lean: float = 0.0:            # yana eğilme (radyan), atlının uzanması için
 	set(v):
 		lean = v
-		if _model:
-			_model.rotation.z = -v
+		if look:
+			look.lean = v
 var _model: Node3D
 var player: AnimationPlayer
 

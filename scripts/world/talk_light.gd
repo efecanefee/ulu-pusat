@@ -24,7 +24,7 @@ func _init() -> void:
 		l.spot_angle = 30.0
 		l.spot_angle_attenuation = 0.6
 		l.spot_attenuation = 0.8
-	_key.light_size = 0.12
+	_key.light_size = 0.35
 	_fill.omni_range = 3.0
 	_fill.light_specular = 0.15
 	_rim.light_specular = 0.8

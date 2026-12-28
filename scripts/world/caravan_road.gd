@@ -156,7 +156,7 @@ func apply_quality(level: int = -1) -> void:
 	Quality.apply(level, env, sun, lamps, get_viewport())
 	env.fog_enabled = true                     # uzak ufkun pusu her kalitede açık
 	env.ssr_enabled = false                    # bu bölümde su yok
-	_talk_light.look(Color(1.0, 0.80, 0.60), Color(0.70, 0.74, 0.95), Color(1.0, 0.78, 0.55), Vector3(0.9, 0.35, 1.2), level)
+	_talk_light.look(Color(1.0, 0.80, 0.60), Color(0.70, 0.74, 0.95), Color(1.0, 0.78, 0.55), Vector3(0.8, 0.85, 0.9), level)
 	sun.directional_shadow_max_distance = [45.0, 80.0, 130.0][clampi(level, 0, 2)]
 
 

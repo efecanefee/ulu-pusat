@@ -4,7 +4,7 @@ uniform vec3 iris_ic : source_color = vec3(0.26, 0.145, 0.075);
 uniform vec3 iris_dis : source_color = vec3(0.095, 0.05, 0.03);
 uniform vec3 ak : source_color = vec3(0.47, 0.42, 0.395);
 const float ACI = 1.75;         // UV kenarının göz merkezine göre açısı (radyan)
-const float IRIS = 0.46;
+uniform float iris_boy = 0.46;
 varying float kapak;
 varying vec2 bak;
 
@@ -24,10 +24,10 @@ void vertex() {
 void fragment() {
 	vec2 d = (UV - 0.5) * 2.0 * ACI - bak;
 	float r = length(d), a = atan(d.y, d.x);
-	float ri = r / IRIS;
+	float ri = r / iris_boy;
 	float lif = g(vec2(a * 22.0, ri * 2.0)) * 0.6 + g(vec2(a * 55.0, ri * 4.0)) * 0.4;
 	vec3 iris = mix(iris_ic, iris_dis, smoothstep(0.42, 1.0, ri)) * (0.55 + 0.9 * lif);
-	iris *= 1.0 + 0.9 * smoothstep(-0.2, 0.9, d.y / IRIS) * smoothstep(1.0, 0.5, ri);     // korneanın altta topladığı ışık
+	iris *= 1.0 + 0.9 * smoothstep(-0.2, 0.9, d.y / iris_boy) * smoothstep(1.0, 0.5, ri);     // korneanın altta topladığı ışık
 	iris *= smoothstep(0.34, 0.41, ri) * (1.0 - 0.75 * smoothstep(0.80, 1.0, ri));
 	float damar = smoothstep(0.62, 0.9, g(vec2(a * 9.0 + g(d * 14.0) * 1.6, r * 5.0))) * smoothstep(0.55, 1.1, r);
 	vec3 beyaz = mix(ak, ak * vec3(0.95, 0.66, 0.58), clamp(damar * 0.45 + smoothstep(0.75, 1.25, r) * 0.55, 0.0, 1.0));

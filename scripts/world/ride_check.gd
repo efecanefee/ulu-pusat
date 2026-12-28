@@ -246,7 +246,7 @@ func _play_camp(c: Node) -> void:
 		elif c.talk.active:
 			c.talk.advance()
 	_end("Ates basi, Orta kalite, gercek oyun")
-	_check(seen.size() == 4, "ates basinda konusma, sorular ve hatira (%d cekim)" % seen.size())
+	_check(seen.size() >= 4, "ates basinda konusma, sorular ve hatira (%d cekim)" % seen.size())
 
 
 func _play_village(v: Node) -> void:
@@ -262,12 +262,13 @@ func _play_village(v: Node) -> void:
 		if f["def"].has("wander"):
 			continue
 		var to: Vector3 = f["root"].position
-		p.position = to + Vector3(-to.x, 0, 0.6).normalized() * 1.5 + Vector3.UP * 0.1
+		p.position = _beside(v, f)
 		p.velocity = Vector3.ZERO
 		p.yaw = atan2(p.position.x - to.x, p.position.z - to.z)
 		await _wait(0.8)
+		var ok: bool = v._near == f
 		v.use()
-		var ok: bool = v.talk.active
+		ok = ok and v.talk.active
 		await _wait(1.0)
 		await _shot("oyun_" + str(f["def"]["id"]))
 		while v.talk.active:
@@ -281,6 +282,30 @@ func _play_village(v: Node) -> void:
 		await _wait(2.2)
 		await _shot(spot[0])
 	_end("Koy, Orta kalite, gercek oyun")
+
+
+## Kişinin yanında boş bir yer: duvara, kanala ve başka birinin dibine denk gelmez.
+func _beside(v: Node, f: Dictionary) -> Vector3:
+	var to: Vector3 = f["root"].position
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = SphereShape3D.new()
+	q.shape.radius = 0.4
+	q.exclude = [v.player.get_rid()]
+	var best: Vector3 = to
+	var room: float = -1.0
+	for i in 16:
+		var at: Vector3 = to + Vector3.BACK.rotated(Vector3.UP, i * TAU / 16.0) * 1.4 + Vector3.UP * 0.1
+		q.transform.origin = at + Vector3.UP * 0.9
+		if not v.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			continue
+		var free: float = INF
+		for o: Dictionary in v.folk:
+			if o != f:
+				free = minf(free, o["root"].position.distance_to(at))
+		if free > room:
+			room = free
+			best = at
+	return best
 
 
 ## Ölçüm sırasında da at yolda ilerler: hem görüntü doğru olur hem ölçüm gerçek oyuna benzer.

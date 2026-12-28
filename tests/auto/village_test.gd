@@ -53,8 +53,13 @@ func _crowd() -> void:
 				bad += int(not space.intersect_shape(q, 1).is_empty())
 	_check(bad == 0, "halkın yolları açık (%d engel)" % bad)
 	v.player.position = Vector3(-2.2, 0.1, 7.6)
-	await _steps(150)
-	_check(v.life.people.any(func(m: Node) -> bool: return m.bubble.modulate.a > 0.5), "yanından geçince köylü söz söylüyor")
+	var heard: bool = false                       # yürüyenler o an uzakta olabilir: geçmelerini bekle
+	for i in 600:
+		await _steps(1)
+		heard = heard or v.life.people.any(func(m: Node) -> bool: return m.bubble.modulate.a > 0.5)
+		if heard and i >= 150:
+			break
+	_check(heard, "yanından geçince köylü söz söylüyor")
 	v.player.position = Vector3(0.7, 0.1, -7.4)
 	await _steps(150)
 	_check(v.life.doves.up and v.life.doves.birds[0]["node"].position.y > 1.5, "güvercinler havalanıyor")

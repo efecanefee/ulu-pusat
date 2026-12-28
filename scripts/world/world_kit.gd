@@ -33,6 +33,7 @@ const DEFS := {
 }
 const HAIR := preload("res://assets/world/shaders/sac.gdshader")
 const HAIR_TIPS := preload("res://assets/world/shaders/sac_uc.gdshader")
+const HAIR_MASS := preload("res://assets/world/shaders/sac_kabuk.gdshader")
 const EYE := preload("res://assets/world/shaders/goz.gdshader")
 ## Saç ve kürk telleri: [kaplama, renk, parlaklık]; _kep = saç dibindeki yumuşak kenarlı katman, _dip = örgü
 const STRAND := {
@@ -55,7 +56,7 @@ const PLAIN := {
 	"bag": [Color(0.30, 0.05, 0.04), 0.8, ""], "sarik_ak": [Color(0.72, 0.65, 0.52), 1.0, "keten_krem"], "sarik_kirmizi": [Color(0.42, 0.075, 0.055), 1.0, "keten_krem"],
 	"kul": [Color(0.09, 0.08, 0.08), 1.0, ""], "saz": [Color(0.52, 0.38, 0.19), 0.9, ""], "kor": [Color(0.12, 0.03, 0.01), 1.0, ""],
 }
-const HAIR_FAR := 8.0            # bu uzaklıktan (m) sonra saç ve kürk seyrek çizilir
+const HAIR_FAR := 6.0            # bu uzaklıktan (m) sonra saç ve kürk seyrek çizilir
 const STRANDS := ["yele", "ot"]
 const METAL := {"altin": 0.75, "demir": 0.7, "taki": 0.35, "gumus": 0.7, "arslan": 0.75, "pul_demir": 0.5, "pul_tunc": 0.55}
 
@@ -74,6 +75,13 @@ static func material(name: String) -> Material:
 		sm.set_shader_parameter("tex", load(TEX % "yaprak"))
 		sm.set_shader_parameter("kabartma", load(TEX % "yaprak_n"))
 		m = sm
+	elif key.begins_with("sac_kabuk_"):                 # görselden gelen saçın kütlesi
+		var km := ShaderMaterial.new()
+		km.shader = HAIR_MASS
+		km.set_shader_parameter("foto", load(TEX % key.replace("sac_kabuk_", "tel_")))
+		m = km
+	elif "_foto_" in key:                               # aynı saçın telleri: renk görselden
+		m = _photo_hair(key)
 	elif STRAND.has(key):
 		var hm := ShaderMaterial.new()
 		hm.shader = HAIR_TIPS if key.begins_with("kirpik") else HAIR
@@ -94,9 +102,14 @@ static func material(name: String) -> Material:
 			tips.render_priority = -1 if key.ends_with("_kep") else 0
 			hm.next_pass = tips
 		m = hm
-	elif key == "goz":
+	elif key.begins_with("goz"):
 		var em := ShaderMaterial.new()
 		em.shader = EYE
+		if key == "goz_ela":
+			em.set_shader_parameter("iris_boy", 0.41)
+			em.set_shader_parameter("iris_ic", Color(0.21, 0.145, 0.07))
+			em.set_shader_parameter("iris_dis", Color(0.095, 0.075, 0.042))
+			em.set_shader_parameter("ak", Color(0.43, 0.38, 0.35))
 		m = em
 	elif key.begins_with("yuz_"):
 		m = _face(key)
@@ -170,6 +183,21 @@ static func material(name: String) -> Material:
 		m = s
 	_mats[key] = m
 	return m
+
+
+## Rengini Efecan'ın görselinden alan saç teli (kaynak/insan/kisi/foto_sac.py).
+static func _photo_hair(key: String) -> ShaderMaterial:
+	var fine: bool = key.begins_with("kirpik")
+	var h: ShaderMaterial = material("kirpik_sac" if fine else "sac_yumusak").duplicate()
+	h.set_shader_parameter("foto", load(TEX % ("tel_" + key.get_slice("_foto_", 1))))
+	h.set_shader_parameter("fotolu", true)
+	h.set_shader_parameter("renk", Color(0.86, 0.88, 0.90) if fine else Color(0.72, 0.74, 0.76))
+	if h.next_pass:
+		var tips: ShaderMaterial = h.next_pass.duplicate()
+		for u in ["foto", "fotolu", "renk"]:
+			tips.set_shader_parameter(u, h.get_shader_parameter(u))
+		h.next_pass = tips
+	return h
 
 
 ## Aşınma haritası (kaynak/insan/tex_kat.py): çukurlarda kir ve gölge, sırtlarda cilalı parlaklık. R gölge, G pürüzlülük, B maden.

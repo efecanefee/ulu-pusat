@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, alpha_to_coverage;
 uniform sampler2D tel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 renk : source_color = vec3(0.13, 0.095, 0.08);
+uniform bool fotolu = false;                             // renk görselden gelir (UV2)
+uniform sampler2D foto : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool uclu = true;                                 // doku tek boy: uçta (v=1) kökün dolu satırı sızmasın
 uniform bool kokten = false;
 uniform float uc = 0.90;                                  // tutamın ucu buradan sona doğru erir
@@ -30,7 +32,7 @@ void fragment() {
 	}
 	vec2 g = max(abs(dFdx(UV)), abs(dFdy(UV))) * vec2(textureSize(tel, 0));
 	float uzak = max(0.0, log2(max(g.x, g.y)));
-	ALBEDO = t.rgb * renk;
+	ALBEDO = fotolu ? texture(foto, UV2).rgb * renk * mix(vec3(1.0), t.rgb * 3.6, 0.45) : t.rgb * renk;
 	ALPHA = clamp(t.a * (1.0 + uzak * 0.16), 0.0, 1.0);      // uzakta teller seyrelip kaybolmasın
 	ALPHA_SCISSOR_THRESHOLD = esik;
 	ALPHA_ANTIALIASING_EDGE = 0.30;

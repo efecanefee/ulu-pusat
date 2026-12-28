@@ -122,7 +122,7 @@ func apply_quality(level: int = -1) -> void:
 	Quality.apply(level, env, moon, [], get_viewport())
 	env.fog_enabled = true
 	env.ssr_enabled = false
-	_light.look(Color(1.0, 0.62, 0.36), Color(0.62, 0.66, 0.95), Color(0.55, 0.70, 1.0), Vector3(0.55, 0.22, 1.5), level)
+	_light.look(Color(1.0, 0.62, 0.36), Color(0.62, 0.66, 0.95), Color(0.55, 0.70, 1.0), Vector3(0.60, 0.42, 1.1), level)
 
 
 func _sky_and_light() -> void:

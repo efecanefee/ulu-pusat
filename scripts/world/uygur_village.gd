@@ -143,7 +143,7 @@ func apply_quality(level: int = -1) -> void:
 	Quality.apply(level, env, moon, lamps, get_viewport())
 	env.ssr_enabled = false                    # suyun yansımasını ayna kamerası çiziyor
 	mirror.apply_quality(level)
-	talk_light.look(Color(1.0, 0.72, 0.48), Color(0.66, 0.70, 0.95), Color(0.60, 0.74, 1.0), Vector3(0.65, 0.28, 1.3), level)
+	talk_light.look(Color(1.0, 0.72, 0.48), Color(0.66, 0.70, 0.95), Color(0.60, 0.74, 1.0), Vector3(0.7, 0.55, 1.0), level)
 	env.tonemap_exposure = 1.9 if level == 2 else 1.4       # Yüksek'te gölgeler koyulaşır: yüzler seçilsin
 
 

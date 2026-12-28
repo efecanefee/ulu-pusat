@@ -11,6 +11,10 @@ const TALK_AT := Vector2(290, 838)
 const TALK_SIZE := Vector2(1340, 218)
 const ASK_AT := Vector2(56, 552)         # karar sorulurken kutu solda durur: ortadaki karakteri kapatmaz
 const ASK_SIZE := Vector2(720, 230)
+const FACE := "res://assets/world/portre/%s.webp"        # Efecan'ın görselleri (kaynak/insan/portre.py keser)
+const FACES := {"Kayra": "kayra", "Kutluğ": "kutlug", "Umay": "umay", "Serhan": "kervanbasi", "Efehan": "bekci", "Kervancı": "kervanci",
+	"Demirci": "demirci", "Tüccar": "tuccar", "Kâtip": "katip", "Fener ustası": "fenerci"}
+const FACE_SIZE := 244.0
 
 var _next: Label
 var active: bool = false
@@ -19,6 +23,8 @@ var _i: int = 0
 var _panel: Panel
 var _name: Label
 var _text: Label
+var _face: TextureRect
+var _frame: Panel
 var _hint: Label
 var _clue: Label
 var _toast: Label
@@ -36,6 +42,21 @@ func _ready() -> void:
 	_next = _label(_panel, Vector2(44, 24), Vector2(1252, 36), 28, Color(0.8, 0.75, 0.65))
 	_next.text = "Devam: E"
 	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_frame = Panel.new()
+	var rim := StyleBoxFlat.new()
+	rim.bg_color = Color(0.05, 0.04, 0.035)
+	rim.border_color = Color(0.72, 0.54, 0.27)
+	rim.set_border_width_all(4)
+	rim.set_corner_radius_all(10)
+	_frame.add_theme_stylebox_override("panel", rim)
+	_frame.position = Vector2(24, TALK_SIZE.y - FACE_SIZE - 16)
+	_frame.size = Vector2.ONE * FACE_SIZE
+	_panel.add_child(_frame)
+	_face = TextureRect.new()
+	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_face.position = Vector2.ONE * 6
+	_face.size = Vector2.ONE * (FACE_SIZE - 12.0)
+	_frame.add_child(_face)
 	_panel.visible = false
 	_hint = _label(_root(), Vector2(460, 930), Vector2(1000, 60), 40, Color(1.0, 0.9, 0.65))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -112,6 +133,18 @@ func _place(pos: Vector2, sz: Vector2) -> void:
 	_panel.position = pos
 	_panel.size = sz
 	_text.size.x = sz.x - 88.0
+	_portrait("")
+
+
+## Konuşanın portresi yazının solunda durur; portresi olmayanlarda yazı bütün kutuyu kullanır.
+func _portrait(who: String) -> void:
+	_frame.visible = FACES.has(who)
+	if _frame.visible:
+		_face.texture = load(FACE % FACES[who])
+	var x: float = 48.0 + FACE_SIZE if _frame.visible else 44.0
+	_name.position.x = x
+	_text.position.x = x
+	_text.size.x = _panel.size.x - x - 44.0
 
 
 ## Konuşanın adı (çevrilmemiş); konuşma yoksa boş.
@@ -145,6 +178,7 @@ func pick(i: int) -> void:
 
 func _show() -> void:
 	_name.text = tr(str(_lines[_i][0]))
+	_portrait(str(_lines[_i][0]) if _panel.size == TALK_SIZE else "")
 	_text.text = tr(str(_lines[_i][1]))
 	_text.visible_ratio = 0.0
 	_shown = 0.0
