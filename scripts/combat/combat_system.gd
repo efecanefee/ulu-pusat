@@ -121,8 +121,12 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 			# Kılıç, savunan rakibin kılıcına geldi: blok.
 			if owner is Node2D and owner in _fighters and owner != attacker and not is_match_over():
 				var otm: Object = _tm(owner)
+				var atm: Object = _tm(attacker)
 				if otm and otm.call("try_counter", attacker):
 					guard_event.emit("parry", attacker, owner, point)
+				elif atm and atm.call("try_counter", owner):
+					# Çarpışmayı karşılama duruşundaki taraf bildirdi: savuran rakip yine sersemler.
+					guard_event.emit("parry", owner, attacker, point)
 				elif _is_guarding(owner):
 					_on_guarded(attacker, owner, point, speed)
 		return

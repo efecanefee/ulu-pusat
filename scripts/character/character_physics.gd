@@ -145,6 +145,8 @@ var swing_pressed: bool = false
 var swing_held: bool = false
 ## Boy hareketi tuşu (E / Y) basıldı (tek seferlik; tribe_move.gd).
 var move_pressed: bool = false
+const MOVE_BUFFER_TIME := 0.3
+var _move_buffer: float = 0.0
 ## Kavim çarpanları (TribeData.apply_to doldurur; 1 = Göktürk / nötr).
 ## Vurduğun rakibi ne kadar savurduğun:
 var knockback_dealt: float = 1.0
@@ -409,6 +411,7 @@ func _cancel_swing() -> void:
 	swing_pressed = false
 	swing_held = false
 	move_pressed = false
+	_move_buffer = 0.0
 	if sword and sword.has_method("cancel_swing"):
 		sword.call("cancel_swing")
 
@@ -502,14 +505,20 @@ func _physics_process(delta: float) -> void:
 			jump_pressed = false
 			swing_pressed = false
 			move_pressed = false
+			_move_buffer = 0.0
 			return
 	elif _since_hit > poise_regen_delay:
 		poise = minf(poise + poise_regen * delta, max_poise)
 
 	if move_pressed:
 		move_pressed = false
-		if has_meta("tribe_move"):
-			get_meta("tribe_move").call("try_use")
+		_move_buffer = MOVE_BUFFER_TIME
+	if _move_buffer > 0.0:
+		# Basış kısa bir süre saklanır: trambolinde sekerken ya da kısa bir kilitte basılan E kaybolmaz.
+		_move_buffer -= delta
+		var tm: Object = get_meta("tribe_move") if has_meta("tribe_move") else null
+		if tm == null or not bool(tm.call("is_ready")) or bool(tm.call("try_use")):
+			_move_buffer = 0.0
 
 	var inertia_now: float = get_moment_of_inertia()
 	var tilt: float = get_tilt()
