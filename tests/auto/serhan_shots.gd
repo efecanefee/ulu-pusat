@@ -4,7 +4,7 @@ extends SceneTree
 
 ## ad: [başlangıç s, çekime kadar geçen süre, konuşmayı kaç kez ilerlet]
 const VIEWS := {"tanis_uzak": [30.0, 0.9, 0], "tanis": [44.5, 3.2, 0], "tanis_kayra": [44.5, 3.2, 1], "yan": [80.0, 3.5, 0], "kervan": [204.0, 5.0, 0], "ayrim": [402.0, 5.0, 0],
-	"pusu": [714.0, 2.0, 0], "duello": [716.0, 8.6, 0], "kapi": [916.0, 2.6, 0]}
+	"pusu": [714.0, 2.0, 0], "duello": [716.0, 6.6, 0], "kapi": [916.0, 2.6, 0]}
 
 
 func _initialize() -> void:
