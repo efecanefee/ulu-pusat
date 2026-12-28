@@ -274,7 +274,7 @@ func _draw_card(card: Control, item: EquipmentData, unlocked: bool) -> void:
 	card.draw_style_box(ib, icon_r)
 	if unlocked:
 		_draw_icon(card, item, icon_r)
-		_text(card, tr(item.display_name), Vector2(150, 30), 20, Color(0.96, 0.93, 0.86), CARD.x - 160.0, 2)
+		_text(card, tr(item.display_name), Vector2(150, 30), 20, Color(0.96, 0.93, 0.86), CARD.x - 176.0, 2)
 		_badge(card, tr(item.weight), Vector2(150, 96), _weight_color(item.weight))
 		if equipped:
 			_badge(card, tr("Kuşanıldı"), Vector2(150 + 90, 96), GOLD)

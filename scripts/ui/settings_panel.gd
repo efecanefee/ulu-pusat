@@ -127,7 +127,7 @@ func _build() -> void:
 			r.add_child(b)
 			_key_buttons[str(a[0])] = b
 	var help := Label.new()
-	help.text = "Fare: sol tık savur, sağ tık savun.  Gamepad: A zıpla, X savur, RB savun."
+	help.text = "Fare: sol tık savur, sağ tık savun.  Gamepad: A zıpla, X savur, RB savun, Y boy hareketi."
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size = Vector2(600, 0)
 	help.add_theme_font_size_override("font_size", 19)
