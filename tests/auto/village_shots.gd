@@ -17,6 +17,10 @@ const VIEWS := {
 	"hayvan": [Vector3(-7.4, 1.4, -3.6), Vector3(-9.6, 0.3, -6.0), 52.0],
 	"supurge": [Vector3(4.6, 1.65, -7.2), Vector3(6.6, 0.95, -9.0), 50.0],
 	"koyun": [Vector3(8.8, 1.3, -4.6), Vector3(11.0, 0.4, -7.0), 52.0],
+	"kapi": [Vector3(0.6, 1.65, -6.9), Vector3(0.75, 1.35, -11.0), 48.0],
+	"kopru": [Vector3(-0.2, 1.6, 6.4), Vector3(-1.2, 1.3, 2.6), 46.0],
+	"nobet_1": [Vector3(-0.9, 1.6, 15.9), Vector3(-2.3, 1.25, 18.4), 46.0],
+	"nobet_2": [Vector3(-2.4, 1.6, 4.6), Vector3(-4.3, 1.2, 2.6), 46.0],
 	"geri": [Vector3(3.4, 2.6, -9.5), Vector3(0.6, 2.0, 10.0), 65.0],
 }
 
@@ -47,6 +51,11 @@ func _run() -> void:
 	cam.far = 400.0
 	v.add_child(cam)
 	for n in want:
+		if n == "kopru" or n == "kapi":          # Serhan köprü başında ya da arena kapısında
+			v.company._path = []
+			v.company.serhan["root"].position = Vector3(-0.95, v.company.serhan["root"].position.y, 2.7)
+			if n == "kapi":
+				v.company.come_to_gate()
 		if n == "oyun":                     # gerçek oyun kamerası ve arayüz
 			v.player.camera.current = true
 			v.player.position = Vector3(-2.0, 0.1, 6.6)
@@ -80,7 +89,7 @@ func _run() -> void:
 				await physics_frame
 			RenderingServer.render_loop_enabled = true
 		if n == "supurge" or n == "halk_1":     # söz balonu da görünsün
-			v.life.people[4 if n == "supurge" else 5].say(v.life.people[4 if n == "supurge" else 5].def["lines"][0])
+			v.life.people[7 if n == "supurge" else 8].say(v.life.people[7 if n == "supurge" else 8].def["lines"][0])
 		var t0: int = Time.get_ticks_msec()
 		for i in 3:                         # yansıma önceki kareyi kullanır: en az 2 kare gerekir
 			await process_frame

@@ -13,6 +13,9 @@ const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const CampGround := preload("res://scripts/world/camp_ground.gd")
 const MemoryBow := preload("res://scripts/world/memory_bow.gd")
+const Bell := preload("res://scripts/world/saddle_bell.gd")
+const Serhan := preload("res://scripts/world/serhan_lines.gd")
+const Companion := preload("res://scripts/world/companion.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 
 const HELPED := [["Kutluğ", "Geç kaldın. Et iki kere soğudu."], ["Kayra", "Yolda bir kervancıya yardım ettim."], ["Kutluğ", "Biliyorum. Senden önce geçti, bütün yol seni anlatmış. Otur, soğuk et de yenir."]]
@@ -35,6 +38,7 @@ var moon: DirectionalLight3D
 var fire: Campfire
 var kutlug: Folk
 var kayra: Folk
+var serhan: Folk
 var camera: Camera3D
 var hud: Hud
 var talk: TalkBox
@@ -64,8 +68,10 @@ func _ready() -> void:
 	fire.light.omni_attenuation = 0.75          # yakındaki yüzler patlamasın, uzak kum da ışık alsın
 	kutlug = _sit("kutlug", Vector3(-1.45, 0, -0.35), "otur")
 	kayra = _sit("kayra", Vector3(1.40, 0, 0.30), "otur")
+	serhan = _sit("kervanbasi", Vector3(0.62, 0, -1.42), "otur")
 	kutlug.look.target = _head(kayra)
 	kayra.look.target = _head(kutlug)
+	serhan.look.target = _center + Vector3(0, 0.45, 0)
 	_props()
 	_ghost_setup()
 	camera = Camera3D.new()
@@ -92,7 +98,7 @@ func _ready() -> void:
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	if sfx:
 		sfx.play_music("hikaye")
-	_say_later(1.7, (HELPED if Journey.helped else PASSED) + GATE, _ask)
+	_say_later(1.7, (HELPED if Journey.helped else PASSED) + GATE + Serhan.CAMP, _ask)
 
 
 ## Perde kapalıyken hatıralar birer kez çizilsin: başlarken oyun takılmasın.
@@ -202,7 +208,7 @@ func _props() -> void:
 	_put("yol/kaya_1", Vector3(6.5, -0.2, -2.0), 100.0, 1.2)
 	for d in [[2.9, -2.6, 0.9], [-1.6, 3.4, 0.8], [5.2, -3.4, 1.2], [-5.6, 0.5, 1.1], [1.6, -6.0, 1.0], [3.9, 2.8, 0.7], [-2.6, -5.8, 1.2]]:
 		_put("yol/ot", Vector3(d[0], -0.05, d[1]), d[0] * 70.0, d[2])
-	var pusat_spot := Horse.new()                       # iki at bağlı bekler
+	var pusat_spot := Horse.new()                       # üç at bağlı bekler
 	add_child(pusat_spot)
 	pusat_spot.build()
 	pusat_spot.position = _put("yol/ot", Vector3(3.4, -0.05, -4.9), 0.0, 0.6).position
@@ -212,6 +218,12 @@ func _props() -> void:
 	grey.build("", Color(0.75, 0.72, 0.70))
 	grey.position = _put("yol/ot", Vector3(1.5, -0.05, -5.9), 0.0, 0.5).position
 	grey.rotation.y = deg_to_rad(-80)
+	var his := Horse.new()                              # Serhan'ın atı: susturulmuş çan ateşin ışığında görünür
+	add_child(his)
+	his.build("", Companion.COAT)
+	his.position = _put("yol/ot", Vector3(-0.55, -0.05, -4.3), 0.0, 0.5).position
+	his.rotation.y = deg_to_rad(-78)
+	Bell.new().hang(his)
 	# uzakta köyün kapısı ve ışıkları
 	var g: Vector3 = map.gate()
 	for d in [["kapi", 0.0, 0.0], ["sur", -8.7, 0.6], ["sur", -14.7, 0.6], ["sur", -20.7, 0.6], ["sur", -26.7, 0.6], ["sur", 8.7, 0.6], ["sur", 14.7, 0.6], ["sur", 20.7, 0.6], ["sur", 26.7, 0.6]]:
@@ -271,7 +283,7 @@ func _next() -> void:
 
 
 func _left() -> Array:
-	return ASKS.filter(func(a: Array) -> bool: return not a[2] in asked)
+	return (ASKS + [Serhan.ASK_BELL, Serhan.ASK_GUARD]).filter(func(a: Array) -> bool: return not a[2] in asked)
 
 
 func _ask() -> void:
@@ -288,7 +300,7 @@ func _pick(i: int) -> void:
 		_bye()
 		return
 	asked.append(left[i][2])
-	_then = _memory if left[i][2] == "pusat" else _after_topic
+	_then = _memory if left[i][2] == "pusat" else _silence if left[i][2] == "can" else _after_topic
 	talk.start(left[i][1])
 
 
@@ -297,6 +309,21 @@ func _after_topic() -> void:
 		_bye()
 	else:
 		_ask()
+
+
+## "Oradaydım." sözünden sonra iki saniye yalnız ateşin sesi: kamera Kayra'nın yüzünde.
+func _silence() -> void:
+	_gazing = true
+	_who = "Ateş"
+	_t = 0.0
+	kayra.look.target = _head(serhan)
+	await get_tree().create_timer(2.0).timeout
+	_gazing = false
+	if leaving:
+		return
+	kayra.look.target = _head(kutlug)
+	_then = _after_topic
+	talk.start(Serhan.BELL_END)
 
 
 ## Kayra ateşe dalar; alevin altını Umay'la geçen bir akşama açılır.
@@ -376,7 +403,7 @@ func _vision_end() -> void:
 		_ghost.visible = false
 		kayra.look.target = _head(kutlug)
 		_then = _after_topic
-		talk.start(AFTER))
+		talk.start(AFTER + Serhan.AFTER_VISION))
 
 
 func _haunt(k: float) -> void:
@@ -388,7 +415,7 @@ func _haunt(k: float) -> void:
 
 func _bye() -> void:
 	_then = _leave
-	talk.start(BYE)
+	talk.start(BYE + Serhan.CAMP_BYE)
 
 
 func _leave() -> void:
@@ -416,6 +443,7 @@ func _process(delta: float) -> void:
 		_t = 0.0
 	kutlug.talking = talk.active and _who == "Kutluğ"
 	kayra.talking = talk.active and _who == "Kayra"
+	serhan.talking = talk.active and _who == Serhan.NAME
 	_shot(delta)
 
 
@@ -427,6 +455,8 @@ func _shot(_delta: float) -> void:
 			_close(kutlug, 0.62, slow, 1.0)
 		"Kayra":
 			_close(kayra, -0.55, slow, -1.0)
+		Serhan.NAME:
+			_close(serhan, 0.45, slow, 1.0)
 		"Ateş":                                   # hatıradan önce: yavaşça yüzüne yaklaşır
 			_close(kayra, -0.42, slow * 6.0, -1.0)
 		"Soru":                                   # seçenekler solda: iki kişi sağda dursun

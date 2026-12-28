@@ -14,6 +14,7 @@ const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const Life := preload("res://scripts/world/village_life.gd")
+const Company := preload("res://scripts/world/village_company.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 const WARM := Color(1.0, 0.65, 0.36)
 
@@ -57,6 +58,7 @@ const FOLK := [
 
 var env: Environment
 var life: Life
+var company: Company                    # Serhan ve Efehan
 var moon: DirectionalLight3D
 var lamps: Array = []
 var mirror: Mirror
@@ -69,6 +71,7 @@ var _near: Dictionary = {}
 var _speaking: Dictionary = {}
 var _at_gate: bool = false
 var _leaving: bool = false
+var _parting: bool = false             # arenaya girmeden önceki vedalaşma
 var _t: float = 0.0
 
 
@@ -106,6 +109,9 @@ func _ready() -> void:
 	player.position = at(-1.6, -17.2, 0.15)
 	add_child(player)
 	player.face(Vector3(0, 0, -1))
+	company = Company.new()
+	add_child(company)
+	company.build(self)
 	add_child(talk_light)
 	talk = TalkBox.new()
 	add_child(talk)
@@ -412,7 +418,9 @@ func _process(delta: float) -> void:
 		var l: OmniLight3D = lamps[i]
 		l.light_energy = float(l.get_meta("guc")) * (1.0 + 0.05 * sin(_t * 7.3 + i * 2.1) + 0.04 * sin(_t * 12.7 + i * 5.3))
 	for f: Dictionary in folk:
-		_live(f, delta)
+		if f != company.serhan:
+			_live(f, delta)
+	company.live(delta)
 	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)
 	_look_around()
 
@@ -453,7 +461,10 @@ func _look_around() -> void:
 			best = d
 			_near = f
 	var g: Vector3 = player.global_position - at(0.6, 13.0)
-	_at_gate = _near.is_empty() and absf(g.x) < 1.6 and absf(g.z) < 2.6
+	var there: bool = absf(g.x) < 1.6 and absf(g.z) < 2.6
+	if there and company.settled(_near):       # söyleyeceğini söyledi: kapıya geçilsin
+		_near = {}
+	_at_gate = _near.is_empty() and there
 	if not _near.is_empty():
 		talk.hint(tr("E: %s ile konuş") % tr(_near["def"]["name"]))
 	elif _at_gate:
@@ -469,18 +480,24 @@ func use() -> void:
 	if talk.active:
 		talk.advance()
 	elif not _near.is_empty():
-		_speaking = _near
-		_speaking["body"].talking = true
-		player.locked = true
-		player.body.listening = true
-		player.talk_view(_speaking["root"].global_position)
-		player.face(_speaking["root"].global_position - player.global_position)
-		talk_light.aim(_speaking["body"].head_point(), player.talk_eye())
-		talk.start(_speaking["def"]["lines"])
+		if not company.pick_lines(_near):        # uzun sözü bitti: baş üstünde kısa bir söz söyler
+			return
+		_begin(_near)
 	elif _at_gate:
-		_leaving = true
-		arena_entered.emit()
-		_leave()
+		company.come_to_gate()
+		_parting = true
+		_begin(company.serhan)
+
+
+func _begin(f: Dictionary) -> void:
+	_speaking = f
+	_speaking["body"].talking = true
+	player.locked = true
+	player.body.listening = true
+	player.talk_view(_speaking["root"].global_position)
+	player.face(_speaking["root"].global_position - player.global_position)
+	talk_light.aim(_speaking["body"].head_point(), player.talk_eye())
+	talk.start(_speaking["def"]["lines"])
 
 
 func _talk_done() -> void:
@@ -491,6 +508,12 @@ func _talk_done() -> void:
 	player.talk_view(Vector3.INF)
 	talk_light.off()
 	_speaking = {}
+	if _parting:
+		_leaving = true
+		arena_entered.emit()
+		_leave()
+		return
+	company.spoke(d)
 	if d.has("clue") and not clues.has(d["id"]):
 		clues[d["id"]] = true
 		talk.clues(clues.size(), clue_total())

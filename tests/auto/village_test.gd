@@ -96,8 +96,16 @@ func _run() -> void:
 			v.use()
 			guard += 1
 		_check(not p.locked and guard == f["def"]["lines"].size() * 2, "konuşma bitiyor (%d basış)" % guard)
+	p.position = v.company.keeper["root"].position + Vector3(0, 0.1, 1.1)
+	v.company.come_to_gate()
+	await process_frame
+	await process_frame
+	v.use()
+	_check(v.talk.active and v.talk.speaker() == "Serhan", "Serhan kapıya gelince Efehan'la konuşuyor")
+	while v.talk.active:
+		v.use()
 	_check(v.clues.size() == v.clue_total() and v.clue_total() == 3, "ipuçları: %d / %d" % [v.clues.size(), v.clue_total()])
-	_check(v.life.people.size() >= 18, "köyde %d kişi daha var" % v.life.people.size())
+	_check(v.life.people.size() >= 21, "köyde %d kişi daha var" % v.life.people.size())
 	await _crowd()
 	for q in 3:
 		v.apply_quality(q)
@@ -105,6 +113,11 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	v.use()
+	_check(v.talk.active and v.talk.speaker() == "Serhan", "kapıda Serhan vedalaşıyor")
+	for i in 12:
+		if current_scene == v:
+			v.use()
+			await process_frame
 	for i in 5:
 		await process_frame
 	_check(current_scene != null and current_scene.scene_file_path.ends_with("main_menu.tscn"), "kapıdan çıkınca menüye dönüyor")

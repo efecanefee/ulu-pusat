@@ -4,6 +4,7 @@ extends Node3D
 
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Kit := preload("res://scripts/world/world_kit.gd")
+const Spear := preload("res://scripts/world/spear.gd")
 
 const SEE := 6.0                   # bu uzaklıkta başını çevirir
 const TALK := 3.0                  # bu uzaklıkta söz söyler
@@ -16,6 +17,7 @@ var body: Folk
 var bubble: Label3D
 var said: int = 0
 var broom: Node3D
+var spear: Spear
 var _next: int = 0
 var _wait: float = 0.0
 var _rest: float = 0.0
@@ -73,6 +75,10 @@ func _hold(what: String) -> void:
 		body.hold(Kit.make("yol/sepet"), "spine02", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.05), Vector3(0, -0.13, 0.36)))
 	elif what == "kup":
 		body.hold(Kit.make("kup"), "spine02", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.42), Vector3(0, -0.16, 0.33)))
+	elif what == "mizrak":
+		spear = Spear.new()
+		add_child(spear)
+		spear.build()
 	elif what == "supurge":
 		broom = Kit.make("yol/supurge")
 		add_child(broom)
@@ -114,6 +120,8 @@ func live(delta: float, who: Vector3, quiet: bool, hear: float = TALK) -> void:
 	_show = maxf(0.0, _show - delta)
 	if broom:
 		_sweep()
+	if spear:
+		spear.follow(body.skeleton(), self)
 	var a: float = move_toward(bubble.modulate.a, 1.0 if _show > 0.0 and not quiet else 0.0, delta * 4.0)
 	bubble.modulate.a = a
 	bubble.outline_modulate.a = a

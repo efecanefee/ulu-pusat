@@ -1,7 +1,7 @@
 extends SceneTree
 ## Kamp ateşi sahnesinin görüntüleri: tests/out/kamp_<ad>.png
 ## Çalıştırma: godot --path . --fixed-fps 60 -s res://tests/auto/camp_shots.gd -- <kalite> <ad,ad> [genişlik]
-## Adlar: genis, kutlug, kayra, soru, hatira, ani_genis, ani_umay, ani_kayra, ani_son, ani_gecis, ani_ates
+## Adlar: genis, kutlug, kayra, serhan, soru, hatira, ani_genis, ani_umay, ani_kayra, ani_son, ani_gecis, ani_ates
 
 
 func _initialize() -> void:
@@ -35,6 +35,8 @@ func _run() -> void:
 			c.talk.start([c.GATE[1]])
 		elif n == "kayra":
 			c.talk.start([c.GATE[0]])
+		elif n == "serhan":
+			c.talk.start([c.Serhan.CAMP[2]])
 		elif n == "soru":
 			c._ask()
 		elif n == "hatira":

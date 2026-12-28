@@ -91,7 +91,7 @@ func _camp() -> void:
 			c.talk.pick(0)
 		elif c.talk.active:
 			c.use()
-	_check(shown and count == 3, "ateş başında sorular ve Pusat'ın hatırası")
+	_check(shown and count == 5, "ateş başında sorular ve Pusat'ın hatırası")
 	await process_frame
 	await process_frame
 

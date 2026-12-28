@@ -22,6 +22,8 @@ const DEFS := {
 	"ipek_tuccar": ["ipek_tuccar", 0.58, true], "yaka_tuccar": ["yaka_tuccar", 0.62, true], "kece_mavi": ["kece_mavi", 0.97, true],
 	"ipek_al": ["ipek_al", 0.6, true], "ipek_cimen": ["ipek_cimen", 0.6, true],
 	"serit_katip": ["serit_katip", 0.6, true], "serit_fenerci": ["serit_fenerci", 0.6, true], "serit_ic": ["serit_ic", 0.7, true],
+	"pul_al": ["pul_al", 0.45, true], "pul_demir": ["pul_demir", 0.48, true], "kapitone": ["kapitone", 0.95, true], "ipek_lacivert": ["ipek_lacivert", 0.6, true], "pul_tunc": ["pul_tunc", 0.42, true],
+	"arslan": ["arslan", 0.34, true], "pelerin_al": ["keten_kizil", 0.9, true],
 	"serit_kadin": ["serit_kadin", 0.6, true], "serit_nine": ["serit_nine", 0.95, true], "ipek_gok": ["ipek_gok", 0.6, true],
 	"bork_katip": ["bork_katip", 0.95, true], "taki": ["taki", 0.4, true],
 	"kece_umay": ["kece_umay", 0.95, true], "serit_umay": ["serit_umay", 0.95, true], "gumus": ["gumus", 0.36, true], "deri_kizil": ["deri_kizil", 0.6, true],
@@ -35,10 +37,14 @@ const EYE := preload("res://assets/world/shaders/goz.gdshader")
 ## Saç ve kürk telleri: [kaplama, renk, parlaklık]; _kep = saç dibindeki yumuşak kenarlı katman, _dip = örgü
 const STRAND := {
 	"sac": ["sac_tel", Color(0.115, 0.085, 0.072), 1.0], "sac_kep": ["sac_kep", Color(0.085, 0.062, 0.052), 0.0], "sac_dip": ["sac_dip", Color(0.125, 0.092, 0.078), 0.8],
+	"sac_yumusak": ["sac_tel", Color(0.170, 0.124, 0.100), 0.80], "sac_yumusak_kep": ["sac_kep", Color(0.115, 0.083, 0.068), 0.0],
+	"kirpik_sakal": ["sac_dip", Color(0.165, 0.110, 0.082), 0.8], "kirpik_sac": ["sac_dip", Color(0.125, 0.090, 0.072), 0.6],
+	"puskul": ["sac_tel", Color(0.50, 0.045, 0.035), 0.7],
 	"sac_ak": ["sac_tel", Color(0.80, 0.76, 0.69), 0.45], "sac_ak_kep": ["sac_kep", Color(0.80, 0.74, 0.65), 0.0], "sac_ak_dip": ["sac_dip", Color(0.84, 0.79, 0.71), 0.45],
 	"sac_kir": ["sac_tel", Color(0.70, 0.69, 0.67), 0.45], "sac_kir_kep": ["sac_kep", Color(0.58, 0.56, 0.54), 0.0], "sac_kir_dip": ["sac_dip", Color(0.70, 0.69, 0.67), 0.45],
 	"sac_sari": ["sac_tel", Color(0.56, 0.43, 0.27), 0.8], "sac_sari_kep": ["sac_kep", Color(0.40, 0.30, 0.18), 0.0], "sac_sari_dip": ["sac_dip", Color(0.53, 0.405, 0.25), 0.7],
 	"sac_kizil": ["sac_tel", Color(0.27, 0.12, 0.065), 0.9], "sac_kizil_kep": ["sac_kep", Color(0.19, 0.085, 0.05), 0.0], "sac_kizil_dip": ["sac_dip", Color(0.25, 0.11, 0.06), 0.8],
+	"kurk_tel_boz": ["kurk_tel", Color(0.42, 0.50, 0.60), 0.35],
 	"kurk_tel": ["kurk_tel", Color(0.62, 0.62, 0.64), 0.35], "kirpik": ["sac_dip", Color(0.03, 0.02, 0.018), 0.2], "kirpik_kas": ["sac_dip", Color(0.10, 0.07, 0.055), 0.2], "kirpik_ak": ["sac_dip", Color(0.75, 0.72, 0.66), 0.2],
 }
 ## Kaplamasız malzemeler: [renk, pürüzlülük, kabartması ödünç alınan kaplama ("" = düz)]
@@ -51,7 +57,7 @@ const PLAIN := {
 }
 const HAIR_FAR := 8.0            # bu uzaklıktan (m) sonra saç ve kürk seyrek çizilir
 const STRANDS := ["yele", "ot"]
-const METAL := {"altin": 0.75, "demir": 0.7, "taki": 0.35, "gumus": 0.7}
+const METAL := {"altin": 0.75, "demir": 0.7, "taki": 0.35, "gumus": 0.7, "arslan": 0.75, "pul_demir": 0.5, "pul_tunc": 0.55}
 
 static var _mats: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -77,12 +83,13 @@ static func material(name: String) -> Material:
 		hm.set_shader_parameter("uclu", STRAND[key][0] != "sac_dip")
 		hm.set_shader_parameter("kokten", STRAND[key][0] == "sac_tel")
 		hm.set_shader_parameter("cizgi", key.begins_with("kirpik"))
+		hm.set_shader_parameter("uc", 0.55 if STRAND[key][0] == "kurk_tel" else 0.90)
 		if key.ends_with("_kep"):
 			hm.set_shader_parameter("esik", 0.985)          # saç çizgisi bütünüyle yumuşak geçişte
 		if not key.begins_with("kirpik") and not key.ends_with("_dip"):
 			var tips := ShaderMaterial.new()          # yumuşak uçlar ayrı geçişte
 			tips.shader = HAIR_TIPS
-			for u in ["tel", "renk", "parlak", "kokten"]:
+			for u in ["tel", "renk", "parlak", "kokten", "uc"]:
 				tips.set_shader_parameter(u, hm.get_shader_parameter(u))
 			tips.render_priority = -1 if key.ends_with("_kep") else 0
 			hm.next_pass = tips
@@ -93,6 +100,10 @@ static func material(name: String) -> Material:
 		m = em
 	elif key.begins_with("yuz_"):
 		m = _face(key)
+	elif key.ends_with("_kat"):
+		m = _folds(key.trim_suffix("_kat"))
+	elif key == "celik":
+		m = _steel()
 	else:
 		var s := StandardMaterial3D.new()
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -113,6 +124,12 @@ static func material(name: String) -> Material:
 				s.uv1_triplanar = not key.begins_with("sarik")
 				if s.uv1_triplanar:
 					s.uv1_scale = Vector3.ONE * (3.0 if woven else 6.0)
+			if key == "deri_koyu":                # koyu deri, derinin kendi dokusunu taşır
+				s.albedo_texture = load(TEX % "deri")
+				s.normal_texture = load(TEX % "deri_n")
+				s.albedo_color = Color(0.40, 0.36, 0.35)
+				s.uv1_triplanar = false
+				_wear(s, load(TEX % "deri_o"), false)
 			if key == "kor":
 				s.emission_enabled = true
 				s.emission = Color(1.0, 0.22, 0.03)
@@ -130,6 +147,8 @@ static func material(name: String) -> Material:
 			if METAL.has(key):
 				s.metallic = METAL[key]
 				s.metallic_specular = 0.5
+			if ResourceLoader.exists(TEX % (d[0] + "_o")):
+				_wear(s, load(TEX % (d[0] + "_o")), METAL.has(key))
 			if key in STRANDS:
 				s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				s.alpha_scissor_threshold = 0.35
@@ -151,6 +170,43 @@ static func material(name: String) -> Material:
 		m = s
 	_mats[key] = m
 	return m
+
+
+## Aşınma haritası (kaynak/insan/tex_kat.py): çukurlarda kir ve gölge, sırtlarda cilalı parlaklık. R gölge, G pürüzlülük, B maden.
+static func _wear(s: StandardMaterial3D, orm: Texture2D, metal: bool) -> void:
+	s.roughness = 1.0
+	s.roughness_texture = orm
+	s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	s.ao_enabled = true
+	s.ao_texture = orm
+	s.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	s.ao_light_affect = 0.35
+	if metal:
+		s.metallic = 1.0
+		s.metallic_texture = orm
+		s.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+
+
+## Kıvrımlı kumaş: dokumanın üstüne bütün giysiyi saran kabartma ve gölge haritası (ikinci uv) biner.
+static func _folds(base: String) -> Material:
+	var s: StandardMaterial3D = material(base).duplicate()
+	s.detail_enabled = true
+	s.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	s.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	s.detail_albedo = load(TEX % "kat")
+	s.detail_normal = load(TEX % "kat_n")
+	return s
+
+
+## Bilenmiş mızrak ucu.
+static func _steel() -> StandardMaterial3D:
+	var s := StandardMaterial3D.new()
+	s.albedo_color = Color(0.60, 0.61, 0.63)
+	s.metallic = 0.95
+	s.roughness = 0.27
+	s.anisotropy_enabled = true
+	s.anisotropy = 0.5
+	return s
 
 
 ## Başın kendi kaplaması: renk, kabartma ve (gölge + parlaklık) haritası. tools dışında kaynak/insan/yuz.py üretir.

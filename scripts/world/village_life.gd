@@ -8,6 +8,13 @@ const Doves := preload("res://scripts/world/doves.gd")
 const Campfire := preload("res://scripts/world/campfire.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 
+const Serhan := preload("res://scripts/world/serhan_lines.gd")
+## Serhan'ın adamları: güney kapısında, pazarda ve arena kapısının yanında nöbet tutarlar.
+const GUARDS := [
+	{"model": "gozcu", "at": [-2.3, -18.4], "yaw": 60, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_1},
+	{"model": "muhafiz", "at": [-4.3, -2.6], "yaw": 70, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_2},
+	{"model": "nobetci", "at": [-1.9, 11.0], "yaw": 25, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_3},
+]
 const CROWD := [
 	# yürüyenler
 	{"model": "kadin", "walk": "tasi", "idle": "tasi_dur", "hold": "sepet", "speed": 1.15, "path": [[-1.6, -13.4], [-1.7, -9.0], [-1.5, -4.0], [4.3, -4.0], [4.1, -6.4], [3.6, -8.8, 3.0], [3.4, -13.4], [1.0, -13.9]],
@@ -56,7 +63,7 @@ var _last_beat: float = 0.0
 
 func build() -> void:
 	Villager.hush = 0.0
-	var all: Array = CROWD.duplicate()
+	var all: Array = GUARDS + CROWD
 	if Journey.by_road:
 		all.append(TRADER if Journey.helped else WAITING)
 	for d: Dictionary in all:

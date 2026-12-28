@@ -13,6 +13,9 @@ const RoadMap := preload("res://scripts/world/road_map.gd")
 const RoadLife := preload("res://scripts/world/road_life.gd")
 const ArrowShot := preload("res://scripts/world/arrow_shot.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
+const Companion := preload("res://scripts/world/companion.gd")
+const TalkLight := preload("res://scripts/world/talk_light.gd")
+const Serhan := preload("res://scripts/world/serhan_lines.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 
@@ -29,7 +32,7 @@ const LIVES := 3
 const REVEAL := 2.6                # fırtına başında kamera bu kadar atlılara bakar (sn)
 
 const MEET := [["Kervancı", "Dur yolcu! Tekerim kırıldı, güneş de batıyor."], ["Kayra", "Uygur köyüne ne kadar var?"],
-	["Kervancı", "Atla az kaldı. Ama ufka bak: kum kalkıyor. Kum kalkınca Kara Tamgalı atlılar da kalkar."]]
+	["Kervancı", "Atla az kaldı. Ama ufka bak: kum kalkıyor. Kum kalkınca Kara Tamgalı atlılar da kalkar."], Serhan.CARAVAN]
 const QUESTION := "Tekeri birlikte takarsak ben de yola çıkarım. Karar senin."
 const OPTIONS := ["Atından in, yardım et", "Yoluna devam et"]
 const THANKS := [["Kervancı", "Tamam, dönüyor! Param yok ama suyum var. Atına içir, nefesi açılır."],
@@ -45,6 +48,10 @@ var camera: Camera3D
 var hud: Hud
 var talk: TalkBox
 var life: RoadLife
+var mate: Companion                       # Serhan
+var _after: Callable                      # açık konuşma bitince yapılacak iş
+var _helper: Folk                         # araba kaldırılırken yerde duran Serhan
+var _talk_light := TalkLight.new()
 var _ready_band: Array[Raider] = []      # önceden kurulmuş atlılar: kovalamaca başlarken oyun takılmasın
 var shot: ArrowShot                       # havadaki ok (okçu atlı)
 var raiders: Array[Raider] = []
@@ -102,6 +109,10 @@ func _ready() -> void:
 	add_child(horse)
 	horse.build("kayra")
 	horse.hoof_db = -8.0
+	mate = Companion.new()
+	add_child(mate)
+	mate.build(map, horse)
+	add_child(_talk_light)
 	camera = Camera3D.new()
 	camera.far = 900.0
 	camera.fov = 62.0
@@ -145,6 +156,7 @@ func apply_quality(level: int = -1) -> void:
 	Quality.apply(level, env, sun, lamps, get_viewport())
 	env.fog_enabled = true                     # uzak ufkun pusu her kalitede açık
 	env.ssr_enabled = false                    # bu bölümde su yok
+	_talk_light.look(Color(1.0, 0.80, 0.60), Color(0.70, 0.74, 0.95), Color(1.0, 0.78, 0.55), Vector3(0.9, 0.35, 1.2), level)
 	sun.directional_shadow_max_distance = [45.0, 80.0, 130.0][clampi(level, 0, 2)]
 
 
@@ -294,6 +306,8 @@ func _scatter() -> void:
 					continue                    # kervan yolu daha açık, kanyon daha taşlı
 				var l: float = rng.randf_range(-3.2, 3.2)
 				var r: float = rng.randf_range(0.6, 0.95)
+				if absf(p - Companion.WAIT_AT) < 9.0:
+					continue                    # Serhan'ın beklediği yer açık kalsın
 				rocks.append([p, l, r, b])
 				var x: float = RoadMap.road_x(p, b) + l
 				(big if r > 0.72 else small).append(_stand(x, p, r if r > 0.72 else r * 1.4, rng, 0.12))
@@ -307,7 +321,7 @@ func _scatter() -> void:
 ## Balballar: yol boyunca dikilmiş taş atalar. Ayrımda ikisi iki yolu gösterir.
 func _stones() -> void:
 	var spots: Array = []
-	for d in [[34, 5.4], [96, -5.6], [150, 5.8], [262, -5.4], [318, 5.6], [372, -5.6], [402, -1.1], [403, 1.1], [404.5, 0.0], [700, 5.6], [706, -5.6], [846, 5.6], [925, -5.8], [925, 5.8]]:
+	for d in [[56, 5.0], [96, -5.6], [150, 5.8], [262, -5.4], [318, 5.6], [372, -5.6], [402, -1.1], [403, 1.1], [404.5, 0.0], [700, 5.6], [706, -5.6], [846, 5.6], [925, -5.8], [925, 5.8]]:
 		var at_s: float = d[0]
 		var x: float = RoadMap.middle(at_s) + float(d[1])
 		if at_s > 401.0 and at_s < 405.0:          # ayrımın tam ortasındaki üçlü
@@ -479,6 +493,7 @@ func _physics_process(delta: float) -> void:
 	var v: Vector2 = _input_vector()
 	_ride(v, delta)
 	_story()
+	_company(delta)
 	if chased and not done:
 		_chase(delta)
 	place()
@@ -544,6 +559,22 @@ func _say(key: String, text: String) -> void:
 
 
 func _story() -> void:
+	if not mate.riding and not _said.has("tanis") and s > Companion.WAIT_AT - 9.5:
+		locked = true
+		if speed < 0.1:
+			_said["tanis"] = true
+			_after = func() -> void:
+				mate.riding = true
+				locked = false
+			talk.start(Serhan.MEET)
+	if _once("soz1", s > 84.0 and not talk.active):
+		mate.say(Serhan.RIDE_1)
+	if _once("soz2", s > 140.0 and not talk.active):
+		mate.say(Serhan.RIDE_2)
+	if _once("coban", s > RoadLife.SHEPHERD_AT + 14.0):
+		mate.say(Serhan.SHEPHERD)
+	if _once("dindi", s > GATE - 44.0):
+		mate.say(Serhan.CALM, true)
 	if not met and s > CARAVAN - 8.0:
 		locked = true
 		if speed < 0.1:
@@ -556,6 +587,7 @@ func _story() -> void:
 	if branch == 0 and s >= RoadMap.FORK_A and s < RoadMap.FORK_B:
 		branch = 1 if lat > 0.0 else -1
 		talk.toast("Kervan yolu" if branch == 1 else "Kanyon")
+		mate.say(Serhan.LONG_WAY if branch == 1 else Serhan.CANYON, true)
 	elif branch != 0 and s >= RoadMap.FORK_B:
 		branch = 0
 	if not chased and s > STORM:
@@ -564,10 +596,45 @@ func _story() -> void:
 		_arrive()
 
 
+## Koşul ilk kez sağlandığında bir kez true döner.
+func _once(key: String, now: bool) -> bool:
+	if not now or _said.has(key):
+		return false
+	_said[key] = true
+	return true
+
+
+## Serhan'ı yürütür; kayaların yanında karşıdan gelen yolcular da ona engeldir.
+func _company(delta: float) -> void:
+	var blocks: Array = rocks.duplicate()
+	for r in life.riders:
+		blocks.push_front([r[1], r[2], 1.1, 0])
+	var keep: float = -1.0 if s > CARAVAN - 45.0 and s < CARAVAN + 16.0 else 0.0      # kervan sağda
+	for r in raiders:
+		if r.my_turn or r.warn >= 0.0:
+			keep = -r.side
+	var beaten: Raider = mate.live(delta, Vector3(s, lat, speed), branch, blocks, keep, talk.active or hud.dark())
+	if beaten:
+		beaten.stumble()
+		_sfx("clash")
+		_sfx("body_fall")
+		if _once("gitti", true):
+			mate.say(Serhan.GONE, true)
+
+
 func _talk_done() -> void:
+	if _after.is_valid():
+		var next: Callable = _after
+		_after = Callable()
+		next.call()
+		return
 	if not _said.has("karar"):
 		talk.ask("Kervancı", QUESTION, OPTIONS)
 		return
+	_go_on()
+
+
+func _go_on() -> void:
 	_trader.talking = false
 	locked = false
 
@@ -577,22 +644,48 @@ func _decide(i: int) -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if i != 0:
+		_after = func() -> void:
+			_go_on()
+			mate.say(Serhan.REFUSED)
 		talk.start(REFUSE)
 		return
 	Journey.helped = true
 	breath_gain = 1.7                         # su: at daha çabuk toparlanır
 	breath = 1.0
 	_trader.talking = false
-	var tw: Tween = hud.fade(1.0, 0.8)
+	mate.say(Serhan.LIFT, true)
+	var tw: Tween = create_tween()
+	tw.tween_interval(2.6)
+	tw.tween_property(hud._black, "color:a", 1.0, 0.8)
 	tw.tween_callback(func() -> void:
 		_mend()
+		_on_foot(true)
 		_sfx("block"))
 	tw.tween_interval(0.9)
 	tw.tween_property(hud._black, "color:a", 0.0, 0.9)
 	tw.tween_callback(func() -> void:
 		_trader.talking = true
 		life.farewell()
-		talk.start(THANKS))
+		_after = func() -> void:
+			var back: Tween = hud.fade(1.0, 0.35)
+			back.tween_callback(_on_foot.bind(false))
+			back.tween_property(hud._black, "color:a", 0.0, 0.5)
+			back.tween_callback(_go_on)
+		talk.start(THANKS.slice(0, 2) + Serhan.LIFTED + THANKS.slice(2)))
+
+
+## Serhan arabayı kaldırırken atından iner; konuşma bitince yeniden biner.
+func _on_foot(yes: bool) -> void:
+	mate.body.rider.visible = not yes
+	if not yes:
+		_helper.queue_free()
+		return
+	_helper = Folk.new()
+	add_child(_helper)
+	_helper.build("kervanbasi")
+	_helper.position = map.point(CARAVAN + 2.9, 2.5)
+	_helper.rotation_degrees.y = -20.0
+	_helper.look.target = horse.position + Vector3(0, 2.3, 0)
 
 
 ## Teker takılır: kağnı doğrulur, kırık teker yerine geçer.
@@ -634,6 +727,7 @@ func _start_chase() -> void:
 	_sfx("charge_full")
 	_reveal = REVEAL if Raider.CLOSE_CHASE else 0.0
 	_pause = 3.4
+	mate.say(Serhan.AMBUSH, true)
 	var back: float = (7.0 if Journey.helped else 9.5) if Raider.CLOSE_CHASE else 20.0 if Journey.helped else 32.0      # yardım eden vakit kaybetti: atlılar daha yakın
 	for i in 3:
 		var r: Raider = _ready_band[i]
@@ -660,10 +754,20 @@ func _next_attack(delta: float) -> void:
 	if _pause > 0.0 or s > GATE - 45.0:
 		return
 	_turn += 1
+	if _turn == 2:                              # ikinci saldırıyı Serhan karşılar
+		for r in raiders.slice(0, 2):
+			if r.rest <= 0.0 and absf(r.s - s) < 10.0:
+				mate.take(r)
+				mate.say(Serhan.MINE_LEFT if r.lat < lat else Serhan.MINE_RIGHT, true)
+				_sfx("swing_heavy")
+				_pause = 2.0
+				return
 	if _turn % 3 == 0:                          # her üçüncü saldırı okçunun
 		shot = ArrowShot.new()
 		add_child(shot)
 		_sfx("charge")
+		if _once("okcu_soz", true):
+			mate.say(Serhan.ARCHER, true)
 		_say("okcu", "Öndeki okçu nişan alıyor! Kızıl halka durunca içinden çık.")
 		return
 	for i in range(1, raiders.size() + 1):
@@ -725,6 +829,8 @@ func _chase(delta: float) -> void:
 				r.stumble()
 				if s - r.s < 14.0:
 					_sfx("body_fall")
+					if _once("gitti", true):
+						mate.say(Serhan.GONE, true)
 					_say("atli_kaya", "Bir atlı kayaya takıldı! Kayaları aralarına almaya devam et.")
 		if hit:
 			_struck()
@@ -740,6 +846,8 @@ func _struck() -> void:
 	speed *= 0.75
 	_sfx("hit")
 	if lives > 0:
+		if _once("vuruldu%d" % lives, lives == 2):
+			mate.say(Serhan.HIT, true)
 		return
 	# yeniden dene: fırtınanın başına dön
 	_sfx("knockdown")
@@ -757,6 +865,8 @@ func _struck() -> void:
 	speed = 0.0
 	breath = 1.0
 	tired = false
+	mate.reset(s, lat)
+	mate.say(Serhan.AGAIN, true)
 	hud.fade(1.0, 0.0)
 	hud.fade(0.0, 1.4)
 
@@ -765,6 +875,10 @@ func _arrive() -> void:
 	done = true
 	Journey.by_road = true
 	talk.toast("Fırtına diniyor. Kapının önünde bir ateş yanıyor.")
+	while mate.busy():                         # Serhan sözünü bitirsin
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
 	var tw: Tween = hud.fade(1.0, 1.8)
 	tw.tween_callback(func() -> void: WorldLoader.open(get_tree(), Journey.CAMP, "Fırtına diniyor"))
 
@@ -788,7 +902,28 @@ func _process(delta: float) -> void:
 	_camera(delta)
 
 
+## Tanışma konuşması: kamera konuşanın yüzüne geçer.
+func _face_shot() -> bool:
+	if not talk.active or mate.riding:
+		_talk_light.off()
+		return false
+	var serhan: bool = talk.speaker() == Serhan.NAME
+	var who: Folk = mate.body.rider if serhan else horse.rider
+	var other: Folk = horse.rider if serhan else mate.body.rider
+	var head: Vector3 = who.head_point()
+	var to: Vector3 = (other.head_point() - head) * Vector3(1, 0, 1)
+	to = to.normalized().rotated(Vector3.UP, 0.42 if serhan else -0.42)
+	who.look.target = other.head_point()
+	other.look.target = head
+	camera.look_at_from_position(head + to * 2.3 + Vector3(0, 0.12, 0), head + Vector3(0, -0.24, 0))
+	camera.fov = 40.0
+	_talk_light.aim(head, camera.position, -1.0)
+	return true
+
+
 func _camera(delta: float) -> void:
+	if _face_shot():
+		return
 	var fast: float = clampf((speed - CRUISE) / (GALLOP - CRUISE), 0.0, 1.0)
 	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-0.8 * delta)) if speed > 1.0 else _look
 	var yaw: float = -atan(RoadMap.slope_x(s + 4.0, branch)) + _look.x

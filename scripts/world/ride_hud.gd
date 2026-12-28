@@ -74,6 +74,11 @@ func only_curtain() -> void:
 		c.visible = c == _black
 
 
+## Perde iniyor ya da kapalı.
+func dark() -> bool:
+	return _black.color.a > 0.6
+
+
 ## Ekranı karartır (1) ya da açar (0).
 func fade(to: float, time: float) -> Tween:
 	var tw := create_tween()
