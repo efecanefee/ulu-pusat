@@ -12,7 +12,7 @@ const CROWD := [
 	# yürüyenler
 	{"model": "kadin", "walk": "tasi", "idle": "tasi_dur", "hold": "sepet", "speed": 1.15, "path": [[-1.6, -13.4], [-1.7, -9.0], [-1.5, -4.0], [4.3, -4.0], [4.1, -6.4], [3.6, -8.8, 3.0], [3.4, -13.4], [1.0, -13.9]],
 		"lines": ["Yol ver yolcu, elma dökülmesin.", "Bitig Er de her sabah buradan elma alır. Hep aynı sayıda.", "Kılıcın ses mi çıkarıyor, bana mı öyle geldi?"]},
-	{"model": "genc", "walk": "tasi", "idle": "tasi_dur", "hold": "kup", "speed": 1.25, "swap": {"kumas_kirmizi": "kumas_mavi"}, "path": [[-8.1, -13.6, 2.5], [-8.2, -6.0], [-8.1, 3.6], [-8.6, 7.4, 4.0], [-8.1, 3.6], [-8.2, -6.0]],
+	{"model": "genc", "walk": "tasi", "idle": "tasi_dur", "hold": "kup", "speed": 1.25, "swap": {"keten_kizil": "kece_mavi"}, "path": [[-8.1, -13.6, 2.5], [-8.2, -6.0], [-8.1, 3.6], [-8.6, 7.4, 4.0], [-8.1, 3.6], [-8.2, -6.0]],
 		"lines": ["Su taşımaktan kol kalmadı. Dövüşmek kolaydır herhalde.", "Kanal kurursa köy de kurur derler."]},
 	{"model": "katip", "speed": 0.8, "swap": {"ipek_al": "ipek_cimen", "serit_katip": "serit_fenerci"}, "path": [[4.0, 8.0, 3.0], [3.9, 3.4], [3.8, -1.6, 2.0], [3.9, 3.4]], "greet": "selam",
 		"lines": ["Hoş geldin yolcu. Arena kapısı kuzeyde, acele etme.", "Ben o meydanda dövüştüm. Kırk yıl önce, tek bir vuruşla kaybettim."]},
@@ -21,14 +21,14 @@ const CROWD := [
 	# çalışanlar
 	{"model": "genc", "at": [6.6, 9.0], "yaw": 215, "idle": "supur", "hold": "supurge", "lines": ["Kum gelir, süpürürüm. Yine gelir, yine süpürürüm.", "Kolay gelsin diyen de kalmadı."]},
 	{"model": "nine", "at": [-3.5, -7.6], "yaw": 80, "idle": "otur_is", "lines": ["Yün eğiriyorum yavrum. Bu ip senin kınına da olur.", "Annen seni böyle ince mi gönderdi yola?", "Bitig Er'in annesi de burada otururdu."]},
-	{"model": "kadin", "at": [5.9, -1.3], "yaw": 285, "idle": "otur_is", "swap": {"ipek_mavi": "ipek_yesil", "kumas_kirmizi": "kumas_mavi"}, "lines": ["Halının deseni köyün haritasıdır. Kırmızı olan kanal.", "Bakması parasız, basması yasak."]},
+	{"model": "kadin", "at": [5.9, -1.3], "yaw": 285, "idle": "otur_is", "swap": {"ipek_gok": "keten_koyu", "sac_sari": "sac_kizil", "sac_sari_kep": "sac_kizil_kep", "sac_sari_dip": "sac_kizil_dip"}, "lines": ["Halının deseni köyün haritasıdır. Kırmızı olan kanal.", "Bakması parasız, basması yasak."]},
 	{"model": "tuccar", "at": [-7.5, 0.4], "yaw": 80, "idle": "dur", "swap": {"ipek_mavi": "ipek_yesil"}, "lines": ["Kumaş! Turfan kumaşı! Eskimez, solmaz!", "Dövüşçüye indirim yok. Geri gelen az oluyor."], "greet": "el_salla"},
-	{"model": "kervanci", "at": [9.5, 1.0], "yaw": 275, "idle": "dur", "swap": {"keten_kahve": "yun_koyu"}, "lines": ["Baharat mı, tuz mu? Tuz savaştan önce ucuzdu.", "Bitig Er buradan alışveriş etmez. Hep izler, hep."]},
+	{"model": "kervanci", "at": [9.5, 1.0], "yaw": 275, "idle": "dur", "swap": {"keten_kahve": "yun_kayra"}, "lines": ["Baharat mı, tuz mu? Tuz savaştan önce ucuzdu.", "Bitig Er buradan alışveriş etmez. Hep izler, hep."]},
 	# alışveriş edenler, sohbet edenler
 	{"model": "genc", "at": [-4.9, 0.7], "yaw": 262, "idle": "konus", "swap": {"keten_krem": "keten_kahve"}, "lines": ["Bu paraya iki top verirdin geçen yıl!"]},
-	{"model": "kadin", "at": [6.2, 5.0], "yaw": 125, "idle": "dinle", "swap": {"ipek_mavi": "ipek_kirmizi", "kumas_kirmizi": "kumas_krem"}, "lines": ["Sen şu yeni gelen dövüşçü müsün? Daha uzun sanmıştım."], "greet": "selam"},
-	{"model": "nine", "at": [5.4, -5.6], "yaw": 95, "idle": "konus", "swap": {"yun_koyu": "ipek_mavi"}, "lines": ["Gençler hep acele eder. Bitig Er de acele edenleri yener."]},
-	{"model": "kervanci", "at": [6.7, -5.7], "yaw": 275, "idle": "dinle", "swap": {"keten_kahve": "keten_krem", "kumas_kirmizi": "kumas_mavi"}, "lines": ["Hıh. Bu ayki üçüncü dövüşçü."]},
+	{"model": "kadin", "at": [6.2, 5.0], "yaw": 125, "idle": "dinle", "swap": {"ipek_gok": "keten_boz", "sac_sari": "sac", "sac_sari_kep": "sac_kep", "sac_sari_dip": "sac_dip"}, "lines": ["Sen şu yeni gelen dövüşçü müsün? Daha uzun sanmıştım."], "greet": "selam"},
+	{"model": "nine", "at": [5.4, -5.6], "yaw": 95, "idle": "konus", "swap": {"yun_kayra": "keten_koyu"}, "lines": ["Gençler hep acele eder. Bitig Er de acele edenleri yener."]},
+	{"model": "kervanci", "at": [6.7, -5.7], "yaw": 275, "idle": "dinle", "swap": {"keten_kahve": "keten_krem", "keten_kizil": "kece_mavi"}, "lines": ["Hıh. Bu ayki üçüncü dövüşçü."]},
 	# ateş başı
 	{"model": "tuccar", "at": [6.6, -16.9], "yaw": 65, "idle": "otur_konus", "swap": {"ipek_mavi": "keten_kahve"}, "lines": ["...sonra atlılar kumun içinden çıktı. Yüzleri yoktu!", "Otur, ısın. Ateş herkesindir."]},
 	{"model": "genc", "at": [8.2, -14.9], "yaw": 0, "idle": "otur", "swap": {"keten_krem": "yun_koyu"}, "lines": ["O Kara Tamgalıları sen de gördün mü?"]},
@@ -40,7 +40,7 @@ const CROWD := [
 ## Yolda tekeri takılan kervancı köye varmıştır: güney kapısında karşılar.
 const TRADER := {"model": "kervanci", "at": [-3.5, -12.2], "yaw": 120, "idle": "dur", "greet": "el_salla", "turns": true, "lines": ["Tekerimi takan yolcu! Köye senin sayende vardım.", "Söylediğimi unutma: karşı duruşunda vurma."]}
 ## Yardım edilmediyse aynı yerde onu bekleyen biri vardır.
-const WAITING := {"model": "kadin", "at": [-3.5, -12.2], "yaw": 150, "idle": "dur", "swap": {"ipek_mavi": "keten_kahve"}, "turns": true, "lines": ["Kocam bu akşam gelecekti. Yolda bir kervan gördün mü?", "Fenerini söndürmedim. Belki geç kalmıştır."]}
+const WAITING := {"model": "kadin", "at": [-3.5, -12.2], "yaw": 150, "idle": "dur", "swap": {"ipek_gok": "keten_kahve"}, "turns": true, "lines": ["Kocam bu akşam gelecekti. Yolda bir kervan gördün mü?", "Fenerini söndürmedim. Belki geç kalmıştır."]}
 const BEASTS := [
 	["tavuk", -9.4, 5.6, 1.3], ["tavuk", -9.9, 6.6, 1.3], ["horoz", -9.2, 6.4, 1.2], ["tavuk", 9.7, -11.6, 1.2], ["tavuk", 10.2, -12.3, 1.2],
 	["koyun", 10.6, 7.4, 1.0], ["koyun_kara", 11.2, 6.2, 0.9], ["koyun", -9.9, -13.2, 1.0], ["koyun", -10.4, -14.6, 0.9],

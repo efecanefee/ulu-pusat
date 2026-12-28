@@ -22,6 +22,7 @@ const DEFS := {
 	"ipek_tuccar": ["ipek_tuccar", 0.58, true], "yaka_tuccar": ["yaka_tuccar", 0.62, true], "kece_mavi": ["kece_mavi", 0.97, true],
 	"ipek_al": ["ipek_al", 0.6, true], "ipek_cimen": ["ipek_cimen", 0.6, true],
 	"serit_katip": ["serit_katip", 0.6, true], "serit_fenerci": ["serit_fenerci", 0.6, true], "serit_ic": ["serit_ic", 0.7, true],
+	"serit_kadin": ["serit_kadin", 0.6, true], "serit_nine": ["serit_nine", 0.95, true], "ipek_gok": ["ipek_gok", 0.6, true],
 	"bork_katip": ["bork_katip", 0.95, true], "taki": ["taki", 0.4, true],
 	"kece_umay": ["kece_umay", 0.95, true], "serit_umay": ["serit_umay", 0.95, true], "gumus": ["gumus", 0.36, true], "deri_kizil": ["deri_kizil", 0.6, true],
 	"keten_koyu": ["keten_koyu", 0.95, true], "kurk_koyu": ["kurk_koyu", 0.95, true], "yun_kayra": ["yun_kayra", 0.95, true], "gogusluk": ["gogusluk", 0.55, true],
@@ -36,6 +37,8 @@ const STRAND := {
 	"sac": ["sac_tel", Color(0.115, 0.085, 0.072), 1.0], "sac_kep": ["sac_kep", Color(0.085, 0.062, 0.052), 0.0], "sac_dip": ["sac_dip", Color(0.125, 0.092, 0.078), 0.8],
 	"sac_ak": ["sac_tel", Color(0.80, 0.76, 0.69), 0.45], "sac_ak_kep": ["sac_kep", Color(0.80, 0.74, 0.65), 0.0], "sac_ak_dip": ["sac_dip", Color(0.84, 0.79, 0.71), 0.45],
 	"sac_kir": ["sac_tel", Color(0.70, 0.69, 0.67), 0.45], "sac_kir_kep": ["sac_kep", Color(0.58, 0.56, 0.54), 0.0], "sac_kir_dip": ["sac_dip", Color(0.70, 0.69, 0.67), 0.45],
+	"sac_sari": ["sac_tel", Color(0.56, 0.43, 0.27), 0.8], "sac_sari_kep": ["sac_kep", Color(0.40, 0.30, 0.18), 0.0], "sac_sari_dip": ["sac_dip", Color(0.53, 0.405, 0.25), 0.7],
+	"sac_kizil": ["sac_tel", Color(0.27, 0.12, 0.065), 0.9], "sac_kizil_kep": ["sac_kep", Color(0.19, 0.085, 0.05), 0.0], "sac_kizil_dip": ["sac_dip", Color(0.25, 0.11, 0.06), 0.8],
 	"kurk_tel": ["kurk_tel", Color(0.62, 0.62, 0.64), 0.35], "kirpik": ["sac_dip", Color(0.03, 0.02, 0.018), 0.2], "kirpik_kas": ["sac_dip", Color(0.10, 0.07, 0.055), 0.2], "kirpik_ak": ["sac_dip", Color(0.75, 0.72, 0.66), 0.2],
 }
 ## Kaplamasız malzemeler: [renk, pürüzlülük, kabartması ödünç alınan kaplama ("" = düz)]
