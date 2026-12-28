@@ -359,6 +359,10 @@ func is_evading() -> bool:
 func try_counter(attacker: Node) -> bool:
 	if not (_active and kind == "kalkan"):
 		return false
+	# Yalnızca gerçek bir savuruş karşılanır: rakibin boştaki kılıcı değince duruş harcanmaz.
+	var asw: Variant = attacker.get("sword") if attacker else null
+	if asw is Object and asw != null and (asw as Object).has_method("is_swinging_or_just_struck") and not (asw as Object).call("is_swinging_or_just_struck"):
+		return false
 	if attacker and attacker.has_method("stun"):
 		attacker.call("stun", WARD_STUN)
 	_flash = 1.0

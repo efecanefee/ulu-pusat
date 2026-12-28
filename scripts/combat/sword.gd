@@ -234,6 +234,12 @@ func is_swinging() -> bool:
 	return _swing_time >= 0.0
 
 
+var _strike_end_frame: int = -1000
+## Savuruş sürüyor ya da vuruş az önce bitti (kılıç hâlâ savruluyor): karşılama bunu da sayar.
+func is_swinging_or_just_struck(frames: int = 12) -> bool:
+	return is_swinging() or Engine.get_physics_frames() - _strike_end_frame <= frames
+
+
 ## Savuruşu iptal eder (blok kilidi, parry).
 func cancel_swing() -> void:
 	_swing_time = -1.0
@@ -322,6 +328,7 @@ func _physics_process(delta: float) -> void:
 					_sfx("swing", -3.0 + 3.0 * _charge_ratio, randf_range(0.93, 1.08))
 		elif _swing_time > _current_strike_time():
 			_swing_time = -1.0
+			_strike_end_frame = Engine.get_physics_frames()
 			_clear_special()
 
 	stance = Stance.GUARD if guard else (Stance.ATTACK if (attack or is_swinging()) else Stance.IDLE)
