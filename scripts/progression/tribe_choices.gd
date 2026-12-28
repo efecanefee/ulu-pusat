@@ -73,6 +73,7 @@ static func set_choice(tribe_id: String, pick: String) -> void:
 	cfg.load(PROGRESS_PATH)
 	cfg.set_value("choices", tribe_id, pick)
 	cfg.save(PROGRESS_PATH)
+	(load("res://scripts/progression/campaign.gd") as GDScript).call("_invalidate")  # Campaign'ın kare önbelleği
 
 
 static func clear_all() -> void:
@@ -82,6 +83,7 @@ static func clear_all() -> void:
 	if cfg.has_section("choices"):
 		cfg.erase_section("choices")
 		cfg.save(PROGRESS_PATH)
+		(load("res://scripts/progression/campaign.gd") as GDScript).call("_invalidate")  # Campaign'ın kare önbelleği
 
 
 ## Kaç boyla bağ kuruldu ("a" seçimi).
