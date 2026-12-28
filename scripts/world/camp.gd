@@ -257,11 +257,18 @@ func _head(f: Folk) -> Vector3:
 func _ghost_setup() -> void:
 	_ghost_mat = ShaderMaterial.new()
 	_ghost_mat.shader = preload("res://assets/world/shaders/hayalet.gdshader")
+	var solid := ShaderMaterial.new()
+	solid.shader = preload("res://assets/world/shaders/hayalet_derinlik.gdshader")
+	solid.render_priority = -1
+	solid.next_pass = _ghost_mat
 	_ghost = Folk.new()
 	add_child(_ghost)
 	_ghost.build("atli", "dur")
 	for mi: MeshInstance3D in _ghost.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = _ghost_mat
+		if mi.name == "golge":
+			mi.visible = false
+			continue
+		mi.material_override = solid
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.position = _center + Vector3(-0.35, 0.0, -2.0)
 	_ghost.rotation.y = 0.55
