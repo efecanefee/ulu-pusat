@@ -223,6 +223,7 @@ func _omni(pos: Vector3, energy: float, reach: float, shadow: bool) -> OmniLight
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 45.0
 	l.distance_fade_length = 12.0
+	l.distance_fade_shadow = 15.0              # uzaktaki fenerin gölgesi seçilmez, ama kartı çok yorar
 	l.shadow_bias = 0.06
 	l.set_meta("golge", shadow)
 	l.set_meta("guc", energy)
