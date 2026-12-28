@@ -1,10 +1,12 @@
 extends Node
 ## 3D bölümün kendi kendine denemesi ve akıcılık ölçümü. Oyunu şöyle açınca çalışır:
 ##   UluPusat.exe -- --3d-test
+##   UluPusat.exe -- --3d-test --maliyet     (yalnızca köyde neyin ne kadar yorduğunu ölçer, bir dakika)
 ## Menüdeki düğmeye basar, yolu ve köyü baştan sona oynar, sonra üç kalitede aynı yerleri ölçer ve oyunu kapatır.
 ## Sonuç: user://3d_test/sonuc.txt ve ekran görüntüleri. Ayarları kaydetmez. Bir tuşa ya da fareye basılırsa hemen kapanır.
 
 const Journey := preload("res://scripts/world/journey.gd")
+const Folk := preload("res://scripts/world/folk_body.gd")
 const OUT := "user://3d_test"
 ## Ölçüm yerleri: ad, ilerleme, kol, hız, fırtına
 const SPOTS := [["yol", 70.0, 0, 6.0, 0.0], ["kervan", 206.0, 0, 0.0, 0.0], ["kanyon", 545.0, -1, 10.0, 0.0], ["firtina", 800.0, 0, 10.0, 1.0]]
@@ -109,6 +111,11 @@ func _run() -> void:
 	_say("Ekran karti: %s | %s | %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method()])
 	_say("Islemci: %s | pencere %dx%d | ekran %.0f Hz" % [OS.get_processor_name(), ds.x, ds.y, DisplayServer.screen_get_refresh_rate()])
 	await _wait(2.5)
+	if "--maliyet" in OS.get_cmdline_user_args():
+		await _costs(st)
+		_say("BITTI hata=0")
+		get_tree().quit()
+		return
 	st.graphics = 1
 	var button: Button = null
 	for b: Button in get_tree().current_scene.find_children("*", "Button", true, false):
@@ -356,3 +363,56 @@ func _measure(st: Node) -> void:
 			await _wait(3.0)
 			_end("%s / %s" % [QUALITY[q], d[0]])
 			await _shot("%s_%s" % [QUALITY[q].to_lower(), d[0]])
+
+
+## Köy meydanında, Yüksek kalitede her etkiyi tek tek kapatıp kare süresindeki farkı yazar.
+func _costs(st: Node) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	st.graphics = 2
+	get_tree().change_scene_to_file(Journey.VILLAGE)
+	var v: Node = await _scene(Journey.VILLAGE)
+	v.player.position = VILLAGE_SPOTS[1][1]
+	v.player.yaw = VILLAGE_SPOTS[1][2]
+	await _wait(3.0)
+	var vp: Viewport = get_viewport()
+	var env: Environment = v.env
+	var people: Array = v.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.get_script() == Folk)
+	var part: Callable = func(on: bool, n: String) -> void:
+		for mi: Node in v.find_children(n, "MeshInstance3D", true, false):
+			mi.visible = on
+	var tests: Array = [
+		["hepsi acik", func(_o: bool) -> void: pass],
+		["ayna", func(o: bool) -> void: v.mirror._scale = 0.75 if o else 0.0],
+		["ayna yarim", func(o: bool) -> void: v.mirror._scale = 0.75 if o else 0.5],
+		["kenar yumusatma 4x yerine 2x", func(o: bool) -> void: vp.msaa_3d = Viewport.MSAA_4X if o else Viewport.MSAA_2X],
+		["kenar yumusatma", func(o: bool) -> void: vp.msaa_3d = Viewport.MSAA_4X if o else Viewport.MSAA_DISABLED],
+		["ssil", func(o: bool) -> void: env.ssil_enabled = o],
+		["ssao", func(o: bool) -> void: env.ssao_enabled = o],
+		["hacimli sis", func(o: bool) -> void: env.volumetric_fog_enabled = o],
+		["ten isik gecirgenligi", func(o: bool) -> void: RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if o else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED)],
+		["fener golgeleri", func(o: bool) -> void:
+			for l: OmniLight3D in v.lamps:
+				l.shadow_enabled = o and l.get_meta("golge", false)],
+		["ay golgesi", func(o: bool) -> void: v.moon.shadow_enabled = o],
+		["fenerler", func(o: bool) -> void:
+			for l: OmniLight3D in v.lamps:
+				l.visible = o],
+		["yakin sac", part.bind("tel")], ["uzak sac", part.bind("teluzak")], ["insan golgesi", part.bind("golge")], ["govdeler", part.bind("govde")],
+		["butun insanlar", func(o: bool) -> void:
+			for f: Node3D in people:
+				f.visible = o],
+		["insan hareketi", func(o: bool) -> void:
+			for f: Node3D in people:
+				f.process_mode = Node.PROCESS_MODE_INHERIT if o else Node.PROCESS_MODE_DISABLED],
+		["yarim cozunurluk", func(o: bool) -> void: vp.scaling_3d_scale = 1.0 if o else 0.5],
+		["hepsi acik (son)", func(_o: bool) -> void: pass],
+	]
+	for x: Array in tests:
+		if x[1].get_argument_count() == 1:
+			x[1].call(false)
+		await _wait(0.6)
+		_begin()
+		await _wait(1.8)
+		_end("KAPALI " + x[0])
+		x[1].call(true)

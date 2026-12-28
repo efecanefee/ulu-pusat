@@ -45,6 +45,7 @@ const STRAND := {
 	"sac_kir": ["sac_tel", Color(0.70, 0.69, 0.67), 0.45], "sac_kir_kep": ["sac_kep", Color(0.58, 0.56, 0.54), 0.0], "sac_kir_dip": ["sac_dip", Color(0.70, 0.69, 0.67), 0.45],
 	"sac_sari": ["sac_tel", Color(0.56, 0.43, 0.27), 0.8], "sac_sari_kep": ["sac_kep", Color(0.40, 0.30, 0.18), 0.0], "sac_sari_dip": ["sac_dip", Color(0.53, 0.405, 0.25), 0.7],
 	"sac_kizil": ["sac_tel", Color(0.27, 0.12, 0.065), 0.9], "sac_kizil_kep": ["sac_kep", Color(0.19, 0.085, 0.05), 0.0], "sac_kizil_dip": ["sac_dip", Color(0.25, 0.11, 0.06), 0.8],
+	"sac_kumral_dip": ["sac_dip", Color(0.25, 0.178, 0.135), 0.8],
 	"kurk_tel_boz": ["kurk_tel", Color(0.42, 0.50, 0.60), 0.35],
 	"kurk_tel": ["kurk_tel", Color(0.62, 0.62, 0.64), 0.35], "kirpik": ["sac_dip", Color(0.03, 0.02, 0.018), 0.2], "kirpik_kas": ["sac_dip", Color(0.10, 0.07, 0.055), 0.2], "kirpik_ak": ["sac_dip", Color(0.75, 0.72, 0.66), 0.2],
 }
