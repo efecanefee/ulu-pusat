@@ -76,10 +76,26 @@ static func input_blocked() -> bool:
 
 # ------------------------------------------------------------------ kayıt
 
+## Kayıt dosyası bir karede yalnızca bir kez diskten okunur: harita ekranı her karede
+## onlarca kez soruyordu (45 FPS). Her çağıran kendi ConfigFile kopyasını alır.
+static var _cache_text := ""
+static var _cache_frame := -1
+
+
 static func _load() -> ConfigFile:
+	var frame: int = Engine.get_process_frames()
+	if frame != _cache_frame:
+		_cache_text = FileAccess.get_file_as_string(PROGRESS_PATH) if FileAccess.file_exists(PROGRESS_PATH) else ""
+		_cache_frame = frame
 	var cfg := ConfigFile.new()
-	cfg.load(PROGRESS_PATH)
+	if _cache_text != "":
+		cfg.parse(_cache_text)
 	return cfg
+
+
+## Kayıt yazıldı: aynı karedeki sonraki okumalar diskten yapılsın.
+static func _invalidate() -> void:
+	_cache_frame = -1
 
 
 static func is_active() -> bool:
@@ -120,6 +136,7 @@ static func start_new(tribe_id: String) -> void:
 	cfg.set_value("progress", "tamgas", 0)
 	cfg.set_value("player", "tribe", tribe_id)
 	cfg.save(PROGRESS_PATH)
+	_invalidate()
 
 
 static func set_ending(ending: String) -> void:
@@ -131,6 +148,7 @@ static func set_ending(ending: String) -> void:
 		seen.append(ending)
 	cfg.set_value("meta", "seen_endings", seen)
 	cfg.save(PROGRESS_PATH)
+	_invalidate()
 
 
 static func seen_endings() -> Array:
@@ -205,10 +223,12 @@ static func record_win() -> Dictionary:
 		res["story"] = "final_win"
 		cfg.set_value("campaign", "t", TOURNAMENTS + 1)
 		cfg.save(PROGRESS_PATH)
+		_invalidate()
 		return res
 	if m < MATCHES_PER - 1:
 		cfg.set_value("campaign", "m", m + 1)
 		cfg.save(PROGRESS_PATH)
+		_invalidate()
 		return res
 	# Şampiyon yenildi: tamga + pusat.
 	var tribe_id: String = tournament_order(str(cfg.get_value("campaign", "tribe", "")))[t]
@@ -223,6 +243,7 @@ static func record_win() -> Dictionary:
 	cfg.set_value("campaign", "t", t + 1)
 	cfg.set_value("campaign", "m", 0)
 	cfg.save(PROGRESS_PATH)
+	_invalidate()
 	res["champion"] = tribe_id
 	res["reward"] = reward
 	res["story"] = str(AFTER_TOURNAMENT_STORY.get(t, ""))

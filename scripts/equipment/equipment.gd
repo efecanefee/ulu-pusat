@@ -82,6 +82,7 @@ static func equip(item: EquipmentData) -> void:
 	var cfg := _load()
 	cfg.set_value("equipment", SLOT_KEYS[int(item.slot)], item.id)
 	cfg.save(PROGRESS_PATH)
+	(load("res://scripts/progression/campaign.gd") as GDScript).call("_invalidate")  # Campaign'ın kare önbelleği
 
 
 static func get_tamga_count() -> int:

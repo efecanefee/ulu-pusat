@@ -256,6 +256,7 @@ func _save() -> void:
 	for k in completed:
 		cfg.set_value("training", k, completed[k])
 	cfg.save(PROGRESS_PATH)
+	(load("res://scripts/progression/campaign.gd") as GDScript).call("_invalidate")  # Campaign'ın kare önbelleği
 
 
 func _unhandled_input(event: InputEvent) -> void:
