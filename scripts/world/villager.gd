@@ -15,6 +15,7 @@ var def: Dictionary
 var body: Folk
 var bubble: Label3D
 var said: int = 0
+var broom: Node3D
 var _next: int = 0
 var _wait: float = 0.0
 var _rest: float = 0.0
@@ -73,13 +74,27 @@ func _hold(what: String) -> void:
 	elif what == "kup":
 		body.hold(Kit.make("kup"), "spine02", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.42), Vector3(0, -0.16, 0.33)))
 	elif what == "supurge":
-		body.hold(Kit.make("yol/supurge"), "spine02", Transform3D(Basis.from_euler(Vector3(-0.62, 0, 0.12)), Vector3(-0.03, -1.02, 0.86)))
+		broom = Kit.make("yol/supurge")
+		add_child(broom)
+
+
+## Süpürge iki elin arasından geçer, ucu hep yerde kalır ve elle birlikte sağa sola gider.
+func _sweep() -> void:
+	var sk: Skeleton3D = body.skeleton()
+	var to_me: Transform3D = global_transform.affine_inverse() * sk.global_transform
+	var r: Vector3 = to_me * sk.get_bone_global_pose(sk.find_bone("wrist_R")).origin
+	var l: Vector3 = to_me * sk.get_bone_global_pose(sk.find_bone("wrist_L")).origin
+	var grip: Vector3 = (r + l) * 0.5 + Vector3(0, -0.03, 0.07)
+	var tip := Vector3(grip.x * 2.6, 0.0, grip.z + 0.42)
+	var y: Vector3 = (grip - tip).normalized()
+	var x: Vector3 = y.cross(Vector3.BACK).normalized()
+	broom.transform = Transform3D(Basis(x, y, x.cross(y)), tip)
 
 
 func say(text: String) -> void:
 	bubble.text = tr(text)
 	_show = 1.4 + bubble.text.length() * 0.075
-	hush = _show * 0.7
+	hush = _show + 0.4                              # önceki yazı silinmeden yenisi çıkmasın
 
 
 ## Kayra'nın yeri `who`; quiet: konuşma sürerken kimse söz söylemez.
@@ -97,6 +112,8 @@ func live(delta: float, who: Vector3, quiet: bool, hear: float = TALK) -> void:
 		if def.has("greet"):
 			body.gesture(def["greet"])
 	_show = maxf(0.0, _show - delta)
+	if broom:
+		_sweep()
 	var a: float = move_toward(bubble.modulate.a, 1.0 if _show > 0.0 and not quiet else 0.0, delta * 4.0)
 	bubble.modulate.a = a
 	bubble.outline_modulate.a = a

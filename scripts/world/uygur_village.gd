@@ -349,6 +349,7 @@ func _dust() -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = Color(1.0, 0.85, 0.6, 0.5)
+	m.albedo_texture = Kit.soft_dot()
 	q.material = m
 	p.draw_pass_1 = q
 	add_child(p)
@@ -383,12 +384,12 @@ func _tools(id: String, root: Node3D, b: Folk) -> void:
 	elif id == "fenerci":
 		var lamp := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.165
-		sm.height = 0.36
+		sm.radius = 0.14
+		sm.height = 0.31
 		lamp.mesh = sm
 		lamp.material_override = Kit.material("fener")
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lamp.position = Vector3(0, 1.64, 0.24)
+		lamp.position = Vector3(0, 1.70, 0.24)       # yüzünü kapatmasın
 		root.add_child(lamp)
 		_omni(root.position + Vector3(0, 1.62, 0.42).rotated(Vector3.UP, root.rotation.y), 0.8, 4.5, false)
 

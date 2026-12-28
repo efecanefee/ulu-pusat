@@ -206,6 +206,21 @@ static func _dress(mat: String, swap: Dictionary) -> String:
 	return swap.get(mat.get_slice(".", 0), mat)
 
 
+## Kıvılcım ve toz için yuvarlak, kenarı yumuşak nokta.
+static func soft_dot() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 32
+	t.height = 32
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	return t
+
+
 ## Kayıtlı malzemeleri bırakır (3D bölümden 2D'ye dönerken bellek boşalsın).
 static func clear() -> void:
 	_mats.clear()
