@@ -255,10 +255,6 @@ func _people() -> void:
 	kayra.rotation.y = deg_to_rad(-44)
 	_unarm(kayra)
 	_pose = Pose.new()
-	_pose.arms = not umay.player.has_animation("ok_gevset")
-	if not _pose.arms:
-		umay.idle = "ok_gevset"
-		umay.play("ok_gevset")
 	umay.skeleton().add_child(_pose)
 	_bow = _make_bow()
 	umay.hold(_bow, "wrist_L", _pose.grip(umay.skeleton()))
@@ -542,8 +538,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_all += delta
 	_pose.time = _all
-	_pose.jaw = _who == "Umay" and not _pose.arms
-	umay.talking = _who == "Umay" and _pose.arms
+	umay.talking = _who == "Umay"
 	kayra.talking = _who == "Kayra"
 	kayra.look.target = _face(umay)
 	# Umay soruyu Kayra'ya bakmadan sorar; cevabı duyunca döner, sonunda gözünü yine kaçırır
@@ -594,10 +589,8 @@ func _frame(from: Vector3, to: Vector3, fov: float) -> void:
 	camera.fov = fov
 
 
-## Umay'ın elleri: modelde "ok_gevset" yoksa sol el yayı tutar, sağ el kirişi yavaşça bırakır. Varsa yalnızca çeneyi oynatır.
+## Umay'ın elleri: sol el yayı tutar, sağ el kirişi yavaşça bırakır.
 class Pose extends SkeletonModifier3D:
-	var arms: bool = true
-	var jaw: bool = false
 	var time: float = 0.0
 
 	## Yayın bileğe göre yeri: Y = başparmak yönü, X = parmakların ucuna doğru.
@@ -615,11 +608,6 @@ class Pose extends SkeletonModifier3D:
 	func _process_modification_with_delta(_delta: float) -> void:
 		var sk: Skeleton3D = get_skeleton()
 		if sk == null:
-			return
-		if jaw:
-			var j: int = sk.find_bone("jaw")
-			sk.set_bone_pose_rotation(j, Quaternion(Vector3.RIGHT, deg_to_rad(2.4 + 2.6 * sin(time * 21.0) + 1.6 * sin(time * 13.7))))
-		if not arms:
 			return
 		var draw: float = 1.0 - smoothstep(1.0, 7.0, time)
 		var br: float = 0.006 * sin(time * 1.6)
