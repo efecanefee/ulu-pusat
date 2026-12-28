@@ -124,7 +124,7 @@ func _build() -> void:
 	bg.draw.connect(func() -> void:
 		bg.draw_rect(Rect2(0, 0, 1920, 1080), Color(0.03, 0.025, 0.02))
 		var id: String = "kut" if _t >= Campaign.TOURNAMENTS else str(_order[mini(_t, _order.size() - 1)])
-		var tex: Texture2D = UiStyle.cover_thumb(UiStyle.arena_texture(id), Vector2(1920, 1080))
+		var tex: Texture2D = UiStyle.arena_thumb(id, Vector2(1920, 1080))
 		if tex:
 			var z: float = 1.04 + 0.02 * sin(_time * 0.1)
 			var sz := Vector2(1920, 1080) * z
@@ -183,7 +183,9 @@ func _build() -> void:
 		var r := Rect2(Vector2.ZERO, pic.size)
 		var id: String = "kut" if _t >= Campaign.TOURNAMENTS else str(_order[mini(_t, _order.size() - 1)])
 		pic.draw_rect(r, Color(0.05, 0.04, 0.03))
-		UiStyle.draw_thumb(pic, UiStyle.arena_texture(id), r, Color(0.9, 0.9, 0.9))
+		var th: Texture2D = UiStyle.arena_thumb(id, r.size)
+		if th:
+			pic.draw_texture_rect(th, r, false, Color(0.9, 0.9, 0.9))
 		pic.draw_rect(r, Color(0.85, 0.66, 0.32, 0.9), false, 2.0))
 	add_child(pic)
 

@@ -354,9 +354,9 @@ func _draw_icon(ci: CanvasItem, item: EquipmentData, r: Rect2) -> void:
 func _draw_preview() -> void:
 	var ci: Control = _preview
 	var r := Rect2(Vector2.ZERO, LEFT.size)
-	var tex: Texture2D = UiStyle.arena_texture(str(_tribe.get("id")))
+	var tex: Texture2D = UiStyle.arena_thumb(str(_tribe.get("id")), r.grow(-3).size)
 	if tex:
-		UiStyle.draw_thumb(ci, tex, r.grow(-3), Color(0.5, 0.5, 0.55, 0.92))
+		ci.draw_texture_rect(tex, r.grow(-3), false, Color(0.5, 0.5, 0.55, 0.92))
 	# Altta yumuşak geçişli koyu zemin: savaşçı öne çıksın, parça adları okunsun.
 	for i in 24:
 		var gy: float = r.size.y - 240.0 + i * 10.0
