@@ -8,8 +8,10 @@ const CARAVAN_CLUE := "Bitig Er karşı duruşa geçince ona vurma: darben sana 
 
 static var by_road: bool = false        # köye yoldan mı gelindi
 static var helped: bool = false         # kervancıya yardım edildi mi
+static var village: Dictionary = {}     # 2D talime gidip dönerken köyün durumu (move_errand.gd)
 
 
 static func reset() -> void:
 	by_road = false
 	helped = false
+	village = {}

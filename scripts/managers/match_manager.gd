@@ -28,6 +28,7 @@ const ResultPanel := preload("res://scripts/ui/result_panel.gd")
 const Difficulty := preload("res://scripts/managers/difficulty.gd")
 const TribeRules := preload("res://scripts/combat/tribe_rules.gd")
 const TribeMove := preload("res://scripts/combat/tribe_move.gd")
+const MoveSigns := preload("res://scripts/combat/move_signs.gd")
 const MatchTalk := preload("res://scripts/progression/match_talk.gd")
 const SpeechBubble := preload("res://scripts/ui/speech_bubble.gd")
 const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
@@ -222,6 +223,7 @@ func _ready() -> void:
 			oh.tag = str(_cm["name"]) if _campaign else theirs.display_name
 			oh.tag_color = Color(1.0, 0.55, 0.45)
 		add_child(oh)
+	MoveSigns.attach(self, enemy, player)     # 3D köyde öğrenilen hareketin işaretleri
 	_ensure_power()
 	player_bar.visible = combat.uses_poise()
 	enemy_bar.visible = combat.uses_poise()
