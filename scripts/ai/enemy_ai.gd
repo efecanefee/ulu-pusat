@@ -55,6 +55,10 @@ enum Plan { ATTACK, FEINT, JUMP }
 ## Uygun anda boy hareketini (tribe_move.gd) kullanma olasılığı (her 0.4 sn'lik düşünmede).
 @export_range(0.0, 1.0) var move_chance: float = 0.3
 
+@export_group("Okuma")
+## Oyuncunun tekrar ettiği saldırı türünü öğrenme hızı (0 = öğrenmez). Zorluğa göre (difficulty.gd LEARN_RATE).
+@export var learn_rate: float = 1.0
+
 @export_group("Mesafeler")
 ## Bu yatay mesafede savurmaya başlar (px).
 @export var attack_range: float = 150.0
@@ -79,6 +83,16 @@ var _plan: Plan = Plan.ATTACK
 
 var _was_enabled: bool = false
 var _move_think: float = 0.0
+## Okuma: saldırı türü -> tekrar sayısı (zamanla ve başka tür gelince azalır).
+## Türler: "air" havadan, "charged" güç biriktirilmiş, "move" boy hareketi, "ground" düz savuruş.
+signal read_player(kind: String)
+var _read: Dictionary = {}
+var _read_said: Dictionary = {}
+var _saw_swing: bool = false
+var _cur_kind: String = ""
+var _aa_think: float = 0.0
+## Rakip ne zamandır savunmada bekliyor (savunmaya gömülen oyuncuyu kırmak için).
+var _foe_guard_time: float = 0.0
 
 
 func _ready() -> void:
@@ -102,6 +116,23 @@ func get_state_name() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	_think(delta)
+	_air_balance()
+
+
+## Havadayken yön tuşu gövdeyi de döndürür: çok eğildiyse ters yöne basıp doğrul
+## (yoksa havada çevik boylar, örn. Peçenek, kendi kendine takla atıp yere sırtüstü düşüyordu).
+func _air_balance() -> void:
+	if not enabled or _me == null or _me.is_grounded or _me.is_down():
+		return
+	var tilt: float = wrapf(_me.rotation, -PI, PI)
+	if absf(tilt) > deg_to_rad(25.0):
+		_me.move_input = -signf(tilt)
+	elif signf(_me.move_input) == signf(_me.angular_velocity) and absf(_me.angular_velocity) > 3.0:
+		_me.move_input = 0.0
+
+
+func _think(delta: float) -> void:
 	if not enabled or _me == null or target == null or not is_instance_valid(target):
 		# Kapalıyken girdilere dokunma (oyun yöneticisi örn. G ile savunma verebilir);
 		# yalnızca kapandığı an bir kez temizle.
@@ -115,6 +146,9 @@ func _physics_process(delta: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_jump_cooldown = maxf(_jump_cooldown - delta, 0.0)
 	_move_think = maxf(_move_think - delta, 0.0)
+	_aa_think = maxf(_aa_think - delta, 0.0)
+	for k in _read:
+		_read[k] = maxf(float(_read[k]) - delta * 0.06, 0.0)
 	_state_time += delta
 	_me.aim_point = target.global_position
 
@@ -127,16 +161,44 @@ func _physics_process(delta: float) -> void:
 	var dist_x: float = absf(to_target.x)
 	var dir: float = signf(to_target.x) if to_target.x != 0.0 else 1.0
 
+	# Okuma: rakibin her yeni savuruşunu türüne göre say.
+	var attacking: bool = _target_is_attacking()
+	if attacking and not _saw_swing:
+		_note_attack(_attack_kind())
+	_saw_swing = attacking
+	var rd: float = _read_factor(_cur_kind) if attacking else 0.0
+
+	# Savunmaya gömülen rakip: savunması kırılınca hemen vur; uzun süre savunursa dolu güçle kır.
+	var foe_guarding: bool = target.has_method("is_guarding") and bool(target.call("is_guarding"))
+	_foe_guard_time = _foe_guard_time + delta if foe_guarding else maxf(_foe_guard_time - delta * 2.0, 0.0)
+	var foe_broken: bool = float(target.get("guard_cooldown")) > 0.0 and not target.is_down()
+	if foe_broken and dist_x < attack_range + 70.0 and state != State.ATTACK and not _me_swinging():
+		_start_attack(true)
+
+	# Okunan hava saldırısı: rakip havadan yaklaşırken önden karşıla.
+	if _aa_think <= 0.0 and not target.is_grounded and dist_x < attack_range + 90.0 and state != State.ATTACK \
+			and _cooldown <= 0.0 and to_target.y < -30.0:
+		_aa_think = 0.3
+		if _rng.randf() < _read_factor("air") * 0.8:
+			_start_attack(true)
+
+	# Okunan düz savuruş: rakip hazırlanırken (tepki beklemeden) savunmaya geç, çoğu zaman karşıla.
+	if attacking and _cur_kind == "ground" and state != State.ATTACK and state != State.DEFEND \
+			and dist_x < attack_range + 80.0 and _target_winding_up() and not _decided_block:
+		if _rng.randf() < _read_factor("ground") * 0.7:
+			_decided_block = true
+			_set_state(State.DEFEND)
+
 	# Savunma: rakip yakında savuruyorsa (tepki süresinden sonra, olasılıkla).
-	if _target_is_attacking() and to_target.length() < attack_range + 120.0 and state != State.ATTACK:
+	if attacking and to_target.length() < attack_range + 120.0 and state != State.ATTACK:
 		_threat_time += delta
-		if _threat_time >= reaction_time:
+		if _threat_time >= reaction_time * (1.0 - 0.45 * rd):
 			if not _decided_block:
 				_decided_block = true
 				var tm: Object = _me.get_meta("tribe_move") if _me.has_meta("tribe_move") else null
 				if tm and tm.call("ai_defense_ok", target) and _rng.randf() < move_chance * 1.5:
 					_me.move_pressed = true
-				elif _rng.randf() < block_chance:
+				elif _rng.randf() < block_chance + 0.4 * rd:
 					_set_state(State.DEFEND)
 				elif state != State.COUNTER and _rng.randf() < counter_chance:
 					_set_state(State.COUNTER)
@@ -145,7 +207,7 @@ func _physics_process(delta: float) -> void:
 		_decided_block = false
 		if state == State.DEFEND and _state_time > 0.15:
 			# Savuruşu karşıladı: çoğu zaman hemen karşı vurur.
-			if dist_x < attack_range + 40.0 and _rng.randf() < punish_chance:
+			if dist_x < attack_range + 40.0 and _rng.randf() < punish_chance + 0.3 * _read_factor(_cur_kind):
 				_start_attack(true)
 			else:
 				_set_state(State.OBSERVE)
@@ -254,7 +316,8 @@ func _start_attack(quick: bool = false) -> void:
 	_me.swing_pressed = true
 	_charge_left = _rng.randf_range(0.3, max_charge_time) if (not quick and _rng.randf() < charge_chance) else 0.0
 	# Rakip savunmada bekliyorsa: dolu güçle savunmasını kır.
-	if not quick and target.has_method("is_guarding") and target.call("is_guarding") and _rng.randf() < guard_break_chance:
+	var turtle: float = clampf((_foe_guard_time - 0.6) / 1.5, 0.0, 1.0) * clampf(learn_rate, 0.0, 1.5)
+	if not quick and target.has_method("is_guarding") and target.call("is_guarding") and _rng.randf() < guard_break_chance + turtle:
 		_charge_left = 1.2
 	if _charge_left > 0.0:
 		_me.swing_held = true
@@ -282,10 +345,12 @@ func _set_state(s: State, new_plan: bool = true) -> void:
 		state = s
 		_state_time = 0.0
 		if s == State.DEFEND:
-			_parry_try = _rng.randf() < parry_chance
+			_parry_try = _rng.randf() < parry_chance + 0.3 * _read_factor(_cur_kind)
 		if s == State.APPROACH and new_plan:
 			var r: float = _rng.randf()
-			if r < feint_chance:
+			if _foe_guard_time > 1.0:
+				_plan = Plan.ATTACK  # Savunmaya gömülene aldatma/havadan değil, dolu güçle kırıcı vuruş.
+			elif r < feint_chance:
 				_plan = Plan.FEINT
 			elif r < feint_chance + jump_attack_chance:
 				_plan = Plan.JUMP
@@ -301,3 +366,41 @@ func _clear_inputs() -> void:
 	_me.guard_held = false
 	_me.swing_held = false
 	_me.attack_held = false
+
+
+## Rakibin şu anki saldırısının türü.
+func _attack_kind() -> String:
+	var tm: Object = target.get_meta("tribe_move") if target.has_meta("tribe_move") else null
+	if tm and tm.call("is_active"):
+		return "move"
+	if not target.is_grounded:
+		return "air"
+	var s: Object = target.sword
+	if s and s.has_method("get_charge") and float(s.call("get_charge")) > 0.4:
+		return "charged"
+	return "ground"
+
+
+func _note_attack(kind: String) -> void:
+	_cur_kind = kind
+	for k in _read:
+		if k != kind:
+			_read[k] = float(_read[k]) * 0.6
+	_read[kind] = float(_read.get(kind, 0.0)) + 1.0
+	# İlk kez iyice okuduğunda söyler (her tür için bir kez).
+	if learn_rate > 0.0 and _read_factor(kind) >= 0.5 and not _read_said.has(kind):
+		_read_said[kind] = true
+		read_player.emit(kind)
+
+
+## 0..1: bu tür ne kadar okundu. 2 tekrardan sonra başlar, ~5 tekrarda tam.
+func _read_factor(kind: String) -> float:
+	if kind == "":
+		return 0.0
+	return clampf((float(_read.get(kind, 0.0)) - 1.5) / 3.0, 0.0, 1.0) * clampf(learn_rate, 0.0, 1.5)
+
+
+## Yeni raunt / yeni maç: okuma sıfırlanmaz (rakip seni hatırlar), yalnız söz tekrarlanmaz.
+func forget() -> void:
+	_read.clear()
+	_read_said.clear()

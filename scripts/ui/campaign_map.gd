@@ -94,7 +94,10 @@ func _update_info() -> void:
 		return
 	var m: Dictionary = Campaign.current_match()
 	var t := "[b][font_size=31]%s[/font_size][/b]\n" % m["title"]
-	t += tr("Rakip: [b]%s[/b]   ·   Tarzı: %s   ·   İlk [b]%d[/b] puan kazanır") % [m["name"], m["style_text"], m["points"]] + "\n"
+	var goal: String = tr("İlk [b]%d[/b] puan kazanır") % m["points"]
+	if int(m.get("rounds", 0)) > 0:
+		goal = tr("3 raunt, raunt [b]%d[/b] puan") % m["points"]
+	t += tr("Rakip: [b]%s[/b]   ·   Tarzı: %s") % [m["name"], m["style_text"]] + "   ·   " + goal + "\n"
 	if m.has("arena"):
 		t += tr("Arena: %s") % m["arena"] + "\n"
 		var rule: String = TribeRules.for_tribe(str(m.get("tribe_id", "")))
@@ -287,6 +290,8 @@ func _draw_node(c: Vector2, info: Dictionary, state: int, pulse: float, font: Fo
 	_grid.draw_string(font, Vector2(x, ty), nm, HORIZONTAL_ALIGNMENT_CENTER, COL_W, 19, col)
 	var kind: String = tr("Şampiyon") if info["kind"] == "champion" else (tr("Final") if final else tr("Öncü"))
 	var sub: String = "%s · %d %s" % [kind, info["points"], tr("puan")]
+	if int(info.get("rounds", 0)) > 0:
+		sub = "%s · %s" % [kind, tr("3 raunt")]
 	_grid.draw_string_outline(font, Vector2(x, ty + 19), sub, HORIZONTAL_ALIGNMENT_CENTER, COL_W, 14, 3, Color(0, 0, 0, 0.8))
 	_grid.draw_string(font, Vector2(x, ty + 19), sub, HORIZONTAL_ALIGNMENT_CENTER, COL_W, 14, Color(col, 0.75))
 

@@ -240,6 +240,14 @@ func is_swinging_or_just_struck(frames: int = 12) -> bool:
 	return is_swinging() or Engine.get_physics_frames() - _strike_end_frame <= frames
 
 
+## Vuruş evresinde mi (hazırlık ya da güç biriktirme değil) ya da vuruş az önce mi bitti.
+func is_striking(frames: int = 8) -> bool:
+	# attack_held: eski elle savuruş kipi (oyunda kullanılmıyor, kılıç testi için) de vuruş sayılır.
+	if owner_body and owner_body.get("attack_held") == true:
+		return true
+	return (is_swinging() and _swing_striking) or Engine.get_physics_frames() - _strike_end_frame <= frames
+
+
 ## Savuruşu iptal eder (blok kilidi, parry).
 func cancel_swing() -> void:
 	_swing_time = -1.0
@@ -536,6 +544,13 @@ func _on_body_entered(body: Node) -> void:
 		return  # Hafif dokunma: vuruş değil.
 	_last_hit_time[id] = now
 	var point: Vector2 = _contact_point_on(limb if limb else body as Node2D)
+	# Savrulmayan kılıç (boşta ya da savunmada tutulan, hazırlıkta bekleyen) vuruş sayılmaz:
+	# üstüne koşan rakibi yalnızca hafifçe iter, dengesini bozmaz, puan/sersemletme yok.
+	if body.has_method("is_down") and not is_striking() and not is_special_swing():
+		if body is RigidBody2D:
+			var away: Vector2 = Vector2(signf((body as Node2D).global_position.x - global_position.x), -0.1).normalized()
+			(body as RigidBody2D).call_deferred("apply_central_impulse", away * minf(speed, 260.0) * 0.35 * (body as RigidBody2D).mass)
+		return
 	if body is RigidBody2D and body.get("power_shield") != "dome":
 		var target := body as RigidBody2D
 		var dir: Vector2 = (rel_vel.normalized() + Vector2.UP * knockback_lift).normalized()
