@@ -1,0 +1,291 @@
+{
+ "durum": "ONAYLI, Efecan 2026-12-30 (TR). İngilizce: atisma_en.txt",
+ "sira": [
+  "r1=rakip",
+  "k1=Kayra",
+  "r2=rakip",
+  "k2=Kayra"
+ ],
+ "boylar": [
+  {
+   "id": "pecenek",
+   "ad": "Peçenekler",
+   "sampiyon": "Kangar Alp",
+   "tarz": "Akıncı ve ırmak insanı. Hızlı konuşur, alay eder, her sözü suya bağlar.",
+   "once": {
+    "r1": "Kangar ne demek, bilir misin? Yiğit demek. Senin adını soran bile olmadı!",
+    "k1": "Dövüş bitsin, bir daha unutamayacaksın.",
+    "r2": "Taşkın ırmağın da geçidi olur derler. Geçit benim. Geç de görelim!",
+    "k2": "Kıyıda bekleyen ben değilim. Sıkı tutun!"
+   },
+   "ic": {
+    "vurdun1": "Islattın, boğamadın!",
+    "vurdun2": "Bu mu? Saz bile sert çarpar!",
+    "vurdu1": "Su seni aldı bile!",
+    "vurdu2": "Daha kıyıda boğuldun!",
+    "sen_onde": "Dalga çekilir, yine gelir!",
+    "o_onde": "Yüzme bilmeyen ırmağa girmez!",
+    "raunt_sen": "Bir kıyı senin. Karşısı benim!",
+    "raunt_o": "Akıntı aldı seni. Kalk, boğulma!",
+    "tekrar": "Aynı yerden iki kez geçirmem!",
+    "evre2": "Arabaları çevirin! Akın şimdi!"
+   },
+   "kazaninca": "Kangar adı bugün sana da yakıştı kardeşim. Irmak da arkanda, biz de!",
+   "kaybedince": "Kara Tolun'u yenecek olan bu mu? Daha ırmağı geçemedin. Kalk, Umay karşı kıyıda!",
+   "oncu": [
+    {
+     "rakip": "Kangar Alp'i mi istiyorsun? Önce ayağın suya değsin!",
+     "kayra": "Suyu geçerim. Sen kenara çekil."
+    },
+    {
+     "rakip": "Benim okum bitmez, senin nefesin biter!",
+     "kayra": "Nefesim sana da yeter, ona da."
+    },
+    {
+     "rakip": "Bu sal çürük taşımaz!",
+     "kayra": "O zaman sen in."
+    }
+   ]
+  },
+  {
+   "id": "uygur",
+   "ad": "Uygurlar",
+   "sampiyon": "Bitig Er",
+   "tarz": "Kâtip savaşçı. Bağırmaz; sakin sakin, kalemle iğneler.",
+   "once": {
+    "r1": "Adını deftere yazdım, yanını boş bıraktım. “Yenildi” sözü tam sığıyor.",
+    "k1": "Kalemi bırak Bitig Er. Bunu kılıçla yazacağız.",
+    "r2": "Atalar demiş: Övünen, donunu kirletir. Yedeğini getirdin mi?",
+    "k2": "Sen yaz yeter. Birazdan sileceksin."
+   },
+   "ic": {
+    "vurdun1": "Bir çizik. Mürekkep bile akmadı!",
+    "vurdun2": "Güzel harf. Cümle kuramadın!",
+    "vurdu1": "Noktayı koydum!",
+    "vurdu2": "Bunu kalın yazdım, okursun!",
+    "sen_onde": "Acele yazan çok siler!",
+    "o_onde": "Sayfa bitiyor, adın hâlâ yok!",
+    "raunt_sen": "Bir satır senin. Defter benim!",
+    "raunt_o": "Yazdım: Kayra düştü. Sil hadi!",
+    "tekrar": "Bunu okudum. Sayfayı çevir!",
+    "evre2": "Kalemi bıraktım. Kılıç yazsın!"
+   },
+   "kazaninca": "Boş bıraktığım yere “yendi” yazdım. Bu sayfayı torunların okuyacak kardeşim.",
+   "kaybedince": "Kara Tolun bu sayfayı okusa gülmekten ölür, sana iş kalmaz. Kalk, baştan yazalım!",
+   "oncu": [
+    {
+     "rakip": "Kapıda adını sordular. “Yenilecek olan” dedim!",
+     "kayra": "Çıkarken bir daha sorsunlar."
+    },
+    {
+     "rakip": "Feneri sana tuttum. Düşeceğin yeri gör diye!",
+     "kayra": "İyi tut. Birazdan sana lazım olacak."
+    },
+    {
+     "rakip": "Bitig Er sana yarım satır ayırdı!",
+     "kayra": "“Yendi” yazmaya yarım satır bile çok."
+    }
+   ]
+  },
+  {
+   "id": "kipcak",
+   "ad": "Kıpçaklar",
+   "sampiyon": "Kurtbay",
+   "tarz": "Gür sesli bozkır kurdu. En kaba, en neşeli alay onda. “Hah!” diye güler.",
+   "once": {
+    "r1": "Bozkırda kurt ulusa, evdeki itin yüreği sızlar. Seninki sızladı mı Kayra?",
+    "k1": "Sızlamadı. Ulumayı bırak da ısır Kurtbay!",
+    "r2": "Hah! Balballar bile senden sıkı duruyor. Bari onlar kadar ayakta kal!",
+    "k2": "Taşların iyi baksın. Birazdan yere serilen sen olacaksın."
+   },
+   "ic": {
+    "vurdun1": "Maskem bile kıpırdamadı!",
+    "vurdun2": "Hah! Kaşındım, sağ ol!",
+    "vurdu1": "Balbal gibi dikilme!",
+    "vurdu2": "Hah! Taş bile geç devrilir!",
+    "sen_onde": "Kurdu kızdırdın. İyi yaptın!",
+    "o_onde": "Bozkır yumuşağı yutar!",
+    "raunt_sen": "Dişini gösterdin. Şimdi ısır!",
+    "raunt_o": "Uludum, yattın! Kalk!",
+    "tekrar": "Kurt aynı tuzağa iki kez basmaz!",
+    "evre2": "Maskeyi indirdim. Şimdi kork!"
+   },
+   "kazaninca": "Hah! Kadehi doldurun! Bugünden sonra kan kardeşimsin Kayra!",
+   "kaybedince": "Hah! Kara Tolun'a gidiyormuş! Seni görse atından bile inmez. Kalk, dişini göster!",
+   "oncu": [
+    {
+     "rakip": "Kurtbay aç. Sana sıra gelmeden ben doyarım!",
+     "kayra": "Dişine göre değilim."
+    },
+    {
+     "rakip": "Rüzgâr esti, sallandın. Ben vurunca ne olacak?",
+     "kayra": "Vur da ikimiz de görelim."
+    },
+    {
+     "rakip": "Şu balbalı görüyor musun? Senden çok kıpırdıyor!",
+     "kayra": "Yanına bir tane daha dikeriz."
+    }
+   ]
+  },
+  {
+   "id": "hun",
+   "ad": "Hunlar",
+   "sampiyon": "Dağbars",
+   "tarz": "Atlı ordugâhın ağır eli. Az konuşur, tepeden bakar, her şeyi at ile ölçer.",
+   "once": {
+    "r1": "Atalarımız at sırtında yer, at sırtında uyurdu. Sen iki ayağının üstünde duramıyorsun!",
+    "k1": "İn o attan Dağbars. Kimin duracağını davul söylesin.",
+    "r2": "Üzengisiz at süren bileği gördün mü? Göreceksin. Yerden daha da büyük görünür!",
+    "k2": "Ben yerden bakmam. Yere baktırırım."
+   },
+   "ic": {
+    "vurdun1": "Dörtnala gel! Bu tırıstı!",
+    "vurdun2": "Kımıldadım mı? Kımıldamadım!",
+    "vurdu1": "Toynak yedin, toynak!",
+    "vurdu2": "Attan düşmüş gibisin!",
+    "sen_onde": "Dağıldım sandın. Dönüyorum!",
+    "o_onde": "Tay bile senden zor yıkılır!",
+    "raunt_sen": "Eyerden attın. Bindim yine!",
+    "raunt_o": "Yere alıştın. Kalk, alp ol!",
+    "tekrar": "Bu oku gördüm. Başkasını at!",
+    "evre2": "Eyeri sıktım. Asıl akın bu!"
+   },
+   "kazaninca": "Altın kadeh beylerin olsun. Ben tahta kupamı seninle paylaşırım, kardeşim!",
+   "kaybedince": "Kara Tolun dörtnala gelir, sen yürürken düşüyorsun. Umay'a böyle mi yetişeceksin?",
+   "oncu": [
+    {
+     "rakip": "Atın nerede? O da mı senden umudu kesti?",
+     "kayra": "Atım dinleniyor. Sana ben yeterim."
+    },
+    {
+     "rakip": "Dağbars'a gidecek adamın eli titremez!",
+     "kayra": "Titreyen davul. Az sonra anlarsın."
+    },
+    {
+     "rakip": "Obanın çocukları eyerde senden sağlam oturur!",
+     "kayra": "Oturmaya gelmedim."
+    }
+   ]
+  },
+  {
+   "id": "karluk",
+   "ad": "Karluklar",
+   "sampiyon": "Aybike",
+   "tarz": "Kalenin sahibi, yabgu soyundan. Soğuk, gururlu, kısa keser.",
+   "once": {
+    "r1": "Bir kına iki kılıç sığmaz. Bu geçide de ikimiz sığmayız. Fazla olan sensin!",
+    "k1": "Kını sen getir Aybike. Kılıç bende.",
+    "r2": "Yiğit savaşta, bilge mecliste belli olur. Ben sende ikisini de göremedim!",
+    "k2": "Kapıyı aç da yakından bak."
+   },
+   "ic": {
+    "vurdun1": "Sıva döküldü. Duvar ayakta!",
+    "vurdun2": "Kapıyı çaldın. Açan yok!",
+    "vurdu1": "Duvara tosladın!",
+    "vurdu2": "Dağa kafa atılmaz!",
+    "sen_onde": "Kale bir taşla düşmez!",
+    "o_onde": "Kapıda kaldın. Üşürsün!",
+    "raunt_sen": "Dış kapı senin. İç kale benim!",
+    "raunt_o": "Kapı kapandı. Kır da gel!",
+    "tekrar": "O gediği kapattım. Başka ara!",
+    "evre2": "Savunma bitti. Ben çıkıyorum!"
+   },
+   "kazaninca": "Bu kapı zorla hiç açılmadı, yiğide açıldı. Kalem artık senin de kalen, kardeşim.",
+   "kaybedince": "Daha benim kapımı açamadın. Umay'ı bu kolla mı kurtaracaksın? Kalk, yine vur!",
+   "oncu": [
+    {
+     "rakip": "Kalenin ilk kapısı benim. Tıklatma, kırabiliyorsan kır!",
+     "kayra": "Menteşeni sıkı tut."
+    },
+    {
+     "rakip": "Bu geçitte nefesi yetmeyen geri yuvarlanır!",
+     "kayra": "Yuvarlanan sen olma da."
+    },
+    {
+     "rakip": "Aybike sana bakmadı bile. Bana “Süpür” dedi!",
+     "kayra": "Süpürgen elindeyse başla."
+    }
+   ]
+  },
+  {
+   "id": "gokturk",
+   "ad": "Göktürkler",
+   "sampiyon": "Işbara Alp",
+   "tarz": "Yazıt gibi konuşur: ağır, törenli, sözü Orhun taşlarından alır.",
+   "once": {
+    "r1": "Taşta yazar: Yufka olanı delmek kolaydır, ince olanı kırmak kolay. Seni görünce aklıma geldi!",
+    "k1": "Devamını da oku Işbara Alp: Kalınlaşanı delmek zordur.",
+    "r2": "Atalarımız dizliye diz çöktürdü, başlıya baş eğdirdi. O ataların torunuysan göster!",
+    "k2": "Torunuyum. Bu diz kimseye çökmez!"
+   },
+   "ic": {
+    "vurdun1": "Taş çizilir, yazı silinmez!",
+    "vurdun2": "Bunu taşa yazmazlar!",
+    "vurdu1": "Ata torunu diz çökmez, kalk!",
+    "vurdu2": "Kurt gibi gel, koyun gibi değil!",
+    "sen_onde": "Gece uyumam, gündüz oturmam!",
+    "o_onde": "Böyle ad taşa kazınmaz!",
+    "raunt_sen": "Gök çökmedi, yer delinmedi!",
+    "raunt_o": "Başın eğildi. Kaldır onu!",
+    "tekrar": "Bu izi sürdüm. Sonunu bilirim!",
+    "evre2": "Tuğu kaldırın! Kurt uyandı!"
+   },
+   "kazaninca": "Üstte gök, altta yer tanığım olsun: Bugün diz çöken yok, kardeş kazanan var!",
+   "kaybedince": "Titre ve kendine dön, Kayra! Kara Tolun bu hâlini görse sevinir. Kalk, sevindirme!",
+   "oncu": [
+    {
+     "rakip": "Bu taşlarda çok ad var. Seninkini aradım, yok!",
+     "kayra": "Yer bırakın. Az kaldı."
+    },
+    {
+     "rakip": "Kurt sürüsüne koyun postuyla mı geldin?",
+     "kayra": "Postu dövüşten sonra sayarız."
+    },
+    {
+     "rakip": "Işbara Alp seni sordu. “Daha ayakta mı?” dedi!",
+     "kayra": "Ayaktayım. Git, söyle."
+    }
+   ]
+  },
+  {
+   "id": "selcuklu",
+   "ad": "Selçuklular",
+   "sampiyon": "Ilgaz Bey",
+   "tarz": "Kervan yolunun beyi, son şampiyon. Kibar başlar, en ağır lafı en sona saklar.",
+   "once": {
+    "r1": "Uzak yerin haberini kervan getirir. Seninki geldi: “Kayra yolda düşe kalka geliyormuş!”",
+    "k1": "Dönüşte yenisini götürsün: Ilgaz Bey'i yere seren biri varmış.",
+    "r2": "Atımın kuyruğunu bağladım, dönüş yok! Sen hâlâ arkandaki yola bakıyorsun!",
+    "k2": "Geri dönmeye gelmedim. Umay ileride."
+   },
+   "ic": {
+    "vurdun1": "Çakırın tüyü bile kopmadı!",
+    "vurdun2": "Gürz bekledim, çakıl geldi!",
+    "vurdu1": "Kanadın var, uçamıyorsun!",
+    "vurdu2": "Çakır daldı, sen baktın!",
+    "sen_onde": "Çekildim sandın. Pusudasın!",
+    "o_onde": "Acele eden, kuş tutamaz!",
+    "raunt_sen": "Önden git. Pusu ileride!",
+    "raunt_o": "Toz yuttun. Silkelen, kalk!",
+    "tekrar": "Aynı yoldan gelen pusuya düşer!",
+    "evre2": "Çakırı saldım. Şimdi kaç!"
+   },
+   "kazaninca": "Bu haberi kervanlar yedi boya taşısın: Kayra geldi, hepimizin kardeşi geldi!",
+   "kaybedince": "Kara Tolun seni böyle görse kılıç çekmeye üşenir. Kalk, önce beni geç!",
+   "oncu": [
+    {
+     "rakip": "Kervan geçti, sen hâlâ tozunu yutuyorsun!",
+     "kayra": "Tozu kaldıran benim."
+    },
+    {
+     "rakip": "Çakır kuşu serçeye dalmaz. Seni bana bıraktılar!",
+     "kayra": "Yanlış kuşa denk geldin."
+    },
+    {
+     "rakip": "Han kapısı açık. Yorulduysan gir, yat!",
+     "kayra": "Yatağı kendine hazırla."
+    }
+   ]
+  }
+ ]
+}
