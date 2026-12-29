@@ -74,6 +74,7 @@ const READ_LINES := {
 	"charged": "O ağır vuruşu ta uzaktan gördüm.",
 	"move": "Aynı oyunu bir daha mı deneyeceksin?",
 	"ground": "Hep aynı yerden vuruyorsun.",
+	"feint": "Sahte hamleni artık yemem!",
 }
 ## Maç öncesi atışma: sırayla okunur, bir tuşla geçilir; bitince geri sayım başlar.
 var _pretalk: Array = []          # [ad, söz, renk]
@@ -178,6 +179,13 @@ func _ready() -> void:
 	_round_wins = {player: 0, enemy: 0}
 	_match_pts = {player: 0, enemy: 0}
 	_apply_ai()
+	# Sahte hamle: kılıcın üstünde kısa yazı.
+	for f in [player, enemy]:
+		var sw: Object = f.get("sword")
+		if sw and sw.has_signal("feinted"):
+			sw.connect("feinted", func() -> void:
+				if is_instance_valid(f):
+					feedback.call("_float_text", f.global_position + Vector2(0, -150), tr("SAHTE HAMLE"), Color(0.85, 0.9, 1.0), 28))
 	# Rakip, oyuncunun tekrar ettiği saldırıyı okuyunca söyler (enemy_ai.gd "okuma").
 	if ai.has_signal("read_player"):
 		ai.connect("read_player", _on_ai_read)
@@ -258,7 +266,8 @@ func _ready() -> void:
 	for f in [player, enemy]:
 		var oh := Overhead.new()
 		oh.fighter = f
-		oh.show_poise = combat.uses_poise()
+		# Denge çubuğu: puanlı maçta savunma dengesini gösterir (savunmada erir).
+		oh.show_poise = combat.uses_poise() or combat.guard_drain_enabled
 		if f == player:
 			oh.tag = "SEN"
 			oh.tag_color = Color(1.0, 0.85, 0.3)
@@ -735,7 +744,7 @@ func _process(delta: float) -> void:
 	if combat.rule != "":
 		rule += " · %s: %s" % [tr(TribeRules.title(combat.rule)), tr(TribeRules.text(combat.rule))]
 	rule += "\n"
-	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
+	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + tr("Sahte hamle: savururken savun") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
 	if _campaign:
 		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win + keys
 		return

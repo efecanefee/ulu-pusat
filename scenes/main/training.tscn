@@ -45,6 +45,7 @@ position = Vector2(960, 540)
 
 [node name="CombatSystem" type="Node" parent="."]
 script = ExtResource("7_combat")
+guard_drain_enabled = false
 knockdowns_to_win = 9999
 
 [node name="HitFeedback" type="Node" parent="."]
