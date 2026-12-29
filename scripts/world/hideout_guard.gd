@@ -13,6 +13,7 @@ const FAR := 11.0                  # ışıktaki, ayaktaki birini gördüğü uz
 const DARK := 0.62                 # karanlıkta görüş payı
 const LOW := 0.62                  # çömelmişken görüş payı
 const CONE := 0.92                 # görüş açısının yarısı (radyan)
+const DOZE := 0.55                 # uyuklayanın görüş payı
 const TOUCH := 1.3                 # bu kadar yakında, önündeyse her hâlde görür
 const RUN_NOISE := 8.0
 const WALK_NOISE := 3.0
@@ -116,7 +117,7 @@ func notice(who: CharacterBody3D, lit: float) -> float:
 		heard = 0.9
 	elif pace > 0.5 and not who.low and dist < WALK_NOISE:
 		heard = 0.6
-	var reach: float = FAR * lerpf(DARK, 1.0, lit) * (LOW if who.low else 1.0)
+	var reach: float = FAR * lerpf(DARK, 1.0, lit) * (LOW if who.low else 1.0) * (DOZE if def.has("doze") and doubt < DOUBT else 1.0)
 	if dist > maxf(reach, TOUCH) or facing().dot(flat / maxf(dist, 0.01)) < cos(CONE):
 		return heard
 	var ray := PhysicsRayQueryParameters3D.create(eye, chest, 1)
@@ -141,13 +142,13 @@ func live(delta: float, who: CharacterBody3D, lit: float) -> void:
 	if rate > 0.0 and doubt >= DOUBT:
 		_spot = who.global_position
 		if _look <= 0.0:
-			say(Lines.NOTICE[randi() % Lines.NOTICE.size()])
+			say(Lines.NOTICE)
 		_look = 2.6
 	elif _look > 0.0:
 		_look -= delta
 		if _look <= 0.0:
-			say(Lines.CALM[randi() % Lines.CALM.size()])
-	_mark.visible = doubt > 0.04
+			say(Lines.CALM)
+	_mark.visible = doubt > 0.04 and _show <= 0.0                  # söz söylerken yazıyla üst üste binmesin
 	_mark.text = "!" if doubt >= 1.0 else "?"
 	_mark.modulate = Color(1.0, 0.95, 0.75).lerp(Color(1.0, 0.25, 0.1), doubt)
 	_mark.modulate.a = clampf(doubt * 4.0, 0.0, 1.0)
@@ -172,6 +173,8 @@ func _move(delta: float) -> void:
 			_yaw = atan2(d.x, d.z)
 			body.look.target = _spot + Vector3(0, 1.2, 0)
 		return
+	if def.has("doze"):                                            # başı önüne düşer
+		body.look.target = global_position + global_basis.z * 0.9
 	if def.has("path"):
 		var path: Array = def["path"]
 		var d: Vector3 = Villager.at(path[_next][0], path[_next][1]) - position
@@ -204,7 +207,7 @@ func faint() -> void:
 	body.look.target = Vector3.INF
 	body.set_process(false)
 	body.player.speed_scale = 1.0
-	body.player.play("bayil", 0.2)
+	body.player.play("sn/bayil", 0.2)
 	await get_tree().create_timer(1.7).timeout
 	out = true
 
@@ -212,4 +215,4 @@ func faint() -> void:
 func point() -> void:
 	body.speed = 0.0
 	if def.get("idle", "dur") != "otur":
-		body.gesture("goster")
+		body.gesture("sn/goster")

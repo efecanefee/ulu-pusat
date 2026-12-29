@@ -3,6 +3,8 @@ extends RefCounted
 ## Kodla yazılır ve kişinin kendi iskelet ölçüsüne göre kurulur (ayaklar kaymaz, yere gömülmez).
 ## Kemiklerin duruş eksenleri dünya eksenleridir: x sol, y yukarı, z ileri (kaynak/insan/anim.py ile aynı).
 
+## Oynatırken adların başına "sn/" gelir: sn/comel, sn/comel_yuru, sn/bayilt, sn/bayil, sn/goster.
+
 const FPS := 24
 const STEP := 0.34                 # çömelerek adımın yarısı (m)
 const STEP_TIME := 0.90            # folk_body.WALK_SPEED ile aynı hıza denk gelir
@@ -14,9 +16,10 @@ var _hip: float
 
 
 static func teach(sk: Skeleton3D, p: AnimationPlayer) -> void:
-	var lib: AnimationLibrary = p.get_animation_library("")
-	if lib.has_animation("comel"):
+	if p.has_animation_library("sn"):
 		return
+	var lib := AnimationLibrary.new()              # modelin kendi kitaplığı ortaktır: oraya eklenirse başkası döngüye alır
+	p.add_animation_library("sn", lib)
 	var m := new()
 	m._sk = sk
 	for i in sk.get_bone_count():

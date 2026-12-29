@@ -12,8 +12,8 @@ var locked: bool = false                 # konuşurken true: karakter durur
 var low: bool = false:                   # çömelmiş (sığınak baskını): yavaş, alçak ve sessiz
 	set(v):
 		low = v
-		body.idle = "comel" if v else "dur"
-		body.walk = "comel_yuru" if v else "yuru"
+		body.idle = "sn/comel" if v else "dur"
+		body.walk = "sn/comel_yuru" if v else "yuru"
 var test_run: bool = false
 var test_input: Vector2 = Vector2.ZERO   # otomatik testler için (kameraya göre x sağ, y ileri)
 var yaw: float = 0.0

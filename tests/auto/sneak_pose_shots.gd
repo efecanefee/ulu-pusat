@@ -56,7 +56,7 @@ func _run() -> void:
 			Sneak.teach(f.skeleton(), f.player)
 			f.position.z = (COUNT * 0.5 - 0.5 - i) * 1.35
 			f.set_process(false)
-			var a: String = n.get_slice(":", 1)
+			var a: String = ("sn/" if n.get_slice(":", 1) in ["comel", "comel_yuru", "bayilt", "bayil", "goster"] else "") + n.get_slice(":", 1)
 			f.player.play(a, 0.0)
 			f.player.seek(f.player.get_animation(a).length * (float(i) / (COUNT if f.player.get_animation(a).loop_mode else COUNT - 1)), true)
 			f.player.pause()

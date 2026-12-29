@@ -16,6 +16,7 @@ const Journey := preload("res://scripts/world/journey.gd")
 const Life := preload("res://scripts/world/village_life.gd")
 const Company := preload("res://scripts/world/village_company.gd")
 const Errand := preload("res://scripts/world/move_errand.gd")
+const Raid := preload("res://scripts/world/raid_errand.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 const WARM := Color(1.0, 0.65, 0.36)
 
@@ -61,6 +62,7 @@ var env: Environment
 var life: Life
 var company: Company                    # Serhan ve Efehan
 var errand: Errand                      # keşif görevi: Yan Kayış
+var raid: Raid                          # Serhan'ın önerdiği sığınak baskını
 var moon: DirectionalLight3D
 var lamps: Array = []
 var mirror: Mirror
@@ -125,6 +127,9 @@ func _ready() -> void:
 	errand = Errand.new()
 	add_child(errand)
 	errand.build(self)
+	raid = Raid.new()
+	add_child(raid)
+	raid.build(self)
 	if errand.restore():                    # 2D talimden dönüldü
 		talk.clues(clues.size(), clue_total())
 	else:
@@ -156,7 +161,7 @@ func apply_quality(level: int = -1) -> void:
 
 
 func clue_total() -> int:
-	return FOLK.filter(func(f: Dictionary) -> bool: return f.has("clue")).size() + int(Journey.helped)
+	return FOLK.filter(func(f: Dictionary) -> bool: return f.has("clue")).size() + int(Journey.helped) + int(clues.has("tugcu"))
 
 
 func _sky_and_light() -> void:
@@ -472,7 +477,7 @@ func _look_around() -> void:
 			_near = f
 	var g: Vector3 = player.global_position - at(0.6, 13.0)
 	var there: bool = absf(g.x) < 1.6 and absf(g.z) < 2.6
-	if there and company.settled(_near):       # söyleyeceğini söyledi: kapıya geçilsin
+	if there and company.settled(_near) and not raid.waiting():       # söyleyeceğini söyledi: kapıya geçilsin
 		_near = {}
 	_at_gate = _near.is_empty() and there
 	if not _near.is_empty():
@@ -492,7 +497,7 @@ func use() -> void:
 	elif talk.active:
 		talk.advance()
 	elif not _near.is_empty():
-		if not company.pick_lines(_near):        # uzun sözü bitti: baş üstünde kısa bir söz söyler
+		if not raid.pick_lines(_near) and not company.pick_lines(_near):        # uzun sözü bitti: baş üstünde kısa bir söz söyler
 			return
 		errand.pick_lines(_near)
 		_begin(_near)
@@ -526,12 +531,13 @@ func _talk_done() -> void:
 		arena_entered.emit()
 		_leave()
 		return
-	company.spoke(d)
+	if not raid.busy():
+		company.spoke(d)
 	var fresh: bool = d.has("clue") and not clues.has(d["id"])
 	if fresh:
 		clues[d["id"]] = true
 		talk.clues(clues.size(), clue_total())
-	if not errand.spoke(d) and fresh:
+	if not raid.spoke(d) and not errand.spoke(d) and fresh:
 		talk.toast(d["clue"])
 
 

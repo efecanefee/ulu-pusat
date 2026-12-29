@@ -15,6 +15,15 @@ const PAGES := {
 		"does": "Sen vururken yana kayar. O an kılıç ona değmez. Arkanda biter.",
 		"weak": "Kayışı bitince kısa bir an ne vurabilir ne savunabilir.",
 		"answer": "Önce boşa vur, kaysın. Sonra hemen dön ve vur.",
+		"note": "Maçta mavi dönen ok: kayabilir. Altın yıldızlar: açık, vur.",
+	},
+	"karsi_durus": {                       # Bitig Er'in özel gücü: sığınak baskınındaki tuğcu anlatır
+		"tribe": "",
+		"title": "Karşı Duruş",
+		"does": "Bitig Er mavi ışıkla bekler. Yarım vurursan yana kayar, seni sersemletir.",
+		"weak": "Tam gerilmiş vuruş duruşunu bozar.",
+		"answer": "Ya sonuna kadar ger ya da hiç vurma, duruşu bitene kadar bekle.",
+		"note": "Bunu kafesten çıkardığın tuğcu anlattı.",
 	},
 }
 

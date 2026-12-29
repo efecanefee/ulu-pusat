@@ -35,6 +35,7 @@ var stage: int = 0
 var heard: Dictionary = {}
 var page: Control
 var _asked: bool = false
+var _asking: bool = false             # talim sorusu ekranda
 var _run: Dictionary = {}             # çocuğun Kayra'nın arkasına dolanışı
 
 
@@ -82,6 +83,7 @@ func spoke(d: Dictionary) -> bool:
 				return true
 			2:
 				_asked = true
+				_asking = true
 				village.player.locked = true
 				village.talk.ask("Kâtip", ASK, ["Talime çık", "Sonra"])
 				return true
@@ -100,6 +102,9 @@ func spoke(d: Dictionary) -> bool:
 
 
 func _chosen(i: int) -> void:
+	if not _asking:
+		return
+	_asking = false
 	village.player.locked = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -162,10 +167,10 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- defter sayfası
 
-func open_page() -> void:
+func open_page(kind: String = KIND) -> void:
 	if page:
 		return
-	var p: Dictionary = MoveQuest.PAGES[KIND]
+	var p: Dictionary = MoveQuest.PAGES[kind]
 	page = Control.new()
 	page.position = Vector2(510, 170)
 	page.size = Vector2(900, 700)
@@ -177,7 +182,7 @@ func open_page() -> void:
 		_ink(tr(part[0]), y, 32, false, Color(0.55, 0.16, 0.08))
 		_ink(tr(part[1]), y + 42.0, 32)
 		y += 142.0
-	_ink(tr("Maçta mavi dönen ok: kayabilir. Altın yıldızlar: açık, vur."), 602.0, 26, true, Color(0.36, 0.25, 0.14))
+	_ink(tr(p["note"]), 602.0, 26, true, Color(0.36, 0.25, 0.14))
 	village.player.locked = true
 	village.talk.hint("E: Defteri kapat")
 
@@ -204,6 +209,8 @@ func _ink(text: String, y: float, font: int, center: bool = false, col: Color = 
 
 
 func _paper() -> void:
+	if page == null:
+		return
 	var r := Rect2(Vector2.ZERO, page.size)
 	page.draw_rect(Rect2(r.position + Vector2(10, 14), r.size), Color(0, 0, 0, 0.45))
 	page.draw_rect(r, Color(0.86, 0.76, 0.57))
