@@ -5,4 +5,5 @@ extends RefCounted
 ## bunun üstüne çarpılır. Menüler etkilenmez.
 ## Kullanım: const GameSpeed := preload("res://scripts/managers/game_speed.gd"); GameSpeed.SCALE
 
-const SCALE := 0.85
+## 2026-12-29 Efecan: "oyun hızı baya hızlı" → 0.85 → 0.75.
+const SCALE := 0.75
