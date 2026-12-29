@@ -4,6 +4,7 @@ extends RefCounted
 const ROAD := "res://scenes/world/caravan_road.tscn"
 const CAMP := "res://scenes/world/camp.tscn"
 const VILLAGE := "res://scenes/world/uygur_village.tscn"
+const TRAIL := "res://scenes/world/trail.tscn"
 const HIDEOUT := "res://scenes/world/hideout.tscn"
 const DUEL := "res://scenes/main/hideout_duel.tscn"
 const CARAVAN_CLUE := "Bitig Er karşı duruşa geçince ona vurma: darben sana döner."
@@ -12,6 +13,7 @@ static var by_road: bool = false        # köye yoldan mı gelindi
 static var helped: bool = false         # kervancıya yardım edildi mi
 static var village: Dictionary = {}     # 2D talime gidip dönerken köyün durumu (move_errand.gd)
 static var raid_caught: bool = false    # baskında yakalanıldı mı (düelloyu etkiler)
+static var raid_tracks: int = 0         # iz sürerken doğru okunan durak sayısı (0-3), baskının başlangıcını belirler
 static var raid_back: bool = false      # baskın kazanıldı, köyde anlatılacak
 
 
@@ -21,6 +23,7 @@ static func reset() -> void:
 	village = {}
 	raid_caught = false
 	raid_back = false
+	raid_tracks = 0
 
 
 ## Sığınak baskını daha önce kazanıldı mı (kayıtlı).

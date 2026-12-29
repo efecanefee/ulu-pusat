@@ -8,13 +8,31 @@ const BEARER := "Emir"
 const CHIEF := "Reis"
 
 # --- Köyde öneri ---
-const OFFER := [[SERHAN, "Sadık kanyonda bir kamp bulmuş. Ateşi küçük, nöbetçisi çok."], ["Kayra", "Kara Tamgalılar mı?"], [SERHAN, "Onlar. Kafeste de biri var. Yaşıyor."],
+const OFFER := [[SERHAN, "Sadık kanyonda taze iz bulmuş. Bir de araba tekeri."], ["Kayra", "Kara Tamgalılar mı?"], [SERHAN, "Onlar. Arabanın yanında yalın ayak izi var. Birini götürüyorlar."],
 	["Kayra", "Kaç kişi gidiyoruz?"]]
 const ASK := "Üç. Fazlasını duyarlar. Yol senin, karar senin."
 const GO := "Gidelim"
 const LATER := "Sonra"
 const YES := [[SERHAN, "Atın nalına keçe sar. Çanımı nasıl susturduysam öyle."]]
-const NO := "Buradayım. Ama o kafes uzun süre beklemez."
+const NO := "Buradayım. Ama o iz sabaha kalmaz."
+
+# --- İz sürme (trail.gd) ---
+const TRAIL := [[SCOUT, "İzlere basma."], ["Kayra", "Ne arıyorum?"]]
+const TRAIL_ASK := "Arama. Bak."
+const TRAIL_GO := "Bakayım"
+const TRAIL_SKIP := "Sen götür"
+## Soru, seçenekler, doğruysa, yanlışsa
+const HORSES := ["Kaç at?", ["Dört", "Beş", "Altı"], "Beş. Birinin nalı kırık.", "Beş. Kırık nalı iki kere saydın."]
+const FRESH := ["Rüzgâr izi yer. Hangisi doymamış?", ["Soldaki", "Sağdaki", "İkisi de"], "Bu gece geçmişler.", "O dünün izi. İçi kum dolmuş."]
+const FORK := "Kafes atın sırtında gitmez."
+const FORK_RIGHT := "Duman kokusu. Yaklaştık."
+const FORK_WRONG := "Burada yalnız atlar var. Dön."
+const SIDE_WAY := "Yanda bir geçit var. Oradan gir."
+const AHEAD := "Önden giderim. Beni kayada bulursun."
+const TRAIL_MENU := "Duralım mı?"
+const AIM_TRAIL := "İzleri takip et."
+const LOOK := "E: İze bak"
+const STAND := "E: Kalk"
 
 # --- Kampın başında ---
 const ARRIVE := [[SCOUT, "Dört nöbetçi, bir reis, bir kafes. Soldaki uyukluyor."], [SERHAN, "Işıktan uzak dur, koşma. Bayılt, öldürme."], ["Kayra", "Neden?"],

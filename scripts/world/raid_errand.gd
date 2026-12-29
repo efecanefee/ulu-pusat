@@ -1,5 +1,5 @@
 extends Node
-## Köyde sığınak baskını: Serhan'ın konuşmaları bitince kampı anlatır, "Gidelim" denince kanyona gidilir (hideout.gd).
+## Köyde sığınak baskını: Serhan'ın konuşmaları bitince kampı anlatır, "Gidelim" denince iz sürülür (trail.gd), sonra kampa girilir (hideout.gd).
 ## Uygur maçından önce yapılır: kurtarılan tuğcu Bitig Er'in Karşı Duruş'unu anlatır. İsteğe bağlıdır, arena kapısını kapatmaz.
 
 const Journey := preload("res://scripts/world/journey.gd")
@@ -53,7 +53,7 @@ func spoke(_d: Dictionary) -> bool:
 			village.errand.save()
 			village._leaving = true
 			village.player.locked = true
-			WorldLoader.open(get_tree(), Journey.HIDEOUT, "Kanyona gidiliyor")
+			WorldLoader.open(get_tree(), Journey.TRAIL, "Kanyona gidiliyor")
 			return true
 		"donus":
 			_mode = ""

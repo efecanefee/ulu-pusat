@@ -4,6 +4,7 @@ extends Node3D
 
 signal alarm(guard: Node3D)
 
+const Kit := preload("res://scripts/world/world_kit.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Sneak := preload("res://scripts/world/sneak_moves.gd")
 const Villager := preload("res://scripts/world/villager.gd")
@@ -84,6 +85,23 @@ func _build_cone() -> void:
 	_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cone.position.y = 0.10
 	add_child(_cone)
+
+
+## Yerini duvarların ardından da görünen bir ışıkla belli eder; süre bitince söner.
+func show_mark(time: float) -> void:
+	var s := Sprite3D.new()
+	s.texture = Kit.soft_dot()
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.no_depth_test = true
+	s.fixed_size = true
+	s.pixel_size = 0.0009
+	s.modulate = Color(1.0, 0.55, 0.2, 0.95)
+	s.position.y = 1.2
+	add_child(s)
+	var tw := s.create_tween()
+	tw.tween_interval(maxf(0.1, time - 1.0))
+	tw.tween_property(s, "modulate:a", 0.0, 1.0)
+	tw.tween_callback(s.queue_free)
 
 
 func facing() -> Vector3:

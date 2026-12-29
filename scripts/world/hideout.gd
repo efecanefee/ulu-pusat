@@ -1,32 +1,20 @@
-extends Node3D
+extends "res://scripts/world/night_canyon.gd"
 ## Sığınak baskını: kanyondaki Kara Tamgalı kampı, gece. Gölgede eğilerek ilerle, nöbetçileri arkadan bayılt, esiri çıkar, reisle 2D düelloya gir.
 ## Yakalanmak baskını bitirmez: reis hazırlıklı gelir, düelloya önde başlar (hideout_duel.gd).
 ## Yerleşim aşağıdaki tablolarda: x sağa, y kuzeye (kampın içine) metre.
 
 signal duel_ready(caught: bool)
 
-const Kit := preload("res://scripts/world/world_kit.gd")
-const Quality := preload("res://scripts/world/world_quality.gd")
-const Walker := preload("res://scripts/world/world_walker.gd")
-const Folk := preload("res://scripts/world/folk_body.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
-const Sneak := preload("res://scripts/world/sneak_moves.gd")
-const TalkLight := preload("res://scripts/world/talk_light.gd")
-const TalkBox := preload("res://scripts/world/talk_box.gd")
-const Hud := preload("res://scripts/world/ride_hud.gd")
-const Campfire := preload("res://scripts/world/campfire.gd")
 const Villager := preload("res://scripts/world/villager.gd")
 const Guard := preload("res://scripts/world/hideout_guard.gd")
-const Ground := preload("res://scripts/world/hideout_ground.gd")
-const Lines := preload("res://scripts/world/hideout_lines.gd")
-const Journey := preload("res://scripts/world/journey.gd")
-const WorldLoader := preload("res://scripts/world/world_loader.gd")
-const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
 const START := [-0.6, -37.0]
+const SIDE := [-17.5, -13.0]       # yandaki geçit (hideout_ground.gd açar)
 const CAGE := [-8.6, 9.0]
 const TENT := [1.5, 16.5]
 const FIRES := [[1.2, 0.0, 2.6, 13.0], [-2.6, 13.2, 1.8, 10.0]]          # x, y, güç, menzil
+const MARK_TIME := 10.0            # izleri doğru okuyana nöbetçilerin yeri bu kadar saniye gösterilir
 const GLOW := 6.5                  # ateşin bu kadar yakını aydınlık sayılır
 
 ## model, x, y, açı, ölçek, çarpışma
@@ -47,14 +35,6 @@ const GUARDS := [
 ]
 const SCOUT_AT := [9.4, -21.5, 5.6]   # kayalıktaki gözcü: x, y, yükseklik (yer yoksa zemine oturur)
 
-var ground := Ground.new()
-var env: Environment
-var moon: DirectionalLight3D
-var fires: Array = []
-var player: Walker
-var talk: TalkBox
-var hud: Hud
-var talk_light := TalkLight.new()
 var guards: Array = []
 var captive: Folk
 var chief: Folk
@@ -65,20 +45,13 @@ var stage: int = 0                     # 0 başlangıç konuşması, 1 esire git
 var caught: bool = false
 var choked: int = 0
 var freed: bool = false
-var _then: Callable
 var _busy: bool = false                # bayıltma ya da kafes açma sürüyor
 var _near: Guard
 var _use: String = ""
-var _people: Dictionary = {}           # konuşan adı -> gövde
 var _whisper: Label3D
 var _whisper_left: float = 0.0
 var _told: Dictionary = {}
-var _aim: Label
-var _shade: Label
-var _keys: Label
 var _chat: float = 6.0
-var _leaving: bool = false
-var _menu: bool = false
 
 
 func _ready() -> void:
@@ -100,125 +73,30 @@ func _ready() -> void:
 		g.alarm.connect(_alarm)
 		guards.append(g)
 	_cage()
-	_company()
-	player = Walker.new()
-	player.position = _at(START[0], START[1]) + Vector3.UP * 0.15
-	add_child(player)
-	Sneak.teach(player.body.skeleton(), player.body.player)
-	player.face(Vector3(0, 0, -1))
-	_people["Kayra"] = player.body
-	add_child(talk_light)
-	hud = Hud.new()
-	add_child(hud)
-	hud.only_curtain()
-	talk = TalkBox.new()
-	add_child(talk)
-	talk.clues_visible(false)
-	talk.finished.connect(func() -> void: _then.call())
+	var from: Array = START
+	var dir := Vector3(0, 0, -1)
+	if Journey.raid_tracks >= 3:                 # izleri doğru okudu: yandaki geçitten girer, ilk devriye arkada kalır
+		from = SIDE
+		dir = Vector3(1, 0, 0)
+	_stage(from[0], from[1], dir)
 	talk.chosen.connect(_menu_pick)
-	_labels()
-	apply_quality()
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var sfx: Node = get_node_or_null("/root/Sfx")
-	if sfx:
-		sfx.play_music("hikaye")
-	player.locked = true
+	_keys.text = tr(Lines.KEYS)
+	_company(player.position, dir)
 	hud.fade(0.0, 1.6)
 	await get_tree().create_timer(1.4).timeout
 	_talk(Lines.ARRIVE, serhan, _start)
 
 
-func _at(x: float, y: float) -> Vector3:
-	return Vector3(x, ground.shape(x, y).x, -y)
-
-
-func apply_quality(level: int = -1) -> void:
-	var st: Node = get_node_or_null("/root/Settings")
-	if level < 0:
-		level = int(st.graphics) if st else Quality.DEFAULT
-	Quality.apply(level, env, moon, fires.map(func(c: Campfire) -> OmniLight3D: return c.light), get_viewport())
-	env.ssr_enabled = false
-	talk_light.look(Color(1.0, 0.70, 0.46), Color(0.60, 0.68, 0.98), Color(0.55, 0.70, 1.0), Vector3(0.55, 0.55, 1.1), level)
-
-
-func _sky_and_light() -> void:
-	env = Environment.new()
-	var sky := Sky.new()
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://assets/world/shaders/gece_goku.gdshader")
-	sky.sky_material = sm
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.34, 0.42, 0.74)
-	env.ambient_light_energy = 0.42
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.45
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 1.1
-	env.fog_light_color = Color(0.17, 0.19, 0.32)
-	env.fog_density = 0.006
-	env.fog_sky_affect = 0.1
-	env.volumetric_fog_density = 0.008
-	env.volumetric_fog_albedo = Color(0.80, 0.80, 0.90)
-	env.volumetric_fog_length = 60.0
-	env.ssao_radius = 1.0
-	env.ssao_intensity = 2.0
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.06
-	env.adjustment_contrast = 1.04
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	moon = DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-52, 152, 0)
-	moon.light_color = Color(0.55, 0.66, 1.0)
-	moon.light_energy = 0.40
-	moon.shadow_enabled = true
-	moon.shadow_blur = 1.4
-	add_child(moon)
-
-
-func _ground() -> void:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://assets/world/shaders/kum_zemin.gdshader")
-	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"], ["kaya_n", "kaya_n"]]:
-		m.set_shader_parameter(d[0], load(Kit.TEX % d[1]))
-	m.set_shader_parameter("dalga", 0.45)
-	ground.build(self, m)
-
-
 func _props() -> void:
-	for p: Array in PLACES:
-		var n: Node3D = Kit.make(p[0], p[5])
-		n.position = _at(p[1], p[2]) - Vector3(0, 0.08 if str(p[0]).begins_with("yol/kaya") else 0.0, 0)
-		n.rotation.y = deg_to_rad(float(p[3]))
-		n.scale = Vector3.ONE * float(p[4])
-		add_child(n)
-	for d: Array in [[10.4, 12.6, 200, Color(0.55, 0.42, 0.36)], [11.2, 10.4, 230, Color(0.75, 0.72, 0.70)]]:
+	_place(PLACES)
+	for d: Array in [[10.4, 12.6, 200, Color(0.55, 0.42, 0.36)], [11.2, 10.4, 230, Color(0.75, 0.72, 0.70)],
+			[12.4, 14.6, 215, Color(0.42, 0.34, 0.30)], [9.4, 15.2, 170, Color(0.62, 0.50, 0.40)], [12.4, 8.2, 250, Color(0.50, 0.46, 0.44)]]:
 		var h := Horse.new()
 		add_child(h)
 		h.build("", d[3])
 		h.position = _at(d[0], d[1])
 		h.rotation.y = deg_to_rad(d[2])
 		_solid(0.9, h.position)
-
-
-func _solid(radius: float, pos: Vector3, tall: float = 1.8) -> StaticBody3D:
-	var b := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var c := CylinderShape3D.new()
-	c.radius = radius
-	c.height = tall
-	cs.shape = c
-	b.position = pos + Vector3(0, tall * 0.5, 0)
-	b.add_child(cs)
-	add_child(b)
-	return b
 
 
 ## Kalın dallardan kafes; ön yüzü açılan kapı. İçinde esir oturur.
@@ -277,10 +155,13 @@ func _pole(to: Node3D, a: Vector3, b: Vector3) -> void:
 	to.add_child(mi)
 
 
-func _company() -> void:
-	serhan = _person("kervanbasi", _at(1.0, -38.6), Vector3(0, 0, -1), "dur")
+func _company(by: Vector3, dir: Vector3) -> void:
+	var side: Vector3 = dir.cross(Vector3.UP)
+	var a: Vector3 = by - dir * 1.6 + side * 1.6
+	var b: Vector3 = by - dir * 2.5 + side * 2.7 if Journey.raid_tracks < 3 else by - dir * 2.9 + side * 0.5
+	serhan = _person("kervanbasi", _at(a.x, -a.z), dir, "dur")
 	Sneak.teach(serhan.skeleton(), serhan.player)
-	scout = _person("gozcu", _at(2.1, -39.5), Vector3(-1, 0, -1), "dur")
+	scout = _person("gozcu", _at(b.x, -b.z), dir - side, "dur")
 	chief = _person("atli", _at(TENT[0], TENT[1]), Vector3(0, 0, 1), "dur", {"kumas_kara": "keten_kizil"})
 	chief.scale = Vector3.ONE * 1.07
 	chief.visible = false
@@ -292,68 +173,15 @@ func _company() -> void:
 	add_child(_whisper)
 
 
-func _person(model: String, pos: Vector3, to: Vector3, idle: String, swap: Dictionary = {}) -> Folk:
-	var f := Folk.new()
-	add_child(f)
-	f.build(model, idle, swap)
-	f.position = pos
-	f.rotation.y = atan2(to.x, to.z)
-	return f
-
-
-func _labels() -> void:
-	var ui := CanvasLayer.new()
-	ui.layer = 3
-	add_child(ui)
-	_aim = _label(ui, Vector2(60, 44), Vector2(900, 50), 36, Color(1.0, 0.86, 0.5))
-	_shade = _label(ui, Vector2(60, 960), Vector2(700, 50), 36, Color.WHITE)
-	_keys = _label(ui, Vector2(60, 1010), Vector2(900, 40), 26, Color(0.85, 0.82, 0.75))
-	_aim.visible = false
-	_shade.visible = false
-	_keys.visible = false
-	_keys.text = tr(Lines.KEYS)
-
-
-func _label(to: Node, pos: Vector2, sz: Vector2, font: int, col: Color) -> Label:
-	var l := Label.new()
-	l.position = pos
-	l.size = sz
-	l.add_theme_font_size_override("font_size", font)
-	l.add_theme_color_override("font_color", col)
-	UiStyle.outline(l)
-	to.add_child(l)
-	return l
-
-
 # ---------------------------------------------------------------- akış
-
-func _talk(lines: Array, who: Node3D, then: Callable) -> void:
-	_then = then
-	player.locked = true
-	player.velocity = Vector3.ZERO
-	player.body.listening = true
-	player.talk_view(who.global_position)
-	player.face(who.global_position - player.global_position)
-	talk_light.aim(_people[Lines.SERHAN if who == serhan else Lines.CHIEF if who == chief else Lines.BEARER].head_point(), player.talk_eye())
-	_keys.visible = false
-	_shade.visible = false
-	talk.start(lines)
-
-
-func _end_talk() -> void:
-	player.locked = false
-	player.body.listening = false
-	player.talk_view(Vector3.INF)
-	talk_light.off()
-	for n: String in _people:
-		_people[n].talking = false
-
 
 func _start() -> void:
 	_end_talk()
 	stage = 1
-	player.yaw = 0.0
 	player.low = true
+	if Journey.raid_tracks >= 2:
+		for g: Guard in guards:
+			g.show_mark(MARK_TIME)
 	_objective(Lines.AIM_CAPTIVE)
 	_keys.visible = true
 	_shade.visible = true
@@ -362,13 +190,6 @@ func _start() -> void:
 	Sneak.teach(scout.skeleton(), scout.player)
 	serhan.position = _at(SCOUT_AT[0] + 1.2, SCOUT_AT[1] - 1.6)
 	serhan.idle = "sn/comel"
-
-
-func _objective(t: String) -> void:
-	_aim.text = tr(t)
-	_aim.visible = true
-	_aim.modulate = Color(2.0, 1.8, 1.4)
-	create_tween().tween_property(_aim, "modulate", Color.WHITE, 1.2)
 
 
 ## 0 karanlık .. 1 ateşin dibi.
@@ -391,11 +212,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var who: String = talk.speaker()
 	if talk.active and not _menu:
-		for n: String in _people:
-			_people[n].talking = n == who
-			_people[n].look.target = Vector3.INF if n == who and n == "Kayra" else player.global_position + Vector3(0, 1.5, 0) if n != "Kayra" else Vector3.INF
+		_talk_faces()
 		return
 	_whisper_left = maxf(0.0, _whisper_left - delta)
 	_whisper.modulate.a = move_toward(_whisper.modulate.a, 1.0 if _whisper_left > 0.0 else 0.0, delta * 4.0)
@@ -626,7 +444,3 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _exit_tree() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	Quality.restore(get_viewport())
-	Kit.clear()

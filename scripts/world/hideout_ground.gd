@@ -24,6 +24,7 @@ static func half(y: float) -> float:
 ## Dönen değer: x = yükseklik, y = yol payı, z = kaya payı.
 func shape(x: float, y: float) -> Vector3:
 	var out: float = maxf(absf(x - 2.0 * sin(y * 0.09)) - half(y), maxf(y - NORTH, SOUTH - y))
+	out = minf(out, maxf(maxf(absf(y + 13.0) - 2.0, x + 8.0), -23.0 - x))          # batıdaki dar geçit (hideout.gd SIDE)
 	out += _fine.get_noise_2d(x * 0.8, y * 0.8) * 2.6 + _n.get_noise_2d(y * 1.6, x * 1.6) * 1.6
 	var w: float = smoothstep(0.0, 6.5, out) * (13.0 + 7.0 * _n.get_noise_2d(x + 300.0, y))
 	var h: float = lerpf(w, (floorf(w / 3.0) + smoothstep(0.35, 1.0, fposmod(w, 3.0) / 3.0)) * 3.0, 0.75)
