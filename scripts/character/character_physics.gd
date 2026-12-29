@@ -76,6 +76,13 @@ signal balance_recovered
 ## Vurulmadan poise_regen_delay sn geçince saniyede bu kadar dolar.
 @export var poise_regen: float = 20.0
 @export var poise_regen_delay: float = 1.5
+## Savunma dengesi (puanlı maçlarda, Efecan 2026-12-30): savunmada beklemek denge çubuğunu eritir,
+## bitince savunma kırılır. Değerler combat_system'deki GUARD_* sabitlerinden gelir. false = kapalı.
+var guard_drain_enabled: bool = false
+var guard_drain: float = 0.0           # savunmada saniyede azalan denge
+var guard_regen: float = 0.0           # savunma bırakılınca saniyede dolan denge
+var guard_regen_delay: float = 0.6
+var _since_guard: float = 99.0
 ## Yere yığılınca kontrolsüz kalma süresi (sn).
 @export var knockdown_time: float = 1.5
 
@@ -444,6 +451,7 @@ func reset_combat_state() -> void:
 	poise = max_poise
 	down_time = 0.0
 	_since_hit = 99.0
+	_since_guard = 99.0
 
 
 func _on_teleported() -> void:
@@ -507,6 +515,14 @@ func _physics_process(delta: float) -> void:
 			move_pressed = false
 			_move_buffer = 0.0
 			return
+	elif guard_drain_enabled:
+		if is_guarding():
+			poise = maxf(poise - guard_drain * delta, 0.0)
+			_since_guard = 0.0
+		else:
+			_since_guard += delta
+			if _since_guard > guard_regen_delay:
+				poise = minf(poise + guard_regen * delta, max_poise)
 	elif _since_hit > poise_regen_delay:
 		poise = minf(poise + poise_regen * delta, max_poise)
 

@@ -67,8 +67,37 @@ func _ready() -> void:
 	_register_all.call_deferred()
 
 
+## Savunma dengesi (yalnız puanlı maçta): denge çubuğu savunmada erir, bitince savunma kırılır.
+## Tam zamanında savuşturma, saldıranın dengesini bozar. Hepsi buradan ayarlanır.
+const GUARD_DRAIN := 12.0          # savunmada saniyede (100'lük çubuk: ~8 sn kesintisiz savunma)
+const GUARD_REGEN := 30.0          # savunma bırakılınca saniyede
+const GUARD_BLOCK_COST := 14.0     # karşılanan her vuruş
+const GUARD_BLOCK_COST_CHARGED := 30.0
+const PARRY_POISE_DAMAGE := 40.0   # savuşturulan saldırganın dengesinden
+const PARRY_BROKEN_STUN := 1.6     # dengesi biten saldırgan bu kadar sersem kalır
+@export var guard_drain_enabled: bool = true
+
+
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if not guard_drain_enabled or uses_poise():
+		return
+	# Savunmada beklerken denge bitti: savunma kırılır.
+	for f in _fighters:
+		if is_instance_valid(f) and _is_guarding(f) and float(f.get("poise")) <= 0.0:
+			_break_by_poise(f)
+
+
+func _break_by_poise(f: Node2D) -> void:
+	if f.has_method("break_guard"):
+		f.call("break_guard")
+	guard_event.emit("break", f, f, f.global_position + Vector2(0, -60))
+
+
+func _drain(f: Object, amount: float) -> void:
+	if not guard_drain_enabled or uses_poise() or f == null:
+		return
+	f.set("poise", maxf(float(f.get("poise")) - amount, 0.0))
 
 
 func _register_all() -> void:
@@ -77,6 +106,10 @@ func _register_all() -> void:
 
 
 func register_fighter(f: Node2D) -> void:
+	if guard_drain_enabled and not uses_poise():
+		f.set("guard_drain_enabled", true)
+		f.set("guard_drain", GUARD_DRAIN)
+		f.set("guard_regen", GUARD_REGEN)
 	if f == null or f in _fighters:
 		return
 	_fighters.append(f)
@@ -277,6 +310,11 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 	elif defender.has_method("in_parry_window") and defender.call("in_parry_window"):
 		if attacker.has_method("stun"):
 			attacker.call("stun")
+		# Tam zamanında savuşturma saldıranın dengesini bozar; biterse daha uzun sersemler.
+		_drain(attacker, PARRY_POISE_DAMAGE)
+		if guard_drain_enabled and not uses_poise() and float(attacker.get("poise")) <= 0.0 and attacker.has_method("stun"):
+			attacker.call("stun", PARRY_BROKEN_STUN)
+			attacker.set("poise", 35.0)
 		# Saldıranın kılıcı geri savrulur.
 		if sword is RigidBody2D:
 			var away: Vector2 = ((sword as RigidBody2D).global_position - defender.global_position).normalized()
@@ -286,6 +324,7 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 			rule_bonus.emit(defender, "Bilge töresi: savuşturma +1")
 			_add_points(defender, attacker, 1, false)
 	else:
+		_drain(defender, GUARD_BLOCK_COST_CHARGED if charge > 0.5 else GUARD_BLOCK_COST)
 		if attacker.has_method("lock_attack"):
 			attacker.call("lock_attack")
 		var gtm: Object = _tm(attacker)

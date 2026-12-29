@@ -93,6 +93,7 @@ var _cur_kind: String = ""
 var _aa_think: float = 0.0
 ## Rakip ne zamandır savunmada bekliyor (savunmaya gömülen oyuncuyu kırmak için).
 var _foe_guard_time: float = 0.0
+var _will_feint: bool = false
 
 
 func _ready() -> void:
@@ -102,6 +103,23 @@ func _ready() -> void:
 	# Karakterden önce çalışsın: girdiler aynı fizik adımında işlensin.
 	process_physics_priority = -1
 	_find_target.call_deferred()
+
+
+## Rakibin sahte hamlelerini say: çok yaparsa hazırlığa değil, vuruşun kendisine tepki ver.
+func _on_target_feint() -> void:
+	_note_attack("feint")
+	_decided_block = false
+	_threat_time = 0.0
+
+
+var _feint_hooked: Object = null
+
+
+func _hook_feints() -> void:
+	var sw: Object = target.sword if target else null
+	if sw and sw != _feint_hooked and sw.has_signal("feinted"):
+		sw.connect("feinted", _on_target_feint)
+		_feint_hooked = sw
 
 
 func _find_target() -> void:
@@ -118,6 +136,8 @@ func get_state_name() -> String:
 func _physics_process(delta: float) -> void:
 	_think(delta)
 	_air_balance()
+	if target and is_instance_valid(target):
+		_hook_feints()
 
 
 ## Havadayken yön tuşu gövdeyi de döndürür: çok eğildiyse ters yöne basıp doğrul
@@ -190,7 +210,11 @@ func _think(delta: float) -> void:
 			_set_state(State.DEFEND)
 
 	# Savunma: rakip yakında savuruyorsa (tepki süresinden sonra, olasılıkla).
-	if attacking and to_target.length() < attack_range + 120.0 and state != State.ATTACK:
+	var feint_wary: bool = attacking and _rng.randf() < 0.9 and _read_factor("feint") > 0.3 \
+			and not (target.sword and target.sword.has_method("is_striking") and target.sword.call("is_striking"))
+	if attacking and feint_wary:
+		pass  # Sahte hamleye alışık: hazırlığa değil, vuruşa tepki verir.
+	elif attacking and to_target.length() < attack_range + 120.0 and state != State.ATTACK:
 		_threat_time += delta
 		if _threat_time >= reaction_time * (1.0 - 0.45 * rd):
 			if not _decided_block:
@@ -198,7 +222,7 @@ func _think(delta: float) -> void:
 				var tm: Object = _me.get_meta("tribe_move") if _me.has_meta("tribe_move") else null
 				if tm and tm.call("ai_defense_ok", target) and _rng.randf() < move_chance * 1.5:
 					_me.move_pressed = true
-				elif _rng.randf() < block_chance + 0.4 * rd:
+				elif _rng.randf() < (block_chance + 0.4 * rd) * (_poise_ok()):
 					_set_state(State.DEFEND)
 				elif state != State.COUNTER and _rng.randf() < counter_chance:
 					_set_state(State.COUNTER)
@@ -216,8 +240,8 @@ func _think(delta: float) -> void:
 		State.IDLE, State.RECOVER:
 			_set_state(State.APPROACH)
 		State.DEFEND:
-			if _me.guard_cooldown > 0.0:
-				_me.move_input = -dir  # Savunması kırıldı: geri çekil.
+			if _me.guard_cooldown > 0.0 or (_me.guard_drain_enabled and _me.poise < 18.0):
+				_me.move_input = -dir  # Savunması kırıldı ya da dengesi bitmek üzere: geri çekil.
 			elif _parry_try and _target_winding_up():
 				pass  # Parry için vuruş anını bekle.
 			else:
@@ -269,6 +293,14 @@ func _think(delta: float) -> void:
 				_plan = Plan.ATTACK
 				_set_state(State.APPROACH, false)
 		State.ATTACK:
+			# Sahte hamle: hazırlıkta savunmaya basıp savuruşu bırak, hemen yeniden gel.
+			if _will_feint and _state_time > 0.16 and _me_swinging() and not _me_striking():
+				_will_feint = false
+				_charge_left = 0.0
+				_me.guard_held = true
+				_cooldown = 0.12
+				_set_state(State.APPROACH)
+				return
 			# Güç biriktiriyorsa tuşu basılı tut; bitince bırak (vuruş bırakınca gelir).
 			if _charge_left > 0.0:
 				_charge_left -= delta
@@ -321,6 +353,8 @@ func _start_attack(quick: bool = false) -> void:
 		_charge_left = 1.2
 	if _charge_left > 0.0:
 		_me.swing_held = true
+	# Savunan rakibe ara sıra sahte hamle (dengesini eritir, savuşturmasını boşa çıkarır).
+	_will_feint = not quick and _rng.randf() < feint_chance * (0.4 + 0.6 * clampf(_foe_guard_time, 0.0, 1.0))
 	_set_state(State.ATTACK)
 
 
@@ -332,6 +366,11 @@ func _target_winding_up() -> bool:
 func _target_is_attacking() -> bool:
 	var s: Object = target.sword
 	return s != null and s.has_method("is_swinging") and s.call("is_swinging")
+
+
+func _me_striking() -> bool:
+	var s: Object = _me.sword
+	return s != null and s.has_method("is_striking") and s.call("is_striking")
 
 
 func _me_swinging() -> bool:
@@ -404,3 +443,10 @@ func _read_factor(kind: String) -> float:
 func forget() -> void:
 	_read.clear()
 	_read_said.clear()
+
+
+## Savunma dengesi azaldıkça savunmaya daha az güven (0..1).
+func _poise_ok() -> float:
+	if not _me.guard_drain_enabled:
+		return 1.0
+	return clampf(_me.poise / 45.0, 0.25, 1.0)
