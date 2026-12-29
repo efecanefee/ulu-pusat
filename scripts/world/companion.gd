@@ -1,10 +1,11 @@
 extends Node3D
 ## Serhan at üstünde: yol boyunca Kayra'nın yanında gider, kayalardan dolanır, fırtınada bir atlıyı üstüne çeker.
-## Sözleri baş üstü yazısıdır ve sırayla çıkar; metinler serhan_lines.gd'de.
+## Sözleri ekrandaki kutuda yazar ve sırayla çıkar; metinler serhan_lines.gd'de.
 
 const Horse := preload("res://scripts/world/horse_body.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Villager := preload("res://scripts/world/villager.gd")
+const Balloon := preload("res://scripts/world/balloon.gd")
 const Raider := preload("res://scripts/world/raider.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
 const Bell := preload("res://scripts/world/saddle_bell.gd")
@@ -28,9 +29,9 @@ var _left: float = 0.0
 var _queue: Array = []             # [söz, kimin]
 var _show: float = 0.0
 var _gap: float = 0.0
-var _mine: Label3D
-var _his: Label3D
-var _on: Label3D
+var _mine: Balloon
+var _his: Balloon
+var _on: Balloon
 var _turn: float = 0.0
 
 
@@ -41,10 +42,10 @@ func build(road: RoadMap, kayra: Node3D) -> void:
 	body.build("kervanbasi", COAT)
 	body.hoof_db = -14.0
 	Bell.new().hang(body)
-	_mine = Villager.balloon()
+	_mine = Balloon.make(Lines.NAME, "kervanbasi")
 	_mine.position.y = 2.95
 	add_child(_mine)
-	_his = Villager.balloon()
+	_his = Balloon.make("Kayra", "kayra")
 	_his.position.y = 2.85
 	kayra.add_child(_his)
 	place()
@@ -75,12 +76,12 @@ func _bubbles(delta: float, quiet: bool) -> void:
 			if _gap <= 0.0 and not _queue.is_empty():
 				var l: Array = _queue.pop_front()
 				_on = _mine if l[0] == Lines.NAME else _his
-				_on.text = tr(l[1])
-				_show = 1.1 + _on.text.length() * 0.055
+				_on.words = tr(l[1])
+				_show = 1.5 + _on.words.length() * 0.062
 				_gap = 0.3
 	if busy():
 		Villager.hush = maxf(Villager.hush, 0.5)          # yoldakiler sözünü kesmesin
-	for b: Label3D in [_mine, _his]:
+	for b: Balloon in [_mine, _his]:
 		var a: float = move_toward(b.modulate.a, 1.0 if b == _on and _show > 0.0 and not quiet else 0.0, delta * 5.0)
 		b.modulate.a = a
 		b.outline_modulate.a = a

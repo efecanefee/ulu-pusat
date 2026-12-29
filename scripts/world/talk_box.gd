@@ -68,6 +68,14 @@ func _ready() -> void:
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UiStyle.outline(_toast)
+	var back := StyleBoxFlat.new()             # açık renk gökyüzünün önünde de okunsun
+	back.bg_color = Color(0.05, 0.035, 0.025, 0.62)
+	back.set_corner_radius_all(12)
+	back.content_margin_left = 28.0
+	back.content_margin_right = 28.0
+	back.content_margin_top = 8.0
+	back.content_margin_bottom = 10.0
+	_toast.add_theme_stylebox_override("normal", back)
 	_toast.modulate.a = 0.0
 
 

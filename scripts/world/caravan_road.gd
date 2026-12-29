@@ -14,6 +14,7 @@ const RoadLife := preload("res://scripts/world/road_life.gd")
 const ArrowShot := preload("res://scripts/world/arrow_shot.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Companion := preload("res://scripts/world/companion.gd")
+const Tracks := preload("res://scripts/world/hoof_tracks.gd")
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 const Serhan := preload("res://scripts/world/serhan_lines.gd")
 const Journey := preload("res://scripts/world/journey.gd")
@@ -83,7 +84,8 @@ var _said: Dictionary = {}
 var _cart: Node3D
 var _wheel: Node3D
 var _trader: Folk
-var _dust: GPUParticles3D
+var _tracks: Tracks
+var _pebbles: Array = []                  # yol kenarındaki küçük taşlar (Düşük'te çizilmez)
 var _sand: GPUParticles3D
 var _wind: AudioStreamPlayer
 var _hills: Node3D
@@ -118,8 +120,13 @@ func _ready() -> void:
 	camera.fov = 62.0
 	add_child(camera)
 	camera.current = true
-	_dust = _hoof_dust()
-	horse.add_child(_dust)
+	_tracks = Tracks.new()
+	add_child(_tracks)
+	_tracks.build(map, _puff(0.85, 0.34))
+	_tracks.follow(horse)
+	_tracks.follow(mate.body)
+	for r: Array in life.riders:
+		_tracks.follow(r[0])
 	_sand = _flying_sand()
 	camera.add_child(_sand)
 	hud = Hud.new()
@@ -157,6 +164,9 @@ func apply_quality(level: int = -1) -> void:
 	env.fog_enabled = true                     # uzak ufkun pusu her kalitede açık
 	env.ssr_enabled = false                    # bu bölümde su yok
 	_talk_light.look(Color(1.0, 0.80, 0.60), Color(0.70, 0.74, 0.95), Color(1.0, 0.78, 0.55), Vector3(0.8, 0.85, 0.9), level)
+	_tracks.set_level(level)
+	for n: MultiMeshInstance3D in _pebbles:
+		n.visible = level > 0
 	sun.directional_shadow_max_distance = [45.0, 80.0, 130.0][clampi(level, 0, 2)]
 
 
@@ -235,13 +245,14 @@ func _weather() -> void:
 func _ground_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/world/shaders/kum_zemin.gdshader")
-	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"], ["kaya_n", "kaya_n"]]:
+	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"], ["kaya_n", "kaya_n"], ["cakil", "cakil"], ["cakil_n", "cakil_n"], ["eski_iz", "eski_iz"]]:
 		m.set_shader_parameter(d[0], load(Kit.TEX % d[1]))
 	return m
 
 
 ## Aynı modelden çok sayıda: 160 metrelik parçalara böler ki görünmeyenler çizilmesin.
-func _many(model: String, spots: Array, far: float) -> void:
+func _many(model: String, spots: Array, far: float, shadow: bool = true) -> Array:
+	var made: Array = []
 	var root: Node3D = Kit.make(model)
 	var src: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0]
 	var groups: Dictionary = {}
@@ -261,8 +272,12 @@ func _many(model: String, spots: Array, far: float) -> void:
 		n.multimesh = mm
 		n.material_override = src.get_surface_override_material(0)
 		n.visibility_range_end = far
+		if not shadow:
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
+		made.append(n)
 	root.free()
+	return made
 
 
 func _stand(x: float, at_s: float, size: float, rng: RandomNumberGenerator, sink: float = 0.0) -> Transform3D:
@@ -312,6 +327,24 @@ func _scatter() -> void:
 				var x: float = RoadMap.road_x(p, b) + l
 				(big if r > 0.72 else small).append(_stand(x, p, r if r > 0.72 else r * 1.4, rng, 0.12))
 		p += rng.randf_range(15.0, 25.0) if p < STORM else rng.randf_range(12.0, 18.0)
+	var gravel: Array = []
+	var weeds: Array = []
+	for i in 5600:                                 # yolun iki yanında çakıl ve kuru ot öbekleri: zemin yakından boş durmasın
+		var at_s: float = rng.randf_range(-20.0, 960.0)
+		var b: int = 0 if at_s < RoadMap.FORK_A or at_s > RoadMap.FORK_B else (1 if i % 2 == 0 else -1)
+		var l: float = (1.0 if rng.randf() < 0.5 else -1.0) * (2.0 + absf(rng.randfn(0.0, 2.6)))
+		var x: float = RoadMap.road_x(at_s, b) + l
+		if map._fine.get_noise_2d(x * 1.7 + 70.0, at_s * 1.7) < 0.03 or map.shape(x, at_s).z > 0.2:
+			continue
+		var g: Array = map.ground(x, at_s)
+		var t: Transform3D = _stand(x, at_s, rng.randf_range(0.03, 0.11) * (1.0 + 0.8 * float(i % 11 == 0)), rng)
+		t.origin.y = g[0] - 0.012
+		if i % 9 == 0 and absf(l) > 3.4:
+			t.basis = t.basis.orthonormalized().scaled(Vector3.ONE * rng.randf_range(0.28, 0.6))
+			weeds.append(t)
+		else:
+			gravel.append(t)
+	_pebbles = _many("yol/kaya_2", gravel, 34.0, false) + _many("yol/ot", weeds, 45.0, false)
 	_many("yol/ot", grass, 75.0)
 	_many("yol/kaya_2", small, 110.0)
 	_many("yol/kaya_1", big, 260.0)
@@ -420,31 +453,6 @@ func _fading(pm: ParticleProcessMaterial) -> void:
 	pm.color_ramp = t
 
 
-func _hoof_dust() -> GPUParticles3D:
-	var p := GPUParticles3D.new()
-	p.amount = 70
-	p.lifetime = 1.7
-	p.local_coords = false
-	p.visibility_aabb = AABB(Vector3(-10, -2, -10), Vector3(20, 8, 30))
-	p.position = Vector3(0, 0.15, -0.5)
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(0.3, 0.05, 0.8)
-	pm.direction = Vector3(0, 0.7, -1)
-	pm.spread = 35.0
-	pm.initial_velocity_min = 0.4
-	pm.initial_velocity_max = 1.6
-	pm.gravity = Vector3(0, -0.15, 0)
-	pm.scale_min = 0.6
-	pm.scale_max = 1.5
-	pm.color = Color(0.80, 0.62, 0.44)
-	_fading(pm)
-	p.process_material = pm
-	p.draw_pass_1 = _puff(0.9, 0.30)
-	p.amount_ratio = 0.0
-	return p
-
-
 func _flying_sand() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = 420
@@ -518,7 +526,10 @@ func _ride(v: Vector2, delta: float) -> void:
 		want = WALK
 	elif v.y > 0.3 and not tired:
 		want = GALLOP
-	if want == GALLOP:
+	if chased and not done:                      # kovalamacada nefes hiç bitmez: aksiyon kesilmesin
+		breath = 1.0
+		tired = false
+	elif want == GALLOP:
 		breath = maxf(0.0, breath - BREATH_USE * delta)
 		if breath <= 0.0:
 			tired = true
@@ -545,7 +556,8 @@ func _trip() -> void:
 	if speed < 3.0 or _reveal > 0.0:              # kamera atlılardayken kayaya takılmasın
 		return
 	speed = 1.6
-	breath = maxf(0.0, breath - 0.12)
+	if not chased:
+		breath = maxf(0.0, breath - 0.12)
 	_shake = 0.5
 	_sfx("body_fall")
 	_say("kaya", "At kayaya takıldı ve hızını yitirdi. Kayaların yanından dolan.")
@@ -707,6 +719,7 @@ func _prepare_band() -> void:
 		r.position = map.point(12.0 + i, (i - 1) * 2.0)
 		r._mark.visible = true
 		_ready_band.append(r)
+		_tracks.follow(r.body)
 	var a := ArrowShot.new()
 	add_child(a)
 	a.fly(ArrowShot.FOLLOW + ArrowShot.WAIT - 0.1, map.point(12.0, 0.0), map.point(16.0, 0.0) + Vector3.UP * 2.0)
@@ -891,7 +904,6 @@ func place() -> void:
 	var turn: float = clampf(_side / maxf(speed, 3.0), -0.6, 0.6)
 	horse.rotation = Vector3(-atan2(ahead.y - back.y, 2.2) * 0.8, PI - atan(RoadMap.slope_x(s, branch)) - turn, 0.0)
 	horse.speed = speed
-	_dust.amount_ratio = clampf((speed - 2.0) / 8.0, 0.0, 1.0)
 	_sand.amount_ratio = clampf(storm * 1.2 - 0.1, 0.0, 1.0)
 	_hills.position = Vector3(horse.position.x, -7.0, horse.position.z)
 	if _wind:

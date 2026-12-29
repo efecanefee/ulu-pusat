@@ -3,6 +3,10 @@ extends RefCounted
 
 const NAME := "Serhan"
 const KEEPER := "Efehan"
+const SCOUT := "Sadık"               # iz sürücü (gozcu)
+const RIGHT_HAND := "Yağız"          # Serhan'ın sağ kolu (muhafiz)
+const WATCHMAN := "Aziz"             # Çağan'ın kardeşi (nobetci)
+const BANNER := "Emir"               # tuğcu (dost)
 
 # --- Yol ---
 const MEET := [[NAME, "Yavaşla. Bu yolu tek başına geçmek isteyen son adamı ben gömdüm."], ["Kayra", "Yolumu mu kesiyorsun?"],

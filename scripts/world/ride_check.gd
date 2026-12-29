@@ -269,11 +269,16 @@ func _play_village(v: Node) -> void:
 		if f["def"].has("wander"):
 			continue
 		var to: Vector3 = f["root"].position
-		p.position = _beside(v, f)
-		p.velocity = Vector3.ZERO
-		p.yaw = atan2(p.position.x - to.x, p.position.z - to.z)
-		await _wait(0.8)
-		var ok: bool = v._near == f
+		var ok: bool = false
+		for go in 3:                       # Serhan yürüyor olabilir: uzaklaştıysa yeniden yanına gidilir
+			to = f["root"].position
+			p.position = _beside(v, f)
+			p.velocity = Vector3.ZERO
+			p.yaw = atan2(p.position.x - to.x, p.position.z - to.z)
+			await _wait(0.8)
+			ok = v._near == f
+			if ok:
+				break
 		v.use()
 		ok = ok and v.talk.active
 		await _wait(1.0)
@@ -305,6 +310,9 @@ func _beside(v: Node, f: Dictionary) -> Vector3:
 		q.transform.origin = at + Vector3.UP * 0.9
 		if not v.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
 			continue
+		var down := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.9, at + Vector3.DOWN * 0.35, 0xFFFFFFFF, [v.player.get_rid()])
+		if v.get_world_3d().direct_space_state.intersect_ray(down).is_empty():
+			continue                       # altı boş: kanalın içi
 		var free: float = INF
 		for o: Dictionary in v.folk:
 			if o != f:

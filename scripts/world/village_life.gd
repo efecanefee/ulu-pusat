@@ -11,9 +11,9 @@ const Journey := preload("res://scripts/world/journey.gd")
 const Serhan := preload("res://scripts/world/serhan_lines.gd")
 ## Serhan'ın adamları: güney kapısında, pazarda ve arena kapısının yanında nöbet tutarlar.
 const GUARDS := [
-	{"model": "gozcu", "at": [-2.3, -18.4], "yaw": 60, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_1},
-	{"model": "muhafiz", "at": [-4.3, -2.6], "yaw": 70, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_2},
-	{"model": "nobetci", "at": [-1.9, 11.0], "yaw": 25, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_3},
+	{"model": "gozcu", "name": Serhan.SCOUT, "face": "gozcu", "at": [-2.3, -18.4], "yaw": 60, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_1},
+	{"model": "muhafiz", "name": Serhan.RIGHT_HAND, "face": "muhafiz", "at": [-4.3, -2.6], "yaw": 70, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_2},
+	{"model": "nobetci", "name": Serhan.WATCHMAN, "face": "nobetci", "at": [-1.9, 11.0], "yaw": 25, "idle": "nobet", "hold": "mizrak", "lines": Serhan.GUARD_3},
 ]
 const CROWD := [
 	# yürüyenler
