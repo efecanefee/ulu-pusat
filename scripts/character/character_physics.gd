@@ -192,6 +192,20 @@ var power_shield: String = ""
 var body_scale: float = 1.0
 var stun_time: float = 0.0
 var guard_cooldown: float = 0.0
+## Alçak kaçış (yerde S): kısa süre geriye eğilip kayar, savuruşların altından geçer.
+const DODGE_TIME := 0.28
+const DODGE_COOLDOWN := 1.1
+const DODGE_WHIFF_LOCK := 0.35
+const DODGE_LEAN := 0.62
+const DODGE_SLIDE := 240.0
+var dodge_pressed: bool = false
+var dodge_enabled: bool = true
+var _dodge_t: float = 0.0
+var _dodge_cd: float = 0.0
+var _dodge_hit: bool = false
+var _dodge_shown: bool = false
+var _dodge_dir: float = 1.0
+signal low_dodged(by_hit: bool)
 var _guard_age: float = 99.0
 var _guard_was_held: bool = false
 var _guard_released_age: float = 99.0
@@ -445,6 +459,9 @@ func _update_guard(delta: float) -> void:
 
 
 func reset_combat_state() -> void:
+	_dodge_t = 0.0
+	_dodge_cd = 0.0
+	dodge_pressed = false
 	attack_lock = 0.0
 	stun_time = 0.0
 	guard_cooldown = 0.0
@@ -538,12 +555,17 @@ func _physics_process(delta: float) -> void:
 
 	var inertia_now: float = get_moment_of_inertia()
 	var tilt: float = get_tilt()
+	_update_dodge(delta)
 
 	if is_grounded:
-		_apply_ground_move()
-		if is_balanced:
+		if _dodge_t <= 0.0:
+			_apply_ground_move()
+		if is_balanced or _dodge_t > 0.0:
 			# Yerde, dengedeyken karakter kendini dik tutmaya çalışır (kas gücü gibi).
-			apply_torque(inertia_now * (-upright_stiffness * tilt - upright_damping * angular_velocity))
+			# Alçak kaçışta hedef dik değil, rakipten geriye eğik duruştur.
+			var lean: float = -_dodge_dir * DODGE_LEAN if _dodge_t > 0.0 else 0.0
+			apply_torque(inertia_now * (-upright_stiffness * 1.6 * (tilt - lean) - upright_damping * angular_velocity) if _dodge_t > 0.0 \
+				else inertia_now * (-upright_stiffness * tilt - upright_damping * angular_velocity))
 	elif _landing_assist_active(tilt):
 		# Yere çok yaklaştı ve ters: kedi gibi dönüp ayaklarının üstüne in (oyuncu dönüşünü geçersiz kılar).
 		apply_torque(inertia_now * (-landing_assist_stiffness * tilt - landing_assist_damping * angular_velocity))
@@ -585,7 +607,73 @@ func _physics_process(delta: float) -> void:
 	jump_pressed = false  # Tek seferlik girdi.
 
 
+## Alçak kaçış: yerde, dengede, savuruş ve sersemleme yokken S'ye basınca başlar.
+func _update_dodge(delta: float) -> void:
+	_dodge_cd = maxf(_dodge_cd - delta, 0.0)
+	if _dodge_t > 0.0:
+		_dodge_t = maxf(_dodge_t - delta, 0.0)
+		if _dodge_t == 0.0:
+			_dodge_cd = DODGE_COOLDOWN
+			if not _dodge_hit:
+				# Boşa kaçış: kısa süre saldıramaz ve savunamaz (rakip cezalandırabilir).
+				attack_lock = maxf(attack_lock, DODGE_WHIFF_LOCK)
+				guard_cooldown = maxf(guard_cooldown, DODGE_WHIFF_LOCK * 0.6)
+	if dodge_pressed:
+		dodge_pressed = false
+		if dodge_enabled and _dodge_t <= 0.0 and _dodge_cd <= 0.0 and is_grounded and absf(get_tilt()) < 0.7 \
+				and not is_down() and stun_time <= 0.0 and not input_locked \
+				and not (sword and sword.has_method("is_swinging") and sword.call("is_swinging")):
+			_dodge_t = DODGE_TIME
+			_dodge_hit = false
+			_dodge_shown = false
+			_dodge_dir = _look_face
+			guard_held = false
+			swing_pressed = false
+			swing_held = false
+			var away: float = -_dodge_dir
+			if move_input != 0.0:
+				away = signf(move_input)
+			linear_velocity.x = away * DODGE_SLIDE
+			_spawn_dust(Vector2(global_position.x, get_bottom_y()), 0.35)
+	if _dodge_t > 0.0:
+		guard_held = false
+		swing_pressed = false
+		swing_held = false
+		# Yakındaki rakip tam bu sırada vurduysa kaçış boşa sayılmaz (kılıç değmeden geçse bile).
+		if not _dodge_hit:
+			for f in get_tree().get_nodes_in_group("fighters"):
+				if f == self or not (f is Node2D):
+					continue
+				var fsw: Variant = f.get("sword")
+				if absf((f as Node2D).global_position.x - global_position.x) < 260.0 and fsw is Object and fsw != null \
+						and (fsw as Object).has_method("is_striking") and (fsw as Object).call("is_striking", 0):
+					_dodge_hit = true
+					low_dodged.emit(false)
+					break
+
+
+## Dövüş sistemi sorar: alçak kaçışın içinde mi (savuruşlar altından geçer).
+func is_low_dodging() -> bool:
+	return _dodge_t > 0.0
+
+
+## Dövüş sistemi çağırır: kaçış bir vuruştan kurtardı (boşa kaçış cezası kalkar).
+func on_dodged() -> bool:
+	if _dodge_shown:
+		return false
+	_dodge_shown = true
+	if not _dodge_hit:
+		_dodge_hit = true
+		low_dodged.emit(true)
+	return true
+
+
+func get_dodge_ready() -> float:
+	return 1.0 - clampf(_dodge_cd / DODGE_COOLDOWN, 0.0, 1.0)
+
+
 func _clear_control_inputs() -> void:
+	dodge_pressed = false
 	move_input = 0.0
 	jump_pressed = false
 	dive_held = false
