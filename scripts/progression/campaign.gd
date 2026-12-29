@@ -28,6 +28,12 @@ const MATCHES_PER := 4
 const ONCU_POINTS := 10
 const CHAMPION_POINTS := 20
 const FINAL_POINTS := 30
+## Raunt düzeni (Efecan, 2026-12-29): öncü ve şampiyon maçları 3 rauntluk; 2 raunt alan kazanır.
+## Raunt başına puan buradan ayarlanır. Final (Kara Tolun) tek maç kalır, evreleri puana bağlı.
+const ROUNDS_TO_WIN := 2
+const ROUND_POINTS := {"oncu": 7, "champion": 10}
+## Serbest maçta raunt başına puan.
+const FREE_ROUND_POINTS := 10
 
 ## Boy -> şampiyon, tarzı, arena ve öncüler.
 const INFO := {
@@ -199,7 +205,8 @@ static func match_info(t: int, m: int) -> Dictionary:
 		"name": info["champion"] if champ else info["oncu"][m],
 		"title": "%s — %s" % [_t("%s Turnuvası") % _t(tribe.display_name if tribe else tribe_id),
 			_t("Boy Şampiyonu") if champ else _t("%d. öncü") % (m + 1)],
-		"points": CHAMPION_POINTS if champ else ONCU_POINTS,
+		# Raunt başına puan; maç 3 rauntluk (ROUNDS_TO_WIN raunt alan kazanır).
+		"points": int(ROUND_POINTS["champion" if champ else "oncu"]), "rounds": ROUNDS_TO_WIN,
 		# Öncüler de boylarının dövüş tarzıyla dövüşür (her boy kendine özgü hissettirsin).
 		"style": info["style"],
 		"style_text": _t(info["style_text"]),

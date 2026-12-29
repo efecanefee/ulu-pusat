@@ -187,6 +187,10 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	if score_mode == ScoreMode.CLEAN_HITS:
 		if guarded or speed < clean_hit_min_speed:
 			return  # Savunmaya gelen ya da sürtme sayılacak kadar yavaş vuruş puan getirmez.
+		# Yalnızca savrulan kılıç puan alır. Duran kılıca (ör. savunmada tutulan) koşarak çarpan
+		# rakip itilir ama puan vermez (Efecan 2026-12-29: "sadece sağ tıkla herkesi yenebiliyoruz").
+		if not _is_striking(attacker):
+			return
 		# Ulu Zırh (final): hafif vuruş zırhta seker, puan getirmez.
 		if target.has_meta("ulu_zirh") and not _pierces_armor(attacker, target, speed):
 			guard_event.emit("armor", attacker, target, point)
@@ -199,7 +203,8 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		# Teçhizat: Hun pullu zırhı puanlık vuruşu yutabilir.
 		var tg: Object = _gear(target)
 		if tg and tg.call("absorb_point"):
-			guard_event.emit("armor", attacker, target, point)
+			# Teçhizatın pulları (Ulu Zırh değil: o yalnız finalde, Kara Tolun'da).
+			guard_event.emit("scales", attacker, target, point)
 			return
 		var strong: bool = speed >= strong_hit_speed
 		var pts: int = strong_hit_points if strong else 1
@@ -240,6 +245,11 @@ func _is_guarding(f: Object) -> bool:
 ## Savunmaya gelen vuruş: dolu güç savunmayı kırar, tam zamanlı savunma parry olur, gerisi bloktur.
 func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: float) -> void:
 	if speed < min_damage_speed:
+		return
+	# Hazırlıktaki / güç biriktiren kılıç savunmaya değerse blok sayılmaz (saldırı kilitlenmez).
+	var asw: Variant = attacker.get("sword")
+	if asw is Object and asw != null and (asw as Object).has_method("is_striking") \
+			and not (asw as Object).call("is_striking") and not (asw as Object).call("is_special_swing"):
 		return
 	var key: String = "%d:%d" % [attacker.get_instance_id(), defender.get_instance_id()]
 	if _clock - float(_last_guard_event.get(key, -10.0)) < pair_cooldown:
@@ -282,6 +292,19 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 		if gtm:
 			gtm.call("on_guarded")
 		guard_event.emit("block", attacker, defender, point)
+
+
+## Saldıran gerçekten vuruyor mu: kılıcı savruluyor / az önce vurdu ya da boy hareketi sürüyor.
+func _is_striking(attacker: Object) -> bool:
+	var tm: Object = _tm(attacker)
+	if tm and tm.call("is_active"):
+		return true
+	var sw: Variant = attacker.get("sword")
+	if not (sw is Object) or sw == null:
+		return true
+	if not (sw as Object).has_method("is_swinging_or_just_struck"):
+		return true
+	return bool((sw as Object).call("is_swinging_or_just_struck", 8))
 
 
 func uses_poise() -> bool:

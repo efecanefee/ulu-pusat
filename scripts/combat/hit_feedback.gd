@@ -114,6 +114,10 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_spawn_sparks(point, 0.5, Color(0.75, 0.8, 0.9))
 			_sfx("block", -2.0, randf_range(0.75, 0.85))
 			_float_text(point, tr("ULU ZIRH"), Color(0.75, 0.8, 0.95), 30)
+		"scales":
+			# Pullu zırh puanı yuttu: yazıyı teçhizat kendisi gösterir ("PULLU KALKAN!").
+			_spawn_sparks(point, 0.5, Color(0.85, 0.8, 0.6))
+			_sfx("block", -2.0, randf_range(0.8, 0.9))
 		_:
 			_sfx("block", -3.0, randf_range(0.92, 1.08))
 			_float_text(point, tr("BLOK"), Color(0.75, 0.88, 1.0), 34)
@@ -191,15 +195,42 @@ func _update_zoom(real_delta: float) -> Vector2:
 	_zoom_extra = lerpf(_zoom_extra, _zoom_target, 1.0 - exp(-speed * real_delta))
 	if _zoom_extra < 0.001 and _zoom_target == 0.0:
 		_zoom_extra = 0.0
-	var z: Vector2 = _base_zoom * (1.0 + _zoom_extra)
-	_camera.zoom = z
-	var frac: float = clampf(_zoom_extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
-	var center: Vector2 = _base_pos.lerp(_focus, zoom_follow * frac)
 	var view: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	# Takip (Efecan 2026-12-29: "iyi takip edemedi"): yakınlaşma iki dövüşçüyü birden kadrajda tutar.
+	# Odak donmuş vuruş noktası değil, dövüşçülerin canlı orta noktasıdır; ikisi uzaksa yakınlaşma kısılır.
+	var box: Rect2 = _fighters_box()
+	var extra: float = _zoom_extra
+	var focus: Vector2 = _focus
+	if box.size != Vector2.ZERO:
+		focus = box.get_center().lerp(_focus, 0.25)
+		var fit: Vector2 = (view * 2.0) / (box.size + FRAME_MARGIN * 2.0)
+		var max_extra: float = maxf(minf(fit.x, fit.y) / maxf(_base_zoom.x, 0.001) - 1.0, 0.0)
+		extra = minf(extra, max_extra)
+	var z: Vector2 = _base_zoom * (1.0 + extra)
+	_camera.zoom = z
+	var frac: float = clampf(extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
+	var center: Vector2 = _base_pos.lerp(focus, zoom_follow * frac) if box.size == Vector2.ZERO else focus
 	var room: Vector2 = view / _base_zoom - view / z  # Yakınlaşınca açılan pay.
 	center.x = clampf(center.x, _base_pos.x - room.x, _base_pos.x + room.x)
 	center.y = clampf(center.y, _base_pos.y - room.y, _base_pos.y + room.y)
 	return center - _base_pos
+
+
+## Kadrajda tutulacak dövüşçüler: gövde + baş üstündeki ad ve kılıç payı.
+const FRAME_MARGIN := Vector2(160.0, 120.0)
+
+
+func _fighters_box() -> Rect2:
+	var box := Rect2()
+	var first := true
+	for f in get_tree().get_nodes_in_group("fighters"):
+		if not (f is Node2D) or not (f as Node2D).is_visible_in_tree():
+			continue
+		var p: Vector2 = (f as Node2D).global_position
+		var r := Rect2(p + Vector2(-90.0, -250.0), Vector2(180.0, 330.0))
+		box = r if first else box.merge(r)
+		first = false
+	return box
 
 
 func _exit_tree() -> void:
