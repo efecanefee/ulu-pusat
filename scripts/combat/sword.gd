@@ -19,6 +19,8 @@ const TribeMoveColors: Dictionary = preload("res://scripts/combat/tribe_move.gd"
 ##                  tam rakibin üstünden geçer. Rakip yoksa son yürünen yöne yatay savurur.
 
 signal hit(target: Node2D, speed: float, point: Vector2)
+## Sahte hamle: savuruş hazırlıkta savunmaya basılarak bırakıldı.
+signal feinted()
 
 enum Stance { IDLE, ATTACK, GUARD }
 
@@ -304,6 +306,12 @@ func _physics_process(delta: float) -> void:
 			_clear_special()
 			_aim_swing_at_enemy()
 	_spam_heat = maxf(_spam_heat - delta * 1.3, 0.0)
+	# Sahte hamle: hazırlıkta (vuruş başlamadan) savunmaya basınca savuruş bırakılır, kilitlenme yok.
+	if is_swinging() and not _swing_striking and _ov_strike <= 0.0 and _swing_time > 0.05 \
+			and owner_body.get("guard_held") == true:
+		cancel_swing()
+		_spam_heat = maxf(_spam_heat - 1.0, 0.0)
+		feinted.emit()
 	if is_swinging():
 		_swing_time += delta
 		if not _swing_striking:

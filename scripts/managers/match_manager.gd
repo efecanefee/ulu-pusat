@@ -73,6 +73,7 @@ const READ_LINES := {
 	"charged": "O ağır vuruşu ta uzaktan gördüm.",
 	"move": "Aynı oyunu bir daha mı deneyeceksin?",
 	"ground": "Hep aynı yerden vuruyorsun.",
+	"feint": "Sahte hamleni artık yemem!",
 }
 ## Maç öncesi atışma: sırayla okunur, bir tuşla geçilir; bitince geri sayım başlar.
 var _pretalk: Array = []          # [ad, söz, renk]
@@ -177,6 +178,13 @@ func _ready() -> void:
 	_round_wins = {player: 0, enemy: 0}
 	_match_pts = {player: 0, enemy: 0}
 	_apply_ai()
+	# Sahte hamle: kılıcın üstünde kısa yazı.
+	for f in [player, enemy]:
+		var sw: Object = f.get("sword")
+		if sw and sw.has_signal("feinted"):
+			sw.connect("feinted", func() -> void:
+				if is_instance_valid(f):
+					feedback.call("_float_text", f.global_position + Vector2(0, -150), tr("SAHTE HAMLE"), Color(0.85, 0.9, 1.0), 28))
 	# Rakip, oyuncunun tekrar ettiği saldırıyı okuyunca söyler (enemy_ai.gd "okuma").
 	if ai.has_signal("read_player"):
 		ai.connect("read_player", _on_ai_read)
@@ -257,7 +265,8 @@ func _ready() -> void:
 	for f in [player, enemy]:
 		var oh := Overhead.new()
 		oh.fighter = f
-		oh.show_poise = combat.uses_poise()
+		# Denge çubuğu: puanlı maçta savunma dengesini gösterir (savunmada erir).
+		oh.show_poise = combat.uses_poise() or combat.guard_drain_enabled
 		if f == player:
 			oh.tag = "SEN"
 			oh.tag_color = Color(1.0, 0.85, 0.3)
@@ -414,6 +423,7 @@ func _restart() -> void:
 	enemy.request_reset()
 	combat.restart_match()
 	_round_no = 1
+	_ahead_said = false
 	_round_wins = {player: 0, enemy: 0}
 	_match_pts = {player: 0, enemy: 0}
 	_between_rounds = false
@@ -541,6 +551,12 @@ func _say_start() -> void:
 func _build_pretalk() -> void:
 	_pretalk.clear()
 	_talk = MatchTalk.lines_for(str(_cm.get("kind", "")), str(_cm.get("tribe_id", "")), str(_cm.get("name", "")))
+	if _talk.has("pre"):
+		for ln in _talk["pre"]:
+			var f: Node2D = player if str(ln[0]) == "kayra" else enemy
+			if str(ln[1]) != "":
+				_pretalk.append([_speaker(f), tr(str(ln[1])), _side_color(f)])
+		return
 	if _talk.has("start"):
 		_pretalk.append([_speaker(enemy), tr(str(_talk["start"])), _side_color(enemy)])
 	if _talk.has("kayra_start"):
@@ -589,8 +605,31 @@ func _say_side(f: Node2D, msg: String) -> void:
 	TalkBox.show_line($UI, 0 if f == player else 1, _speaker(f), msg, _side_color(f), TalkBox.read_time(msg))
 
 
-func _on_talk_point(_a: Node2D, _t: Node2D, _p: int, _s: bool) -> void:
-	if _mid_said or not _talk.has("mid") or combat.is_match_over():
+## Maç içi sözler: önde/geride kalınca (rauntta bir kez), arada da vuruşlara karşılık (seyrek).
+var _ahead_said: bool = false
+var _talk_ms: int = -100000
+const TALK_GAP_MS := 6500
+
+
+func _on_talk_point(a: Node2D, _t: Node2D, _p: int, _s: bool) -> void:
+	if combat.is_match_over() or _between_rounds:
+		return
+	if _talk.has("hit_given"):
+		var now: int = Time.get_ticks_msec()
+		var lead: int = combat.get_score(player) - combat.get_score(enemy)
+		var line: String = ""
+		if not _ahead_said and absi(lead) >= 3:
+			_ahead_said = true
+			line = str(_talk.get("you_ahead" if lead > 0 else "they_ahead", ""))
+		elif now - _talk_ms > TALK_GAP_MS and randf() < 0.45:
+			var pool: Array = _talk["hit_given"] if a == player else _talk.get("hit_taken", [])
+			if not pool.is_empty():
+				line = str(pool[randi() % pool.size()])
+		if line != "":
+			_talk_ms = now
+			_say_side(enemy, tr(line))
+		return
+	if _mid_said or not _talk.has("mid"):
 		return
 	var half: int = int(ceil(combat.knockdowns_to_win * 0.5))
 	if combat.get_score(player) >= half or combat.get_score(enemy) >= half:
@@ -694,7 +733,7 @@ func _process(delta: float) -> void:
 	if combat.rule != "":
 		rule += " · %s: %s" % [tr(TribeRules.title(combat.rule)), tr(TribeRules.text(combat.rule))]
 	rule += "\n"
-	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
+	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + tr("Sahte hamle: savururken savun") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
 	if _campaign:
 		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win + keys
 		return
@@ -880,6 +919,7 @@ func _next_round() -> void:
 		return
 	_between_rounds = false
 	_round_no += 1
+	_ahead_said = false
 	_countdown_label.add_theme_font_size_override("font_size", 150)
 	player.request_reset()
 	enemy.request_reset()
@@ -924,7 +964,7 @@ func _on_ai_read(kind: String) -> void:
 	if combat.is_match_over() or _between_rounds:
 		return
 	var key: String = "read_" + kind
-	var line: String = str(_talk.get(key, READ_LINES.get(kind, "")))
+	var line: String = str(_talk.get(key, _talk.get("read", READ_LINES.get(kind, ""))))
 	if line != "":
 		_say_side(enemy, tr(line))
 
