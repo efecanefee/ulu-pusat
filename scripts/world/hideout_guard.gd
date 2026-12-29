@@ -1,0 +1,215 @@
+extends Node3D
+## Kamp nöbetçisi: dolaşır ya da durur, görür, duyar, şüphelenir. Arkadan bayıltılabilir.
+## def: at [x, y] ya da path [[x, y, bekleme], ...], yaw (derece, liste ise arada bir döner), idle.
+
+signal alarm(guard: Node3D)
+
+const Folk := preload("res://scripts/world/folk_body.gd")
+const Sneak := preload("res://scripts/world/sneak_moves.gd")
+const Villager := preload("res://scripts/world/villager.gd")
+const Lines := preload("res://scripts/world/hideout_lines.gd")
+
+const FAR := 11.0                  # ışıktaki, ayaktaki birini gördüğü uzaklık
+const DARK := 0.62                 # karanlıkta görüş payı
+const LOW := 0.62                  # çömelmişken görüş payı
+const CONE := 0.92                 # görüş açısının yarısı (radyan)
+const TOUCH := 1.3                 # bu kadar yakında, önündeyse her hâlde görür
+const RUN_NOISE := 8.0
+const WALK_NOISE := 3.0
+const DOUBT := 0.35                # bu kadar şüphelenince durup bakar
+const COOL := 0.22                 # şüphenin sönme hızı (1/sn)
+
+var def: Dictionary
+var body: Folk
+var doubt: float = 0.0             # 0..1, 1 = alarm
+var out: bool = false              # bayıldı
+var held: bool = false             # o an bayıltılıyor
+var _yaw: float = 0.0
+var _next: int = 0
+var _wait: float = 0.0
+var _turn: float = 0.0
+var _side: int = 0
+var _look: float = 0.0             # durup baktığı süre
+var _spot: Vector3
+var _mark: Label3D
+var _bubble: Label3D
+var _show: float = 0.0
+var _cone: MeshInstance3D
+var _cone_mat: StandardMaterial3D
+
+
+func build(d: Dictionary) -> void:
+	def = d
+	body = Folk.new()
+	add_child(body)
+	body.build(d.get("model", "atli"), d.get("idle", "dur"))
+	Sneak.teach(body.skeleton(), body.player)
+	position = Villager.at(d["path"][0][0], d["path"][0][1]) if d.has("path") else Villager.at(d["at"][0], d["at"][1])
+	_yaw = deg_to_rad(float(d["yaw"][0])) if d.has("yaw") else 0.0
+	rotation.y = _yaw
+	_mark = Villager.balloon()
+	_mark.font_size = 96
+	_mark.position.y = 2.15 if d.get("idle", "dur") != "otur" else 1.35
+	_mark.modulate.a = 0.0
+	add_child(_mark)
+	_bubble = Villager.balloon()
+	_bubble.position.y = _mark.position.y + 0.35
+	add_child(_bubble)
+	_build_cone()
+
+
+## Baktığı yeri gösteren soluk ışık dilimi: oyuncu nereden geçeceğini görür.
+func _build_cone() -> void:
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r: float = FAR * DARK
+	for i in 20:
+		var pts: Array = [Vector3.ZERO]
+		for k: int in [i, i + 1]:
+			var a: float = lerpf(-CONE, CONE, k / 20.0)
+			pts.append(Vector3(sin(a), 0, cos(a)) * r)
+		for k in 3:
+			im.surface_set_color(Color(1, 1, 1, 0.34 if k == 0 else 0.0))
+			im.surface_add_vertex(pts[k])
+	im.surface_end()
+	_cone_mat = StandardMaterial3D.new()
+	_cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_cone_mat.vertex_color_use_as_albedo = true
+	_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_cone = MeshInstance3D.new()
+	_cone.mesh = im
+	_cone.material_override = _cone_mat
+	_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cone.position.y = 0.10
+	add_child(_cone)
+
+
+func facing() -> Vector3:
+	return global_basis.z
+
+
+## Kayra arkasında ve bayıltacak kadar yakın mı?
+func open_to(who: Vector3) -> bool:
+	if out or held:
+		return false
+	var to: Vector3 = who - global_position
+	to.y = 0.0
+	return to.length() < 1.55 and facing().dot(to.normalized()) < -0.25
+
+
+func say(text: String) -> void:
+	_bubble.text = tr(text)
+	_show = 1.2 + _bubble.text.length() * 0.05
+
+
+## Şüphe bu adımda ne kadar artar (1/sn). lit: 0 karanlık .. 1 ateşin dibi.
+func notice(who: CharacterBody3D, lit: float) -> float:
+	var eye: Vector3 = global_position + Vector3(0, 1.55 if def.get("idle", "dur") != "otur" else 0.95, 0)
+	var chest: Vector3 = who.global_position + Vector3(0, 0.75 if who.low else 1.3, 0)
+	var to: Vector3 = chest - eye
+	var flat := Vector3(to.x, 0, to.z)
+	var dist: float = flat.length()
+	var pace: float = who.body.speed
+	var heard: float = 0.0
+	if pace > 2.6 and dist < RUN_NOISE:
+		heard = 0.9
+	elif pace > 0.5 and not who.low and dist < WALK_NOISE:
+		heard = 0.6
+	var reach: float = FAR * lerpf(DARK, 1.0, lit) * (LOW if who.low else 1.0)
+	if dist > maxf(reach, TOUCH) or facing().dot(flat / maxf(dist, 0.01)) < cos(CONE):
+		return heard
+	var ray := PhysicsRayQueryParameters3D.create(eye, chest, 1)
+	if get_world_3d().direct_space_state.intersect_ray(ray):
+		return heard
+	return maxf(heard, lerpf(2.4, 0.55, clampf(dist / reach, 0.0, 1.0)))
+
+
+func live(delta: float, who: CharacterBody3D, lit: float) -> void:
+	_show = maxf(0.0, _show - delta)
+	var a: float = move_toward(_bubble.modulate.a, 1.0 if _show > 0.0 else 0.0, delta * 4.0)
+	_bubble.modulate.a = a
+	_bubble.outline_modulate.a = a
+	_bubble.visible = a > 0.01
+	_cone.visible = not out and not held
+	if out or held:
+		_mark.visible = false
+		return
+	var rate: float = notice(who, lit)
+	var before: float = doubt
+	doubt = clampf(doubt + (rate if rate > 0.0 else -COOL) * delta, 0.0, 1.0)
+	if rate > 0.0 and doubt >= DOUBT:
+		_spot = who.global_position
+		if _look <= 0.0:
+			say(Lines.NOTICE[randi() % Lines.NOTICE.size()])
+		_look = 2.6
+	elif _look > 0.0:
+		_look -= delta
+		if _look <= 0.0:
+			say(Lines.CALM[randi() % Lines.CALM.size()])
+	_mark.visible = doubt > 0.04
+	_mark.text = "!" if doubt >= 1.0 else "?"
+	_mark.modulate = Color(1.0, 0.95, 0.75).lerp(Color(1.0, 0.25, 0.1), doubt)
+	_mark.modulate.a = clampf(doubt * 4.0, 0.0, 1.0)
+	_mark.outline_modulate.a = _mark.modulate.a
+	_mark.scale = Vector3.ONE * lerpf(0.8, 1.5, doubt)
+	_cone_mat.albedo_color = Color(0.95, 0.85, 0.55, 0.55).lerp(Color(1.0, 0.2, 0.08, 1.0), doubt)
+	if doubt >= 1.0 and before < 1.0:
+		say(Lines.SEEN)
+		alarm.emit(self)
+	_move(delta)
+	rotation.y = lerp_angle(rotation.y, _yaw, 1.0 - exp(-4.5 * delta))
+
+
+func _move(delta: float) -> void:
+	body.speed = 0.0
+	body.look.target = Vector3.INF
+	if _look > 0.0:                                                # şüphelendi: durur, sesin geldiği yere döner
+		var d: Vector3 = _spot - global_position
+		if def.get("idle", "dur") == "otur" and doubt < 0.7:       # oturan önce yalnızca başını çevirir
+			body.look.target = _spot + Vector3(0, 1.2, 0)
+		else:
+			_yaw = atan2(d.x, d.z)
+			body.look.target = _spot + Vector3(0, 1.2, 0)
+		return
+	if def.has("path"):
+		var path: Array = def["path"]
+		var d: Vector3 = Villager.at(path[_next][0], path[_next][1]) - position
+		d.y = 0.0
+		if _wait > 0.0:
+			_wait -= delta
+			return
+		if d.length() < 0.2:
+			_wait = float(path[_next][2])
+			_next = (_next + 1) % path.size()
+			return
+		body.speed = 1.15
+		position += d.normalized() * minf(1.15 * delta, d.length())
+		_yaw = atan2(d.x, d.z)
+		return
+	var yaws: Array = def["yaw"]
+	_turn += delta
+	if _turn > float(def.get("every", 4.0)):
+		_turn = 0.0
+		_side = (_side + 1) % yaws.size()
+	_yaw = deg_to_rad(float(yaws[_side]))
+
+
+## Bayılma: gövdesi son karede yerde kalır.
+func faint() -> void:
+	held = true
+	doubt = 0.0
+	_show = 0.0
+	body.speed = 0.0
+	body.look.target = Vector3.INF
+	body.set_process(false)
+	body.player.speed_scale = 1.0
+	body.player.play("bayil", 0.2)
+	await get_tree().create_timer(1.7).timeout
+	out = true
+
+
+func point() -> void:
+	body.speed = 0.0
+	if def.get("idle", "dur") != "otur":
+		body.gesture("goster")
