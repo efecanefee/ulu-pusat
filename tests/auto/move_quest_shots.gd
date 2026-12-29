@@ -1,6 +1,6 @@
 extends SceneTree
 ## Hareket keşfi görüntüleri (tests/out/kesif_<ad>.png).
-## Çalıştırma:  godot --path . -s res://tests/auto/move_quest_shots.gd -- <koy|talim> [genişlik]
+## Çalıştırma:  godot --path . -s res://tests/auto/move_quest_shots.gd -- <koy|defter|talim> [genişlik]
 
 const MoveQuest := preload("res://scripts/progression/move_quest.gd")
 
@@ -28,8 +28,8 @@ func _run() -> void:
 	root.min_size = Vector2i.ZERO
 	root.size = Vector2i(wide, wide * 9 / 16)
 	RenderingServer.render_loop_enabled = false
-	if args[0] == "koy":
-		await _village()
+	if args[0] != "talim":
+		await _village(args[0] == "defter")
 	else:
 		await _trial()
 	print("[KESIF] bitti")
@@ -42,13 +42,19 @@ func _steps(n: int) -> void:
 		await physics_frame
 
 
-func _village() -> void:
+func _village(only_page: bool) -> void:
 	change_scene_to_file("res://scenes/world/uygur_village.tscn")
 	await process_frame
 	await process_frame
 	var v: Node = current_scene
 	v.apply_quality(1)
 	v.player.camera.current = true
+	if only_page:
+		v.errand.open_page()
+		v.talk._toast.visible = false
+		await _steps(10)
+		await _save("defter")
+		return
 	v.errand.stage = 1
 	v.errand.heard = {"fenerci": true}
 	var child: Dictionary = v.errand._person("cocuk")

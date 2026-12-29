@@ -198,6 +198,8 @@ func _ink(text: String, y: float, font: int, center: bool = false, col: Color = 
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
 	l.add_theme_font_size_override("font_size", font)
 	l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 0)           # mürekkep: menü yazılarının koyu konturu olmasın
+	l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	page.add_child(l)
 
 
