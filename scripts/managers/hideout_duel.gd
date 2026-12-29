@@ -75,7 +75,7 @@ func _on_match_over(winner: Node2D) -> void:
 	_won = win
 	if win:
 		Journey.win_raid()
-		_result.call("show_result", tr("KAZANDIN!"), true, [tr("Kamp dağıldı. Tuğcu kurtuldu.")], _score_text(), [[tr("Köye dön"), _home]])
+		_result.call("show_result", tr("KAZANDIN!"), true, [tr("Kamp dağıldı. Emir kurtuldu.")], _score_text(), [[tr("Köye dön"), _home]])
 	else:
 		_result.call("show_result", tr("%s KAZANDI") % tr("Reis"), false, [], _score_text(), [[tr("Tekrar dene"), _restart], [tr("Köye dön"), _home]])
 

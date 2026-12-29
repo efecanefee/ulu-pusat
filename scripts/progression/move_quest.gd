@@ -23,7 +23,7 @@ const PAGES := {
 		"does": "Bitig Er mavi ışıkla bekler. Yarım vurursan yana kayar, seni sersemletir.",
 		"weak": "Tam gerilmiş vuruş duruşunu bozar.",
 		"answer": "Ya sonuna kadar ger ya da hiç vurma, duruşu bitene kadar bekle.",
-		"note": "Bunu kafesten çıkardığın tuğcu anlattı.",
+		"note": "Bunu kafesten çıkardığın Emir anlattı.",
 	},
 }
 

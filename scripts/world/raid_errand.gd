@@ -89,7 +89,7 @@ func _bearer() -> void:
 	f.build("genc", "dur")
 	f.position = s.position + Vector3(-1.1, 0, 0.5)
 	f.rotation.y = s.rotation.y
-	village.talk.toast("Tuğcu kurtuldu. Serhan'la konuş.")
+	village.talk.toast("Emir kurtuldu. Serhan'la konuş.")
 
 
 func _process(_delta: float) -> void:

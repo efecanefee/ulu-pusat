@@ -1,14 +1,14 @@
 extends RefCounted
 ## Sığınak baskınının bütün sözleri (hikaye/arkadaslar/baskin_3d_sozleri_v0.1.txt). Taslak: Efecan okuyunca yalnızca bu dosya değişir.
-## Gözcü ile Tuğcu'nun asıl adları belli olunca aşağıdaki iki sabit değişir.
+## Kayadaki gözcü Sadık, kafesteki tuğcu Emir: adlar bu iki sabitten gelir.
 
 const SERHAN := "Serhan"
-const SCOUT := "Gözcü"
-const BEARER := "Tuğcu"
+const SCOUT := "Sadık"
+const BEARER := "Emir"
 const CHIEF := "Reis"
 
 # --- Köyde öneri ---
-const OFFER := [[SERHAN, "Gözcü kanyonda bir kamp bulmuş. Ateşi küçük, nöbetçisi çok."], ["Kayra", "Kara Tamgalılar mı?"], [SERHAN, "Onlar. Kafeste de biri var. Yaşıyor."],
+const OFFER := [[SERHAN, "Sadık kanyonda bir kamp bulmuş. Ateşi küçük, nöbetçisi çok."], ["Kayra", "Kara Tamgalılar mı?"], [SERHAN, "Onlar. Kafeste de biri var. Yaşıyor."],
 	["Kayra", "Kaç kişi gidiyoruz?"]]
 const ASK := "Üç. Fazlasını duyarlar. Yol senin, karar senin."
 const GO := "Gidelim"
@@ -38,7 +38,7 @@ const FREED := [["Kayra", "Seni neden böyle giydirmişler?"], [BEARER, "Boylar�
 	[BEARER, "Biliyorum. Önümde duran onlardı. Ölmediler."]]
 ## İki saniye sessizlikten sonra:
 const FREED_END := [[BEARER, "Kum dinince kalktılar, Kara Tamgalılarla gittiler. Adlarını tek tek bağırdım. Hiçbiri dönmedi."], ["Kayra", "Neden?"],
-	[BEARER, "Bilmiyorum. Yaralı da değildiler, bağlı da."], [SERHAN, "Yaşıyorlar."], [SERHAN, "Tuğcuyu kayaya ben çıkarırım. Sen arkamızı kolla."]]
+	[BEARER, "Bilmiyorum. Yaralı da değildiler, bağlı da."], [SERHAN, "Yaşıyorlar."], [SERHAN, "Emir'i kayaya ben çıkarırım. Sen arkamızı kolla."]]
 
 # --- Reis ---
 const CHIEF_QUIET := [[CHIEF, "O kapıyı ben kapattım."], ["Kayra", "Ben açtım."]]

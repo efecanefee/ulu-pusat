@@ -209,7 +209,7 @@ func _duel(quiet: bool) -> void:
 	v.player.position = s["root"].position + Vector3(1.0, 0.1, 0.6)
 	await _steps(3)
 	v.use()
-	_check(v.talk.active and v.talk.speaker() == "Tuğcu", "tuğcu anlatıyor")
+	_check(v.talk.active and v.talk.speaker() == "Emir", "Emir anlatıyor")
 	_skip(v.talk)
 	_check(v.errand.page != null and v.clues.has("tugcu"), "Karşı Duruş sayfası ve ipucu")
 	v.use()
