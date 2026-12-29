@@ -12,6 +12,10 @@ var _diff := 1
 var _lvl := 0.75
 var _spam := false
 var _guard := false
+var _dodge := false
+var _was_dg := false
+var _was_edg := false
+var _dodge_req := 0
 var _who: Dictionary = {}   # puan nedenleri (oyuncunun puanları)
 
 
@@ -23,6 +27,8 @@ func _initialize() -> void:
 		_lvl = float(a[1])
 	_spam = a.has("spam")
 	_guard = a.has("guard")
+	_dodge = a.has("dodge")
+	_spam = _spam or _dodge
 	_run.call_deferred()
 
 
@@ -70,6 +76,8 @@ func _play(t: int, m: int, label: String) -> void:
 			k += "/" + str(combat.get("_last_reason")) if combat.get("_last_reason") != null else ""
 			why[k] = int(why.get(k, 0)) + pts)
 	combat.connect("guard_event", func(kind: String, _a: Node2D, d: Node2D, _p: Vector2) -> void:
+		if d == enemy and kind == "dodge":
+			why["enemy_dodge"] = int(why.get("enemy_dodge", 0)) + 1
 		if d == player:
 			var ch: float = float(enemy.get("sword").call("get_strike_charge"))
 			var k2: String = "guard_%s_c%d" % [kind, int(ch * 10.0)]
@@ -91,12 +99,25 @@ func _play(t: int, m: int, label: String) -> void:
 			var dx: float = enemy.global_position.x - player.global_position.x
 			player.set("move_input", signf(dx) if absf(dx) > 110.0 else 0.0)
 			player.set("aim_point", enemy.global_position)
-			if game_t >= next_swing:
+			var esw: Object = enemy.get("sword")
+			var threat: bool = esw != null and absf(dx) < 260.0 and (bool(esw.call("is_striking", 0)))
+			if _dodge and threat and float(player.call("get_dodge_ready")) >= 1.0:
+				player.set("dodge_pressed", true)
+				why["dodge_req"] = int(why.get("dodge_req", 0)) + 1
+			elif game_t >= next_swing and not bool(player.call("is_low_dodging")) and not (_dodge and esw != null and bool(esw.call("is_swinging"))):
 				player.set("swing_pressed", true)
 				next_swing = game_t + 0.4
 		if _guard and float(mm.get("_pretalk_left")) <= 0.0:
 			player.set("guard_held", true)
 			player.set("aim_point", enemy.global_position)
+		var dg: bool = bool(player.call("is_low_dodging"))
+		if dg and not _was_dg:
+			why["dodge_start"] = int(why.get("dodge_start", 0)) + 1
+		_was_dg = dg
+		var edg: bool = bool(enemy.call("is_low_dodging"))
+		if edg and not _was_edg:
+			why["enemy_dodge_start"] = int(why.get("enemy_dodge_start", 0)) + 1
+		_was_edg = edg
 		if int(mm.get("_round_no")) != rounds_seen:
 			rounds_seen = int(mm.get("_round_no"))
 		if raged_at == "" and bool(mm.get("_raged")):
@@ -109,7 +130,7 @@ func _play(t: int, m: int, label: String) -> void:
 	var ew: int = int(rw2.get(enemy, 0))
 	var sc: String = str(mm.call("_score_text"))
 	_log("%s diff=%d bot=%s rounds=%d-%d (%s) game_time=%.0fs pretalk=%s rage=%s reads=%s" % [label, _diff,
-		"spam" if _spam else ("guard" if _guard else "ai%.2f" % _lvl), pw, ew, sc, game_t, str(pre), raged_at if raged_at != "" else "-", str(reads)])
+		"dodge" if _dodge else ("spam" if _spam else ("guard" if _guard else "ai%.2f" % _lvl)), pw, ew, sc, game_t, str(pre), raged_at if raged_at != "" else "-", str(reads)])
 	_log("  player points by kind: %s" % str(why))
 	if maxi(pw, ew) != Campaign.ROUNDS_TO_WIN:
 		_log("FAIL: match did not finish with %d round wins" % Campaign.ROUNDS_TO_WIN)

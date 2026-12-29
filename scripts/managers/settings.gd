@@ -13,7 +13,7 @@ const REBINDABLE := [
 	["move_left", "Sola git", "Move left"],
 	["move_right", "Sağa git", "Move right"],
 	["jump", "Zıpla", "Jump"],
-	["dive", "Dalış (havada)", "Dive (in air)"],
+	["dive", "Kaçış (yerde) / Dalış (havada)", "Dodge (ground) / Dive (air)"],
 	["swing", "Savur (basılı: güç topla)", "Swing (hold: charge)"],
 	["guard", "Savun", "Guard"],
 	["tribe_move", "Boy hareketi", "Tribe move"],

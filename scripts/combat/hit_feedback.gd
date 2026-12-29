@@ -114,6 +114,11 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_spawn_sparks(point, 0.5, Color(0.75, 0.8, 0.9))
 			_sfx("block", -2.0, randf_range(0.75, 0.85))
 			_float_text(point, tr("ULU ZIRH"), Color(0.75, 0.8, 0.95), 30)
+		"dodge":
+			# Alçak kaçış: kılıç başın üstünden geçti.
+			_sfx("swing", -4.0, randf_range(0.7, 0.8))
+			slowmo(0.5, 0.3)
+			_float_text(point, tr("KAÇIŞ!"), Color(0.7, 1.0, 0.75), 40)
 		"scales":
 			# Pullu zırh puanı yuttu: yazıyı teçhizat kendisi gösterir ("PULLU KALKAN!").
 			_spawn_sparks(point, 0.5, Color(0.85, 0.8, 0.6))

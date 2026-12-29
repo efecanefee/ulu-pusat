@@ -673,3 +673,5 @@ Yatağı kendine hazırla. = Make that bed for yourself.
 Sahte hamleni artık yemem! = I won't fall for your feint again!
 SAHTE HAMLE = FEINT
 Sahte hamle: savururken savun = Feint: guard while winding up
+Alçak kaçış: yerde S = Low dodge: S on the ground
+KAÇIŞ! = DODGED!
