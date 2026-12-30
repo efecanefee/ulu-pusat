@@ -60,9 +60,12 @@ func _run() -> void:
 		var f := Folk.new()
 		w.add_child(f)
 		f.build(who, "dur")
-		f.position = Vector3(-0.85 + 1.7 * i, 0, -2.6)
+		f.position = Vector3(-0.62 + 1.24 * i, 0, -2.6)
 		two.append(f)
 	two[0].skeleton().remove_child(two[0].soft)
+	if two[0].face:
+		for s: String in ["L", "R"]:
+			two[0].face.grip(s, "tut")                       # eski hâli: parmaklar modelin duruşunda
 	var n: int = 0
 	for i in 60 * 17:
 		var t: float = i / 60.0
@@ -72,6 +75,8 @@ func _run() -> void:
 			f.talking = t > 3.6 and t < 11.5
 			f.look.target = cam.position if t > 3.0 and t < 11.5 else Vector3.INF
 			f.rotation.y = lerp_angle(f.rotation.y, 0.0 if t < 11.8 else (1.7 if t < 14.2 else -0.5), 1.0 - exp(-6.0 / 60.0))
+		var near: float = smoothstep(2.6, 4.0, t) - smoothstep(11.3, 12.4, t)       # konuşurken yakından
+		cam.look_at_from_position(Vector3(0, lerpf(1.35, 1.45, near), lerpf(4.9, 3.1, near)), Vector3(0, lerpf(0.92, 1.18, near), 0))
 		await process_frame
 		if i % 3 == 0:
 			RenderingServer.force_draw(false)

@@ -11,9 +11,20 @@ uniform float uc = 0.90;                                  // tutamın ucu burada
 uniform bool cizgi = false;                               // kirpik ve kaş: şerit başına tek ince tel
 uniform float parlak : hint_range(0.0, 2.0) = 1.0;
 uniform float kivrim : hint_range(0.0, 1.0) = 0.35;     // ışığın gölge yana sarkması
+uniform float salin = 0.0;                                 // püskül ve tuğ: uçlar rüzgârda ve taşınırken sallanır (m)
+instance uniform vec3 savrul = vec3(0.0);
 varying vec3 vn;
 varying vec3 yon;
 void vertex() {
+	if (salin > 0.0) {
+		vec3 yer = NODE_POSITION_WORLD;
+		float uc2 = UV.y * UV.y;
+		float faz = yer.x * 0.7 + yer.z * 0.9 + UV.x * 5.0;
+		vec3 esinti = vec3(sin(TIME * 1.7 + faz) + 0.5 * sin(TIME * 4.3 + faz * 1.7), 0.0, cos(TIME * 1.3 + faz) + 0.4 * sin(TIME * 3.7 + faz));
+		vec3 it = (esinti * 0.12 + savrul) * salin * uc2;
+		it.y -= length(it.xz) * -0.35;
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(it, 0.0)).xyz;
+	}
 	vn = (MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	yon = (MODELVIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz;
 }

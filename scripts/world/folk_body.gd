@@ -52,6 +52,7 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	skeleton().add_child(look)
 	if FaceHands.fits(skeleton()):
 		face = FaceHands.new()
+		face.body = self
 		skeleton().add_child(face)
 		face.build(n, skeleton())
 	if HairSway.fits(skeleton()):
@@ -111,6 +112,8 @@ func _process(delta: float) -> void:
 
 ## Eşyayı ele verir: kemik "wrist_R" ya da "wrist_L", at = bileğe göre yer ve yön.
 func hold(item: Node3D, bone: String, at: Transform3D) -> void:
+	if bone.begins_with("wrist"):
+		skeleton().set_meta("dolu_" + bone.right(1), true)      # dolu el kavrar, konuşurken sallanmaz
 	var a := BoneAttachment3D.new()
 	a.bone_name = bone
 	skeleton().add_child(a)

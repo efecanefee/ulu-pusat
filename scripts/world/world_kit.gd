@@ -101,12 +101,14 @@ static func material(name: String) -> Material:
 		hm.set_shader_parameter("kokten", STRAND[key][0] == "sac_tel")
 		hm.set_shader_parameter("cizgi", key.begins_with("kirpik"))
 		hm.set_shader_parameter("uc", 0.55 if STRAND[key][0] == "kurk_tel" else 0.90)
+		if key == "puskul":
+			hm.set_shader_parameter("salin", 1.0)            # mızrak püskülü ve tuğ sallanır
 		if key.ends_with("_kep"):
 			hm.set_shader_parameter("esik", 0.985)          # saç çizgisi bütünüyle yumuşak geçişte
 		if not key.begins_with("kirpik") and not key.ends_with("_dip"):
 			var tips := ShaderMaterial.new()          # yumuşak uçlar ayrı geçişte
 			tips.shader = HAIR_TIPS
-			for u in ["tel", "renk", "parlak", "kokten", "uc"]:
+			for u in ["tel", "renk", "parlak", "kokten", "uc", "salin"]:
 				tips.set_shader_parameter(u, hm.get_shader_parameter(u))
 			tips.render_priority = -1 if key.ends_with("_kep") else 0
 			hm.next_pass = tips
