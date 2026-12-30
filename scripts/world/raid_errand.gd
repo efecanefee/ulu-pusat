@@ -7,6 +7,7 @@ const Lines := preload("res://scripts/world/hideout_lines.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 
+
 const CALL := "Serhan seninle konuşmak istiyor."
 
 var village: Node3D
@@ -89,7 +90,7 @@ func _bearer() -> void:
 	f.build("dost", "nobet")
 	f.position = s.position + Vector3(-1.1, 0, 0.5)
 	f.rotation.y = s.rotation.y
-	village.company.carry_banner(f, f)
+	village.company.carry_banner(f, f, 0)
 	village.talk.toast("Emir kurtuldu. Serhan'la konuş.")
 
 

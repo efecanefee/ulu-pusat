@@ -148,8 +148,8 @@ func _process(delta: float) -> void:
 		return
 	if not _run.has("said"):
 		_run["said"] = true
-		_run["bubble"] = Villager.balloon()
-		_run["bubble"].text = tr(CHILD_DONE)
+		_run["bubble"] = preload("res://scripts/world/balloon.gd").make("Çocuk")
+		_run["bubble"].words = tr(CHILD_DONE)
 		_run["bubble"].position.y = 1.6
 		root.add_child(_run["bubble"])
 	f["body"].speed = 0.0
@@ -158,7 +158,6 @@ func _process(delta: float) -> void:
 	var a: float = clampf(minf((_run["t"] - 0.75) * 5.0, (3.6 - _run["t"]) * 3.0), 0.0, 1.0)
 	_run["bubble"].modulate.a = a
 	_run["bubble"].outline_modulate.a = a
-	_run["bubble"].visible = a > 0.01
 	if _run["t"] > 3.6:
 		_run["bubble"].queue_free()
 		f["turn"] = root.rotation.y

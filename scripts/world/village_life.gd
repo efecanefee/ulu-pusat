@@ -57,7 +57,7 @@ var _last_beat: float = 0.0
 
 func build() -> void:
 	Villager.hush = 0.0
-	var all: Array = GUARDS + CROWD
+	var all: Array = CROWD.duplicate()
 	if Journey.by_road:
 		all.append(TRADER if Journey.helped else WAITING)
 	for d: Dictionary in all:

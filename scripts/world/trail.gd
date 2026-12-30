@@ -4,7 +4,6 @@ extends "res://scripts/world/night_canyon.gd"
 
 const TrailGround := preload("res://scripts/world/trail_ground.gd")
 const Patch := preload("res://scripts/world/track_patch.gd")
-const Villager := preload("res://scripts/world/villager.gd")
 
 const START := -37.5
 const STOPS := [-27.0, -12.0]                # at sayısı, taze iz
@@ -49,6 +48,7 @@ func _ready() -> void:
 	_ground(0.22)
 	_place(PLACES)
 	_tracks()
+	_prints()
 	_stage(ground.middle(START), START, Vector3(0, 0, -1))
 	talk.chosen.connect(_chosen)
 	_keys.text = tr(Lines.LOOK)
@@ -110,6 +110,45 @@ func _tracks() -> void:
 		var mid: Vector3 = _at(s.x, s.y)
 		var across := Vector3(cos(s.z), 0, sin(s.z))
 		l.look_at_from_position(mid - across * 4.6 + Vector3(0, 2.3, 0), mid)
+
+
+## Duraklar arasında süren nal izleri (yoldaki izlerin dokusu ve gölgelendiricisi). Kırık nallı at da aynı izi bırakır, ayrıntı duraklarda görülür.
+func _prints() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var spots: Array = []
+	for k in 5:
+		var y: float = START + 6.0 + rng.randf() * 0.6
+		var foot: int = 0
+		while y < 21.0:
+			var arm: int = 0 if y < TrailGround.FORK + 1.0 else (cart if k in [0, 4] else -cart)
+			var mid: float = ground.middle(y) if arm == 0 else ground.arm(y, arm)
+			var turn: float = -atan((ground.middle(y + 0.5) - ground.middle(y - 0.5)) if arm == 0 else (ground.arm(y + 0.5, arm) - ground.arm(y - 0.5, arm)))
+			for back: float in [0.0, -0.22]:
+				var x: float = mid + LANES[k] + (0.10 if foot % 2 else -0.10) + rng.randf_range(-0.03, 0.03)
+				if ground.dug(x, y + back) == 0.0:
+					spots.append([_at(x, y + back) + Vector3.UP * 0.03, turn + rng.randf_range(-0.12, 0.12)])
+			y += 0.72
+			foot += 1
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/world/shaders/iz.gdshader")
+	mat.set_shader_parameter("iz", load("res://assets/world/tex/nal_izi.webp"))
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.33
+	q.orientation = PlaneMesh.FACE_Y
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = q
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, spots[i][1]), spots[i][0]))
+		mm.set_instance_custom_data(i, Color(0.0, rng.randf_range(0.7, 1.0), 1.0, 0.0))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 # ---------------------------------------------------------------- akış
@@ -218,11 +257,8 @@ func _show_truth(i: int) -> void:
 	var side := Vector3(cos(s.z), 0, sin(s.z))
 	if i == 0:
 		for k in 5:
-			var l: Label3D = Villager.balloon()
+			var l: Label3D = sign_label(64)
 			l.text = str(k + 1)
-			l.font_size = 64
-			l.modulate.a = 1.0
-			l.outline_modulate.a = 1.0
 			l.position = _at(s.x, s.y) + side * float(LANES[k]) + fwd * 1.15 + Vector3.UP * 0.15
 			add_child(l)
 			_marks.append(l)
@@ -237,6 +273,7 @@ func _show_truth(i: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_fade_whisper(delta)
 	if _leaving:
 		return
 	if talk.active:
@@ -258,7 +295,7 @@ func _process(delta: float) -> void:
 	var y: float = -player.position.z
 	if not _told_fork and y > TrailGround.FORK - 1.5:
 		_told_fork = true
-		talk.toast(tr(Lines.SCOUT) + ": " + tr(Lines.FORK))
+		_tell(scout, Lines.FORK, 4.0)
 	if y > DECIDE:
 		_decide(1 if player.position.x > ground.middle(y) else -1)
 
@@ -267,7 +304,7 @@ func _decide(side: int) -> void:
 	if side != cart:
 		if not _wrong_arm:
 			_wrong_arm = true
-			talk.toast(tr(Lines.SCOUT) + ": " + tr(Lines.FORK_WRONG))
+			_tell(scout, Lines.FORK_WRONG, 4.0)
 		return
 	right[2] = not _wrong_arm
 	open = false

@@ -6,7 +6,6 @@ extends "res://scripts/world/night_canyon.gd"
 signal duel_ready(caught: bool)
 
 const Horse := preload("res://scripts/world/horse_body.gd")
-const Villager := preload("res://scripts/world/villager.gd")
 const Guard := preload("res://scripts/world/hideout_guard.gd")
 
 const START := [-0.6, -37.0]
@@ -48,8 +47,6 @@ var freed: bool = false
 var _busy: bool = false                # bayıltma ya da kafes açma sürüyor
 var _near: Guard
 var _use: String = ""
-var _whisper: Label3D
-var _whisper_left: float = 0.0
 var _told: Dictionary = {}
 var _chat: float = 6.0
 
@@ -168,9 +165,6 @@ func _company(by: Vector3, dir: Vector3) -> void:
 	_people[Lines.SERHAN] = serhan
 	_people[Lines.SCOUT] = scout
 	_people[Lines.CHIEF] = chief
-	_whisper = Villager.balloon()
-	_whisper.modulate = Color(0.75, 0.90, 1.0, 0.0)
-	add_child(_whisper)
 
 
 # ---------------------------------------------------------------- akış
@@ -215,10 +209,7 @@ func _process(delta: float) -> void:
 	if talk.active and not _menu:
 		_talk_faces()
 		return
-	_whisper_left = maxf(0.0, _whisper_left - delta)
-	_whisper.modulate.a = move_toward(_whisper.modulate.a, 1.0 if _whisper_left > 0.0 else 0.0, delta * 4.0)
-	_whisper.outline_modulate.a = _whisper.modulate.a
-	_whisper.position = player.position + Vector3(0, 1.75 if player.low else 2.15, 0)
+	_fade_whisper(delta)
 	if stage not in [1, 2] or caught:
 		return
 	var lit: float = light_at(player.global_position)
@@ -232,7 +223,7 @@ func _process(delta: float) -> void:
 ## Nöbetçiler ara sıra kendi aralarında konuşur.
 func _gossip(delta: float) -> void:
 	_chat -= delta
-	if _chat > 0.0:
+	if _chat > 0.0 or _whisper_left > 0.0:
 		return
 	_chat = randf_range(9.0, 14.0)
 	var up: Array = guards.filter(func(g: Guard) -> bool: return not g.out and not g.held and g.doubt < 0.1 and g.position.distance_to(player.position) < 16.0)
@@ -254,11 +245,10 @@ func _advise() -> void:
 
 
 func _whisper_once(key: String, text: String) -> void:
-	if _told.has(key) or _whisper_left > 0.0:
+	if _told.has(key) or _whisper_left > 0.0 or guards.any(func(g: Guard) -> bool: return g.speaking()):
 		return
 	_told[key] = true
-	_whisper.text = tr(Lines.SCOUT) + ": " + tr(text)
-	_whisper_left = 2.6
+	_tell(scout, text)
 
 
 func _look_around() -> void:
@@ -365,7 +355,7 @@ func _alarm(g: Guard) -> void:
 	caught = true
 	talk.hint("")
 	_whisper_left = 0.0
-	talk.toast(tr(Lines.SCOUT) + ": " + tr(Lines.CAUGHT))
+	get_tree().create_timer(1.3).timeout.connect(func() -> void: _tell(scout, Lines.CAUGHT, 2.0))      # önce nöbetçinin sözü
 	g.point()
 	player.locked = true
 	player.low = false

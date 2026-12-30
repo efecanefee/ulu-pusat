@@ -15,6 +15,7 @@ const Ground := preload("res://scripts/world/hideout_ground.gd")
 const Lines := preload("res://scripts/world/hideout_lines.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
+const Balloon := preload("res://scripts/world/balloon.gd")
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
 var ground := Ground.new()
@@ -27,6 +28,8 @@ var hud: Hud
 var talk_light := TalkLight.new()
 var _then: Callable
 var _people: Dictionary = {}           # konuşan adı -> gövde
+var _whisper: Balloon                  # Sadık'ın uzaktan söyledikleri: söz ekrandaki kutuda, adı başının üstünde
+var _whisper_left: float = 0.0
 var _aim: Label
 var _shade: Label
 var _keys: Label
@@ -81,6 +84,41 @@ func _place(places: Array) -> void:
 		n.rotation.y = deg_to_rad(float(p[3]))
 		n.scale = Vector3.ONE * float(p[4])
 		add_child(n)
+
+
+## Sadık'ın sözü ekrandaki kutuda çıkar (oyunu durdurmaz).
+func _tell(by: Node3D, text: String, time: float = 2.8) -> void:
+	if _whisper == null:
+		_whisper = Balloon.make(Lines.SCOUT, "gozcu")
+		_whisper.position.y = 1.7
+		by.add_child(_whisper)
+	_whisper.words = tr(text)
+	_whisper_left = time
+
+
+func _fade_whisper(delta: float) -> void:
+	if _whisper == null:
+		return
+	_whisper_left = maxf(0.0, _whisper_left - delta)
+	_whisper.modulate.a = move_toward(_whisper.modulate.a, 1.0 if _whisper_left > 0.0 and not talk.active else 0.0, delta * 4.0)
+	_whisper.outline_modulate.a = _whisper.modulate.a
+
+
+## Havada duran, her uzaklıktan okunan işaret ("?", "!", iz numarası).
+static func sign_label(size: int) -> Label3D:
+	var l := Label3D.new()
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.fixed_size = true
+	l.pixel_size = 0.00095
+	l.font_size = size
+	l.outline_size = 14
+	l.modulate = Color(1.0, 0.94, 0.78)
+	l.outline_modulate = Color(0.05, 0.03, 0.02)
+	l.no_depth_test = true
+	l.render_priority = 5
+	l.outline_render_priority = 4
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	return l
 
 
 ## Konuşurken ağız ve bakışlar.

@@ -40,7 +40,7 @@ func build(to: Node3D) -> void:
 	keeper = _person("efehan", Lines.KEEPER, "bekci", [2.35, 10.6], 335.0, "nobet", [Lines.KEEPER_TALK])
 	_path = WAY.slice(1)
 	_arm(keeper)
-	scout = _guard("sadik", Lines.SCOUT, "gozcu", [-2.3, -18.4], 60.0, Lines.SCOUT_TALK, Lines.SCOUT_SHORT)
+	scout = _guard("sadik", Lines.SCOUT, "gozcu", [-3.0, -18.7], 60.0, Lines.SCOUT_TALK, Lines.SCOUT_SHORT)
 	_guard("yagiz", Lines.RIGHT_HAND, "muhafiz", [-4.3, -2.6], 70.0, Lines.RIGHT_TALK, Lines.RIGHT_SHORT)
 	_guard("aziz", Lines.WATCHMAN, "nobetci", [3.3, -18.6], 180.0, Lines.WATCH_TALK, Lines.WATCH_SHORT)
 	if Journey.raid_won() and not Journey.raid_back:
@@ -65,10 +65,11 @@ func _arm(f: Dictionary) -> void:
 	village._post(f["root"].position, 0.32, 1.8)
 
 
-func carry_banner(root: Node3D, body: Folk) -> void:
+## tufts: eksi ise yenilen boylar kadar tutam.
+func carry_banner(root: Node3D, body: Folk, tufts: int = -1) -> void:
 	var pole := Tug.new()
 	root.add_child(pole)
-	pole.raise(_tufts())
+	pole.raise(_tufts() if tufts < 0 else tufts)
 	_held.append([pole, {"root": root, "body": body}])
 
 
