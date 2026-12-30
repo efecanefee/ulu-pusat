@@ -65,7 +65,7 @@ func _arm(f: Folk) -> Archer:
 	f.skeleton().add_child(p)
 	f.hold(_make_bow(), "wrist_L", p.grip(f.skeleton()))
 	if f.face:
-		f.face.grip("L", "kavra")
+		hand(f, "L", "kavra")
 	return p
 
 

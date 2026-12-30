@@ -23,13 +23,15 @@ func build() -> void:
 	kayra = person("kayra", PLACE + Vector3(1.12, 0, 0.30), -98.0, "Kayra")
 	hold_k = pose(kutlug, PLACE, PLACE)
 	hold_k.left_k = 0.0
+	hold_k.palm = true
 	hold_y = pose(kayra, PLACE, PLACE)
 	hold_y.right_k = 0.0
+	hold_y.palm = true
 	if kutlug.face:
-		kutlug.face.grip("R", "yumruk")
+		hand(kutlug, "R", "yumruk")
 		kutlug.face.mood("cat", 0.4)
 	if kayra.face:
-		kayra.face.grip("L", "yumruk")
+		hand(kayra, "L", "yumruk")
 		kayra.face.mood("cat", 0.6)
 	_leather = _mat("deri_koyu")
 	_leather.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -113,13 +115,14 @@ func live(dt: float) -> void:
 	var hand: Vector3 = PLACE + Vector3(-0.30 + 0.10 * strain, 1.12 + 0.05 * strain, 0.42)
 	var mine: Vector3 = PLACE + Vector3(0.68 + 0.13 * strain, 1.00 + 0.09 * strain, 0.46 + 0.02 * sin(t * 23.0) * strain)
 	hold_k.right = hand
+	hold_k.rod_right = bit - hand
 	hold_k.tilt = 7.0 * strain
 	hold_k.bend = 5.0
 	hold_y.left = mine
 	hold_y.left_k = 1.0 - let
 	hold_y.bend = -9.0 * strain
-	_strap(_reins_mesh[0], bit, hand + Vector3(0, 0, 0.08), 0.10 * (1.0 - 0.8 * strain))
-	_strap(_reins_mesh[1], hand + Vector3(0, 0, 0.08), mine.lerp(hand + Vector3(0.12, -0.62, 0.10), let), 0.12 * (1.0 - strain) * (1.0 - let))
+	_strap(_reins_mesh[0], bit, hand, 0.10 * (1.0 - 0.8 * strain))
+	_strap(_reins_mesh[1], hand, mine.lerp(hand + Vector3(0.12, -0.62, 0.10), let), 0.12 * (1.0 - strain) * (1.0 - let))
 	match d.talk.speaker():
 		"Kutluğ":
 			close_up(kutlug, -0.45, 1.6)

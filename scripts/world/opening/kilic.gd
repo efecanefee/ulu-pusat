@@ -30,6 +30,7 @@ func build() -> void:
 	kayra.look.target = REST
 	give = pose(inal, REST + Vector3(0.10, -0.05, -0.12), REST + Vector3(-0.34, -0.05, 0.02), 0.0, 14.0)
 	take = pose(kayra, KNEE, KNEE, 0.0, 14.0)
+	take.palm = true
 	take.amount = 0.0
 	var wool: StandardMaterial3D = _mat("kece", Vector3(2, 1, 1), Color(0.32, 0.27, 0.23))
 	wool.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -149,12 +150,14 @@ func live(dt: float) -> void:
 	sword.rotation = Vector3(0, LIE, turn)
 	sword.position = hilt + sword.basis.x * 0.39 + Vector3(0, 0.004 * sin(t * 31.0) * (1.0 - k) * minf(1.0, lift * 6.0), 0)
 	take.amount = move_toward(take.amount, 1.0 if _view != "genis" or lift > 0.0 else 0.0, dt * 1.1)
-	take.right = sword.to_global(Vector3(-0.36, -0.02, 0.05))      # iki el kabzada
-	take.left = sword.to_global(Vector3(-0.44, -0.02, 0.06))
+	take.right = sword.to_global(Vector3(-0.375, 0, 0))      # iki el kabzada
+	take.left = sword.to_global(Vector3(-0.455, 0, 0))
+	take.rod_right = sword.global_basis.x
+	take.rod_left = sword.global_basis.x
 	give.amount = 1.0 - 0.55 * k
 	if kayra.face:
 		for s: String in ["L", "R"]:
-			kayra.face.grip(s, "kavra" if take.amount > 0.8 else "rahat")
+			hand(kayra, s, "kavra" if take.amount > 0.8 else "rahat")
 	if _view != "genis":
 		kayra.look.target = sword.global_position
 	match _view:

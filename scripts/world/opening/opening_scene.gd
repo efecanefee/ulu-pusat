@@ -270,6 +270,13 @@ func pose(f: Folk, left: Vector3, right: Vector3, tilt: float = 0.0, bend: float
 	return p
 
 
+## Elin tutuşu; dolu el konuşma jestlerine karışmaz.
+func hand(f: Folk, side: String, kind: String) -> void:
+	f.skeleton().set_meta("dolu_" + side, true)
+	if f.face:
+		f.face.grip(side, kind)
+
+
 func horse(at: Vector3, yaw: float, coat: Color = Color.WHITE, rider: String = "") -> Horse:
 	var h := Horse.new()
 	add_child(h)
