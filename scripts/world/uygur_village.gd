@@ -467,7 +467,7 @@ func _frame_talk() -> void:
 	if who != _turn_to:
 		if _turn_to == "" or not mine:                 # önce karşıdakine göre yan seçilir
 			var at: Array = others.map(func(n: Node3D) -> Vector3: return n.global_position)
-			_side = player.close_view(you.head_point(), player.body.head_point(), _side, at)
+			_side = player.close_view(you.head_point(), player.body.head_point(), _side, at, you.skeleton().has_meta("dolu_R"))
 		if mine:
 			player.close_view(head, you.head_point(), -_side)
 		_turn_to = who

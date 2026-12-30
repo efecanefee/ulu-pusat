@@ -221,7 +221,7 @@ func at_gate() -> bool:
 	_mode = "soru"
 	var k: Dictionary = village.company.keeper
 	village.player.locked = true
-	village.player.close_view(k["body"].head_point(), village.player.body.head_point())
+	village.player.close_view(k["body"].head_point(), village.player.body.head_point(), 0.0, [], true)
 	village.player.face(k["root"].global_position - village.player.global_position)
 	village.talk_light.aim(k["body"].head_point(), village.player.talk_eye())
 	village.talk.ask(Lines.KEEPER, Lines.GATE_ASK, Lines.GATE_OPTIONS)

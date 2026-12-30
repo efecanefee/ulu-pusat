@@ -141,8 +141,8 @@ func talk_view(who: Vector3) -> void:
 
 
 ## Konuşanın yakın planı: kamera iki kişinin arasından, öbür kişi kadraja girmeden konuşana bakar.
-## head: konuşanın başı, other: dinleyenin başı, side: hangi yandan (0 = açık olan yan seçilir), folk: çevredekilerin yerleri. Seçilen yanı verir.
-func close_view(head: Vector3, other: Vector3, side: float = 0.0, folk: Array = []) -> float:
+## head: konuşanın başı, other: dinleyenin başı, side: hangi yandan (0 = açık olan yan seçilir), folk: çevredekilerin yerleri, armed: sağ eli dolu (öbür yandan çekilir). Seçilen yanı verir.
+func close_view(head: Vector3, other: Vector3, side: float = 0.0, folk: Array = [], armed: bool = false) -> float:
 	var d: Vector3 = other - head
 	var line: float = atan2(d.x, d.z)
 	var best: float = -9.0
@@ -152,6 +152,8 @@ func close_view(head: Vector3, other: Vector3, side: float = 0.0, folk: Array = 
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
 		var room: float = head.distance_to(hit["position"]) - 0.25 if hit else CLOSE
 		var worth: float = room - 0.12 * absf(absf(a) - 0.70)
+		if armed and a > 0.0:
+			worth += 0.5
 		for p: Vector3 in folk:
 			if blocks(p, head, head + way * room):
 				worth -= 0.6
