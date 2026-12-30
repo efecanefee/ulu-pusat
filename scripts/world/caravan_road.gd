@@ -18,6 +18,8 @@ const Tracks := preload("res://scripts/world/hoof_tracks.gd")
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 const Serhan := preload("res://scripts/world/serhan_lines.gd")
 const Journey := preload("res://scripts/world/journey.gd")
+const OldCamp := preload("res://scripts/world/old_camp.gd")
+const Archery := preload("res://scripts/world/horse_archery.gd")
 const RaftRiders := preload("res://scripts/world/raft_riders.gd")
 const Choices := preload("res://scripts/progression/tribe_choices.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
@@ -53,6 +55,8 @@ var hud: Hud
 var talk: TalkBox
 var life: RoadLife
 var mate: Companion                       # Serhan
+var oba := OldCamp.new()                  # terk edilmiş oba, hedefler ve yazıtlar
+var bow := Archery.new()
 var raft: RaftRiders                      # Sadık ve iki Peçenek; sal verilmediyse yok
 var _after: Callable                      # açık konuşma bitince yapılacak iş
 var _helper: Folk                         # araba kaldırılırken yerde duran Serhan
@@ -118,6 +122,13 @@ func _ready() -> void:
 	mate = Companion.new()
 	add_child(mate)
 	mate.build(map, horse)
+	add_child(oba)
+	oba.build(map)
+	for k: Array in oba.stones:
+		mate.guests["%s %d" % [Serhan.STONE, oba.stones.find(k)]] = k[3]
+	add_child(bow)
+	bow.build(horse.rider, oba)
+	bow.struck = _target_hit
 	add_child(_talk_light)
 	camera = Camera3D.new()
 	camera.far = 900.0
@@ -512,6 +523,7 @@ func _physics_process(delta: float) -> void:
 	if chased and not done:
 		_chase(delta)
 	place()
+	_old_camp(delta)
 	life.live(delta, horse.position, s, speed > 4.0, talk.active)
 	storm = move_toward(storm, _storm_goal(), delta * 0.16)
 	_weather()
@@ -613,6 +625,32 @@ func _story() -> void:
 		_start_chase()
 	if not done and s > GATE:
 		_arrive()
+
+
+## Terk edilmiş oba ve yazıtlar: geçerken ok atılır, yavaşlayınca taş okunur.
+func _old_camp(delta: float) -> void:
+	var near: bool = s > OldCamp.FROM and s < OldCamp.TO and met
+	if _once("oba", near and not talk.active and not mate.busy()):
+		mate.say(Serhan.BOW)
+		talk.toast("Sol fareyi ya da boşluğu basılı tut: yayı ger. Bırak: ok gider. Fareyle nişan al.")
+	if _once("oba_son", _said.has("oba") and s > OldCamp.TO and bow.shots > 0):
+		mate.say(Serhan.BOW_NONE if bow.hits == 0 else Serhan.BOW_SOME if bow.hits < 4 else Serhan.BOW_GOOD)
+	bow.live(delta, near and not locked and not talk.active, camera)
+	for i in oba.stones.size():
+		var k: Array = oba.stones[i]
+		if k[1] != branch or s < k[0] - 26.0 or s > k[0] + 5.0:
+			continue
+		if speed > 3.4:
+			_say("yazi", "Taşta yazı var. Okumak için S ile yavaşla.")
+		elif s > k[0] - 9.0 and not mate.busy() and _once("yazit%d" % i, true):
+			var words: Array = k[2].duplicate(true)
+			words[0][0] = "%s %d" % [Serhan.STONE, i]          # hangi taş konuşuyor
+			mate.say(words)
+
+
+func _target_hit() -> void:
+	_sfx("saplan")
+	talk.toast(tr("Vurulan hedef: %d / %d") % [bow.hits, oba.marks.size()])
 
 
 ## Koşul ilk kez sağlandığında bir kez true döner.
@@ -971,11 +1009,19 @@ func _face_shot() -> bool:
 	return true
 
 
+## Oyun kolunda sağ çubukla nişan.
+func _aim_stick(delta: float) -> void:
+	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if v.length() > 0.2:
+		_look.x = clampf(_look.x - v.x * 1.5 * delta, -1.4, 1.4)
+		_look.y = clampf(_look.y + v.y * 0.9 * delta, -0.5, 0.8)
+
+
 func _camera(delta: float) -> void:
 	if _face_shot():
 		return
 	var fast: float = clampf((speed - CRUISE) / (GALLOP - CRUISE), 0.0, 1.0)
-	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-0.8 * delta)) if speed > 1.0 else _look
+	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-0.8 * delta)) if speed > 1.0 and not bow.on else _look
 	var yaw: float = -atan(RoadMap.slope_x(s + 4.0, branch)) + _look.x
 	var show: float = 0.0
 	if _reveal > 0.0:
@@ -992,6 +1038,12 @@ func _camera(delta: float) -> void:
 	var aim: Vector3 = map.point(s + 7.0, lat * 0.7, branch) + Vector3.UP * 1.5
 	aim = aim.lerp(horse.position + Vector3.UP * 1.9 - back * 6.0, lerpf(0.5 if absf(_look.x) < 0.3 else 1.0, 1.0, show))
 	camera.look_at(aim)
+	if bow.aim > 0.0:                          # yay gerilirken omuz kamerası
+		_aim_stick(delta)
+		var t: Transform3D = bow.view(yaw, -0.03 - _look.y * 0.6)
+		camera.transform = t if bow.aim >= 1.0 else camera.transform.interpolate_with(t, smoothstep(0.0, 1.0, bow.aim))
+		camera.fov = lerpf(camera.fov, 52.0, 1.0 - exp(-6.0 * minf(delta, 1.0)))
+		return
 	camera.fov = lerpf(camera.fov, 60.0 + 14.0 * fast, 1.0 - exp(-3.0 * minf(delta, 1.0)))
 	_shake = maxf(0.0, _shake - delta)
 	if _shake > 0.0:

@@ -104,11 +104,12 @@ func _ready() -> void:
 ## Perde kapalıyken hatıralar birer kez çizilsin: başlarken oyun takılmasın.
 func _warm_up() -> void:
 	_swap(true)
-	for i in 3:
+	for i in 6:
 		await get_tree().process_frame
-	_swap(false)
-	for i in 3:
-		await get_tree().process_frame
+		if not is_inside_tree():                   # sahne bu arada değiştiyse
+			return
+		if i == 2:
+			_swap(false)
 	_ghost.visible = false
 	hud.fade(0.0, 2.2)
 

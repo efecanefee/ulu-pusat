@@ -28,7 +28,7 @@ const DEFS := {
 	"bork_katip": ["bork_katip", 0.95, true], "taki": ["taki", 0.4, true],
 	"kece_umay": ["kece_umay", 0.95, true], "serit_umay": ["serit_umay", 0.95, true], "gumus": ["gumus", 0.36, true], "deri_kizil": ["deri_kizil", 0.6, true],
 	"keten_koyu": ["keten_koyu", 0.95, true], "kurk_koyu": ["kurk_koyu", 0.95, true], "yun_kayra": ["yun_kayra", 0.95, true], "gogusluk": ["gogusluk", 0.55, true],
-	"kaya": ["kaya", 0.95, false], "ot": ["ot", 0.95, true],
+	"kaya": ["kaya", 0.95, false], "yazit": ["yazit", 0.95, false], "ot": ["ot", 0.95, true],
 	"at_doru": ["at_doru", 0.62, false], "at_toynak": ["at_toynak", 0.7, false], "demir": ["demir", 0.45, true],
 }
 const HAIR := preload("res://assets/world/shaders/sac.gdshader")

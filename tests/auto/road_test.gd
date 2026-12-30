@@ -100,6 +100,38 @@ func _camp() -> void:
 	await process_frame
 
 
+## Terk edilmiş oba: her hedefe nişan alıp ok atar; ilk yazıtta yavaşlayıp okur.
+func _bow() -> void:
+	await _open()
+	r.met = true
+	r.mate.riding = true
+	r.s = 92.0
+	r.mate.reset(r.s, 0.0)
+	for i in 1500:
+		r.test_input = Vector2(0.01, 0.01 if r.s < 104.0 else -1.0)
+		await physics_frame
+		if r._said.has("yazit0"):
+			break
+	_check(r._said.has("yazit0"), "yavaşlayınca yazıt okunuyor")
+	r.s = 238.0
+	r.lat = 0.0
+	r.mate.reset(r.s, 0.0)
+	var n: int = 0
+	while r.s < 312.0 and n < 1800:
+		n += 1
+		r.test_input = Vector2(0.01, -0.5)
+		var left: Array = r.oba.marks.filter(func(m: Node3D) -> bool: return not r.bow._hit.has(m) and -m.global_position.z > r.s + 1.5)
+		r.bow.test_hold = r.bow.pull < 1.0 or r.bow.aim < 1.0
+		if not left.is_empty():
+			var to: Vector3 = r.oba.heart(left[0]) - r.camera.global_position
+			r._look.x = clampf(-atan2(to.x, -to.z) + atan(r.RoadMap.slope_x(r.s + 4.0, 0)), -1.4, 1.4)
+			r._look.y = -(atan2(to.y, Vector2(to.x, to.z).length()) + 0.03) / 0.6
+		await physics_frame
+		await process_frame
+	r.bow.test_hold = false
+	_check(r.bow.hits >= 3, "at üstünde ok: %d atış, %d hedef" % [r.bow.shots, r.bow.hits])
+
+
 func _run() -> void:
 	root.get_node("Settings").set("fullscreen", false)
 	var old: String = Choices.get_choice("pecenek")
@@ -122,6 +154,7 @@ func _run() -> void:
 	_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "ateş başından köye geçiliyor")
 	if current_scene and "clues" in current_scene:
 		_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
+	await _bow()
 	Choices.set_choice("pecenek", "a")
 	await _open()
 	r.s = r.STORM - 20.0

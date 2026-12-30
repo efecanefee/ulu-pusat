@@ -19,6 +19,16 @@ const CARAVAN := [NAME, "Bana bakma. Yol senin, karar senin."]
 const LIFT := "Sen tekeri tut. Arabayı ben kaldırırım."
 const LIFTED := [["Kervancı", "Arabamı Arslan Serhan kaldırdı. Köyde kimse inanmayacak."], [NAME, "Anlatma o zaman."]]      # lakap
 const REFUSED := [["Kayra", "Bir şey demeyecek misin?"], [NAME, "Yolu yolcu seçer. Ben o yolda korurum."], [NAME, "Adamlarım köyde. Sabah onu aratırım."]]
+## Terk edilmiş oba: at üstünde ok atma. Son söz vurulan hedefe göre seçilir.
+const BOW := [[NAME, "Burada bir oba vardı. Hedefleri kalmış, kendileri gitmiş."], [NAME, "Yayın süs değilse göster."]]
+const BOW_NONE := [[NAME, "Hedefler sapasağlam. Rüzgârı suçla, ben öyle yaparım."]]
+const BOW_SOME := [[NAME, "Fena değil. Yarısı atın marifeti."]]
+const BOW_GOOD := [[NAME, "Bunu sana biri öğretmiş."], ["Kayra", "Benden iyi atardı."]]
+## Yol kenarındaki eski yazıtlar.
+const STONE := "Eski yazıt"
+const STONE_1 := [[STONE, "Bu yolu kırk kişi açtık. Taşı diken bir kişi. Geçerken adımızı rüzgâra söyle."], [NAME, "Kırk kişi. Adlarını yazmamışlar."]]
+const STONE_2 := [[STONE, "Ben kısa yolu seçtim, kardeşim uzun yolu. O benden önce vardı."], ["Kayra", "Taşı da kardeşi dikmiş."]]
+const STONE_3 := [[STONE, "Su burada, üç adım derinde. Susayan kazsın, içen kapatsın."], [NAME, "Hâlâ kapalı. Demek ki buradan iyi insanlar geçmiş."]]
 const SHEPHERD := "Çoban gökyüzünü beğenmediyse ben de beğenmem."
 const CANYON := "Kısa yol. Pusu kuran da kısa yolu sever. Gözün kayalarda olsun."
 const LONG_WAY := "Uzun yol. Burada her şey görünür. Biz de."

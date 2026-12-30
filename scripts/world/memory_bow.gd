@@ -1,8 +1,7 @@
-extends Node3D
+extends "res://scripts/world/steppe_props.gd"
 ## Kayra'nın hatırası: ok yarışından sonra bozkırda gün batımı, Umay yayını gevşetir (hikâyedeki "Bir soru").
 ## Kamptan uzakta, perde kapalıyken kurulur; kamp `open` ile gösterir, `close` ile kapatıp siler. Kendi kamerası ve ışığı vardır.
 
-const Kit := preload("res://scripts/world/world_kit.gd")
 const Quality := preload("res://scripts/world/world_quality.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
@@ -12,7 +11,6 @@ const LINES := [["Umay", "Bir gün seçmen gerekse... beni mi seçersin, doğruy
 const PLACE := Vector3(0, 0, 1600)          # kampın görüş alanının çok dışında
 const SUN := Vector3(0.375, 0.105, -0.92)   # güneşin yönü: sağda, alçakta
 const GRASS := 9000
-const BRACE := 0.155                        # yay ile kirişin arası
 
 var on: bool = false
 var env: Environment
@@ -23,7 +21,6 @@ var kayra: Folk
 var _pose: Pose
 var _bow: Node3D
 var _fingers := Node3D.new()              # sağ elin kirişi tuttuğu yer
-var _string: Array[MeshInstance3D] = []
 var _grass: MultiMeshInstance3D
 var _horses: Array[Horse] = []
 var _banners: Array[Node3D] = []
@@ -36,7 +33,6 @@ var _who: String = ""
 var _line: int = 0
 var _t: float = 0.0
 var _all: float = 0.0
-var _mats: Dictionary = {}
 
 
 func _ready() -> void:
@@ -303,174 +299,6 @@ func _unarm(f: Folk) -> void:
 			mi.set_surface_override_material(s, mats[s])
 
 
-## Türk yayı: kollar kirişe doğru kıvrılır, uçlar öne döner. Y = yukarı kol, X = hedefe doğru.
-func _make_bow() -> Node3D:
-	var n := Node3D.new()
-	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 3, 1), Color(0.95, 0.55, 0.38))
-	wood.roughness = 0.6
-	wood.normal_enabled = false                  # tahta aralarının oyuğu ince kolda çatlak gibi durur
-	var limb: Array = [[0.0, 0.0, 0.0155, 0.016], [0.0, 0.07, 0.014, 0.0165], [0.012, 0.17, 0.0085, 0.020], [0.004, 0.28, 0.0075, 0.021], [-0.045, 0.39, 0.0075, 0.019], [-0.118, 0.485, 0.0085, 0.014], [-0.157, 0.55, 0.009, 0.0105], [-0.158, 0.60, 0.008, 0.009], [-0.132, 0.655, 0.006, 0.007], [-0.128, 0.662, 0.0005, 0.0005]]
-	for s in [1.0, -1.0]:
-		n.add_child(_mesh(_tube(limb, s), wood, Vector3.ZERO, false))
-		n.add_child(_mesh(_tube([[-0.146, 0.578, 0.0115, 0.0125], [-0.158, 0.602, 0.0110, 0.0120]], s), _mat("altin"), Vector3.ZERO, false))
-		n.add_child(_mesh(_tube([[0.0, 0.066, 0.0165, 0.0185], [0.002, 0.082, 0.0155, 0.0190]], s), _mat("altin"), Vector3.ZERO, false))
-	n.add_child(_mesh(_tube([[0.0, -0.066, 0.0165, 0.018], [0.0, 0.0, 0.0185, 0.0195], [0.0, 0.066, 0.0165, 0.018]], 1.0), _mat("deri"), Vector3.ZERO, false))
-	for i in 2:
-		var c := CylinderMesh.new()
-		c.top_radius = 0.0025
-		c.bottom_radius = 0.0025
-		c.height = 1.0
-		c.radial_segments = 5
-		c.rings = 1
-		var k: MeshInstance3D = _mesh(c, _mat("keten_krem"), Vector3.ZERO, false)
-		n.add_child(k)
-		_string.append(k)
-	_pull(Vector3(-BRACE, 0, 0))
-	return n
-
-
-## Kirişi ortadan verilen noktaya gerer.
-func _pull(mid: Vector3) -> void:
-	for i in 2:
-		var tip := Vector3(-0.160, 0.595 * (1.0 if i == 0 else -1.0), 0)
-		var d: Vector3 = tip - mid
-		var y: Vector3 = d.normalized()
-		var x: Vector3 = y.cross(Vector3.BACK).normalized()
-		_string[i].transform = Transform3D(Basis(x, y * d.length(), x.cross(y)), (tip + mid) * 0.5)
-
-
-## Noktalardan boru: [x, y, kalınlık (x), genişlik (z)]; s = -1 aşağı kol.
-func _tube(pts: Array, s: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ring: int = 14
-	for i in pts.size():
-		var a: Array = pts[maxi(0, i - 1)]
-		var b: Array = pts[mini(pts.size() - 1, i + 1)]
-		var t := Vector3(b[0] - a[0], (b[1] - a[1]) * s, 0).normalized()
-		var side: Vector3 = t.cross(Vector3.BACK).normalized() * s
-		for j in ring + 1:
-			var g: float = j / float(ring) * TAU
-			var o: Vector3 = side * cos(g) * pts[i][2] + Vector3.BACK * sin(g) * pts[i][3]
-			st.set_normal((side * cos(g) / pts[i][2] + Vector3.BACK * sin(g) / pts[i][3]).normalized())
-			st.set_uv(Vector2(0.06 + 0.12 * absf(j / float(ring) * 2.0 - 1.0), pts[i][1]))
-			st.add_vertex(Vector3(pts[i][0], pts[i][1] * s, 0) + o)
-	for i in pts.size() - 1:
-		for j in ring:
-			var a: int = i * (ring + 1) + j
-			for q in ([a, a + ring + 1, a + 1, a + 1, a + ring + 1, a + ring + 2] if s < 0.0 else [a, a + 1, a + ring + 1, a + 1, a + ring + 2, a + ring + 1]):
-				st.add_index(q)
-	st.generate_tangents()
-	return st.commit()
-
-
-# --- Eşyalar ---
-
-func _mesh(mesh: Mesh, mat: Material, at: Vector3, attach: bool = true) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = at
-	if attach:
-		add_child(mi)
-	return mi
-
-
-## Kit malzemesinin bu hatıraya özel kopyası (doku sıklığı ve renk).
-func _mat(name: String, uv: Vector3 = Vector3.ONE, tint: Color = Color.WHITE) -> StandardMaterial3D:
-	var key: String = "%s %s %s" % [name, uv, tint]
-	if not _mats.has(key):
-		var m: StandardMaterial3D = Kit.material(name).duplicate()
-		m.uv1_scale *= uv
-		m.albedo_color *= tint
-		_mats[key] = m
-	return _mats[key]
-
-
-func _rod(parent: Node3D, a: Vector3, b: Vector3, r0: float, r1: float, mat: Material) -> MeshInstance3D:
-	var c := CylinderMesh.new()
-	c.bottom_radius = r0
-	c.top_radius = r1
-	c.height = a.distance_to(b)
-	c.radial_segments = 10
-	c.rings = 1
-	var y: Vector3 = (b - a).normalized()
-	var x: Vector3 = y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
-	var mi: MeshInstance3D = _mesh(c, mat, Vector3.ZERO, false)
-	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
-	parent.add_child(mi)
-	return mi
-
-
-## Hasır hedef: iç içe sarılmış saman halkalar, ortası kırmızı; üstünde Umay'ın okları.
-func _target(at: Vector3, yaw: float) -> void:
-	var n := Node3D.new()
-	n.position = at
-	n.rotation.y = yaw
-	add_child(n)
-	var c := Vector3(0, 1.22, 0)
-	for i in 10:
-		var t := TorusMesh.new()
-		var r: float = 0.035 + i * 0.066
-		t.inner_radius = maxf(0.001, r - 0.045)
-		t.outer_radius = r + 0.045
-		t.rings = 40
-		t.ring_segments = 10
-		var red: bool = i < 2 or i == 5
-		var mi: MeshInstance3D = _mesh(t, _mat("saz", Vector3(1.6, 1.6, 1.6), Color(1.5, 0.48, 0.34) if red else Color(1.7, 1.72, 1.75) * (0.92 + 0.12 * (i % 2))), c, false)
-		mi.basis = Basis(Vector3.RIGHT, PI / 2 - 0.10) * Basis(Vector3.UP, i * 1.3) * Basis.from_scale(Vector3(1, 1.5, 1))
-		n.add_child(mi)
-	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.85, 0.78, 0.72))
-	for d in [[Vector3(-0.42, 0, -0.10), Vector3(-0.34, 2.10, -0.20)], [Vector3(0.42, 0, -0.10), Vector3(0.34, 2.02, -0.20)], [Vector3(0.05, 0, -0.95), Vector3(0.0, 1.90, -0.20)], [Vector3(-0.62, 0.52, -0.12), Vector3(0.62, 0.50, -0.12)]]:
-		_rod(n, d[0], d[1], 0.050, 0.042, wood)
-	for d in [[0.02, 0.05, 0.10, 0.16], [-0.09, 0.02, -0.05, 0.10], [0.06, -0.08, 0.12, 0.05], [0.20, 0.24, 0.02, 0.20]]:
-		_arrow(n, c + Vector3(d[0], d[1], 0.05), Vector3(d[2], d[3], 1.0).normalized())
-
-
-func _arrow(parent: Node3D, hit: Vector3, back: Vector3) -> void:
-	var end: Vector3 = hit + back * 0.62
-	_rod(parent, hit - back * 0.05, end, 0.0055, 0.0055, _mat("ahsap", Vector3(0.1, 1, 1), Color(0.8, 0.6, 0.5)))
-	var x: Vector3 = back.cross(Vector3.UP).normalized()
-	for i in 3:
-		var side: Vector3 = x.rotated(back, i * TAU / 3.0 + 0.5)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for p in [end - back * 0.17, end - back * 0.13 + side * 0.026, end - back * 0.01 + side * 0.030, end - back * 0.17, end - back * 0.01 + side * 0.030, end - back * 0.025]:
-			st.add_vertex(p)
-		st.generate_normals()
-		var m: StandardMaterial3D = _mat("tuy_gri", Vector3.ONE, Color(1.3, 1.2, 1.1))
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		parent.add_child(_mesh(st.commit(), m, Vector3.ZERO, false))
-
-
-func _yurt(at: Vector3, r: float) -> void:
-	var n := Node3D.new()
-	n.position = at + Vector3.UP * (_height(at.x, at.z) - 0.05)
-	n.rotation.y = atan2(-at.x, -at.z) - 0.35
-	add_child(n)
-	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(1.45, 1.32, 1.15))
-	var band: StandardMaterial3D = _mat("altin_serit", Vector3(7, 1, 1), Color(0.75, 0.62, 0.55))
-	band.metallic = 0.0
-	for d in [[r, r, 0.0, 1.65, felt], [r * 1.05, r * 0.55, 1.60, 2.45, felt], [r * 0.55, r * 0.17, 2.45, 2.90, felt], [r * 0.17, r * 0.15, 2.88, 3.05, _mat("ahsap")], [r * 1.008, r * 1.008, 1.28, 1.56, band]]:
-		var c := CylinderMesh.new()
-		c.bottom_radius = d[0]
-		c.top_radius = d[1]
-		c.height = d[3] - d[2]
-		c.radial_segments = 40
-		c.rings = 1
-		n.add_child(_mesh(c, d[4], Vector3(0, (d[2] + d[3]) * 0.5, 0), false))
-	var rope: StandardMaterial3D = _mat("deri")
-	for i in 12:
-		var g: float = i * TAU / 12.0
-		var o := Vector3(sin(g), 0, cos(g))
-		_rod(n, o * r * 1.06 + Vector3.UP * 1.60, o * r * 0.56 + Vector3.UP * 2.46, 0.022, 0.022, rope)
-	var q := BoxMesh.new()                       # keçe kapı: halı desenli
-	q.size = Vector3(0.95, 1.42, 0.10)
-	n.add_child(_mesh(q, _mat("hali_kirmizi", Vector3(3, 2, 1)), Vector3(0, 0.74, r), false))
-	for d in [[-0.54, 0.0, -0.54, 1.55], [0.54, 0.0, 0.54, 1.55], [-0.62, 1.50, 0.62, 1.50]]:
-		_rod(n, Vector3(d[0], d[1], r + 0.03), Vector3(d[2], d[3], r + 0.03), 0.055, 0.055, _mat("ahsap"))
-
-
 ## Tuğ: direk, çapraz kol, rüzgârda sallanan bez ve at kılı.
 func _banner(at: Vector3, h: float) -> void:
 	var n := Node3D.new()
@@ -590,20 +418,8 @@ func _frame(from: Vector3, to: Vector3, fov: float) -> void:
 
 
 ## Umay'ın elleri: sol el yayı tutar, sağ el kirişi yavaşça bırakır.
-class Pose extends SkeletonModifier3D:
+class Pose extends "res://scripts/world/arm_reach.gd":
 	var time: float = 0.0
-
-	## Yayın bileğe göre yeri: Y = başparmak yönü, X = parmakların ucuna doğru.
-	func grip(sk: Skeleton3D) -> Transform3D:
-		var a: Vector3 = _dir(sk, "lowerarm01_L", "wrist_L")
-		var y: Vector3 = (Vector3.BACK - a * a.z).normalized()
-		return Transform3D(Basis(a, y, a.cross(y)), a * 0.088 + Vector3(-0.012, -0.022, 0.012))
-
-	func fingers(sk: Skeleton3D) -> Vector3:
-		return _dir(sk, "lowerarm01_R", "wrist_R") * 0.105 + Vector3(0.015, -0.025, 0.01)
-
-	func _dir(sk: Skeleton3D, from: String, to: String) -> Vector3:
-		return (sk.get_bone_global_rest(sk.find_bone(to)).origin - sk.get_bone_global_rest(sk.find_bone(from)).origin).normalized()
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		var sk: Skeleton3D = get_skeleton()
@@ -618,36 +434,6 @@ class Pose extends SkeletonModifier3D:
 		for i in 3:
 			_reach(sk, "R", string - (string - elbow).normalized() * 0.115, Vector3(-0.7, -0.45, -0.35), Vector3(0.2, 0.9, 0.35))
 			elbow = sk.get_bone_global_pose(sk.find_bone("lowerarm01_R")).origin
-
-	## Bileği verilen yere götürür (iki kemikli çözüm); up = başparmağın yönü.
-	func _reach(sk: Skeleton3D, s: String, goal: Vector3, elbow: Vector3, up: Vector3) -> void:
-		var u: int = sk.find_bone("upperarm01_" + s)
-		var l: int = sk.find_bone("lowerarm01_" + s)
-		var w: int = sk.find_bone("wrist_" + s)
-		var p0: Vector3 = sk.get_bone_global_pose(u).origin
-		var ru: Vector3 = sk.get_bone_global_rest(l).origin - sk.get_bone_global_rest(u).origin
-		var rl: Vector3 = sk.get_bone_global_rest(w).origin - sk.get_bone_global_rest(l).origin
-		var d: Vector3 = goal - p0
-		var a: float = ru.length()
-		var b: float = rl.length()
-		var c: float = clampf(d.length(), 0.05, a + b - 0.004)
-		d = d.normalized()
-		var k: float = (a * a + c * c - b * b) / (2.0 * c)
-		var pole: Vector3 = (elbow - d * elbow.dot(d)).normalized()
-		var mid: Vector3 = p0 + d * k + pole * sqrt(maxf(0.0, a * a - k * k))
-		var end: Vector3 = p0 + d * c
-		sk.set_bone_global_pose(u, Transform3D(_turn(ru, Vector3.BACK, mid - p0, up), p0))
-		sk.set_bone_global_pose(l, Transform3D(_turn(rl, Vector3.BACK, end - mid, up), mid))
-		sk.set_bone_global_pose(w, Transform3D(_turn(rl, Vector3.BACK, end - mid, up), end))
-
-	## a0'ı a1'e, y0'ı y1 yönüne çeviren dönüş.
-	func _turn(a0: Vector3, y0: Vector3, a1: Vector3, y1: Vector3) -> Basis:
-		return _axes(a1, y1) * _axes(a0, y0).transposed()
-
-	func _axes(a: Vector3, y: Vector3) -> Basis:
-		var x: Vector3 = a.normalized()
-		var u: Vector3 = (y - x * y.dot(x)).normalized()
-		return Basis(x, u, x.cross(u))
 
 
 ## Otlayan at: boynu yere iner, arada bir başını oynatır.
