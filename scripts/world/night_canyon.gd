@@ -18,6 +18,8 @@ const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Balloon := preload("res://scripts/world/balloon.gd")
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
+const FACE := {Lines.SCOUT: "gozcu", Lines.WATCHMAN: "nobetci"}
+
 var ground := Ground.new()
 var env: Environment
 var moon: DirectionalLight3D
@@ -28,7 +30,8 @@ var hud: Hud
 var talk_light := TalkLight.new()
 var _then: Callable
 var _people: Dictionary = {}           # konuşan adı -> gövde
-var _whisper: Balloon                  # Sadık'ın uzaktan söyledikleri: söz ekrandaki kutuda, adı başının üstünde
+var _whispers: Dictionary = {}         # ad -> Balloon: uzaktan söylenenler. Söz ekrandaki kutuda, ad kişinin başının üstünde
+var _whisper: Balloon                  # şu an konuşan
 var _whisper_left: float = 0.0
 var _aim: Label
 var _shade: Label
@@ -86,12 +89,18 @@ func _place(places: Array) -> void:
 		add_child(n)
 
 
-## Sadık'ın sözü ekrandaki kutuda çıkar (oyunu durdurmaz).
-func _tell(by: Node3D, text: String, time: float = 2.8) -> void:
-	if _whisper == null:
-		_whisper = Balloon.make(Lines.SCOUT, "gozcu")
-		_whisper.position.y = 1.7
-		by.add_child(_whisper)
+## Yanındakilerin sözü ekrandaki kutuda çıkar (oyunu durdurmaz). Aynı anda tek kişi konuşur.
+func _tell(who: String, text: String, time: float = 2.8) -> void:
+	if not _whispers.has(who):
+		var b: Balloon = Balloon.make(who, FACE[who])
+		b.position.y = 1.7
+		_people[who].add_child(b)
+		_whispers[who] = b
+	if _whisper and _whisper != _whispers[who]:
+		_whisper.modulate.a = 0.0
+		_whisper.outline_modulate.a = 0.0
+		_whisper.words = ""
+	_whisper = _whispers[who]
 	_whisper.words = tr(text)
 	_whisper_left = time
 

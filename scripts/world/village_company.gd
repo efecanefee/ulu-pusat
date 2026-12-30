@@ -200,6 +200,9 @@ func _greet(model: String, lines: Array) -> void:
 
 ## Aziz'in nöbet turu: kapıdan köprü başına yürür, döner. Kayra yaklaşınca durur ve bir şey söyler; ışığı hep elindedir.
 func _night_round(delta: float) -> void:
+	if Journey.raid_back:                          # baskından dönüldü: Emir'in yanında haberi bekler (raid_errand.gd)
+		aziz["body"].speed = 0.0
+		return
 	var root: Node3D = aziz["root"]
 	var b: Folk = aziz["body"]
 	var to: Vector3 = village.player.global_position - root.global_position
@@ -256,7 +259,7 @@ func live(delta: float) -> void:
 	var speaking: bool = village._speaking == serhan or village._speaking == keeper
 	b.look.target = village.player.global_position + Vector3(0, 1.55, 0) if to.length() < 6.0 else Vector3.INF
 	b.speed = 0.0
-	if _once("yol", village.player.position.z < -4.5 and _path.is_empty()):       # Kayra kuzeye yöneldi
+	if not Journey.raid_back and _once("yol", village.player.position.z < -4.5 and _path.is_empty()):       # Kayra kuzeye yöneldi
 		_path = TO_GATE.duplicate()
 	if not _path.is_empty() and not village.talk.active:
 		var d: Vector3 = Villager.at(_path[0][0], _path[0][1]) - root.position
