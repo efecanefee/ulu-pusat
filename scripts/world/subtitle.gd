@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const GROUP := "altyazi"
-const AT := Rect2(400, 782, 1120, 132)
+const AT := Rect2(560, 922, 1080, 132)
 const FACE := 108.0
 
 var _box: Panel

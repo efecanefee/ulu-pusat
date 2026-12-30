@@ -12,6 +12,7 @@ const MESH_STEP := 1.8
 
 var _n := FastNoiseLite.new()
 var _fine := FastNoiseLite.new()
+var _dense: float                 # zemin ağında sık sütunların başladığı yer
 
 
 func _init() -> void:
@@ -21,6 +22,10 @@ func _init() -> void:
 	_fine.seed = 5
 	_fine.frequency = 0.09
 	_fine.fractal_octaves = 3
+	for u: float in _columns():
+		if absf(u) < 54.0:
+			_dense = u
+			break
 
 
 static func middle(s: float) -> float:
@@ -90,11 +95,11 @@ func ground(x: float, s: float) -> Array:
 	var m0: float = middle(s0)
 	var m1: float = middle(s0 + MESH_STEP)
 	var u: float = x - lerpf(m0, m1, t)
-	var i: float = floorf((u + 135.0) / 1.5)
-	var f: float = (u + 135.0) / 1.5 - i
-	if absf(u) > 52.0:                             # uzakta ağ seyrek
+	var i: float = floorf((u - _dense) / 1.5)
+	var f: float = (u - _dense) / 1.5 - i
+	if absf(u) > 47.0:                             # uzakta ağ seyrek
 		return [height(x, s), Vector3.UP]
-	var u0: float = -135.0 + i * 1.5
+	var u0: float = _dense + i * 1.5
 	var c := Vector3(m0 + u0 + 1.5, height(m0 + u0 + 1.5, s0), -s0)
 	var b := Vector3(m1 + u0, height(m1 + u0, s0 + MESH_STEP), -s0 - MESH_STEP)
 	if f + t <= 1.0:
@@ -111,13 +116,18 @@ func across(x: float, s: float) -> float:
 	return l if absf(l) < absf(r) else r
 
 
-## Zemin ağını parça parça kurar.
-func build_ground(parent: Node3D, mat: Material) -> void:
+static func _columns() -> PackedFloat32Array:
 	var us := PackedFloat32Array()
 	var u: float = -135.0
 	while u <= 135.0:
 		us.append(u)
 		u += 1.5 if absf(u) < 54.0 else 5.4
+	return us
+
+
+## Zemin ağını parça parça kurar.
+func build_ground(parent: Node3D, mat: Material) -> void:
+	var us: PackedFloat32Array = _columns()
 	var step: float = MESH_STEP
 	var chunk: int = 28
 	var s0: float = MESH_FROM

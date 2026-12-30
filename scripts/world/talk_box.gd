@@ -58,7 +58,7 @@ func _ready() -> void:
 	_face.size = Vector2.ONE * (FACE_SIZE - 12.0)
 	_frame.add_child(_face)
 	_panel.visible = false
-	_hint = _label(_root(), Vector2(460, 930), Vector2(1000, 60), 40, Color(1.0, 0.9, 0.65))
+	_hint = _label(_root(), Vector2(460, 846), Vector2(1000, 60), 40, Color(1.0, 0.9, 0.65))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiStyle.outline(_hint)
 	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 48), 36, Color(1.0, 0.86, 0.5))
@@ -67,6 +67,7 @@ func _ready() -> void:
 	_toast = _label(_root(), Vector2(300, 60), Vector2(1320, 120), 40, Color(1.0, 0.92, 0.72))
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	UiStyle.outline(_toast)
 	var back := StyleBoxFlat.new()             # açık renk gökyüzünün önünde de okunsun
 	back.bg_color = Color(0.05, 0.035, 0.025, 0.62)

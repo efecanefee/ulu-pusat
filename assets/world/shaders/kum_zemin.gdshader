@@ -38,7 +38,7 @@ void fragment() {
 	float yakin = 1.0 - smoothstep(14.0, 42.0, length(VERTEX));      // ince ayrıntılar uzakta sönsün
 	vec3 zemin = mix(sand, way, road);
 	vec3 kab = mix(texture(kum_n, a).rgb, texture(yol_n, wp.xz * 0.21).rgb, road);
-	float guc = mix(dalga * (0.45 + 0.9 * texture(kum, b * 1.7).g), 0.62, road);
+	float guc = mix(dalga * (0.45 + 0.9 * texture(kum, b * 1.7).g), 0.42, road);
 	// kağnı tekerlerinin açtığı iki iz ve aralarında geçen hayvanların ayak izleri (UV.x: yolun ortasından uzaklık)
 	float dolan = UV.x + 0.10 * sin(UV.y * 0.31) + 0.05 * sin(UV.y * 0.83 + 1.0);
 	float teker = abs(dolan) - 0.82;

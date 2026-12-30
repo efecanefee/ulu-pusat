@@ -122,8 +122,9 @@ func _ready() -> void:
 	camera.current = true
 	_tracks = Tracks.new()
 	add_child(_tracks)
-	_tracks.build(map, _puff(0.85, 0.34))
+	_tracks.build(map, _puff(1.15, 0.50))
 	_tracks.follow(horse)
+	_weather()
 	_tracks.follow(mate.body)
 	for r: Array in life.riders:
 		_tracks.follow(r[0])
@@ -240,6 +241,8 @@ func _weather() -> void:
 	env.volumetric_fog_albedo = Color(0.95, 0.84, 0.72).lerp(Color(0.88, 0.74, 0.58), k)
 	env.volumetric_fog_emission = Color(0.52, 0.42, 0.32)
 	env.volumetric_fog_emission_energy = lerpf(0.0, 0.30, k)
+	if _tracks:
+		_tracks.tint(Color(0.86, 0.58, 0.36).lerp(Color(0.50, 0.35, 0.22), k))
 
 
 func _ground_material() -> ShaderMaterial:

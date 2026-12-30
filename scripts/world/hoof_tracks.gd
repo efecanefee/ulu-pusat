@@ -7,7 +7,7 @@ const Horse := preload("res://scripts/world/horse_body.gd")
 const HOOVES := ["f_hoof_L", "f_hoof_R", "r_hoof_L", "r_hoof_R"]
 const COUNT := [160, 420, 800]           # iz sayısı: Düşük, Orta, Yüksek
 const LIFE := 45.0
-const SIZE := 0.25
+const SIZE := 0.33
 const DOWN := 0.115                      # toynak bu yüksekliğin altındaysa yerdedir
 
 var map: RoadMap
@@ -16,6 +16,7 @@ var _prints: MultiMesh
 var _mat: ShaderMaterial
 var _dust: GPUParticles3D
 var _grit: GPUParticles3D
+var _cloud: StandardMaterial3D
 var _next: int = 0
 var _t: float = 0.0
 var _level: int = 1
@@ -39,7 +40,9 @@ func build(road: RoadMap, dust_mesh: Mesh) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-200, -60, -1100), Vector3(400, 120, 1200))
 	add_child(mi)
-	_dust = _emitter(260, 1.5, dust_mesh)
+	_cloud = (dust_mesh as QuadMesh).material
+	_cloud.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED      # gölgede mavileşmesin; rengini tint() verir
+	_dust = _emitter(480, 1.6, dust_mesh)
 	var d: ParticleProcessMaterial = _dust.process_material
 	d.gravity = Vector3(0.25, 0.12, 0.0)
 	d.damping_min = 1.2
@@ -53,7 +56,7 @@ func build(road: RoadMap, dust_mesh: Mesh) -> void:
 	grow.curve = c
 	d.scale_curve = grow
 	var grain := QuadMesh.new()
-	grain.size = Vector2.ONE * 0.034
+	grain.size = Vector2.ONE * 0.017
 	var gm := StandardMaterial3D.new()
 	gm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	gm.vertex_color_use_as_albedo = true
@@ -61,6 +64,7 @@ func build(road: RoadMap, dust_mesh: Mesh) -> void:
 	grain.material = gm
 	_grit = _emitter(320, 0.75, grain)
 	var g: ParticleProcessMaterial = _grit.process_material
+	g.color = Color(0.46, 0.31, 0.19)
 	g.gravity = Vector3(0, -8.5, 0)
 	g.scale_min = 0.45
 	g.scale_max = 1.5
@@ -98,6 +102,11 @@ func set_level(level: int) -> void:
 	_next = 0
 
 
+## Tozun rengi: havanın ışığına göre değişir.
+func tint(c: Color) -> void:
+	_cloud.albedo_color = c
+
+
 func follow(h: Horse) -> void:
 	var sk: Skeleton3D = h.find_children("*", "Skeleton3D", true, false)[0]
 	var bones: Array = HOOVES.map(func(b: String) -> int: return sk.find_bone(b))
@@ -133,16 +142,14 @@ func _step(h: Horse, p: Vector3, hoof: int) -> void:
 	var spot := Vector3(p.x, g[0], p.z)
 	var fast: float = clampf((h.speed - 1.5) / 9.0, 0.0, 1.0)
 	var b := Basis(x, n, x.cross(n)).scaled(Vector3.ONE * (1.0 if hoof < 2 else 0.92) * randf_range(0.94, 1.08))
-	_prints.set_instance_transform(_next, Transform3D(b, spot + n * 0.014))
+	_prints.set_instance_transform(_next, Transform3D(b, spot + n * 0.018))
 	_prints.set_instance_custom_data(_next, Color(_t, randf_range(0.75, 1.0), LIFE, 0))
 	_next = (_next + 1) % _prints.instance_count
-	var tint := Color(0.80, 0.63, 0.46).lightened(randf() * 0.12)
-	for i in int([1, 2, 3][_level] * (0.5 + 1.0 * fast) + randf()):
+	for i in int([1, 3, 5][_level] * (0.5 + 1.0 * fast) + randf()):
 		var v: Vector3 = -ahead * randf_range(0.2, 1.3) * (0.4 + fast) + x * randf_range(-0.7, 0.7) + Vector3.UP * randf_range(0.25, 1.0) * (0.4 + fast)
-		tint.a = randf_range(0.5, 0.95) * (0.35 + 0.65 * fast)
-		_dust.emit_particle(Transform3D(Basis(), spot + Vector3.UP * 0.06), v + ahead * h.speed * 0.12, tint, Color(), GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY | GPUParticles3D.EMIT_FLAG_COLOR)
+		_dust.emit_particle(Transform3D(Basis(), spot + Vector3.UP * 0.06), v + ahead * h.speed * 0.12, Color(), Color(), GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
 	if h.speed < 4.0:
 		return
 	for i in int([0, 3, 6][_level] * (0.5 + fast)):
 		var v: Vector3 = -ahead * randf_range(0.4, 2.6) * fast + x * randf_range(-1.0, 1.0) + Vector3.UP * randf_range(0.9, 2.7) * (0.45 + 0.55 * fast)
-		_grit.emit_particle(Transform3D(Basis(), spot + Vector3.UP * 0.03), v, Color(0.50, 0.35, 0.22).lightened(randf() * 0.25), Color(), GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY | GPUParticles3D.EMIT_FLAG_COLOR)
+		_grit.emit_particle(Transform3D(Basis(), spot + Vector3.UP * 0.03), v, Color(), Color(), GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)

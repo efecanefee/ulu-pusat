@@ -3,7 +3,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 // Tek nal izi. INSTANCE_CUSTOM.x = basıldığı an, y = derinlik, z = ömür (sn).
 uniform sampler2D iz : filter_linear_mipmap, repeat_disable;
 uniform float simdi = 0.0;
-uniform vec3 renk : source_color = vec3(0.36, 0.25, 0.16);
+uniform vec3 renk : source_color = vec3(0.27, 0.175, 0.105);
 varying float guc;
 void vertex() {
 	float yas = simdi - INSTANCE_CUSTOM.x;
@@ -17,8 +17,8 @@ void fragment() {
 	vec2 n = t.rg * 2.0 - 1.0;
 	NORMAL_MAP = vec3(n * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;
-	ALBEDO = renk * mix(1.35, 0.72, t.b);
+	ALBEDO = renk * mix(1.7, 0.5, t.b);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
-	ALPHA = clamp(t.a * (0.25 + abs(n.x) + abs(n.y) + t.b * 0.75), 0.0, 0.92) * guc;
+	ALPHA = clamp(t.a * (0.30 + 1.3 * (abs(n.x) + abs(n.y)) + t.b), 0.0, 0.95) * guc;
 }
