@@ -63,7 +63,7 @@ static func merge(id: String, pages: Array, order: Array) -> Array:
 	if id.begins_with(PREFIX):
 		var only: Array = []
 		for sec in _between_sections(id, order):
-			only += data.get(sec, [])
+			only += _untold(sec, data.get(sec, []))
 		return only
 	if data.is_empty():
 		return pages
@@ -106,6 +106,16 @@ static func _between_sections(id: String, order: Array) -> Array:
 	if FIXED_BETWEEN.has([t, m]):
 		return [FIXED_BETWEEN[[t, m]]]
 	return []
+
+
+## Oyuncunun bu destanda 3D bölümde yaşadığı olaylar resimle yeniden anlatılmaz: baskın, ateş başındaki haber ve sofra.
+static func _untold(section: String, pages: Array) -> Array:
+	if not section in ["baskin", "ates", "sofra"]:
+		return pages
+	var cfg := ConfigFile.new()
+	if cfg.load("user://progress.cfg") != OK or not bool(cfg.get_value("raids", "sofra" if section == "sofra" else "uygur", false)):
+		return pages
+	return pages.filter(func(p: Array) -> bool: return p[0] == "On bir çentik")      # bu sahne 3D'de yok
 
 
 ## {bölüm: [[başlık, metin, görsel, seslendirme kaynağı], ...]}

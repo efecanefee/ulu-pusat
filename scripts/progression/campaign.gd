@@ -143,7 +143,7 @@ static func get_ending() -> String:
 ## Yeni destan: ilerleme, açılan pusatlar ve tamgalar sıfırlanır; kuşanılan pusatlar oba'ya döner.
 static func start_new(tribe_id: String) -> void:
 	var cfg := _load()
-	for sec in ["campaign", "unlocks", "equipment", "choices"]:
+	for sec in ["campaign", "unlocks", "equipment", "choices", "raids"]:
 		if cfg.has_section(sec):
 			cfg.erase_section(sec)
 	cfg.set_value("campaign", "active", true)
