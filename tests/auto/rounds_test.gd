@@ -83,6 +83,8 @@ func _play(t: int, m: int, label: String) -> void:
 			var k2: String = "guard_%s_c%d" % [kind, int(ch * 10.0)]
 			why[k2] = int(why.get(k2, 0)) + 1)
 	ai.connect("read_player", func(k: String) -> void: reads.append(k))
+	if ai.has_signal("habit_opening"):
+		ai.connect("habit_opening", func() -> void: why["habit_open"] = int(why.get("habit_open", 0)) + 1)
 	if not _spam and not _guard:
 		var ai2 := EnemyAI.new()
 		player.add_child(ai2)
@@ -131,7 +133,7 @@ func _play(t: int, m: int, label: String) -> void:
 	var sc: String = str(mm.call("_score_text"))
 	_log("%s diff=%d bot=%s rounds=%d-%d (%s) game_time=%.0fs pretalk=%s rage=%s reads=%s" % [label, _diff,
 		"dodge" if _dodge else ("spam" if _spam else ("guard" if _guard else "ai%.2f" % _lvl)), pw, ew, sc, game_t, str(pre), raged_at if raged_at != "" else "-", str(reads)])
-	_log("  player points by kind: %s" % str(why))
+	_log("  habit=%s player points by kind: %s" % [str(ai.get("habit")), str(why)])
 	if maxi(pw, ew) != Campaign.ROUNDS_TO_WIN:
 		_log("FAIL: match did not finish with %d round wins" % Campaign.ROUNDS_TO_WIN)
 		_errors += 1

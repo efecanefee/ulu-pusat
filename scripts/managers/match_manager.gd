@@ -188,6 +188,11 @@ func _ready() -> void:
 	# Rakip, oyuncunun tekrar ettiği saldırıyı okuyunca söyler (enemy_ai.gd "okuma").
 	if ai.has_signal("read_player"):
 		ai.connect("read_player", _on_ai_read)
+	# Huy açığı: şampiyon soluklanınca üstünde kısa yazı (vurma anı).
+	if ai.has_signal("habit_opening"):
+		ai.connect("habit_opening", func() -> void:
+			if is_instance_valid(enemy):
+				feedback.call("_float_text", enemy.global_position + Vector2(0, -150), tr("AÇIK!"), Color(1.0, 0.85, 0.35), 30))
 	Difficulty.apply_to_player_sword(player.get("sword"))
 	player.surface_y = trampoline.get_surface_y()
 	enemy.surface_y = trampoline.get_surface_y()
@@ -556,11 +561,22 @@ func _build_pretalk() -> void:
 			var f: Node2D = player if str(ln[0]) == "kayra" else enemy
 			if str(ln[1]) != "":
 				_pretalk.append([_speaker(f), tr(str(ln[1])), _side_color(f)])
+		_add_habit_line()
 		return
 	if _talk.has("start"):
 		_pretalk.append([_speaker(enemy), tr(str(_talk["start"])), _side_color(enemy)])
 	if _talk.has("kayra_start"):
 		_pretalk.append([_speaker(player), tr(str(_talk["kayra_start"])), _side_color(player)])
+	_add_habit_line()
+
+
+## Şampiyon maçında konuşmanın sonunda huyu ve açığı yazılır (okunabilir dövüş).
+func _add_habit_line() -> void:
+	var tid: String = str(_cm.get("tribe_id", ""))
+	if str(_cm.get("habit", "")) == "" or not Campaign.HABITS.has(tid):
+		return
+	var hb: Array = Campaign.HABITS[tid]
+	_pretalk.append([tr("Huyu: %s") % tr(str(hb[1])), tr(str(hb[2])) + ". " + tr("Açığı: %s") % tr(str(hb[3])) + ".", Color(1.0, 0.82, 0.4)])
 
 
 func _next_pretalk() -> void:
@@ -954,6 +970,7 @@ func _set_rage(on: bool) -> void:
 		st["attack_cooldown"] = float(st["attack_cooldown"]) * 0.8
 		st["move_chance"] = clampf(float(st["move_chance"]) + 0.15, 0.0, 0.9)
 		Campaign.apply_ai(ai, st)
+		_apply_habit()
 	if _enemy_overhead:
 		_enemy_overhead.set("tag", (str(_cm.get("name", "")) + "  ·  " + tr("ÖFKELİ")) if on else str(_cm.get("name", enemy.display_name)))
 		_enemy_overhead.set("tag_color", Color(1.0, 0.35, 0.25) if on else Color(1.0, 0.55, 0.45))
@@ -1081,8 +1098,17 @@ func _apply_ai() -> void:
 	if _campaign:
 		Campaign.apply_ai(ai, Difficulty.boost_ai(Campaign.ai_settings(Difficulty.campaign_ai_level(float(_cm.get("level", 0.0))),
 				str(_cm.get("style", "")))))
+		_apply_habit()
 	else:
 		Campaign.apply_ai(ai, Difficulty.boost_ai(Campaign.ai_settings(Difficulty.free_ai_level(), "")))
+
+
+## Şampiyonun dövüş huyu (Campaign.HABITS): yapay zekâya verilir; "read" okumayı hızlandırır.
+func _apply_habit() -> void:
+	var h: String = str(_cm.get("habit", ""))
+	ai.set("habit", h)
+	if h == "read":
+		ai.set("learn_rate", float(ai.get("learn_rate")) * 1.8)
 
 
 ## Umay'ın oku (basit çizim).

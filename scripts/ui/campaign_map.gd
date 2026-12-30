@@ -98,6 +98,9 @@ func _update_info() -> void:
 	if int(m.get("rounds", 0)) > 0:
 		goal = tr("3 raunt, raunt [b]%d[/b] puan") % m["points"]
 	t += tr("Rakip: [b]%s[/b]   ·   Tarzı: %s") % [m["name"], m["style_text"]] + "   ·   " + goal + "\n"
+	if str(m.get("habit", "")) != "" and Campaign.HABITS.has(str(m.get("tribe_id", ""))):
+		var hb: Array = Campaign.HABITS[str(m["tribe_id"])]
+		t += tr("Huyu: [b]%s[/b] — %s") % [tr(str(hb[1])), tr(str(hb[2]))] + "\n"
 	if m.has("arena"):
 		t += tr("Arena: %s") % m["arena"] + "\n"
 		var rule: String = TribeRules.for_tribe(str(m.get("tribe_id", "")))
