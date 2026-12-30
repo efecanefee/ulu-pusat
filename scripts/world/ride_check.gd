@@ -2,6 +2,7 @@ extends Node
 ## 3D bölümün kendi kendine denemesi ve akıcılık ölçümü. Oyunu şöyle açınca çalışır:
 ##   UluPusat.exe -- --3d-test
 ##   UluPusat.exe -- --3d-test --maliyet     (yalnızca köyde neyin ne kadar yorduğunu ölçer, bir dakika)
+##   UluPusat.exe -- --3d-test --acilis      (3D açılışın on sahnesinin akıcılığı, dört dakika)
 ##   UluPusat.exe -- --3d-test --baskin      (sığınak baskını, iz sürme ve sofra, dört dakika)
 ## Menüdeki düğmeye basar, yolu ve köyü baştan sona oynar, sonra üç kalitede aynı yerleri ölçer ve oyunu kapatır.
 ## Sonuç: user://3d_test/sonuc.txt ve ekran görüntüleri. Ayarları kaydetmez. Bir tuşa ya da fareye basılırsa hemen kapanır.
@@ -10,6 +11,7 @@ const Journey := preload("res://scripts/world/journey.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const OUT := "user://3d_test"
 const PROGRESS := "user://progress.cfg"
+const OPENING_SAVE := "user://acilis.cfg"
 ## Ölçüm yerleri: ad, ilerleme, kol, hız, fırtına
 const SPOTS := [["yol", 70.0, 0, 6.0, 0.0], ["kervan", 206.0, 0, 0.0, 0.0], ["kanyon", 545.0, -1, 10.0, 0.0], ["firtina", 800.0, 0, 10.0, 1.0]]
 const VILLAGE_SPOTS := [["koy_giris", Vector3(-1.6, 0.1, 17.0), 0.0], ["koy_meydan", Vector3(-2.0, 0.1, 6.6), -0.4], ["koy_pazar", Vector3(-1.8, 0.1, -1.0), 1.2]]
@@ -153,6 +155,11 @@ func _run() -> void:
 		_say("BITTI hata=%d" % errors)
 		get_tree().quit(errors)
 		return
+	if "--acilis" in OS.get_cmdline_user_args():
+		await _opening(st)
+		_say("BITTI hata=%d" % errors)
+		get_tree().quit(errors)
+		return
 	st.graphics = 1
 	var button: Button = null
 	for b: Button in get_tree().current_scene.find_children("*", "Button", true, false):
@@ -188,7 +195,7 @@ func _run() -> void:
 ## Normal hızda baştan sona sürer: kayalardan ve vuruşlardan kaçar.
 func _play_road(r: Node) -> void:
 	_begin()
-	var shots := {"oyun_yol": 60.0, "oyun_yolcu": 88.0, "oyun_coban": 304.0, "oyun_ayrim": 385.0, "oyun_kanyon": 540.0, "oyun_firtina": 805.0, "oyun_aziz": 1140.0, "oyun_kapi": 1225.0}
+	var shots := {"oyun_yol": 60.0, "oyun_yolcu": 88.0, "oyun_coban": 304.0, "oyun_ayrim": 385.0, "oyun_kanyon": 540.0, "oyun_firtina": 805.0, "oyun_yol_aziz": 1140.0, "oyun_kapi": 1225.0}
 	var t0: int = Time.get_ticks_msec()
 	var worst: int = 3
 	var asked: bool = false
@@ -646,3 +653,30 @@ func _feast(st: Node) -> void:
 	_end("Orta / sofra")
 	_check(n > 8, "sofranin sozleri geciyor (%d)" % n)
 	await _wait(3.0)
+
+
+## Açılışın her sahnesini açıp birkaç saniye ölçer; oyuncunun yarım kalan açılışı yerinde kalır.
+func _opening(st: Node) -> void:
+	var had: bool = FileAccess.file_exists(OPENING_SAVE)
+	var keep: PackedByteArray = FileAccess.get_file_as_bytes(OPENING_SAVE) if had else PackedByteArray()
+	for q in 3:
+		st.graphics = q
+		get_tree().change_scene_to_file("res://scenes/world/opening.tscn")
+		var o: Node = await _scene("res://scenes/world/opening.tscn")
+		_check(o != null, "3D acilis aciliyor")
+		if o == null:
+			break
+		for i in o.ORDER.size():
+			if o.index != i:
+				o.go(i)
+			await _wait(4.0)                        # resimden canlanma ve perde geçsin
+			_begin()
+			await _wait(2.5)
+			_end("%s / acilis %d %s" % [QUALITY[q], i + 1, o.ORDER[i]])
+			await _shot("%s_acilis_%02d_%s" % [QUALITY[q].to_lower(), i + 1, o.ORDER[i]])
+	if had:
+		var f := FileAccess.open(OPENING_SAVE, FileAccess.WRITE)
+		f.store_buffer(keep)
+		f.close()
+	elif FileAccess.file_exists(OPENING_SAVE):
+		DirAccess.remove_absolute(OPENING_SAVE)
