@@ -77,7 +77,9 @@ func play() -> void:
 	music("kut")
 	sfx("ani", -2.0)
 	var talk: Array = of_kind("dialogue")
-	d.hud.fade(0.0, 1.6)
+	var show: Callable = func() -> void: await painting("kirik_hatira_kunay.png" if d.secret else "kirik_hatira.jpg", 2.6, Vector2(0.5, 0.5), 1.0, true)
+	show.call()
+	await wait(3.4)
 	for i in talk[0]:
 		await tell(i)
 	await say(talk[0], talk.size() - 1)

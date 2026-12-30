@@ -1,6 +1,7 @@
 extends "res://scripts/world/opening/oba_set.gd"
 ## 7. Baskın: at sırtında kısa dönüş yolu, sonra sabahki yoldan yürüyüş. Baskının kendisi gösterilmez; sözler oyuncu yerine varınca gelir.
 
+const Furs := preload("res://scripts/world/opening/tent_things.gd")
 const FROM := 218.0                          # yolun başı (z)
 const STOP := 17.0                           # attan indiği yer
 const FAST := 9.4
@@ -12,7 +13,6 @@ var speed: float = 5.0
 var riding: bool = true
 var _look: float = 0.0
 var _kneel: float = -1.0
-var pelt: MeshInstance3D
 
 
 func build() -> void:
@@ -21,6 +21,12 @@ func build() -> void:
 	range_target()
 	mount = horse(Vector3(x, 0, z), 180.0, Color.WHITE, "kayra")
 	mount.hoof_db = -8.0
+	for i in [4, 5]:                                     # hâlâ yanan iki çadır
+		var f := Campfire.new()
+		f.position = YURTS[i][0] + Vector3(-0.8, 0.1, 0.9)
+		f.scale = Vector3.ONE * 1.7
+		add_child(f)
+		f.build(3.0, 11.0, -14.0)
 	_knife_and_tamga()
 	sound("ruzgar", -14.0)
 
@@ -32,13 +38,15 @@ func _knife_and_tamga() -> void:
 	box(Vector3(0.026, 0.006, 0.08), KNIFE + Vector3(0.10, 0.012, -0.08), steel, -0.7)
 	box(Vector3(0.034, 0.024, 0.11), KNIFE + Vector3(-0.17, 0.014, 0.15), _mat("deri_kizil"), 0.5)
 	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.45, 0.42, 0.42))
-	_rod(self, KNIFE + Vector3(0.45, -0.05, -0.35), KNIFE + Vector3(0.47, 0.52, -0.36), 0.018, 0.022, iron)
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.085
-	ring.outer_radius = 0.115
-	var mi: MeshInstance3D = _mesh(ring, iron, KNIFE + Vector3(0.47, 0.62, -0.36))
-	mi.rotation.x = PI / 2
-	_rod(self, KNIFE + Vector3(0.38, 0.62, -0.36), KNIFE + Vector3(0.56, 0.62, -0.36), 0.012, 0.012, iron)
+	var at: Vector3 = KNIFE + Vector3(0.62, 0, -0.30)                   # boynuzlu demir tamga
+	_rod(self, at + Vector3.DOWN * 0.05, at + Vector3(0.01, 0.62, 0), 0.020, 0.026, iron)
+	_rod(self, at + Vector3(-0.13, 0.40, 0), at + Vector3(0.14, 0.40, 0), 0.018, 0.018, iron)
+	for s: float in [-1.0, 1.0]:
+		var p: Vector3 = at + Vector3(0.01, 0.60, 0)
+		for k in 5:
+			var q: Vector3 = at + Vector3(0.01 + s * 0.17 * sin((k + 1) * 0.42), 0.60 + 0.20 * (1.0 - cos((k + 1) * 0.46)), 0)
+			_rod(self, p, q, 0.022 - k * 0.003, 0.019 - k * 0.003, iron)
+			p = q
 
 
 func play() -> void:
@@ -67,10 +75,20 @@ func play() -> void:
 	walker.locked = true
 	d.hud.fade(1.0, 0.45)
 	await wait(0.5)
-	walker.global_position = KNIFE + Vector3(0, 0, 0.75)
-	walker.face(Vector3(0, 0, -1))
+	walker.global_position = KNIFE + Vector3(-0.42, 0, 0.62)
+	walker.face(Vector3(0.45, 0, -1))
 	walker.body.idle = "otur"                            # diz çökme hareketi 3. adımda gelecek
-	pelt = box(Vector3(0.55, 0.05, 0.28), KNIFE + Vector3(0.55, 0.03, 0.75), _mat("kurk", Vector3.ONE, Color(1.5, 0.75, 0.4)), 0.6)
+	walker.body.look.target = KNIFE + Vector3(0, 0.0, 0)
+	var me: Vector3 = walker.global_position
+	pose(walker.body, me + Vector3(-0.22, 0.24, -0.22), me + Vector3(0.36, 0.20, -0.12), 0.0, 20.0)
+	mount.rider.get_parent().visible = true
+	mount.rider.visible = false                          # at arkasında bekler
+	mount.position = KNIFE + Vector3(-1.75, 0, -0.35)
+	mount.rotation.y = deg_to_rad(65.0)
+	for k: Array in [[Vector3(0.22, 0.03, 0.72), Vector2(0.62, 0.24), 0.5], [Vector3(0.52, 0.03, 0.90), Vector2(0.40, 0.12), 0.6]]:
+		var fox := Furs.new()                            # tilki postu
+		add_child(fox)
+		fox.pelt(KNIFE + k[0], k[1], k[2], Color(1.15, 0.42, 0.14))
 	_kneel = 0.0
 	d.hud.fade(0.0, 0.7)
 	for i in range(3, steps.size() - 1):
@@ -101,5 +119,5 @@ func _process(dt: float) -> void:
 		shot(mount.position + Vector3(0.7, 2.55, 5.4), mount.position + Vector3(-_look * 6.0, 1.7, -6.0), 58.0)
 	elif _kneel >= 0.0:
 		_kneel += dt
-		shot(KNIFE + Vector3(1.25, 1.45, 4.0 - minf(_kneel, 14.0) * 0.04), KNIFE + Vector3(0, 0.65, -0.6), 44.0)
+		shot(KNIFE + Vector3(-0.10, 1.15, 3.1 - minf(_kneel, 14.0) * 0.03), KNIFE + Vector3(0.30, 0.86, -2.0), 46.0)
 	super(dt)

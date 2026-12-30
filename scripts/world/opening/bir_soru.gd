@@ -2,6 +2,7 @@ extends "res://scripts/world/opening/oba_set.gd"
 ## 5. Bir soru: oyuncu üç ok atar (nereye nişan alırsa oraya), Umay tam ortaya. Sonra kamp anısındaki çekimle soru gelir.
 
 const Memory := preload("res://scripts/world/memory_bow.gd")
+const Archer := preload("res://scripts/world/horse_archery.gd").ArcherPose
 const SHOTS := 3
 const SPEED := 46.0
 const MIDDLE := Vector3(0, 1.22, 0.04)       # hedefin göbeği
@@ -15,7 +16,11 @@ var draw: float = 0.0                       # yayın gerilmesi 0-1
 var left: int = SHOTS
 var aim_bot: Vector3 = Vector3.INF          # otomatik deneme buraya nişan alır
 var _aiming: bool = false
-var _bow: Node3D
+var _kayra_pose: Archer
+var _umay_pose: Archer
+var _umay_string: Array[MeshInstance3D] = []
+var _umay_pull: float = 0.0
+var _umay_lift: float = 0.0
 var _dot: Label
 
 
@@ -26,8 +31,15 @@ func build() -> void:
 	kumis()
 	kayra = person("kayra", RANGE, 180.0, "Kayra")
 	umay = person("umay", RANGE + Vector3(1.5, 0, 0.3), 180.0, "Umay", "dinle")
-	_bow = _make_bow()
-	kayra.hold(_bow, "wrist_L", Transform3D(Basis(Vector3.UP, 0.0), Vector3(0, -0.06, 0)))
+	_umay_pose = _arm(umay)
+	_umay_string = _string.duplicate()
+	_string.clear()
+	_kayra_pose = _arm(kayra)
+	flowers()
+	horse(Vector3(-7.5, 0, -38), 70.0)
+	horse(Vector3(-10.0, 0, -35), 110.0, Color(1.6, 1.55, 1.5))
+	for y in [1, 5, 9]:
+		smoke(YURTS[y][0] + Vector3.UP * 3.0, 0.5, Color(0.62, 0.52, 0.48, 0.16), 1.6, 14)
 	umay.look.target = TARGET + MIDDLE
 	memory = Memory.new()
 	add_child(memory)
@@ -44,6 +56,17 @@ func build() -> void:
 	_dot.visible = false
 	l.add_child(_dot)
 	_place()
+
+
+## Eline yay ve okçu duruşu verir.
+func _arm(f: Folk) -> Archer:
+	var p: Archer = Archer.new()
+	p.dir = Vector3.FORWARD
+	f.skeleton().add_child(p)
+	f.hold(_make_bow(), "wrist_L", p.grip(f.skeleton()))
+	if f.face:
+		f.face.grip("L", "kavra")
+	return p
 
 
 func quality(level: int) -> void:
@@ -67,10 +90,18 @@ func play() -> void:
 	_aiming = false
 	_dot.visible = false
 	await wait(0.6)
-	umay.gesture("uzan")                                 # Umay son oku tam ortaya atar
+	_umay_lift = 1.0                                     # Umay son oku tam ortaya atar
+	await wait(0.5)
+	while _umay_pull < 1.0:
+		_umay_pull = minf(1.0, _umay_pull + delta / 0.8)
+		await tick
+	await wait(0.35)
+	_umay_pull = 0.0
 	sfx("ok", -4.0)
 	await _fly(umay.global_position + Vector3(0, 1.5, -0.5), TARGET + MIDDLE, false)
-	await wait(0.8)
+	await wait(0.5)
+	_umay_lift = 0.0
+	umay.look.target = kayra.head_point()
 	await tell(0)
 	await fade(1.0, 0.7)
 	var talk: Array = of_kind("dialogue")
@@ -174,5 +205,15 @@ func live(dt: float) -> void:
 			yaw = atan2(-v.x, -v.z)
 			pitch = asin(v.y)
 	kayra.rotation.y = PI + yaw
-	_pull(Vector3(-BRACE - 0.42 * draw, 0, 0))
+	_kayra_pose.dir = _dir()
+	_kayra_pose.lift = move_toward(_kayra_pose.lift, 1.0 if _aiming else 0.0, dt * 2.5)
+	_kayra_pose.pull = draw
+	_pull(Vector3(-BRACE - 0.37 * draw, 0, 0))
+	_umay_pose.dir = (TARGET + MIDDLE - umay.position - Vector3(0, 1.45, 0)).normalized()
+	_umay_pose.lift = move_toward(_umay_pose.lift, _umay_lift, dt * 2.2)
+	_umay_pose.pull = _umay_pull
+	var mine: Array[MeshInstance3D] = _string
+	_string = _umay_string
+	_pull(Vector3(-BRACE - 0.37 * _umay_pull, 0, 0))
+	_string = mine
 	_place()

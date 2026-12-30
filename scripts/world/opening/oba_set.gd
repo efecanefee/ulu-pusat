@@ -12,16 +12,19 @@ const INAL := Vector3(-17.0, 0, -36.0)      # İnal'in çadırı: obanın kenar�
 ## [yer, yarıçap, yanar mı]
 const YURTS := [[HOME, 3.0, true], [Vector3(-11, 0, -3), 3.1, true], [Vector3(11.5, 0, -6), 3.2, true], [Vector3(-12, 0, -15), 3.0, true], [Vector3(12.5, 0, -18), 3.0, true],
 	[Vector3(13, 0, -30), 3.1, true], [INAL, 3.3, false], [Vector3(-24, 0, -24), 2.9, false], [Vector3(24, 0, -40), 3.0, false], [Vector3(-9, 0, -48), 2.9, false]]
-const BANNERS := [[Vector3(-5.5, 0, -11), "kumas_mavi"], [Vector3(6.5, 0, -15), "kumas_kirmizi"], [Vector3(-7, 0, -24), "ipek_cimen"], [Vector3(7.5, 0, -26), "kumas_krem"], [Vector3(-3, 0, -40), "ipek_lacivert"], [Vector3(5, 0, 1), "ipek_al"], [Vector3(-6, 0, 3), "ipek_yesil"]]
+const BANNERS := [[Vector3(-5.5, 0, -11), "kumas_mavi"], [Vector3(6.5, 0, -15), "kumas_kirmizi"], [Vector3(-7, 0, -24), "ipek_cimen"], [Vector3(7.5, 0, -26), "kumas_krem"], [Vector3(-3, 0, -40), "ipek_lacivert"], [Vector3(5, 0, 1), "ipek_al"], [Vector3(-6, 0, 3), "ipek_yesil"],
+	[Vector3(3.4, 0, -4.5), "kumas_mavi"], [Vector3(-3.2, 0, -8.5), "ipek_al"], [Vector3(4.6, 0, -20.5), "ipek_yesil"], [Vector3(-4.4, 0, -18.0), "kumas_kirmizi"]]
 
+var home: Node3D                            # Kayra'nın çadırının dışı
+var inside: Vector3 = Vector3.INF
 var burnt: bool = false
 var _hangs: Array[Node3D] = []
 var _grass: MultiMeshInstance3D
 var _grass_n: int = 0
 
 
-func oba(mode: String, blades: int = 14000, south: float = 24.0) -> void:
-	burnt = mode == "yanik"
+func oba(mode: String, blades: int = 30000, south: float = 24.0) -> void:
+	burnt = mode in ["yanik", "mehtap"]
 	match mode:
 		"sabah":
 			sky(Color(0.20, 0.42, 0.78), Color(0.62, 0.74, 0.86), Color(1.0, 0.88, 0.68), Vector3(-0.7, 0.42, -0.5), Color(1.0, 0.90, 0.72), 2.6, Color(0.66, 0.72, 0.84), 0.55)
@@ -30,8 +33,11 @@ func oba(mode: String, blades: int = 14000, south: float = 24.0) -> void:
 			sky(Color(0.20, 0.38, 0.64), Color(0.90, 0.64, 0.46), Color(1.0, 0.70, 0.36), Vector3(0.75, 0.22, -0.55), Color(1.0, 0.74, 0.44), 2.7, Color(0.78, 0.66, 0.62), 0.5)
 			fog(Color(0.95, 0.66, 0.42), 0.0030)
 		"yanik":
-			sky(Color(0.012, 0.012, 0.022), Color(0.10, 0.030, 0.022), Color(0.42, 0.10, 0.04), Vector3(-0.35, 0.40, -0.85), Color(1.0, 0.42, 0.24), 0.5, Color(0.42, 0.22, 0.20), 0.22)
-			fog(Color(0.30, 0.09, 0.05), 0.012)
+			sky(Color(0.050, 0.010, 0.012), Color(0.24, 0.030, 0.018), Color(0.72, 0.13, 0.04), Vector3(-0.35, 0.40, -0.85), Color(1.0, 0.42, 0.24), 0.6, Color(0.46, 0.22, 0.18), 0.30)
+			fog(Color(0.32, 0.075, 0.035), 0.010)
+		"mehtap":
+			sky(Color(0.018, 0.030, 0.065), Color(0.07, 0.11, 0.19), Color(0.13, 0.17, 0.25), Vector3(0.42, 0.38, 0.80), Color(0.60, 0.72, 1.0), 0.8, Color(0.34, 0.42, 0.62), 0.26)
+			fog(Color(0.08, 0.11, 0.17), 0.012)
 		"safak":
 			sky(Color(0.16, 0.20, 0.34), Color(0.46, 0.42, 0.48), Color(0.96, 0.68, 0.34), Vector3(0.85, 0.05, -0.52), Color(1.0, 0.72, 0.46), 0.9, Color(0.50, 0.52, 0.64), 0.5)
 			fog(Color(0.58, 0.50, 0.50), 0.0040)
@@ -39,10 +45,14 @@ func oba(mode: String, blades: int = 14000, south: float = 24.0) -> void:
 	_land(south)
 	_meadow(blades, south)
 	for y in YURTS:
+		if y[0] == inside:                   # içine girilen çadır ayrıca kurulur
+			continue
 		if burnt and y[2]:
 			_ruin(y[0], y[1])
 		else:
 			_yurt(y[0], y[1])
+			if y[0] == HOME:
+				home = get_child(-1)
 			get_child(-1).rotation.y = PI if y[0] == HOME else atan2(-y[0].x, -18.0 - y[0].z)
 		_round_wall(y[0], y[1])
 	for b in BANNERS:
@@ -94,6 +104,7 @@ func _land(south: float) -> void:
 	st.generate_tangents()
 	var m: StandardMaterial3D = _mat("toprak", Vector3.ONE, Color(0.92, 1.12, 0.60))
 	m.metallic_specular = 0.0
+	m.normal_scale = 0.35
 	m.vertex_color_use_as_albedo = true
 	_mesh(st.commit(), m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -135,6 +146,40 @@ func _meadow(count: int, south: float) -> void:
 	_grass.material_override = mat
 	_grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_grass)
+
+
+## Çayırdaki sarı, mor ve ak çiçekler.
+func flowers(count: int = 2600) -> void:
+	var ball := SphereMesh.new()
+	ball.radius = 0.022
+	ball.height = 0.026
+	ball.radial_segments = 6
+	ball.rings = 3
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.9
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = ball
+	mm.instance_count = count
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var at := Vector3.ZERO
+	for i in count:
+		if i % 13 == 0:                              # öbek öbek açar
+			at = Vector3(rng.randf_range(-16, 16), 0, rng.randf_range(-36, 5))
+			while absf(at.x - 0.8 * sin(at.z * 0.13)) < 1.6:
+				at.x = rng.randf_range(-16, 16)
+		var p: Vector3 = at + Vector3(rng.randfn(0, 0.45), 0, rng.randfn(0, 0.45))
+		p.y = rng.randf_range(0.10, 0.27)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.3)), p))
+		mm.set_instance_color(i, [Color(1.0, 0.72, 0.06), Color(1.0, 0.80, 0.12), Color(0.52, 0.34, 0.80), Color(0.95, 0.93, 0.85)][int(i / 13.0) % 4])
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	n.material_override = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
 
 
 func quality(level: int) -> void:
@@ -183,15 +228,24 @@ func _banner(at: Vector3, cloth: String) -> void:
 		n.rotation = Vector3(1.45, at.x, 0)
 	_rod(n, Vector3.ZERO, Vector3(0, h, 0), 0.05, 0.03, wood)
 	_rod(n, Vector3(-0.45, h - 0.3, 0), Vector3(0.45, h - 0.3, 0), 0.02, 0.02, wood)
+	var top := SphereMesh.new()
+	top.radius = 0.055
+	top.height = 0.16
+	n.add_child(_mesh(top, _mat("altin"), Vector3(0, h + 0.05, 0), false))
 	var hang := Node3D.new()
 	hang.position = Vector3(0, h - 0.3, 0)
 	n.add_child(hang)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.75, 1.3)
-	q.center_offset = Vector3(0, -0.65, 0)
+	q.size = Vector2(0.86, 1.25)
+	q.center_offset = Vector3(0, -0.625, 0)
 	var m: StandardMaterial3D = _mat(cloth)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	hang.add_child(_mesh(q, m, Vector3.ZERO, false))
+	for k in 3:                                  # alt kenarda sarkan şeritler
+		var s := QuadMesh.new()
+		s.size = Vector2(0.20, 0.75 - 0.25 * (k % 2))
+		s.center_offset = Vector3(0, -s.size.y * 0.5, 0)
+		hang.add_child(_mesh(s, m, Vector3(-0.31 + k * 0.31, -1.24, 0.004 * k), false))
 	_hangs.append(hang)
 
 

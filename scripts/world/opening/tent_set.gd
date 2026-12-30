@@ -12,6 +12,7 @@ var slit: MeshInstance3D
 var chest: Node3D
 var _lid: Node3D
 var _shake: float = 0.0
+var door: float = 0.17                       # kapı açıklığının yarısı (radyan); yıkık çadırda geniş
 
 
 ## mode: "aksam", "gece", "safak", "sabah"
@@ -68,7 +69,7 @@ func _beam(from: Vector3, to: Vector3, col: Color, energy: float, angle: float) 
 
 ## Keçe kabuk, ağaç kafes, çatı sırıkları ve kapı.
 func _shell(mode: String) -> void:
-	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(1.1, 0.95, 0.8) if mode == "sabah" else Color(0.42, 0.39, 0.35))
+	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(0.78, 0.66, 0.54) if mode == "sabah" else Color(0.42, 0.39, 0.35))
 	felt.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.8, 0.6, 0.5) if mode == "sabah" else Color(0.52, 0.38, 0.30))
 	var st := SurfaceTool.new()
@@ -78,7 +79,7 @@ func _shell(mode: String) -> void:
 		var a: float = i * TAU / n
 		var b: float = (i + 1) * TAU / n
 		var mid: float = wrapf((a + b) * 0.5, -PI, PI)
-		if absf(mid) > 0.17:
+		if absf(mid) > door:
 			_quad(st, a, b, R, 0.0, R, WALL)
 		_quad(st, a, b, R, WALL, HOLE, 2.95)
 	st.generate_normals()
@@ -89,7 +90,7 @@ func _shell(mode: String) -> void:
 		_rod(self, o * (R - 0.05) + Vector3.UP * (WALL - 0.03), o * HOLE + Vector3.UP * 2.90, 0.028, 0.022, wood)
 	for i in 60:                                 # kafes duvar
 		var a: float = i * TAU / 60.0
-		if absf(wrapf(a, -PI, PI)) < 0.36:
+		if absf(wrapf(a, -PI, PI)) < door + 0.19:
 			continue
 		for s in [-1.0, 1.0]:
 			var b: float = a + s * 0.30
@@ -100,9 +101,10 @@ func _shell(mode: String) -> void:
 	_mesh(ring, wood, Vector3(0, 2.94, 0))
 	_rod(self, Vector3(-HOLE, 2.95, 0), Vector3(HOLE, 2.95, 0), 0.025, 0.025, wood)
 	_rod(self, Vector3(0, 2.95, -HOLE), Vector3(0, 2.95, HOLE), 0.025, 0.025, wood)
-	for x in [-0.62, 0.62]:
+	var half: float = sin(door) * R + 0.03
+	for x in [-half, half]:
 		_rod(self, Vector3(x, 0, R - 0.05), Vector3(x, 1.72, R - 0.05), 0.06, 0.06, wood)
-	_rod(self, Vector3(-0.7, 1.72, R - 0.05), Vector3(0.7, 1.72, R - 0.05), 0.06, 0.06, wood)
+	_rod(self, Vector3(-half - 0.08, 1.72, R - 0.05), Vector3(half + 0.08, 1.72, R - 0.05), 0.06, 0.06, wood)
 
 
 func _quad(st: SurfaceTool, a: float, b: float, r0: float, y0: float, r1: float, y1: float) -> void:
