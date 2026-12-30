@@ -27,15 +27,24 @@ func _steps(n: int) -> void:
 func _shot(name: String) -> void:
 	if out == "":
 		return
-	await _steps(3)
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	await process_frame
+	await process_frame
 	root.get_texture().get_image().save_jpg(out + "/" + name + ".jpg", 0.9)
-	print("[SOFRATEST] resim ", name)
+	RenderingServer.render_loop_enabled = false             # arada boşuna çizme (--fixed-fps ister)
+	printerr("[SOFRATEST] resim ", name)
 
 
 func _run() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	out = args[0] if args.size() > 0 else ""
+	if out != "":
+		root.get_node("Settings").set("fullscreen", false)
+		await process_frame
+		root.mode = Window.MODE_WINDOWED
+		root.min_size = Vector2i.ZERO
+		root.size = Vector2i(960, 540)
+		RenderingServer.render_loop_enabled = false
 	var cfg := ConfigFile.new()
 	cfg.load("user://progress.cfg")
 	cfg.set_value("raids", "uygur", true)
@@ -50,6 +59,8 @@ func _run() -> void:
 	await process_frame
 	v = current_scene
 	await _steps(30)
+	if out != "":
+		v.apply_quality(1)
 	var e: Node = v.evening
 	var p: Node3D = v.player
 	p.position = Vector3(0.6, 0.1, -5.0)
