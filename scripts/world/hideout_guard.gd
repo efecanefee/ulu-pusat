@@ -65,16 +65,20 @@ func _build_cone() -> void:
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r: float = FAR * DARK
-	for i in 20:
-		var pts: Array = [Vector3.ZERO]
-		for k: int in [i, i + 1]:
-			var a: float = lerpf(-CONE, CONE, k / 20.0)
-			pts.append(Vector3(sin(a), 0, cos(a)) * r)
-		for k in 3:
-			im.surface_set_color(Color(1, 1, 1, 0.34 if k == 0 else 0.0))
-			im.surface_add_vertex(pts[k])
+	const RINGS := 6
+	const PARTS := 24
+	var put: Callable = func(ring: int, part: int) -> void:
+		var side: float = lerpf(-1.0, 1.0, float(part) / PARTS)
+		var far: float = float(ring) / RINGS
+		im.surface_set_color(Color(1, 1, 1, 0.26 * (1.0 - far) * (1.0 - absf(side * side * side))))      # uca ve yanlara doğru söner
+		im.surface_add_vertex(Vector3(sin(side * CONE), 0, cos(side * CONE)) * r * far)
+	for i in RINGS:
+		for k in PARTS:
+			for t: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]:
+				put.call(t[0], t[1])
 	im.surface_end()
 	_cone_mat = StandardMaterial3D.new()
+	_cone_mat.albedo_color = Color(0.95, 0.85, 0.55, 0.55)
 	_cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_cone_mat.vertex_color_use_as_albedo = true
