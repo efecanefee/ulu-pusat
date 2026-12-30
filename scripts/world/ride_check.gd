@@ -145,7 +145,7 @@ func _run() -> void:
 	button.pressed.emit()
 	var t0: int = Time.get_ticks_msec()
 	var r: Node = await _scene(Journey.ROAD)
-	while get_tree().root.has_node("WorldLoader"):
+	while get_tree().root.has_node("WorldLoader") or get_tree().root.has_node("WorldLoaderKapanan"):
 		await get_tree().process_frame
 	_check(r != null, "kervan yolu aciliyor (perde kalkana kadar %.1f sn)" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	await _play_road(r)
@@ -249,7 +249,7 @@ func _watch(r: Node) -> void:
 
 ## Ateş başı: üç soruyu da sorar, Pusat'ın hatırasını görüntüler.
 func _play_camp(c: Node) -> void:
-	while get_tree().root.has_node("WorldLoader"):
+	while get_tree().root.has_node("WorldLoader") or get_tree().root.has_node("WorldLoaderKapanan"):
 		await get_tree().process_frame
 	_begin()
 	await _wait(1.0)

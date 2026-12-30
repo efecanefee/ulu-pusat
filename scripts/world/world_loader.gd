@@ -68,6 +68,7 @@ func _load() -> void:
 		push_error("Sahne yüklenemedi: " + _path)
 		queue_free()
 		return
+	name = "WorldLoaderKapanan"                  # perde açılırken yeni bir bölüm istenirse geri çevrilmesin
 	get_tree().change_scene_to_packed(scene)
 	for i in 6:
 		await get_tree().process_frame
