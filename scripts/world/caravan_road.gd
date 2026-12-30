@@ -20,6 +20,7 @@ const Serhan := preload("res://scripts/world/serhan_lines.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const OldCamp := preload("res://scripts/world/old_camp.gd")
 const Archery := preload("res://scripts/world/horse_archery.gd")
+const LightRider := preload("res://scripts/world/light_rider.gd")
 const RaftRiders := preload("res://scripts/world/raft_riders.gd")
 const Choices := preload("res://scripts/progression/tribe_choices.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
@@ -32,9 +33,12 @@ const BREATH_USE := 0.095          # dörtnalda saniyede harcanan nefes
 const BREATH_GAIN := 0.085
 const CARAVAN := 215.0             # kervanın yeri
 const STORM := 715.0               # fırtınanın başladığı yer
-const GATE := 962.0                # köyün kapısı
+const GATE := RoadMap.LENGTH + 2.0                # köyün kapısı
 const LIVES := 3
-const RAFT_AT := STORM + 48.0      # Peçenekler burada yetişir (salı aldılarsa)
+const SECOND := STORM + 235.0      # fırtınanın ikinci yarısı: burayı geçen, yakalanınca buradan dener
+const LIGHT_AT := GATE - 150.0     # Aziz ışığıyla burada bekler
+const FLEE := LIGHT_AT - 40.0      # buradan sonra saldıran olmaz; atlılar ışığın peşine takılır
+const RAFT_AT := SECOND + 18.0     # Peçenekler burada yetişir (salı aldılarsa)
 const REVEAL := 2.6                # fırtına başında kamera bu kadar atlılara bakar (sn)
 
 const MEET := [["Kervancı", "Dur yolcu! Tekerim kırıldı, güneş de batıyor."], ["Kayra", "Uygur köyüne ne kadar var?"],
@@ -57,6 +61,7 @@ var life: RoadLife
 var mate: Companion                       # Serhan
 var oba := OldCamp.new()                  # terk edilmiş oba, hedefler ve yazıtlar
 var bow := Archery.new()
+var aziz := LightRider.new()              # fırtınanın sonunda ışığıyla yol gösterir
 var raft: RaftRiders                      # Sadık ve iki Peçenek; sal verilmediyse yok
 var _after: Callable                      # açık konuşma bitince yapılacak iş
 var _helper: Folk                         # araba kaldırılırken yerde duran Serhan
@@ -129,6 +134,9 @@ func _ready() -> void:
 	add_child(bow)
 	bow.build(horse.rider, oba)
 	bow.struck = _target_hit
+	add_child(aziz)
+	aziz.build(map, LIGHT_AT)
+	mate.guests[Serhan.WATCHMAN] = aziz.voice
 	add_child(_talk_light)
 	camera = Camera3D.new()
 	camera.far = 900.0
@@ -141,6 +149,7 @@ func _ready() -> void:
 	_tracks.follow(horse)
 	_weather()
 	_tracks.follow(mate.body)
+	_tracks.follow(aziz.body)
 	for r: Array in life.riders:
 		_tracks.follow(r[0])
 	_sand = _flying_sand()
@@ -311,8 +320,8 @@ func _scatter() -> void:
 	var small: Array = []
 	var big: Array = []
 	var huge: Array = []
-	for i in 5200:
-		var at_s: float = rng.randf_range(-30.0, 950.0)
+	for i in 6800:
+		var at_s: float = rng.randf_range(-30.0, GATE - 12.0)
 		var x: float = RoadMap.middle(at_s) + rng.randfn(0.0, 26.0)
 		var q: Vector3 = map.shape(x, at_s)
 		if q.y > 0.12 or q.z > 0.2:
@@ -324,13 +333,13 @@ func _scatter() -> void:
 			small.append(_stand(x, at_s, rng.randf_range(0.15, 0.7), rng, 0.05))
 		elif i % 37 == 0:
 			big.append(_stand(x, at_s, rng.randf_range(0.7, 1.6), rng, 0.15))
-	for i in 46:
-		var at_s: float = rng.randf_range(10.0, 900.0)
+	for i in 62:
+		var at_s: float = rng.randf_range(10.0, GATE - 62.0)
 		var x: float = RoadMap.middle(at_s) + (1.0 if rng.randf() < 0.5 else -1.0) * (RoadMap.bump(at_s) + rng.randf_range(15.0, 48.0))
 		huge.append(_stand(x, at_s, rng.randf_range(0.6, 1.7), rng, 0.6))
 	# yoldaki engeller
 	var p: float = 40.0
-	while p < 925.0:
+	while p < GATE - 37.0:
 		var forked: bool = p > RoadMap.FORK_A + 25.0 and p < RoadMap.FORK_B - 25.0
 		var near_event: bool = absf(p - CARAVAN) < 34.0 or absf(p - RoadMap.FORK_A) < 28.0 or absf(p - RoadMap.FORK_B) < 25.0
 		if not near_event:
@@ -344,11 +353,11 @@ func _scatter() -> void:
 				rocks.append([p, l, r, b])
 				var x: float = RoadMap.road_x(p, b) + l
 				(big if r > 0.72 else small).append(_stand(x, p, r if r > 0.72 else r * 1.4, rng, 0.12))
-		p += rng.randf_range(15.0, 25.0) if p < STORM else rng.randf_range(12.0, 18.0)
+		p += rng.randf_range(15.0, 25.0) if p < STORM else rng.randf_range(12.0, 18.0) if p < SECOND else rng.randf_range(10.5, 16.0)
 	var gravel: Array = []
 	var weeds: Array = []
-	for i in 5600:                                 # yolun iki yanında çakıl ve kuru ot öbekleri: zemin yakından boş durmasın
-		var at_s: float = rng.randf_range(-20.0, 960.0)
+	for i in 7300:                                 # yolun iki yanında çakıl ve kuru ot öbekleri: zemin yakından boş durmasın
+		var at_s: float = rng.randf_range(-20.0, GATE - 2.0)
 		var b: int = 0 if at_s < RoadMap.FORK_A or at_s > RoadMap.FORK_B else (1 if i % 2 == 0 else -1)
 		var l: float = (1.0 if rng.randf() < 0.5 else -1.0) * (2.0 + absf(rng.randfn(0.0, 2.6)))
 		var x: float = RoadMap.road_x(at_s, b) + l
@@ -372,7 +381,7 @@ func _scatter() -> void:
 ## Balballar: yol boyunca dikilmiş taş atalar. Ayrımda ikisi iki yolu gösterir.
 func _stones() -> void:
 	var spots: Array = []
-	for d in [[56, 5.0], [96, -5.6], [150, 5.8], [262, -5.4], [318, 5.6], [372, -5.6], [402, -1.1], [403, 1.1], [404.5, 0.0], [700, 5.6], [706, -5.6], [846, 5.6], [925, -5.8], [925, 5.8]]:
+	for d in [[56, 5.0], [96, -5.6], [150, 5.8], [262, -5.4], [318, 5.6], [372, -5.6], [402, -1.1], [403, 1.1], [404.5, 0.0], [700, 5.6], [706, -5.6], [846, 5.6], [968, -5.7], [1090, 5.6], [GATE - 37.0, -5.8], [GATE - 37.0, 5.8]]:
 		var at_s: float = d[0]
 		var x: float = RoadMap.middle(at_s) + float(d[1])
 		if at_s > 401.0 and at_s < 405.0:          # ayrımın tam ortasındaki üçlü
@@ -523,6 +532,11 @@ func _physics_process(delta: float) -> void:
 	if chased and not done:
 		_chase(delta)
 	place()
+	match aziz.live(delta, Vector3(s, lat, speed), -mate.side):
+		"gelir":
+			mate.say(Serhan.LIGHT_HERE, true)
+		"ceker":
+			mate.say(Serhan.LIGHT_PASS, true)
 	_old_camp(delta)
 	life.live(delta, horse.position, s, speed > 4.0, talk.active)
 	storm = move_toward(storm, _storm_goal(), delta * 0.16)
@@ -534,7 +548,7 @@ func _physics_process(delta: float) -> void:
 func _storm_goal() -> float:
 	if s < STORM - 25.0:
 		return 0.0
-	return 1.0 if s < GATE - 62.0 else 0.25
+	return 1.0 if s < LIGHT_AT + 30.0 else 0.25
 
 
 func _ride(v: Vector2, delta: float) -> void:
@@ -604,7 +618,14 @@ func _story() -> void:
 		mate.say(Serhan.RIDE_2)
 	if _once("coban", s > RoadLife.SHEPHERD_AT + 14.0):
 		mate.say(Serhan.SHEPHERD)
-	if _once("dindi", s > GATE - 44.0):
+	if _once("ikinci", chased and s > SECOND):          # soluklanma: bir can geri gelir, yakalanırsa buradan dener
+		lives = mini(LIVES, lives + 1)
+		mate.say(Serhan.SECOND, true)
+	if _once("isik", s > LIGHT_AT - 100.0):
+		mate.say(Serhan.LIGHT, true)
+	if _once("kapida", _said.has("dindi") and aziz.back(s) and s > GATE - 40.0):
+		mate.say(Serhan.LIGHT_BACK)
+	if _once("dindi", s > LIGHT_AT + 10.0 and not mate.busy()):
 		mate.say(Serhan.CALM, true)
 	if not met and s > CARAVAN - 8.0:
 		locked = true
@@ -621,7 +642,7 @@ func _story() -> void:
 		mate.say(Serhan.LONG_WAY if branch == 1 else Serhan.CANYON, true)
 	elif branch != 0 and s >= RoadMap.FORK_B:
 		branch = 0
-	if not chased and s > STORM:
+	if not chased and s > STORM and s < FLEE:
 		_start_chase()
 	if not done and s > GATE:
 		_arrive()
@@ -813,14 +834,14 @@ func _start_chase() -> void:
 func _raft_help(delta: float) -> void:
 	if raft == null:
 		return
-	if raft.ready_to_come() and s > RAFT_AT and s < GATE - 95.0 and shot == null and mate.duel == null \
+	if raft.ready_to_come() and s > RAFT_AT and s < FLEE - 90.0 and shot == null and mate.duel == null \
 			and not raiders.any(func(r: Raider) -> bool: return r.my_turn or r.warn >= 0.0):
 		raft.come(s, raiders.slice(0, 2))
 	if raft.helping():
 		_pause = maxf(_pause, 0.8)
 		if raft.beside(s) and _once("sal", true):
 			mate.say([[Serhan.SCOUT, Serhan.RAFT_KEPT]], true)
-		if s > GATE - 60.0 or not raft.fighting() and _said.has("sal") and not mate.busy():
+		if s > FLEE - 15.0 or not raft.fighting() and _said.has("sal") and not mate.busy():
 			raft.turn_back()
 	if raft.live(delta, Vector3(s, lat, speed), -mate.side, rocks):
 		_sfx("clash")
@@ -836,7 +857,7 @@ func _next_attack(delta: float) -> void:
 		if r.my_turn:
 			return
 	_pause -= delta
-	if _pause > 0.0 or s > GATE - 45.0:
+	if _pause > 0.0 or s > FLEE:
 		return
 	_turn += 1
 	if _turn == 2:                              # ikinci saldırıyı Serhan karşılar
@@ -897,9 +918,16 @@ func _chase(delta: float) -> void:
 		if r.warn >= 0.0:
 			busy = true
 	for r in raiders:
-		if s > GATE - 45.0:
+		if r.lured > 0.0 or aziz.state in ["ceker", "doner"]:
+			r.follow_light(delta)
+			r.position = map.point(r.s, r.lat)
+			r.rotation.y = PI - atan(RoadMap.slope_x(r.s)) - signf(r.lat + 0.1) * PI * smoothstep(0.1, 1.2, r.lured)
+			if r.s < s - 60.0:
+				r.visible = false
+			continue
+		if s > FLEE:
 			r.my_turn = false
-			r.rest = 2.0                       # kapının önünde bırakırlar
+			r.rest = 2.0                       # ışığın önünde bırakırlar
 			r.warn = -1.0
 		var before: float = r.warn
 		if not Raider.CLOSE_CHASE and busy and r.warn < 0.0 and r.rest <= 0.0:
@@ -949,7 +977,7 @@ func _struck() -> void:
 		_said.erase("sal")
 	chased = false
 	lives = LIVES
-	s = STORM - 12.0
+	s = SECOND + 2.0 if _said.has("ikinci") else STORM - 12.0
 	lat = 0.0
 	speed = 0.0
 	breath = 1.0

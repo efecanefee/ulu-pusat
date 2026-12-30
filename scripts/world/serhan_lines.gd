@@ -39,6 +39,12 @@ const ARCHER := "Okçu önde! Düz gitme!"
 const GONE := "Gitti dedim sanaa!"
 const HIT := "Dizgini bırakma! Buradayım!"
 const AGAIN := "Nefes al. Bir daha deneriz."
+const SECOND := [[NAME, "Kum kalınlaşıyor. Yanımdan ayrılma!"]]
+const LIGHT := [[NAME, "Işığı görüyor musun? Ona sür!"]]
+const LIGHT_HERE := [[WATCHMAN, "Buraya! Işığa gelin!"]]
+const LIGHT_PASS := [[WATCHMAN, "Siz geçin! Onlar bana bakıyor!"]]
+const LIGHT_BACK := [[NAME, "Yine surdan inmişsin."], [WATCHMAN, "Kumda sur görünmüyor. Işık yola gitmeliydi."], ["Kayra", "Atlıları peşine taktın."],
+	[WATCHMAN, "Işığa gelirler. Belki bir gün aralarından biri niye geldiğini hatırlar."]]
 const CALM := [["Kayra", "Neden hep yüzlerine bakıyordun?"], [NAME, "Örtülüydü."], [NAME, "Yine de baktım."]]
 
 # --- Kamp ---
@@ -88,6 +94,8 @@ const RIGHT_SHORT := ["Kılıcın kınında kalsın yolcu. Burada pazar kurulur.
 const WATCH_TALK := [["Kayra", "Kimi bekliyorsun?"], [WATCHMAN, "Ağabeyimi. Çağan. Serhan'ın kervanındaydı."],
 	[WATCHMAN, "Giderken bana \"Işığı söndürme, yolu bulayım\" dedi. Ben de her gece nöbeti alıyorum. Ötekiler çalışkanım sanıyor."],
 	[WATCHMAN, "Serhan'ın eyerinde bir çan var. O çan bir gün çalarsa bütün köy duyar. Ben herkesten önce duyarım."]]
+## Köyde nöbet turu atarken.
+const WATCH_ROUND := ["Tur atıyorum. Işık hep aynı yerde durursa ağabeyim onu yıldız sanır.", "Kanalın orası karanlıktı. Şimdi değil.", "Fırtınada ışığımı gördün ya, demek uzaktan da görünüyor."]
 const WATCH_SHORT := ["Işık sönmesin yeter.", "O çan bir gün çalarsa bütün köy duyar."]
 ## Baskında kurtarılan tuğcu arena kapısının yanında durur.
 const BANNER_TALK := [["Kayra", "O sopa ne?"], [BANNER, "Yedi boyun tuğu. Her boy bir tutam at kılı bağlardı. Reis hepsini kesti."], ["Kayra", "Yapacak bir şey kalmamış."],

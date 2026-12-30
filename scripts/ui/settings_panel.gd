@@ -7,6 +7,7 @@ signal closed
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 const Difficulty := preload("res://scripts/managers/difficulty.gd")
+const SpeechBox := preload("res://scripts/world/speech_box.gd")
 const WorldQuality := preload("res://scripts/world/world_quality.gd")
 
 var _root: Control
@@ -116,14 +117,6 @@ func _build() -> void:
 	row.add_child(_res_button)
 	_check(left, "Dikey eşitleme (V-Sync)", st.vsync if st else true, func(on: bool) -> void: _change("vsync", on, false))
 
-	var gr := _row(left, "3D görüntü kalitesi")
-	var gq := _option()
-	for n in WorldQuality.NAMES:
-		gq.add_item(tr(n))
-	gq.select(clampi(int(st.graphics) if st else WorldQuality.DEFAULT, 0, 2))
-	gq.item_selected.connect(func(i: int) -> void: _change("graphics", i, false))
-	gr.add_child(gq)
-
 	var op := _row(left, "Açılış")
 	var oq := _option()
 	for n in ["3D", "Resimli"]:
@@ -132,10 +125,10 @@ func _build() -> void:
 	oq.item_selected.connect(func(i: int) -> void: _change("opening_pictures", i == 1, false))
 	op.add_child(oq)
 
-	_section(right, "3D bakış")
-	_slider(right, "Bakış hızı", st.look_speed if st else 0.5, func(v: float) -> void: _change("look_speed", v, false))
-	_check(right, "Dikey bakış ters", st.look_flip if st else false, func(on: bool) -> void: _change("look_flip", on, false))
-	_check(right, "Basılı tutma: bir kez bas", st.hold_once if st else false, func(on: bool) -> void: _change("hold_once", on, false))
+	_section(left, "3D bakış")
+	_slider(left, "Bakış hızı", st.look_speed if st else 0.5, func(v: float) -> void: _change("look_speed", v, false))
+	_check(left, "Dikey bakış ters", st.look_flip if st else false, func(on: bool) -> void: _change("look_flip", on, false))
+	_check(left, "Basılı tutma: bir kez bas", st.hold_once if st else false, func(on: bool) -> void: _change("hold_once", on, false))
 
 	_section(right, "Tuşlar")
 	if st:
@@ -155,6 +148,22 @@ func _build() -> void:
 	help.add_theme_font_size_override("font_size", 19)
 	help.modulate = Color(0.78, 0.75, 0.7)
 	right.add_child(help)
+
+	_section(right, "3D bölümler")
+	var gr := _row(right, "Görüntü kalitesi")
+	var gq := _option()
+	for n in WorldQuality.NAMES:
+		gq.add_item(tr(n))
+	gq.select(clampi(int(st.graphics) if st else WorldQuality.DEFAULT, 0, 2))
+	gq.item_selected.connect(func(i: int) -> void: _change("graphics", i, false))
+	gr.add_child(gq)
+	var tr_row := _row(right, "Konuşma yazısı")
+	var ts := _option()
+	for n in SpeechBox.NAMES:
+		ts.add_item(tr(n))
+	ts.select(clampi(int(st.talk_size) if st else 1, 0, 2))
+	ts.item_selected.connect(func(i: int) -> void: _change("talk_size", i, false))
+	tr_row.add_child(ts)
 
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER

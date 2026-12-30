@@ -46,6 +46,7 @@ var opening_pictures: bool = false  # açılış resimli oynasın (3D yerine)
 var look_speed: float = 0.5  # 3D bölümlerde bakış hızı (0.5 = olağan)
 var look_flip: bool = false  # dikey bakış ters
 var hold_once: bool = false  # basılı tutmak yerine bir kez basmak yeter
+var talk_size: int = 1  # 3D konuşma kutusu: 0 Küçük, 1 Orta, 2 Büyük (scripts/world/speech_box.gd)
 var _translations: Array = []
 var _added: Dictionary = {}
 var keys: Dictionary = {}  # eylem -> physical_keycode (birincil tuş)
@@ -81,6 +82,7 @@ func load_settings() -> void:
 	look_speed = clampf(float(cfg.get_value("general", "look_speed", look_speed)), 0.0, 1.0)
 	look_flip = bool(cfg.get_value("general", "look_flip", look_flip))
 	hold_once = bool(cfg.get_value("general", "hold_once", hold_once))
+	talk_size = clampi(int(cfg.get_value("general", "talk_size", talk_size)), 0, 2)
 	if cfg.has_section("keys"):
 		for a in cfg.get_section_keys("keys"):
 			keys[a] = int(cfg.get_value("keys", a))
@@ -101,6 +103,7 @@ func save_settings() -> void:
 	cfg.set_value("general", "look_speed", look_speed)
 	cfg.set_value("general", "look_flip", look_flip)
 	cfg.set_value("general", "hold_once", hold_once)
+	cfg.set_value("general", "talk_size", talk_size)
 	for a in keys:
 		cfg.set_value("keys", a, keys[a])
 	cfg.save(PATH)

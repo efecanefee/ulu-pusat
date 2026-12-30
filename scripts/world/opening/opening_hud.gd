@@ -3,6 +3,10 @@ extends CanvasLayer
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
+const SpeechBox := preload("res://scripts/world/speech_box.gd")
+
+const FONT := 38                           # orta boy (Ayarlar: Konuşma yazısı)
+const FLOOR := 1034.0
 const WIDE := 1300.0
 const LETTERS := 15.0                     # saniyede okunan harf (rahat okuma)
 const HINT_FOR := 6.0
@@ -28,7 +32,7 @@ func _init() -> void:
 	_black.color = Color(0.008, 0.007, 0.008, 1.0)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_black)
-	_line = _label(root, Rect2((1920.0 - WIDE) * 0.5 - 30.0, 900, WIDE + 60.0, 120), 38, Color(0.98, 0.95, 0.88))
+	_line = _label(root, Rect2(), FONT, Color(0.98, 0.95, 0.88))
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var back := StyleBoxFlat.new()
@@ -38,7 +42,7 @@ func _init() -> void:
 	back.content_margin_right = 30.0
 	_line.add_theme_stylebox_override("normal", back)
 	_line.modulate.a = 0.0
-	_hint = _label(root, Rect2(360, 790, 1200, 56), 36, Color(1.0, 0.88, 0.58))
+	_hint = _label(root, Rect2(360, 780, 1200, 56), 36, Color(1.0, 0.88, 0.58))
 	_hint.modulate.a = 0.0
 
 
@@ -62,10 +66,18 @@ func reset() -> void:
 
 # --- Anlatıcı ---
 
+func _font() -> int:
+	return int(FONT * SpeechBox.scale_now())
+
+
+func _wide() -> float:
+	return minf(1640.0, WIDE * maxf(1.0, SpeechBox.scale_now()))
+
+
 ## Söz iki satıra sığıyor mu (uzun paragraf cümle sonundan bölünür).
 func fits(t: String) -> bool:
 	var f: Font = _line.get_theme_font("font")
-	return f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, WIDE - 40.0, 38).y <= f.get_height(38) * 2.1
+	return f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, _wide() - 40.0, _font()).y <= f.get_height(_font()) * 2.1
 
 
 ## Sözü gösterir; süresi uzunluğuna göredir. "" kapatır.
@@ -73,6 +85,10 @@ func tell(t: String) -> void:
 	_left = 0.0 if t == "" else maxf(2.4, 1.2 + t.length() / LETTERS)
 	if t != "":
 		_line.text = t
+		var tall: float = 120.0 * SpeechBox.scale_now()
+		_line.add_theme_font_size_override("font_size", _font())
+		_line.position = Vector2(960.0 - _wide() * 0.5 - 30.0, FLOOR - tall)
+		_line.size = Vector2(_wide() + 60.0, tall)
 
 
 func telling() -> bool:
@@ -93,6 +109,7 @@ func hint(t: String) -> void:
 	_hint_t = 0.0
 	if t != "":
 		_hint.text = tr(t)
+		_hint.position.y = SpeechBox.rect().position.y - 74.0     # sözün üstünde kalır
 
 
 func hint_text() -> String:

@@ -15,16 +15,16 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	_text(root, Vector2(60, 954), "Atın nefesi")
+	_text(root, Vector2(60, 36), "Atın nefesi")
 	_breath = ProgressBar.new()
-	_breath.position = Vector2(60, 1006)
+	_breath.position = Vector2(60, 90)
 	_breath.size = Vector2(340, 20)
 	_breath.show_percentage = false
 	_breath.max_value = 1.0
 	_breath.step = 0.001
 	UiStyle.style_bar(_breath)
 	root.add_child(_breath)
-	_left = _text(root, Vector2(1460, 984), "")
+	_left = _text(root, Vector2(1460, 36), "")
 	_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	for i in 3:
 		var p := Panel.new()
@@ -34,7 +34,7 @@ func _ready() -> void:
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(4)
 		p.add_theme_stylebox_override("panel", sb)
-		p.position = Vector2(430 + i * 38, 1000)
+		p.position = Vector2(62 + i * 38, 126)
 		p.size = Vector2(26, 26)
 		p.pivot_offset = Vector2(13, 13)
 		p.rotation = PI / 4
