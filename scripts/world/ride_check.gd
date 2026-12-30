@@ -2,13 +2,14 @@ extends Node
 ## 3D bölümün kendi kendine denemesi ve akıcılık ölçümü. Oyunu şöyle açınca çalışır:
 ##   UluPusat.exe -- --3d-test
 ##   UluPusat.exe -- --3d-test --maliyet     (yalnızca köyde neyin ne kadar yorduğunu ölçer, bir dakika)
-##   UluPusat.exe -- --3d-test --baskin      (yalnızca sığınak baskını ve köyün suyu, iki dakika)
+##   UluPusat.exe -- --3d-test --baskin      (sığınak baskını, iz sürme ve sofra, dört dakika)
 ## Menüdeki düğmeye basar, yolu ve köyü baştan sona oynar, sonra üç kalitede aynı yerleri ölçer ve oyunu kapatır.
 ## Sonuç: user://3d_test/sonuc.txt ve ekran görüntüleri. Ayarları kaydetmez. Bir tuşa ya da fareye basılırsa hemen kapanır.
 
 const Journey := preload("res://scripts/world/journey.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const OUT := "user://3d_test"
+const PROGRESS := "user://progress.cfg"
 ## Ölçüm yerleri: ad, ilerleme, kol, hız, fırtına
 const SPOTS := [["yol", 70.0, 0, 6.0, 0.0], ["kervan", 206.0, 0, 0.0, 0.0], ["kanyon", 545.0, -1, 10.0, 0.0], ["firtina", 800.0, 0, 10.0, 1.0]]
 const VILLAGE_SPOTS := [["koy_giris", Vector3(-1.6, 0.1, 17.0), 0.0], ["koy_meydan", Vector3(-2.0, 0.1, 6.6), -0.4], ["koy_pazar", Vector3(-1.8, 0.1, -1.0), 1.2]]
@@ -25,6 +26,7 @@ var _ticks: int = 0
 var _seconds: int = 0
 var _stuck: int = 0
 var errors: int = 0
+var _seen: Dictionary = {}
 
 
 func _ready() -> void:
@@ -118,7 +120,16 @@ func _run() -> void:
 		get_tree().quit()
 		return
 	if "--baskin" in OS.get_cmdline_user_args():
+		var keep: PackedByteArray = FileAccess.get_file_as_bytes(PROGRESS) if FileAccess.file_exists(PROGRESS) else PackedByteArray()
 		await _raid(st)
+		await _trail(st)
+		await _feast(st)
+		if keep.is_empty():                          # oyuncunun kaydı denemeden önceki hâline döner
+			DirAccess.remove_absolute(PROGRESS)
+		else:
+			var f := FileAccess.open(PROGRESS, FileAccess.WRITE)
+			f.store_buffer(keep)
+			f.close()
 		_say("BITTI hata=%d" % errors)
 		get_tree().quit(errors)
 		return
@@ -483,6 +494,28 @@ func _raid_play(h: Node) -> void:
 	await _shot("oyun_baskin_bayilt")
 	await _wait(2.0)
 	_check(g.out and not h.caught, "nobetci bayiliyor")
+	h.player.position = h._at(-3.4, -6.4) + Vector3.UP * 0.05               # Aziz'e işaret: ateş söner, devriye bakmaya gelir
+	h.player.yaw = -0.75
+	h.player.low = true
+	h.set_physics_process(true)
+	h.give_signal()
+	var t: int = Time.get_ticks_msec()
+	while h.fires[0].lit > 0.02 and Time.get_ticks_msec() - t < 30000:
+		if h.guards[1].held and not h.guards[1].out and not _seen.has("a"):
+			_seen["a"] = true
+			await _wait(0.6)
+			await _shot("oyun_aziz_bayilt")
+		if h.aziz._gesture > 0.0 and not _seen.has("k"):
+			_seen["k"] = true
+			await _wait(0.6)
+			await _shot("oyun_aziz_kum")
+		await get_tree().process_frame
+	_check(h.fires[0].lit < 0.02 and h.guards[1].out and not h.caught, "Aziz atesi sonduruyor")
+	while not h.guards[3].lured() and not h.caught and Time.get_ticks_msec() - t < 50000:
+		await get_tree().process_frame
+	_check(h.guards[3].lured(), "devriye atese bakmaya geliyor")
+	await _shot("oyun_aziz_devriye")
+	h.set_physics_process(false)
 	h.player.position = h.captive.position + Vector3(1.9, 0.05, 0.2)
 	await _wait(0.2)
 	h.use()
@@ -505,3 +538,78 @@ func _raid_play(h: Node) -> void:
 	_check(d != null, "duello aciliyor")
 	await _wait(6.0)
 	await _shot("oyun_baskin_duello")
+
+
+## İz sürmeyi üç kalitede ölçer; Aziz'in ışığını ve izleri görüntüler.
+func _trail(st: Node) -> void:
+	for q in 3:
+		st.graphics = q
+		get_tree().change_scene_to_file(Journey.TRAIL)
+		var h: Node = await _scene(Journey.TRAIL)
+		_check(h != null, "iz surme aciliyor")
+		while not h.talk.active:
+			await get_tree().process_frame
+		await _wait(1.0)
+		await _shot("%s_iz_basla" % QUALITY[q].to_lower())
+		while h.talk.active and not h.talk.asking():
+			h.talk.advance()
+			await get_tree().process_frame
+		h.talk.pick(0)
+		_begin()
+		h.player.test_input = Vector2(0, 1)
+		await _wait(3.0)
+		h.player.test_input = Vector2.ZERO
+		_end("%s / iz surme" % QUALITY[q])
+		await _shot("%s_iz_yol" % QUALITY[q].to_lower())
+		if q != 1:
+			continue
+		h.look(0)
+		await _wait(1.5)
+		h.talk.pick(3)
+		await _wait(1.3)
+		_check(h.talk.speaker() == "Aziz", "Aziz isigi indiriyor")
+		await _shot("oyun_iz_indir")
+
+
+## Baskından dönüş ve arena kapısının önündeki sofra.
+func _feast(st: Node) -> void:
+	st.graphics = 1
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS)
+	cfg.set_value("raids", "uygur", true)
+	cfg.set_value("raids", "sofra", false)
+	cfg.save(PROGRESS)
+	Journey.raid_back = true
+	get_tree().change_scene_to_file(Journey.VILLAGE)
+	var v: Node = await _scene(Journey.VILLAGE)
+	await _wait(1.5)
+	await _shot("oyun_donus_giris")
+	v.player.position = v.company.serhan["root"].position + Vector3(0, 0.1, -1.4)
+	await _wait(0.4)
+	v.use()
+	await _wait(1.6)
+	_check(v.talk.active and v.talk.speaker() == "Aziz", "donuste Aziz Emir'e soruyor")
+	await _shot("oyun_donus_aziz")
+	Journey.raid_back = false
+	get_tree().change_scene_to_file(Journey.TRAIL)
+	await _wait(1.0)
+	get_tree().change_scene_to_file(Journey.VILLAGE)
+	v = await _scene(Journey.VILLAGE)
+	await _wait(1.0)
+	v.player.position = Vector3(0.6, 0.1, -6.2)
+	await _wait(0.4)
+	v.use()
+	_check(v.evening.busy(), "sofraya oturuluyor")
+	await _wait(2.5)
+	_begin()
+	var n: int = 0
+	while v.talk.active and n < 40:
+		await _wait(0.6)
+		if n in [0, 3, 7]:
+			await _shot("oyun_sofra_%d" % n)
+		v.use()
+		v.use()
+		n += 1
+	_end("Orta / sofra")
+	_check(n > 8, "sofranin sozleri geciyor (%d)" % n)
+	await _wait(3.0)

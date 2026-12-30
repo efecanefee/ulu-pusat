@@ -10,6 +10,9 @@ const HeadLook := preload("res://scripts/world/head_look.gd")
 
 const FaceHands := preload("res://scripts/world/face_hands.gd")
 
+const HairSway := preload("res://scripts/world/hair_sway.gd")
+const SoftMotion := preload("res://scripts/world/soft_motion.gd")
+
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 
 const WALK_SPEED := 1.26        # "yuru" hareketinin ayak kaymadan gittiği hız
@@ -23,6 +26,7 @@ var idle: String = "dur"
 var walk: String = "yuru"        # yük taşıyanlarda "tasi"
 var look: HeadLook               # başın döndüğü yer (look_at_point)
 var face: FaceHands               # yüz ifadesi ve parmaklar; modeli desteklemiyorsa null
+var soft: SoftMotion              # yumuşak hareket, ayak basma, konuşma jestleri
 var _gesture: float = 0.0
 var lean: float = 0.0:            # yana eğilme (radyan), atlının uzanması için
 	set(v):
@@ -41,12 +45,19 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.layers |= TalkLight.LAYER          # konuşma ışığı yalnızca insanlara değer
 	player = Kit.animations(n)
+	soft = SoftMotion.new()            # sıra önemli: önce gövde, sonra bakış, sonra parmaklar ve tutulan eşya
+	soft.body = self
+	skeleton().add_child(soft)
 	look = HeadLook.new()
 	skeleton().add_child(look)
 	if FaceHands.fits(skeleton()):
 		face = FaceHands.new()
 		skeleton().add_child(face)
 		face.build(n, skeleton())
+	if HairSway.fits(skeleton()):
+		var hair := HairSway.new()
+		skeleton().add_child(hair)
+		hair.braids(skeleton())
 	play(idle)
 	player.seek(randf() * player.current_animation_length, true)
 

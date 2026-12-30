@@ -3,6 +3,29 @@ shader_type sky;
 uniform vec3 top : source_color = vec3(0.16, 0.27, 0.50);
 uniform vec3 mid : source_color = vec3(0.60, 0.55, 0.60);
 uniform vec3 low : source_color = vec3(1.0, 0.70, 0.42);
+uniform float hava : hint_range(0.0, 1.0) = 0.45;            // Rayleigh ve Mie saçılmasının payı (0 = yalnız boyalı renkler)
+// Havada tek saçılma: mavi ışık çok saçılır; alçak güneşin yolu uzadıkça ufuk sarı ve kızıla döner.
+vec3 atmosfer(vec3 dir, vec3 sun) {
+	const vec3 BR = vec3(5.8, 13.5, 33.1) * 1e-3;            // 1/km
+	const float BM = 4.0e-3;
+	float up = max(dir.y, 0.015);
+	float yol = 8.0 / (up + 0.15 * pow(max(0.05, 93.885 - degrees(acos(up))), -1.253));
+	float gun = max(sun.y, 0.02);
+	float gunyol = 8.0 / (gun + 0.15 * pow(max(0.05, 93.885 - degrees(acos(gun))), -1.253));
+	float mu = dot(dir, sun);
+	float fr = 0.0597 * (1.0 + mu * mu);
+	float g = 0.76;
+	float fm = 0.1194 * (1.0 - g * g) * (1.0 + mu * mu) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
+	vec3 top_ = vec3(0.0);
+	for (int i = 0; i < 6; i++) {
+		float t = (float(i) + 0.5) / 6.0;
+		float yer = yol * t;                                   // gözden bu noktaya
+		float h = 1.0 - t * up;                                 // yükseldikçe güneşin hava yolu kısalır
+		vec3 sonme = exp(-(BR + BM * 1.1) * (min(yer, 90.0) + gunyol * h * 0.55));
+		top_ += sonme * (BR * fr + BM * 1.6 * fm) * min(yol, 90.0) / 6.0;
+	}
+	return top_ * 15.0;
+}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 x) {
 	vec2 i = floor(x), f = fract(x);
@@ -19,6 +42,7 @@ void sky() {
 	float m = LIGHT0_ENABLED ? max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0) : 0.0;
 	vec3 c = mix(low, mid, smoothstep(0.0, 0.24, h));
 	c = mix(c, top, smoothstep(0.12, 0.62, h));
+	if (LIGHT0_ENABLED && hava > 0.0) c = mix(c, atmosfer(normalize(vec3(EYEDIR.x, h, EYEDIR.z)), LIGHT0_DIRECTION), hava);
 	c = mix(c * vec3(0.80, 0.84, 1.0), c, 0.35 + 0.65 * m);
 	vec2 p = EYEDIR.xz / (h + 0.16);
 	vec2 q = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * p * vec2(0.8, 1.5);      // eğik ve kıvrılan bulutlar: ızgara çizgisi görünmez

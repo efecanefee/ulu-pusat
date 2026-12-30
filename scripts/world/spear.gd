@@ -2,6 +2,10 @@ extends Node3D
 ## Nöbetçinin mızrağı: dişbudak sap, bilenmiş çelik uç (sırtlı yaprak biçimi), deri sarım ve al at kılından püskül. Dibi yerde durur.
 
 const Kit := preload("res://scripts/world/world_kit.gd")
+var _manes: Array[MeshInstance3D] = []      # sallanan püsküller
+var _was: Vector3 = Vector3.INF
+var _throw: Vector3
+var _swing: Vector3
 const EDGE := [[0.0, 0.0125], [0.03, 0.011], [0.055, 0.016], [0.085, 0.029], [0.12, 0.0335], [0.17, 0.030], [0.23, 0.022], [0.29, 0.012], [0.335, 0.004], [0.35, 0.0]]     # [boy, yarı en]
 
 
@@ -80,7 +84,9 @@ func _tassel(top: float) -> void:
 				for j: int in [q - 2, q - 1, q + 1, q - 2, q + 1, q]:
 					st.add_index(j)
 		base += (STEPS + 1) * 2
-	_mesh(st.commit(), "puskul").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mi: MeshInstance3D = _mesh(st.commit(), "puskul")
+	_manes.append(mi)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _mesh(mesh: Mesh, mat: String) -> MeshInstance3D:
@@ -101,8 +107,30 @@ func _rod(low: float, top: float, tall: float, mid: float, mat: String) -> void:
 	_mesh(c, mat).position.y = mid
 
 
-## Mızrağı bileğin tuttuğu yere, dik olarak koyar. me: mızrağı taşıyan kişinin kökü.
+## Taşınırken püskül geride kalır, durunca ileri savrulup yerine oturur (yaylı).
+func _process(delta: float) -> void:
+	if _manes.is_empty() or delta <= 0.0:
+		return
+	if _was == Vector3.INF or _was.distance_to(global_position) > 1.0:
+		_was = global_position
+	var v: Vector3 = (global_position - _was) / delta
+	_was = global_position
+	var d: float = minf(delta, 0.04)
+	_swing += ((-v * 0.45 - _throw) * 55.0 - _swing * 4.5) * d
+	_throw = (_throw + _swing * d).limit_length(1.3)
+	for m in _manes:
+		m.set_instance_shader_parameter("savrul", _throw)
+
+
+## Mızrağı bileğin tuttuğu yere, dik olarak koyar. me: mızrağı taşıyan kişinin kökü (mızrak onun çocuğu). Her karede çağrılabilir;
+## asıl yerleştirme iskelet güncellenince yapılır, çünkü soft_motion.gd kolu ancak o sırada yerine koyar.
 func follow(sk: Skeleton3D, me: Node3D) -> void:
+	if not sk.skeleton_updated.is_connected(_place):
+		sk.set_meta("dolu_R", true)
+		sk.skeleton_updated.connect(_place.bind(sk, me))
+
+
+func _place(sk: Skeleton3D, me: Node3D) -> void:
 	var t: Transform3D = me.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone("wrist_R"))
 	var rest: Vector3 = sk.get_bone_global_rest(sk.find_bone("wrist_R")).origin - sk.get_bone_global_rest(sk.find_bone("lowerarm01_R")).origin
 	var hand: Vector3 = t * (rest.normalized() * 0.075)
