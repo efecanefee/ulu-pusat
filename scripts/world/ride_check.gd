@@ -27,13 +27,37 @@ var _seconds: int = 0
 var _stuck: int = 0
 var errors: int = 0
 var _seen: Dictionary = {}
+var _keep := PackedByteArray()     # oyuncunun kaydı; deneme bitince geri yazılır
+var _had: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.make_dir_recursive_absolute(OUT)
 	_log = FileAccess.open(OUT + "/sonuc.txt", FileAccess.WRITE)
+	_had = FileAccess.file_exists(PROGRESS)
+	if _had:
+		_keep = FileAccess.get_file_as_bytes(PROGRESS)
 	_run.call_deferred()
+
+
+## Oyuncunun kaydı denemeden önceki hâline döner.
+func _restore() -> void:
+	if not _had:
+		if FileAccess.file_exists(PROGRESS):
+			DirAccess.remove_absolute(PROGRESS)
+		return
+	var f := FileAccess.open(PROGRESS, FileAccess.WRITE)
+	f.store_buffer(_keep)
+	f.close()
+
+
+## Peçeneklere sal verilmiş sayılır: fırtınada Sadık'la atlıları gelir.
+func _give_raft() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(PROGRESS)
+	cfg.set_value("choices", "pecenek", "a")
+	cfg.save(PROGRESS)
 
 
 func _say(t: String) -> void:
@@ -45,6 +69,7 @@ func _say(t: String) -> void:
 func _input(event: InputEvent) -> void:
 	if (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
 		_say("DURDURULDU: bilgisayarı kullanan biri tuşa bastı")
+		_restore()
 		get_tree().quit(2)
 
 
@@ -99,7 +124,8 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _scene(path: String) -> Node:
-	for i in 600:
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
 		await get_tree().process_frame
 		var s: Node = get_tree().current_scene
 		if s and s.scene_file_path == path:
@@ -120,28 +146,23 @@ func _run() -> void:
 		get_tree().quit()
 		return
 	if "--baskin" in OS.get_cmdline_user_args():
-		var keep: PackedByteArray = FileAccess.get_file_as_bytes(PROGRESS) if FileAccess.file_exists(PROGRESS) else PackedByteArray()
 		await _raid(st)
 		await _trail(st)
 		await _feast(st)
-		if keep.is_empty():                          # oyuncunun kaydı denemeden önceki hâline döner
-			DirAccess.remove_absolute(PROGRESS)
-		else:
-			var f := FileAccess.open(PROGRESS, FileAccess.WRITE)
-			f.store_buffer(keep)
-			f.close()
+		_restore()
 		_say("BITTI hata=%d" % errors)
 		get_tree().quit(errors)
 		return
 	st.graphics = 1
 	var button: Button = null
 	for b: Button in get_tree().current_scene.find_children("*", "Button", true, false):
-		if b.text.begins_with("3D"):
+		if b.text in ["3D yolculuk (deneme)", tr("3D yolculuk (deneme)")]:
 			button = b
 	_check(button != null, "ana menude 3D dugmesi var")
 	if button == null:
 		get_tree().quit(1)
 		return
+	_give_raft()
 	button.pressed.emit()
 	var t0: int = Time.get_ticks_msec()
 	var r: Node = await _scene(Journey.ROAD)
@@ -149,6 +170,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	_check(r != null, "kervan yolu aciliyor (perde kalkana kadar %.1f sn)" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	await _play_road(r)
+	_restore()
 	var c: Node = await _scene(Journey.CAMP)
 	_check(c != null, "ates basi sahnesi aciliyor")
 	if c:
@@ -171,6 +193,7 @@ func _play_road(r: Node) -> void:
 	var worst: int = 3
 	var asked: bool = false
 	var took: Dictionary = {}
+	var bow := Vector2i.ZERO            # atılan, vuran
 	while is_instance_valid(r) and get_tree().current_scene == r and Time.get_ticks_msec() - t0 < 300000:
 		await get_tree().physics_frame
 		if not is_instance_valid(r) or get_tree().current_scene != r:
@@ -192,6 +215,14 @@ func _play_road(r: Node) -> void:
 		if r.chased and r._reveal > 0.9 and r._reveal < 1.3 and not took.has("d"):
 			took["d"] = true
 			await _shot("oyun_donus")
+		r.bow.test_hold = r.bow.on and r.bow.pull < 1.0
+		bow = Vector2i(r.bow.shots, r.bow.hits)
+		if r.bow.pull > 0.9 and not took.has("y"):
+			took["y"] = true
+			await _shot("oyun_yay")
+		if r.raft and r.raft.beside(r.s) and not took.has("p"):
+			took["p"] = true
+			await _shot("oyun_sal")
 		if r.shot != null and r.shot.left < 0.45 and not took.has("o"):
 			took["o"] = true
 			await _shot("oyun_okcu")
@@ -202,6 +233,8 @@ func _play_road(r: Node) -> void:
 		_steer(r)
 		_watch(r)
 	_end("Yolun tamami, Orta kalite, gercek oyun")
+	_check(took.has("y"), "atli okculuk oynandi (%d ok, %d isabet)" % [bow.x, bow.y])
+	_check(took.has("p"), "saldaki atlilar yetisti")
 	_check(asked, "kervanci karari soruluyor")
 	_check(_stuck == 0 and _seconds > 60, "at kosarken yol da akiyor (%d saniye denetlendi, %d takilma)" % [_seconds, _stuck])
 	_say("yol suresi %.0f sn, en az kalan can %d" % [(Time.get_ticks_msec() - t0) / 1000.0, worst])
