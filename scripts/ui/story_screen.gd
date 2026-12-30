@@ -18,6 +18,7 @@ const Campaign := preload("res://scripts/progression/campaign.gd")
 const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
 const Cinematic := preload("res://scripts/ui/story/cinematic.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
+const FriendStory := preload("res://scripts/progression/friend_story.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const SpeakerPortrait := preload("res://scripts/ui/speaker_portrait.gd")
 const StorySteps := preload("res://scripts/ui/story/story_steps.gd")
@@ -77,7 +78,7 @@ func _start_story() -> void:
 
 func _load_scene(id: String) -> void:
 	_scene_id = id
-	var pages: Array = _tag_page_voice(StoryData.get_scene(id), id)
+	var pages: Array = _tag_page_voice(FriendStory.merge(id, StoryData.get_scene(id), Campaign.tournament_order()), id)
 	if id == "intro" and Campaign.secret_unlocked():
 		var secret: Array = _tag_page_voice(StoryData.get_scene(StoryData.SECRET_INTRO), StoryData.SECRET_INTRO)
 		if not secret.is_empty():
@@ -116,12 +117,20 @@ func _music_for(id: String) -> String:
 func _tag_page_voice(pages: Array, scene: String) -> Array:
 	var out: Array = []
 	var paras: int = 0
+	var no: int = 0  # sahnenin kendi sayfa numarası (araya giren arkadaş sayfaları sayılmaz)
 	for i in pages.size():
 		var q: Array = (pages[i] as Array).duplicate()
 		while q.size() < 3:
 			q.append("")
+		if q.size() > 3 and str(q[3]) != "":  # arkadaş sayfası: kendi ses anahtarı var
+			q.resize(6)
+			q[4] = q[3]
+			q[5] = 0
+			out.append(q)
+			continue
+		no += 1
 		q.resize(6)
-		q[3] = "%s_%d" % [scene, i + 1]
+		q[3] = "%s_%d" % [scene, no]
 		q[4] = scene
 		q[5] = paras
 		for para in str(q[1]).split("\n"):

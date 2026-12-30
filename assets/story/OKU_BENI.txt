@@ -42,6 +42,8 @@ tamga_iade.png          Kayra yedi tamgayı beylere geri verir
 ozan_bos.png            Ozanın yeri boş, kopuz yerde
 yeni_uyuyan.png         Başka bir yerde uyuyan biri ve tamgalı taş
 
+Serhan ve arkadaşların sahneleri: adlar data/story/dostlar.txt içindeki ">>> Başlık | görsel" satırlarındadır (JPG, 1536x1024).
+
 Resmi koyduktan sonra Godot'ya bir kez geçmen yeterli (otomatik içe aktarır).
 
 Şu an buradaki JPG'ler kitap için Figma'da yapılan resimlerdir (14 sahne). Resmi olan sahnede resim tüm ekranı
