@@ -54,6 +54,8 @@ enum Plan { ATTACK, FEINT, JUMP }
 
 ## Uygun anda boy hareketini (tribe_move.gd) kullanma olasılığı (her 0.4 sn'lik düşünmede).
 @export_range(0.0, 1.0) var move_chance: float = 0.3
+## Rakip savururken alçak kaçışla altından geçip karşı vurma olasılığı.
+@export_range(0.0, 1.0) var dodge_chance: float = 0.12
 
 @export_group("Okuma")
 ## Oyuncunun tekrar ettiği saldırı türünü öğrenme hızı (0 = öğrenmez). Zorluğa göre (difficulty.gd LEARN_RATE).
@@ -76,6 +78,9 @@ var _cooldown: float = 0.5
 var _state_time: float = 0.0
 var _threat_time: float = 0.0     # rakibin savuruşunu ne zamandır görüyoruz
 var _decided_block: bool = false
+var _dodge_hooked: bool = false
+var _dodge_punish: float = 0.0
+var _want_dodge: float = 0.0
 var _charge_left: float = 0.0
 var _jump_cooldown: float = 0.0
 var _plan: Plan = Plan.ATTACK
@@ -116,10 +121,18 @@ var _feint_hooked: Object = null
 
 
 func _hook_feints() -> void:
+	if _me and not _dodge_hooked and _me.has_signal("low_dodged"):
+		_me.connect("low_dodged", _on_my_dodge)
+		_dodge_hooked = true
 	var sw: Object = target.sword if target else null
 	if sw and sw != _feint_hooked and sw.has_signal("feinted"):
 		sw.connect("feinted", _on_target_feint)
 		_feint_hooked = sw
+
+
+## Alçak kaçış bir savuruşun altından geçirdi: kaçış biter bitmez karşı vur.
+func _on_my_dodge(_by_hit: bool) -> void:
+	_dodge_punish = 0.6
 
 
 func _find_target() -> void:
@@ -165,6 +178,17 @@ func _think(delta: float) -> void:
 	_clear_inputs()
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_jump_cooldown = maxf(_jump_cooldown - delta, 0.0)
+	if _want_dodge > 0.0:
+		_want_dodge -= delta
+		var tsw: Object = target.sword
+		if tsw and tsw.has_method("is_striking") and tsw.call("is_striking", 0):
+			_want_dodge = 0.0
+			_me.set("dodge_pressed", true)
+	if _dodge_punish > 0.0:
+		_dodge_punish -= delta
+		if not bool(_me.call("is_low_dodging")) and not _me_swinging():
+			_dodge_punish = 0.0
+			_start_attack(true)
 	_move_think = maxf(_move_think - delta, 0.0)
 	_aa_think = maxf(_aa_think - delta, 0.0)
 	for k in _read:
@@ -222,6 +246,9 @@ func _think(delta: float) -> void:
 				var tm: Object = _me.get_meta("tribe_move") if _me.has_meta("tribe_move") else null
 				if tm and tm.call("ai_defense_ok", target) and _rng.randf() < move_chance * 1.5:
 					_me.move_pressed = true
+				elif _me.is_grounded and _me.has_method("get_dodge_ready") and float(_me.call("get_dodge_ready")) >= 1.0 \
+						and _rng.randf() < dodge_chance * (1.0 + 1.2 * (1.0 - _poise_ok())):
+					_want_dodge = 0.7  # Vuruş anını bekle, o an altından geç.
 				elif _rng.randf() < (block_chance + 0.4 * rd) * (_poise_ok()):
 					_set_state(State.DEFEND)
 				elif state != State.COUNTER and _rng.randf() < counter_chance:
