@@ -54,13 +54,3 @@ func _put(sk: Skeleton3D, s: String, goal: Vector3, elbow: Vector3, up: Vector3)
 	var flat: Basis = _turn(rest, Vector3.BACK, out, up)
 	var p: Transform3D = sk.get_bone_global_pose(w)
 	sk.set_bone_global_pose(w, Transform3D(p.basis.orthonormalized().slerp(flat.orthonormalized(), amount), p.origin))
-
-
-## Kapanan avucun ortası, bileğe göre.
-func _palm(sk: Skeleton3D, s: String) -> Vector3:
-	var at := func(b: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(b + "_" + s)).origin
-	if sk.find_bone("finger2-1_" + s) < 0:
-		return _dir(sk, "lowerarm01_" + s, "wrist_" + s) * 0.08
-	var w: Vector3 = at.call("wrist")
-	var n: Vector3 = (at.call("finger2-1") - w).cross(at.call("finger5-1") - w).normalized() * (1.0 if s == "R" else -1.0)
-	return (at.call("finger3-1") - w) * 0.95 + n * 0.028

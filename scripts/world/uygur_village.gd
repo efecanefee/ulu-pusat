@@ -442,7 +442,66 @@ func _process(delta: float) -> void:
 			_live(f, delta)
 	company.live(delta)
 	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)
+	_frame_talk()
 	_look_around()
+
+
+var _turn_to: String = ""                 # yakın planda kim var
+var _side: float = 0.0                    # kamera konuşmanın hep aynı yanında kalır
+var _unseen: Array = []                   # konuşma boyunca kameranın önünden çekilenler
+
+## Köyde konuşma: kamera sözü söyleyene geçer. Önünden geçenler konuşma bitene kadar görünmez.
+func _frame_talk() -> void:
+	if _speaking.is_empty() or not talk.active:
+		return
+	var who: String = talk.speaker()
+	var mine: bool = who == "Kayra"
+	var you: Node3D = _speaking["body"] if mine else _body_of(who)
+	var head: Vector3 = (player.body if mine else you).head_point()
+	var others: Array = []
+	if not raid.busy():
+		others.append_array(life.people)
+	for f: Dictionary in folk:
+		if f["body"] != you:
+			others.append(f["root"])
+	if who != _turn_to:
+		if _turn_to == "" or not mine:                 # önce karşıdakine göre yan seçilir
+			var at: Array = others.map(func(n: Node3D) -> Vector3: return n.global_position)
+			_side = player.close_view(you.head_point(), player.body.head_point(), _side, at)
+		if mine:
+			player.close_view(head, you.head_point(), -_side)
+		_turn_to = who
+		player.body.talking = mine
+		player.body.listening = not mine
+		_speaking["body"].talking = you == _speaking["body"] and not mine
+		_speaking["body"].listening = not _speaking["body"].talking
+		talk_light.aim(head, player.talk_eye())
+	for n: Node3D in others:
+		if n.visible and player.blocks(n.global_position, head, player.talk_eye()):
+			n.visible = false
+			_unseen.append(n)
+
+
+## Bu konuşmada adı geçen kişi yakındaysa o, değilse konuşulan kişi.
+func _body_of(who: String) -> Node3D:
+	if raid._ring.has(who):
+		return raid._ring[who]
+	for f: Dictionary in folk:
+		if f["def"]["name"] == who and f["root"].global_position.distance_to(player.global_position) < 5.0:
+			return f["body"]
+	return _speaking["body"]
+
+
+func _end_frame() -> void:
+	player.close_end()
+	_side = 0.0
+	player.body.talking = false
+	_speaking["body"].listening = false
+	for n: Node3D in _unseen:
+		if is_instance_valid(n):
+			n.visible = true
+	_unseen.clear()
+
 
 
 func _live(f: Dictionary, delta: float) -> void:
@@ -530,10 +589,10 @@ func _begin(f: Dictionary) -> void:
 	_speaking["body"].talking = true
 	player.locked = true
 	player.body.listening = true
-	player.talk_view(_speaking["root"].global_position)
 	player.face(_speaking["root"].global_position - player.global_position)
-	talk_light.aim(_speaking["body"].head_point(), player.talk_eye())
+	_turn_to = ""
 	talk.start(_speaking["def"]["lines"])
+	_frame_talk()
 
 
 func _talk_done() -> void:
@@ -544,7 +603,7 @@ func _talk_done() -> void:
 	var d: Dictionary = _speaking["def"]
 	_speaking["body"].talking = false
 	player.body.listening = false
-	player.talk_view(Vector3.INF)
+	_end_frame()
 	talk_light.off()
 	_speaking = {}
 	if _parting:

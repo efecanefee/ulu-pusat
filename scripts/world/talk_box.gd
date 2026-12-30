@@ -42,7 +42,7 @@ func _ready() -> void:
 	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 48), 36, Color(1.0, 0.86, 0.5))
 	_clue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	UiStyle.outline(_clue)
-	_toast = _label(_root(), Vector2(300, 60), Vector2(1320, 120), 40, Color(1.0, 0.92, 0.72))
+	_toast = _label(_root(), Vector2(440, 40), Vector2(1040, 120), 40, Color(1.0, 0.92, 0.72))
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

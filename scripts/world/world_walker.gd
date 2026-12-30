@@ -7,6 +7,7 @@ const WALK := 1.9
 const RUN := 4.8
 const CREEP := 1.45
 const TURN := 10.0
+const CLOSE := 1.75                      # konuşma yakın planının uzaklığı
 
 var locked: bool = false                 # konuşurken true: karakter durur
 var low: bool = false:                   # çömelmiş (sığınak baskını): yavaş, alçak ve sessiz
@@ -24,6 +25,7 @@ var _arm: SpringArm3D
 var _pair: Vector3 = Vector3.INF         # konuşulan kişinin yeri: kamera ikisini yandan görür
 var _pair_yaw: float = 0.0
 var _eye: float = 1.55
+var _shot: Array = []                    # konuşma yakın planı: [baş, kameranın yönü, uzaklığı]
 
 
 func _ready() -> void:
@@ -114,7 +116,7 @@ func face(dir: Vector3, k: float = 1.0) -> void:
 func _process(delta: float) -> void:
 	_eye = lerpf(_eye, 1.12 if low else 1.55, 1.0 - exp(-8.0 * delta))
 	_place_camera(1.0 - exp(-14.0 * delta))
-	body.visible = _pair != Vector3.INF or _arm.get_hit_length() > 1.3      # duvara sıkışınca sırttaki kılıç ekranı kaplamasın
+	body.visible = not _shot.is_empty() or _pair != Vector3.INF or _arm.get_hit_length() > 1.3      # duvara sıkışınca sırttaki kılıç ekranı kaplamasın
 
 
 ## Konuşma kamerası: iki kişiyi yandan, açık olan taraftan çeker. Vector3.INF ile normale döner.
@@ -138,8 +140,50 @@ func talk_view(who: Vector3) -> void:
 	_arm.spring_length = 2.5
 
 
+## Konuşanın yakın planı: kamera iki kişinin arasından, öbür kişi kadraja girmeden konuşana bakar.
+## head: konuşanın başı, other: dinleyenin başı, side: hangi yandan (0 = açık olan yan seçilir), folk: çevredekilerin yerleri. Seçilen yanı verir.
+func close_view(head: Vector3, other: Vector3, side: float = 0.0, folk: Array = []) -> float:
+	var d: Vector3 = other - head
+	var line: float = atan2(d.x, d.z)
+	var best: float = -9.0
+	for a: float in ([0.70, -0.70, 0.95, -0.95, 0.45, -0.45] if side == 0.0 else [0.70 * side, 0.95 * side, 0.45 * side]):
+		var way: Vector3 = Basis(Vector3.UP, line + a) * Vector3.BACK
+		var ray := PhysicsRayQueryParameters3D.create(head + way * 0.45, head + way * (CLOSE + 0.25), 1, [get_rid()])
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+		var room: float = head.distance_to(hit["position"]) - 0.25 if hit else CLOSE
+		var worth: float = room - 0.12 * absf(absf(a) - 0.70)
+		for p: Vector3 in folk:
+			if blocks(p, head, head + way * room):
+				worth -= 0.6
+		if worth > best + 0.02:
+			best = worth
+			_shot = [head, line + a, clampf(room, 0.8, CLOSE)]
+	camera.fov = 40.0
+	_arm.collision_mask = 0
+	_place_camera(1.0)
+	return signf(wrapf(_shot[1] - line, -PI, PI))
+
+
+## p'de duran biri kameranın önünü kapatıyor mu.
+static func blocks(p: Vector3, head: Vector3, eye: Vector3) -> bool:
+	var a := Vector2(head.x, head.z)
+	var b := Vector2(eye.x, eye.z)
+	var q := Vector2(p.x, p.z)
+	return q.distance_to(a) > 0.35 and q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b + (b - a).normalized() * 0.3)) < 0.55
+
+
+func close_end() -> void:
+	_shot = []
+	camera.fov = 62.0
+	_arm.collision_mask = 1
+	_arm.spring_length = 3.6
+	_place_camera(1.0)
+
+
 ## Konuşma kamerasının yaklaşık yeri (konuşma ışığı buna göre kurulur).
 func talk_eye() -> Vector3:
+	if not _shot.is_empty():
+		return _shot[0] + Basis(Vector3.UP, _shot[1]) * Vector3.BACK * _shot[2]
 	return (global_position + _pair) * 0.5 + Vector3.UP * 1.4 + Basis(Vector3.UP, _pair_yaw) * Vector3(0, 0, 2.5)
 
 
@@ -150,6 +194,11 @@ func show_camera() -> void:
 
 
 func _place_camera(k: float) -> void:
+	if not _shot.is_empty():
+		_arm.spring_length = _shot[2]
+		_arm.global_position = _shot[0] + Vector3.DOWN * 0.12
+		_arm.rotation = Vector3(-0.04, _shot[1], 0)
+		return
 	if _pair != Vector3.INF:
 		_arm.global_position = _arm.global_position.lerp((global_position + _pair) * 0.5 + Vector3.UP * 1.35, k)
 		_arm.rotation = Vector3(-0.05, lerp_angle(_arm.rotation.y, _pair_yaw, k), 0)

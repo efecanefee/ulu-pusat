@@ -121,7 +121,6 @@ func _turn_to_speaker() -> void:
 	for n: String in _ring:
 		_ring[n].talking = n == who
 	if _ring.has(who):
-		village.player.talk_view(_ring[who].global_position)
 		village.player.face(_ring[who].global_position - village.player.global_position)
 
 
