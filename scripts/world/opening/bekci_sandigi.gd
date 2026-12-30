@@ -1,10 +1,12 @@
 extends "res://scripts/world/opening/tent_set.gd"
 ## 6. Bekçinin sandığı: oyuncu ocağa yürür, sandık tıkırdar; İnal Kayra'ya değil sandığa bakar.
 
-const SEAT := Vector3(0.72, 0, -1.12)
+const Lean := preload("res://scripts/world/opening/lean_hand.gd")
+const SEAT := Vector3(0.62, 0, -0.86)
 const SPOT := Vector3(1.15, 0, 0.75)         # sandığın yanı
 
 var inal: Folk
+var lean: Lean
 var _view: int = 0                          # 0 oyuncu, 1 sandık, 2 İnal
 
 
@@ -13,6 +15,15 @@ func build() -> void:
 	keeper_chest()
 	_dress()
 	inal = person("inal", SEAT, 0.0, "Bilge İnal", "otur")
+	for k: String in ["yun_koyu", "keten_koyu"]:
+		tint(inal, k, Color(0.34, 0.27, 0.24))
+	tint(inal, "keten_kahve", Color(0.45, 0.38, 0.34))
+	lean = Lean.new()
+	lean.tilt = 11.0
+	lean.bend = 7.0
+	lean.left = SEAT + Vector3(0.52, 0.07, 0.36)
+	lean.right = SEAT + Vector3(-0.27, 0.27, 0.36)
+	inal.skeleton().add_child(lean)
 	walk_from(Vector3(0, 0, 2.75), 0.0)
 	solid_box(Vector3(0.7, 1.2, 0.7), SEAT + Vector3.UP * 0.6)
 	inal.look.target = Vector3(0, 0.3, 0)
@@ -85,7 +96,7 @@ func live(dt: float) -> void:
 			shot(Vector3(0.52, 1.02 - t * 0.01, 1.05 - t * 0.02), chest.position + Vector3(-0.05, 0.42, 0), 44.0)
 			walker.global_position = Vector3(0.9, 0, 1.95)
 		2:                                               # resimdeki gibi: önde ocak, solda Kayra, sağda sandık
-			shot(Vector3(0.55 - t * 0.004, 1.16, 2.90), Vector3(0.55, 0.86, -1.0), 40.0)
-			walker.global_position = Vector3(-0.58, 0, 0.80)
+			shot(Vector3(0.50 - t * 0.004, 1.08, 2.30), Vector3(0.60, 0.92, -1.0), 43.0)
+			walker.global_position = Vector3(-0.60, 0, 0.42)
 			walker.face(Vector3(1.0, 0, 0.55))
 			walker.body.look.target = Vector3(1.6, 0.9, 1.6)

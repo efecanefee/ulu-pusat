@@ -4,7 +4,7 @@ extends "res://scripts/world/opening/tent_things.gd"
 const R := 3.5                              # duvarın yarıçapı
 const WALL := 1.75
 const HOLE := 0.55                          # tündük
-const CHEST := Vector3(2.05, 0, -0.50)
+const CHEST := Vector3(1.95, 0, -0.72)
 
 var fire: Campfire
 var glow: OmniLight3D                       # sandığın aralığındaki mavi ışık (oyuncu görür, Kayra görmez)
@@ -30,6 +30,10 @@ func tent(mode: String) -> void:
 			hearth(2.3)
 			fire.scale = Vector3.ONE * 0.82
 			fire.light.light_color = Color(1.0, 0.70, 0.44)
+			fire._sh.set_shader_parameter("dip", Color(0.80, 0.27, 0.05))      # yakından bakılan alev bembeyaz patlamasın
+			fire._sh.set_shader_parameter("oz", Color(0.86, 0.60, 0.26))
+			for k: String in ["ahsap", "kaya", "kul", "kor"]:
+				tint(fire, k, Color(0.16, 0.13, 0.12) if k == "kul" else Color(0.34, 0.27, 0.23))
 			cauldron(Vector3.ZERO)
 		"gece":
 			gloom(Color(0.020, 0.028, 0.050), Color(0.30, 0.40, 0.62), 0.16)

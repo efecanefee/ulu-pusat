@@ -222,6 +222,20 @@ func person(model: String, at: Vector3, yaw: float, who: String = "", idle: Stri
 	return f
 
 
+## Bir nesnenin tek malzemesini yalnızca bu sahnede koyultur/renklendirir.
+func tint(node: Node3D, name: String, col: Color) -> void:
+	var from: Material = Kit.material(name)
+	var own: StandardMaterial3D = null
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			if from is StandardMaterial3D and mi.get_active_material(s) == from:
+				if own == null:
+					own = from.duplicate()
+					own.albedo_color = own.albedo_color * col
+					own.emission_energy_multiplier *= col.v
+				mi.set_surface_override_material(s, own)
+
+
 func horse(at: Vector3, yaw: float, coat: Color = Color.WHITE, rider: String = "") -> Horse:
 	var h := Horse.new()
 	add_child(h)
