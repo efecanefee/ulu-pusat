@@ -5,6 +5,7 @@ extends RefCounted
 const SERHAN := "Serhan"
 const SCOUT := "Sadık"
 const BEARER := "Emir"
+const WATCHMAN := "Aziz"             # Çağan'ın kardeşi: kendi ışığını söndürmez
 const CHIEF := "Reis"
 const GUARD := "Nöbetçi"
 
@@ -18,18 +19,25 @@ const YES := [[SERHAN, "Atın nalına keçe sar. Çanımı nasıl susturduysam �
 const NO := "Buradayım. Ama o iz sabaha kalmaz."
 
 # --- İz sürme (trail.gd) ---
-const TRAIL := [[SCOUT, "İzlere basma."], ["Kayra", "Ne arıyorum?"]]
+const TRAIL := [[WATCHMAN, "Geç kaldınız."], ["Kayra", "Üç kişi gidecektik."], [WATCHMAN, "Siz üçünüz gidin. Ben ışığı tutarım."],
+	[SCOUT, "İzlere basma."], ["Kayra", "Ne arıyorum?"]]
 const TRAIL_ASK := "Arama. Bak."
 const TRAIL_GO := "Bakayım"
 const TRAIL_SKIP := "Sen götür"
 ## Soru, seçenekler, doğruysa, yanlışsa
 const HORSES := ["Kaç at?", ["Dört", "Beş", "Altı"], "Beş. Birinin nalı kırık.", "Beş. Kırık nalı iki kere saydın."]
 const FRESH := ["Rüzgâr izi yer. Hangisi doymamış?", ["Soldaki", "Sağdaki", "İkisi de"], "Bu gece geçmişler.", "O dünün izi. İçi kum dolmuş."]
+## Durakta dördüncü seçenek: Aziz meşaleyi yere indirip izlerin üstünden geçirir.
+const CLOSER := "Aziz, ışığı indir"
+const CLOSER_HINT := ["Işığa değil, gölgeye bak. Her at kendi sırasında yürür.", "Kum dolan izin gölgesi kalmaz."]
+## İkinci duraktan sonra.
+const BROTHER := [[WATCHMAN, "Çağan'ın atı sağ arkasını sürürdü. Burada var mı?"], [SCOUT, "Yok. Olsa ilk sana söylerdim."]]
 const FORK := "Kafes atın sırtında gitmez."
 const FORK_RIGHT := "Duman kokusu. Yaklaştık."
 const FORK_WRONG := "Burada yalnız atlar var. Dön."
 const SIDE_WAY := "Yanda bir geçit var. Oradan gir."
 const AHEAD := "Önden giderim. Beni kayada bulursun."
+const PLANT := [[WATCHMAN, "Meşaleyi buraya dikiyorum."], ["Kayra", "Söndür, görürler."], [WATCHMAN, "Söndürmem. Dönerken yolu bununla buluruz."]]
 const TRAIL_MENU := "Duralım mı?"
 const AIM_TRAIL := "İzleri takip et."
 const LOOK := "E: İze bak"
@@ -37,7 +45,8 @@ const STAND := "E: Kalk"
 
 # --- Kampın başında ---
 const ARRIVE := [[SCOUT, "Dört nöbetçi, bir reis, bir kafes. Soldaki uyukluyor."], [SERHAN, "Işıktan uzak dur, koşma. Bayılt, öldürme."], ["Kayra", "Neden?"],
-	[SERHAN, "Örtünün altında kimin yüzü var, bilmiyoruz."]]
+	[SERHAN, "Örtünün altında kimin yüzü var, bilmiyoruz."], [WATCHMAN, "Ortadaki ateş bende. İşaret ver, söndüreyim."],
+	["Kayra", "Sen ışık söndürmezdin."], [WATCHMAN, "Kendiminkini."]]
 
 # --- Nöbetçiler (baş üstü) ---
 const CHAT := ["Rüzgâr mı o?", "Ateşe odun at.", "Kafestekine su verdin mi?", "Reis uyumuyor. Sen de uyuma."]
@@ -50,6 +59,16 @@ const NOW := "Şimdi."
 const WAIT := "Bekle. Dönüyor."
 const PASS := "Sağdaki ateşe bakıyor. Geç."
 const CAUGHT := "Gördüler. Reis kılıcını aldı."
+
+# --- Aziz (oyuncunun işaretiyle ateşi söndürür) ---
+const READY := "Ateşin arkasındayım. İşaretini bekliyorum."
+const COMING := "Gördüm. Bende."
+const DARK := "Karanlık senin. Yürü."
+const LURED := "Devriye ateşe bakmaya geldi. Kafes boş."
+const READY_TENT := "Çadırın önündeki ateş kaldı. O da bende."
+const DARK_TENT := "Söndü. Arkanı ben tutarım."
+const FIRE_OUT := "Ateş sönmüş. Rüzgârdandır."
+const SIGNAL := "F: Aziz'e işaret ver"
 
 # --- Esir ---
 const FREED := [["Kayra", "Seni neden böyle giydirmişler?"], [BEARER, "Boyların kapısını bana açtıracaklardı. Tuğcuyu gören kapıyı açar."],
@@ -68,6 +87,12 @@ const BACK := [[BEARER, "Bitig Er'i bir kere izledim. Karşı duruşa geçince y
 	["Kayra", "O elindeki sopa ne?"], [BEARER, "Yedi boyun tuğu. Her boy bir tutam at kılı bağlardı. Reis hepsini kesti."],
 	[BEARER, "Sen meydanlara çık. Ben de kazandığın her yerden bir tutam isteyeceğim."], ["Kayra", "Sevinmedin."],
 	[SERHAN, "Yaşıyorlar ve eve dönmediler. Hangisine sevineyim, bilemedim."], ["Kayra", "Buluruz."], [SERHAN, "Buluruz. Bugün biri döndü. Bugünlük yeter."]]
+
+## Yakalanıldıysa kafes başındaki konuşma yapılmamıştır: Emir'in haberi köyde söylenir.
+const BACK_NEWS := [[SERHAN, "On bir kişiydiler."], [BEARER, "Önümde duran onlardı. Ölmediler. Kum dinince Kara Tamgalılarla gittiler."]]
+## Aziz, Emir'e ağabeyini sorar (köyde, öbür dönüş sözlerinden önce).
+const BACK_AZIZ := [[WATCHMAN, "Hepsinin adını bağırmışsın. Çağan'ınkini de mi?"], [BEARER, "En çok onunkini. En yakınımda oydu."], [WATCHMAN, "Döndü mü?"],
+	[BEARER, "Dönmedi. Ama atı bir an yavaşladı."], [WATCHMAN, "Duymuş."]]
 
 # --- Yazılar ---
 const AIM_CAPTIVE := "Kafesteki esire ulaş."

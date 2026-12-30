@@ -12,6 +12,8 @@ const CALL := "Serhan seninle konuşmak istiyor."
 
 var village: Node3D
 var _mode: String = ""                # "" | oneri | evet | donus
+var _aziz: Dictionary                 # haberi duymaya nöbetinden gelir
+var _post: Vector3
 var _asking: bool = false
 var _told: bool = false               # çağrı yazısı gösterildi
 
@@ -38,7 +40,7 @@ func pick_lines(f: Dictionary) -> bool:
 	if f != village.company.serhan or not waiting():
 		return false
 	_mode = "donus" if Journey.raid_back else "oneri"
-	f["def"]["lines"] = Lines.BACK if Journey.raid_back else Lines.OFFER
+	f["def"]["lines"] = (Lines.BACK_NEWS if Journey.raid_caught else []) + Lines.BACK_AZIZ + Lines.BACK if Journey.raid_back else Lines.OFFER
 	return true
 
 
@@ -59,6 +61,9 @@ func spoke(_d: Dictionary) -> bool:
 		"donus":
 			_mode = ""
 			Journey.raid_back = false
+			if not _aziz.is_empty():                       # haberi aldı, nöbetine döner
+				_aziz["root"].position = _post
+				_aziz["root"].rotation.y = _aziz["turn"]
 			village.clues["tugcu"] = true
 			village.talk.clues(village.clues.size(), village.clue_total())
 			village.errand.open_page("karsi_durus")
@@ -91,6 +96,12 @@ func _bearer() -> void:
 	f.position = s.position + Vector3(-1.1, 0, 0.5)
 	f.rotation.y = s.rotation.y
 	village.company.carry_banner(f, f, 0)
+	for p: Dictionary in village.folk:
+		if p["def"]["id"] == "aziz":
+			_aziz = p
+			_post = p["root"].position
+			p["root"].position = f.position + Vector3(-0.5, 0, 1.25)
+			p["root"].rotation.y = atan2(0.5, -1.25)
 	village.talk.toast("Emir kurtuldu. Serhan'la konuş.")
 
 

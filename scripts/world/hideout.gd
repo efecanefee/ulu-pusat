@@ -8,6 +8,13 @@ signal duel_ready(caught: bool)
 const Horse := preload("res://scripts/world/horse_body.gd")
 const Guard := preload("res://scripts/world/hideout_guard.gd")
 
+## Aziz: saklandığı yer, ateşe yaklaşırken geçtiği noktalar, kumu attığı yer, sonra çekildiği yer. İlki ortadaki ateş, ikincisi çadırın önündeki.
+const AZIZ := [
+	{"wait": [7.6, -8.4], "way": [[5.2, -5.4], [3.45, -3.2]], "throw": [2.1, -1.1], "back": [5.4, -4.9]},
+	{"wait": [-5.9, 10.6], "way": [], "throw": [-3.6, 12.6], "back": [-5.6, 11.4]},
+]
+const LURE := [[0.4, 9.7], [0.3, 1.9, 6.0], [0.4, 9.7]]        # ateş sönünce kuzey devriyesi bakmaya gelir
+
 const START := [-0.6, -37.0]
 const SIDE := [-17.5, -13.0]       # yandaki geçit (hideout_ground.gd açar)
 const CAGE := [-8.6, 9.0]
@@ -39,6 +46,8 @@ var captive: Folk
 var chief: Folk
 var serhan: Folk
 var scout: Folk
+var aziz: Folk
+var signals: Array = [false, false]    # Aziz'e verilen işaretler (ateş sırasıyla)
 var gate: Node3D
 var stage: int = 0                     # 0 başlangıç konuşması, 1 esire git, 2 reise git, 3 düello
 var caught: bool = false
@@ -159,11 +168,16 @@ func _company(by: Vector3, dir: Vector3) -> void:
 	serhan = _person("kervanbasi", _at(a.x, -a.z), dir, "dur")
 	Sneak.teach(serhan.skeleton(), serhan.player)
 	scout = _person("gozcu", _at(b.x, -b.z), dir - side, "dur")
+	var c: Vector3 = by - dir * 3.3 + side * 0.9 if Journey.raid_tracks < 3 else by - dir * 3.6 + side * 1.4
+	aziz = _person("nobetci", _at(c.x, -c.z), dir + side, "dur")
+	Sneak.teach(aziz.skeleton(), aziz.player)
+	aziz.walk = "sn/comel_yuru"
 	chief = _person("atli", _at(TENT[0], TENT[1]), Vector3(0, 0, 1), "dur", {"kumas_kara": "keten_kizil"})
 	chief.scale = Vector3.ONE * 1.07
 	chief.visible = false
 	_people[Lines.SERHAN] = serhan
 	_people[Lines.SCOUT] = scout
+	_people[Lines.WATCHMAN] = aziz
 	_people[Lines.CHIEF] = chief
 
 
@@ -184,13 +198,14 @@ func _start() -> void:
 	Sneak.teach(scout.skeleton(), scout.player)
 	serhan.position = _at(SCOUT_AT[0] + 1.2, SCOUT_AT[1] - 1.6)
 	serhan.idle = "sn/comel"
+	_hide_aziz(0)
 
 
 ## 0 karanlık .. 1 ateşin dibi.
 func light_at(p: Vector3) -> float:
 	var best: float = 0.0
 	for c: Campfire in fires:
-		best = maxf(best, 1.0 - smoothstep(GLOW * 0.45, GLOW, Vector2(p.x - c.position.x, p.z - c.position.z).length()))
+		best = maxf(best, c.lit * (1.0 - smoothstep(GLOW * 0.45, GLOW, Vector2(p.x - c.position.x, p.z - c.position.z).length())))
 	return best
 
 
@@ -215,6 +230,7 @@ func _process(delta: float) -> void:
 	var lit: float = light_at(player.global_position)
 	_shade.text = tr("Işıktasın") if lit > 0.35 else tr("Gölgedesin")
 	_shade.add_theme_color_override("font_color", Color(1.0, 0.72, 0.35) if lit > 0.35 else Color(0.62, 0.78, 1.0))
+	_keys.text = tr(Lines.KEYS) + (" · " + tr(Lines.SIGNAL) if can_signal() else "")
 	_advise()
 	_gossip(delta)
 	_look_around()
@@ -228,7 +244,7 @@ func _gossip(delta: float) -> void:
 	_chat = randf_range(9.0, 14.0)
 	var up: Array = guards.filter(func(g: Guard) -> bool: return not g.out and not g.held and g.doubt < 0.1 and g.position.distance_to(player.position) < 16.0)
 	if not up.is_empty():
-		up.pick_random().say(Lines.CHAT[randi() % Lines.CHAT.size()])
+		up.pick_random().say(Lines.CHAT.filter(func(t: String) -> bool: return not (signals[0] and "Ateş" in t)).pick_random())
 
 
 ## Gözcü kayadan yol gösterir (her söz bir kez, ilk nöbetçide).
@@ -240,15 +256,22 @@ func _advise() -> void:
 			_whisper_once("bekle", Lines.WAIT)
 		elif g.facing().dot(to) < -0.3 and player.position.distance_to(g.position) < 6.0:
 			_whisper_once("simdi", Lines.NOW)
-	if not guards[1].out and player.position.z < 11.0:
+	if can_signal():
+		if stage == 1 and player.position.z < 27.0:
+			_whisper_once("ates", Lines.READY, Lines.WATCHMAN)
+		elif stage == 2:
+			_whisper_once("cadir", Lines.READY_TENT, Lines.WATCHMAN)
+	if guards[3].lured():
+		_whisper_once("bos", Lines.LURED)
+	if not guards[1].out and not guards[1].held and not signals[0] and player.position.z < 11.0:
 		_whisper_once("gec", Lines.PASS)
 
 
-func _whisper_once(key: String, text: String) -> void:
+func _whisper_once(key: String, text: String, who: String = Lines.SCOUT) -> void:
 	if _told.has(key) or _whisper_left > 0.0 or guards.any(func(g: Guard) -> bool: return g.speaking()):
 		return
 	_told[key] = true
-	_tell(scout, text)
+	_tell(who, text)
 
 
 func _look_around() -> void:
@@ -278,6 +301,97 @@ func use() -> void:
 		_open_cage()
 	elif _use == "reis":
 		_meet_chief()
+
+
+# ---------------------------------------------------------------- Aziz
+
+func _hide_aziz(i: int) -> void:
+	var w: Array = AZIZ[i]["wait"]
+	aziz.position = _at(w[0], w[1])
+	aziz.idle = "sn/comel"
+	aziz.rotation.y = atan2(fires[i].position.x - aziz.position.x, fires[i].position.z - aziz.position.z)
+
+
+func can_signal() -> bool:
+	return stage in [1, 2] and not caught and not _busy and not signals[stage - 1] and not (stage == 1 and freed)
+
+
+## Oyuncunun işareti: Aziz ateşin başındaki nöbetçiyi bayıltır, ateşi kumla söndürür; devriye bakmaya gelir.
+func give_signal() -> void:
+	if not can_signal():
+		return
+	var i: int = stage - 1
+	signals[i] = true
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx:
+		sfx.play("ui_click", -12.0, 0.8)
+	_chat = 16.0
+	_tell(Lines.WATCHMAN, Lines.COMING, 1.8)
+	var plan: Dictionary = AZIZ[i]
+	var g: Guard = guards[1]
+	if i == 0 and not g.out and not g.held:
+		for p: Array in plan["way"]:
+			await _creep(p)
+		while _on(i) and g.doubt > 0.1:                    # nöbetçi bir şeyden şüphelendiyse bekler
+			await get_tree().process_frame
+		if _on(i) and not g.out and not g.held:
+			await _aziz_chokes(g)
+	await _creep(plan["throw"])
+	if not _on(i):
+		return
+	var f: Campfire = fires[i]
+	aziz.rotation.y = atan2(f.position.x - aziz.position.x, f.position.z - aziz.position.z)
+	aziz.gesture("sn/kum")
+	await get_tree().create_timer(0.75).timeout
+	if not is_inside_tree() or _leaving:
+		return
+	f.douse()
+	await get_tree().create_timer(1.1).timeout
+	if not _on(i):
+		return
+	_tell(Lines.WATCHMAN, Lines.DARK if i == 0 else Lines.DARK_TENT)
+	if i == 0:
+		guards[3].lure(LURE)
+	await _creep(plan["back"])
+
+
+## Aziz işini sürdürebilir mi?
+func _on(i: int) -> bool:
+	return is_inside_tree() and not _leaving and not caught and stage == i + 1 and not freed_scene()
+
+
+## Kafes açıldı: Aziz orada olacak, eski işini bırakır.
+func freed_scene() -> bool:
+	return stage == 1 and freed
+
+
+func _creep(to: Array) -> void:
+	var i: int = stage - 1
+	var goal: Vector3 = _at(to[0], to[1])
+	while _on(i):
+		var d: Vector3 = goal - aziz.position
+		d.y = 0.0
+		if d.length() < 0.08:
+			break
+		var step: float = 1.75 * get_process_delta_time()
+		aziz.speed = 1.75
+		aziz.position += d.normalized() * minf(step, d.length())
+		aziz.position.y = _at(aziz.position.x, -aziz.position.z).y
+		aziz.rotation.y = lerp_angle(aziz.rotation.y, atan2(d.x, d.z), 0.18)
+		await get_tree().process_frame
+	aziz.speed = 0.0
+
+
+func _aziz_chokes(g: Guard) -> void:
+	var dir: Vector3 = g.facing()
+	g.faint()
+	create_tween().tween_property(aziz, "position", Vector3(g.position.x, aziz.position.y, g.position.z) - dir * 0.46, 0.18)
+	aziz.rotation.y = atan2(dir.x, dir.z)
+	aziz.set_process(false)
+	aziz.player.speed_scale = 1.0
+	aziz.player.play("sn/bayilt", 0.12)
+	await get_tree().create_timer(1.75).timeout
+	aziz.set_process(true)
 
 
 func _choke(g: Guard) -> void:
@@ -322,6 +436,9 @@ func _open_cage() -> void:
 	serhan.idle = "dur"
 	serhan.position = _at(captive.position.x + 0.5, -captive.position.z - 1.3)
 	serhan.rotation.y = atan2(player.position.x - serhan.position.x, player.position.z - serhan.position.z)
+	aziz.idle = "dur"
+	aziz.position = _at(captive.position.x + 1.5, -captive.position.z - 1.7)
+	aziz.rotation.y = atan2(captive.position.x - aziz.position.x, captive.position.z - aziz.position.z)
 	_talk(Lines.FREED, captive, _hush)
 
 
@@ -343,6 +460,7 @@ func _freed_end() -> void:
 		_end_talk()
 		player.low = true
 		stage = 2
+		_hide_aziz(1)
 		_objective(Lines.AIM_CHIEF)
 		_shade.visible = true
 		_keys.visible = true
@@ -355,7 +473,7 @@ func _alarm(g: Guard) -> void:
 	caught = true
 	talk.hint("")
 	_whisper_left = 0.0
-	get_tree().create_timer(1.3).timeout.connect(func() -> void: _tell(scout, Lines.CAUGHT, 2.0))      # önce nöbetçinin sözü
+	get_tree().create_timer(1.3).timeout.connect(func() -> void: _tell(Lines.SCOUT, Lines.CAUGHT, 2.0))      # önce nöbetçinin sözü
 	g.point()
 	player.locked = true
 	player.low = false
@@ -427,6 +545,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key in [KEY_C, KEY_CTRL] or pad == JOY_BUTTON_B:
 		if stage in [1, 2] and not player.locked:
 			player.low = not player.low
+	elif key == KEY_F or pad == JOY_BUTTON_Y:
+		give_signal()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if talk.active:
 			talk.advance()

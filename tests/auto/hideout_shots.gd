@@ -60,11 +60,12 @@ func _shot(n: String) -> void:
 		h = current_scene
 		await _steps(60)
 		var s: Node3D = h.company.serhan["root"]
-		h.player.position = s.position + Vector3(0.3, 0.1, 2.6)
+		h.player.position = s.position + Vector3(0.9, 0.1, 1.2)
 		h.player.yaw = 0.0
 		await _steps(60)
 		h.use()
 		await _steps(60)
+		h.talk._text.visible_ratio = 1.0
 		await _save(n)
 		return
 	change_scene_to_file(Journey.HIDEOUT)
@@ -94,6 +95,24 @@ func _shot(n: String) -> void:
 			h.player.yaw = g.rotation.y + 1.9
 			h.use()
 			await _steps(40 if n == "bayilt" else 125)
+		"aziz", "aziz_kum", "aziz_devriye", "aziz_yerde":
+			h.player.position = h._at(-3.4, -6.4) + Vector3.UP * 0.05
+			h.player.yaw = -0.75
+			h.give_signal()
+			var f: Node3D = h.fires[0]
+			for i in 2400:
+				await physics_frame
+				if (n == "aziz" and h.guards[1].held) or (n == "aziz_kum" and h.aziz._gesture > 0.0) or h.guards[3].lured():
+					break
+			await _steps(45 if not n in ["aziz_devriye", "aziz_yerde"] else 60)
+			var c := Camera3D.new()
+			h.add_child(c)
+			c.look_at_from_position(f.position + Vector3(-2.6, 1.7, 4.6), f.position + Vector3(0.9, 0.6, 0.2))
+			c.fov = 50
+			if n == "aziz_yerde":
+				var p: Vector3 = h.guards[1].position
+				c.look_at_from_position(p + Vector3(1.2, 1.6, 2.2), p + Vector3(0, 0.2, -0.4))
+			c.current = true
 		"kafes":
 			for k: Node3D in h.guards:
 				k.out = true

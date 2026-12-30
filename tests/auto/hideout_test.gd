@@ -137,8 +137,13 @@ func _sneak() -> void:
 	h.player.global_position = g.global_position - g.global_basis.z * 6.0
 	_check(g.notice(h.player, 0.0) > 0.0, "koşan uzaktan duyuluyor")
 	h.set_physics_process(true)
-	# hepsini arkadan bayılt
+	h.player.position = h._at(-3.0, -36.0) + Vector3.UP * 0.05
+	h.player.low = true
+	await _aziz()
+	# kalanları arkadan bayılt
 	for i in h.guards.size():
+		if h.guards[i].out:
+			continue
 		var k: Node3D = h.guards[i]
 		h.player.low = true
 		h.player.velocity = Vector3.ZERO
@@ -162,11 +167,26 @@ func _sneak() -> void:
 	_check(await _until(func() -> bool: return h.talk.active), "sessizlikten sonra sürüyor")
 	_skip(h.talk)
 	_check(await _until(func() -> bool: return h.stage == 2 and not h.player.locked), "sıradaki hedef reis")
+	h.give_signal()
+	_check(await _until(func() -> bool: return h.light_at(h.fires[1].position) < 0.05, 1500), "çadırın önündeki ateş de sönüyor")
 	h.player.position = h._at(h.TENT[0], h.TENT[1] - 3.4) + Vector3.UP * 0.05
 	await process_frame
 	await process_frame
 	_check(h._use == "reis", "çadıra seslenilebiliyor")
 	h.use()
+
+
+## Aziz işaretle ateşi söndürür; başındaki nöbetçi bayılır, devriye bakmaya gelir.
+func _aziz() -> void:
+	var fire: Node3D = h.fires[0]
+	_check(h.light_at(fire.position) > 0.9 and h.can_signal(), "ateş yanıyor, işaret verilebiliyor")
+	h.give_signal()
+	_check(not h.can_signal(), "işaret bir kez")
+	_check(await _until(func() -> bool: return h.guards[1].out, 1500), "Aziz ateşin başındakini bayıltıyor")
+	_check(await _until(func() -> bool: return h.light_at(fire.position) < 0.05, 900), "ateş sönüyor")
+	_check(await _until(func() -> bool: return h.guards[3].lured(), 2400), "devriye ateşe bakmaya geliyor")
+	_check(await _until(func() -> bool: return h.guards[3]._lure.is_empty(), 2400), "devriye yoluna dönüyor")
+	_check(not h.caught, "Aziz yakalatmıyor")
 
 
 func _get_caught() -> void:
@@ -212,7 +232,7 @@ func _duel(quiet: bool) -> void:
 	v.player.position = s["root"].position + Vector3(1.0, 0.1, 0.6)
 	await _steps(3)
 	v.use()
-	_check(v.talk.active and v.talk.speaker() == "Emir", "Emir anlatıyor")
+	_check(v.talk.active and v.talk.speaker() == ("Aziz" if quiet else "Serhan"), "dönüşte Emir'in haberi")
 	_skip(v.talk)
 	_check(v.errand.page != null and v.clues.has("tugcu"), "Karşı Duruş sayfası ve ipucu")
 	v.use()

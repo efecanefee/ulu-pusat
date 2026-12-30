@@ -1,6 +1,6 @@
 extends SceneTree
 ## Baskının zorluğu: Kayra'yı belli bir yoldan yürütür, nerede yakalandığını ve kaç saniye sürdüğünü yazar.
-## Çalıştırma: godot --headless --path . --fixed-fps 60 -s res://tests/auto/hideout_probe.gd -- <egil|yuru|kos|bayilt> [tekrar] [yan]
+## Çalıştırma: godot --headless --path . --fixed-fps 60 -s res://tests/auto/hideout_probe.gd -- <egil|yuru|kos|bayilt> [tekrar] [yan|on] [isaret]
 
 const Journey := preload("res://scripts/world/journey.gd")
 const WAY := [[-1.5, -31.5], [-0.8, -27.0], [3.8, -18.5], [4.0, -13.5], [-4.6, -12.6], [-5.0, -5.0], [-3.6, 2.0], [-3.2, 7.4], [-6.4, 9.0]]
@@ -46,6 +46,8 @@ func _run() -> void:
 			d.y = 0.0
 			if d.length() < 0.5 and goal == h._at(way[k][0], way[k][1]):
 				k += 1
+			if "isaret" in args and k >= (3 if side else 5) - 1 and h.stage == 1:
+				h.give_signal()
 			h.player.yaw = 0.0
 			h.player.test_input = Vector2(d.x, -d.z).normalized()
 			t += 1
