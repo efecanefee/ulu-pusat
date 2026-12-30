@@ -8,15 +8,20 @@ const SAD := "uzul"
 const BLINK := "kirp"
 const EASE := 5.0                # ifadenin yerleşme hızı
 
-## Parmakların duruş üzerine bükülmesi (derece): dört parmağın üç boğumu, sonra başparmağın üç boğumu.
+## Elin duruşları: dört parmağın üç boğumunun bükümü (derece, 0 = düz), işaretten serçeye artış, başparmağın iki boğumunun
+## yönü (işaret parmağı yanına, parmak ucuna, avuçtan dışarıya). "tut" modelin kendi tutuşudur; bir şey taşıyan el öyle kalır.
 const GRIPS := {
-	"rahat": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-	"acik": [-22.0, -20.0, -12.0, -12.0, -6.0, -4.0],
-	"kavra": [42.0, 56.0, 34.0, 16.0, 18.0, 26.0],
-	"yumruk": [58.0, 74.0, 46.0, 24.0, 24.0, 34.0],
-	"ince": [30.0, 34.0, 16.0, 22.0, 14.0, 12.0],
+	"rahat": [22.0, 27.0, 16.0, 0.22, Vector3(0.46, 0.78, -0.42), Vector3(0.26, 0.90, -0.35)],
+	"acik": [6.0, 13.0, 8.0, 0.35, Vector3(0.60, 0.75, -0.28), Vector3(0.44, 0.88, -0.18)],
+	"tut": [],
+	"kavra": [80.0, 84.0, 50.0, 0.04, Vector3(0.38, 0.45, -0.81), Vector3(-0.30, 0.50, -0.81)],
+	"yumruk": [92.0, 100.0, 62.0, 0.02, Vector3(0.45, 0.52, -0.73), Vector3(-0.35, 0.42, -0.84)],
+	"ince": [66.0, 60.0, 30.0, 0.05, Vector3(0.55, 0.45, -0.70), Vector3(0.25, 0.72, -0.65)],
 }
+const HOLDING := ["bin", "bin_dortnal", "tasi", "tasi_dur", "supur", "otur_is", "uzan"]     # eli dolu hazır hareketler
+const FAR := 26.0                # bundan uzakta parmaklar oynatılmaz
 
+var body: Node3D
 var _meshes: Array[MeshInstance3D] = []
 var _mood: Dictionary = {SMILE: 0.0, FROWN: 0.0, SAD: 0.0}
 var _want: Dictionary = {SMILE: 0.0, FROWN: 0.0, SAD: 0.0}
@@ -24,7 +29,8 @@ var _shut: float = 0.0            # gözlerin kapalı tutulması 0..1
 var _shut_now: float = 0.0
 var _next: float = 1.5
 var _blink: float = -1.0
-var _bones: Dictionary = {"L": [], "R": []}      # [kemik, eksen, parmak, boğum]
+var _bones: Dictionary = {"L": [], "R": []}      # dört parmak: [üç kemik, büküm ekseni, duruştaki bükümler, sıra]
+var _thumb: Dictionary = {}                       # [üç kemik, iki boğumun duruş yönü, elin eksenleri]
 var _grip: Dictionary = {"L": [], "R": []}
 var _grip_want: Dictionary = {"L": "rahat", "R": "rahat"}
 
@@ -38,19 +44,23 @@ func build(model: Node3D, sk: Skeleton3D) -> void:
 		if mi.find_blend_shape_by_name(BLINK) >= 0:
 			_meshes.append(mi)
 	for s: String in ["L", "R"]:
-		_grip[s] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+		_grip[s] = _goal(sk, s) + [0.0 if _holds(sk, s) else 1.0]
 		var wrist: Vector3 = _at(sk, "wrist_" + s)
-		var index: Vector3 = _at(sk, "finger2-1_" + s)
-		var little: Vector3 = _at(sk, "finger5-1_" + s)
-		var palm: Vector3 = (index - wrist).cross(little - wrist).normalized() * (1.0 if s == "R" else -1.0)
+		var y: Vector3 = (_at(sk, "finger3-1_" + s) - wrist).normalized()
+		var x: Vector3 = _at(sk, "finger2-1_" + s) - _at(sk, "finger5-1_" + s)
+		x = (x - y * x.dot(y)).normalized()
+		var hand := Basis(x, y, x.cross(y) * (1.0 if s == "L" else -1.0))
 		for f in range(1, 6):
-			var a: Vector3 = _at(sk, "finger%d-1_%s" % [f, s])
-			var b: Vector3 = _at(sk, "finger%d-3_%s" % [f, s])
-			var axis: Vector3 = (b - a).cross(palm).normalized()
-			if f == 1:                                    # başparmak avucun içine, işaret parmağına doğru kapanır
-				axis = (b - a).cross(palm * 0.55 + (index - a).normalized()).normalized()
-			for j in range(1, 4):
-				_bones[s].append([sk.find_bone("finger%d-%d_%s" % [f, j, s]), axis, f, j])
+			var at: Array = range(1, 4).map(func(j: int) -> Vector3: return _at(sk, "finger%d-%d_%s" % [f, j, s]))
+			var ids: Array = range(1, 4).map(func(j: int) -> int: return sk.find_bone("finger%d-%d_%s" % [f, j, s]))
+			var a: Vector3 = (at[1] - at[0]).normalized()
+			var b: Vector3 = (at[2] - at[1]).normalized()
+			if f == 1:
+				_thumb[s] = [ids, a, b, hand]
+				continue
+			var axis: Vector3 = a.cross(b).normalized()
+			var mid: float = a.signed_angle_to(b, axis)
+			_bones[s].append([ids, axis, [(at[0] - wrist).signed_angle_to(a, axis), mid, mid * 0.6], f])
 
 
 func _at(sk: Skeleton3D, bone: String) -> Vector3:
@@ -72,10 +82,18 @@ func grip(side: String, kind: String) -> void:
 	_grip_want[side] = kind
 
 
+func _holds(sk: Skeleton3D, s: String) -> bool:
+	return _grip_want[s] == "tut" or _grip_want[s] == "rahat" and (sk.has_meta("dolu_" + s) or body != null and body.player != null and body.player.current_animation in HOLDING)
+
+
+func _goal(sk: Skeleton3D, s: String) -> Array:
+	return GRIPS["rahat" if _holds(sk, s) else _grip_want[s]].duplicate()
+
+
 func snap() -> void:
+	var sk: Skeleton3D = get_skeleton()
 	for s: String in _grip:
-		for i in 6:
-			_grip[s][i] = GRIPS[_grip_want[s]][i]
+		_grip[s] = _goal(sk, s) + [0.0 if _holds(sk, s) else 1.0]
 	for k: String in _mood:
 		_mood[k] = _want[k]
 	_shut_now = _shut
@@ -86,9 +104,11 @@ func _process(delta: float) -> void:
 	for m: String in _mood:
 		_mood[m] = lerpf(_mood[m], _want[m], k)
 	_shut_now = lerpf(_shut_now, _shut, k)
+	var sk: Skeleton3D = get_skeleton()
 	for s: String in _grip:
-		for i in 6:
-			_grip[s][i] = lerpf(_grip[s][i], GRIPS[_grip_want[s]][i], k * 1.2 if k < 0.8 else 1.0)
+		var to: Array = _goal(sk, s) + [0.0 if _holds(sk, s) else 1.0]
+		for i in 7:
+			_grip[s][i] = lerp(_grip[s][i], to[i], k * 1.2 if k < 0.8 else 1.0)
 	_next -= delta
 	if _next <= 0.0:
 		_blink = 0.0
@@ -114,10 +134,21 @@ func _shape(mi: MeshInstance3D, key: String, v: float) -> void:
 
 func _process_modification_with_delta(_delta: float) -> void:
 	var sk: Skeleton3D = get_skeleton()
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_to(sk.global_position) > FAR:
+		return
 	for s: String in _bones:
 		var g: Array = _grip[s]
+		var w: float = g[6]
+		if w < 0.004:
+			continue
 		for b: Array in _bones[s]:
-			var deg: float = g[(3 if b[2] == 1 else 0) + b[3] - 1]
-			if b[2] > 1:
-				deg *= 0.88 + 0.06 * (b[2] - 2)            # serçe parmak biraz daha çok kapanır
-			sk.set_bone_pose_rotation(b[0], Quaternion(b[1], deg_to_rad(deg)))
+			var more: float = 1.0 + g[3] * (b[3] - 3.3)       # serçe parmak işaretten çok kapanır
+			for j in 3:
+				sk.set_bone_pose_rotation(b[0][j], Quaternion(b[1], (deg_to_rad(g[j] * more) - b[2][j]) * w))
+		var t: Array = _thumb[s]
+		var hand: Basis = t[3]
+		var q1: Quaternion = Quaternion().slerp(Quaternion(t[1], (hand * (g[4] as Vector3)).normalized()), w)
+		var q2: Quaternion = Quaternion().slerp(Quaternion((q1 * (t[2] as Vector3)).normalized(), (hand * (g[5] as Vector3)).normalized()), w)
+		sk.set_bone_pose_rotation(t[0][0], q1)
+		sk.set_bone_pose_rotation(t[0][1], q1.inverse() * q2 * q1)

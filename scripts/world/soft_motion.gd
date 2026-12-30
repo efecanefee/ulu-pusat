@@ -128,6 +128,13 @@ func _add(sk: Skeleton3D, b: String, q: Quaternion) -> void:
 	sk.set_bone_pose_rotation(_b[b], q * sk.get_bone_pose_rotation(_b[b]))
 
 
+## Bileği kolun kendi çevresinde döndürür; yarısını ön kol taşır.
+func _twist(sk: Skeleton3D, s: String, d: float) -> void:
+	var q := Quaternion(_bone_dir(sk, "lowerarm01_" + s, "wrist_" + s).normalized(), deg_to_rad(d * (0.5 if s == "L" else -0.5)))
+	for b: String in ["lowerarm01_" + s, "wrist_" + s]:
+		sk.set_bone_pose_rotation(_b[b], sk.get_bone_pose_rotation(_b[b]) * q)
+
+
 func _bone_dir(sk: Skeleton3D, a: String, b: String) -> Vector3:
 	return sk.get_bone_global_rest(_b[b]).origin - sk.get_bone_global_rest(_b[a]).origin
 
@@ -144,6 +151,8 @@ func _live(sk: Skeleton3D, k: float, walk: bool) -> void:
 		_add(sk, "upperarm01_" + s, _deg(Vector3.RIGHT, 2.2 * k * _drift(i)) * _deg(Vector3.BACK, 1.0 * k * _drift(i + 1.0)))
 		_add(sk, "lowerarm01_" + s, _deg(Vector3.RIGHT, 2.4 * k * _drift(i + 2.0)))
 		if not walk:
+			if not _busy(sk, s):                             # boş el yanda dururken başparmak öne bakar
+				_twist(sk, s, -30.0 * k)
 			_add(sk, "wrist_" + s, _deg(Vector3.BACK, 4.0 * k * _drift(i + 3.0)) * _deg(Vector3.RIGHT, 3.0 * k * _drift(i + 4.0)))
 		i += 5.0
 
