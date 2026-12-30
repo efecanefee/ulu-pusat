@@ -128,6 +128,8 @@ func _sit() -> void:
 		_rod(_kopuz, Vector3(x, -0.13, -0.068), Vector3(x, 0.76, -0.020), 0.0012, 0.0012, _mat("keten_krem"))
 	_kopuz.position = Vector3(0.10, 0.50, -0.34)
 	_kopuz.rotation = Vector3(0.10, 0, -1.02)
+	hand(bard, "R", "kavra")
+	hand(bard, "L", "ince")
 	play_pose = pose(bard, Vector3.ZERO, Vector3.ZERO, 0.0, 8.0)
 
 

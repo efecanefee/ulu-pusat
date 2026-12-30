@@ -26,7 +26,7 @@ func build() -> void:
 	lean.amount = 0.3
 	inal.skeleton().add_child(lean)
 	if inal.face:
-		inal.face.grip("L", "acik")
+		hand(inal, "L", "acik")
 	walk_from(Vector3(0, 0, 2.75), 0.0)
 	solid_box(Vector3(0.7, 1.2, 0.7), SEAT + Vector3.UP * 0.6)
 	inal.look.target = Vector3(0, 0.3, 0)
