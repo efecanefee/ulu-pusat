@@ -80,7 +80,7 @@ func _run() -> void:
 	while v.talk.active and n < 40:
 		seen[v.talk.speaker()] = true
 		await _steps(12)
-		if out != "":
+		if out != "" and v.talk.index() in [2, 5, 8, 11]:
 			await _shot("sofra_%02d" % v.talk.index())
 		var ps: Array = e._who.values().map(func(w: Array) -> Vector3: return w[0].global_position)
 		for a in ps.size():
