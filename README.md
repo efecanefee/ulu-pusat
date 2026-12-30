@@ -16,12 +16,17 @@
 
 <p align="center">
   <a href="#oyun-hakkında">Oyun</a> ·
+  <a href="#görüntüler">Görüntüler</a> ·
   <a href="#öne-çıkanlar">Öne çıkanlar</a> ·
   <a href="#kontroller">Kontroller</a> ·
   <a href="#son-değişiklikler">Son değişiklikler</a> ·
   <a href="#eklenecekler">Eklenecekler</a> ·
   <a href="#kullanılan-teknolojiler">Teknolojiler</a> ·
   <a href="#kurulum">Kurulum</a>
+</p>
+
+<p align="center">
+  <img src="docs/gorseller/ana_menu.jpg" alt="Ana menü: davul arenanın üstünde bekleyen savaşçı ve boyların sancakları" width="100%">
 </p>
 
 ---
@@ -35,6 +40,30 @@ gelir. Zıplamayı doğru anda yapan daha yükseğe çıkar.
 Hikâyeyi Ulu Bozkır'da bir ozan anlatır. Kayra, efsanevi kılıç **Pusat**'ı alır ve yedi boyun Başbuğluk
 Toyu'na katılır. Öncüleri ve şampiyonları yener, tamga toplar ve sonunda Kut Arenası'nda Kara Tolun'un
 karşısına çıkar. Gücü bırakmak mı, kuşanmak mı? Seçim oyuncunun.
+
+## Görüntüler
+
+| | |
+|:---:|:---:|
+| ![Göktürk arenasında maç](docs/gorseller/mac_gokturk.jpg)<br>Göktürk arenası, yazıt taşları arasında | ![Karluk arenasında maç](docs/gorseller/mac_karluk.jpg)<br>Karluk dağ kalesi |
+| ![Selçuklu arenasında maç](docs/gorseller/mac_selcuklu.jpg)<br>Selçuklu avlusu | ![Final maçı](docs/gorseller/final.jpg)<br>Final: Kut Arenası |
+| ![Boy seçimi ekranı](docs/gorseller/boy_secimi.jpg)<br>Boy seçimi | ![Teçhizat ekranı](docs/gorseller/techizat.jpg)<br>Teçhizat |
+
+<p align="center">
+  <img src="docs/gorseller/ozan.jpg" alt="Hikâyeyi anlatan ozan, bozkırdaki obalara bakıyor" width="100%"><br>
+  Hikâye, resimli sahnelerle ozanın ağzından anlatılır
+</p>
+
+### Geliştirme aşamasında: 3D yolculuk
+
+Bu bölüm henüz ana sürümde değil, ayrı dallarda hazırlanıyor.
+
+| | |
+|:---:|:---:|
+| ![Kervan yolunda at sırtında yolculuk](docs/gorseller/3d_kervan_yolu.jpg)<br>Kervan yolu | ![Kum fırtınasında takip](docs/gorseller/3d_firtina.jpg)<br>Kum fırtınasında takip |
+| ![Kızıl kanyon](docs/gorseller/3d_kanyon.jpg)<br>Kanyon geçidi | ![Gece Uygur köyü, fenerler ve kanal](docs/gorseller/3d_uygur_koyu.jpg)<br>Uygur köyü, gece |
+
+<sub>Görüntüler farklı geliştirme sürümlerinden alındı. Güncel sürümde bazı ayrıntılar değişmiş olabilir.</sub>
 
 ## Öne çıkanlar
 
@@ -166,7 +195,7 @@ tests/       fizik ve oynanış denemeleri
 
 - **Yazı tipleri:** Cinzel ve Alegreya Sans, SIL Open Font License 1.1
   ([lisans metni](assets/fonts/OFL_Cinzel_AlegreyaSans.txt)).
-- **At modeli (3D bölüm):** ["Horse"](https://www.blendswap.com/blend/28627), fdoss001.
+- **At modeli (3D bölüm, yukarıdaki yolculuk görüntüleri):** ["Horse"](https://www.blendswap.com/blend/28627), fdoss001.
   Taban ağ: [Tarnyloo](https://www.blendswap.com/blend/17172).
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ağ, iskelet ve yürüyüşler sadeleştirildi;
   yele, kuyruk, eyer ve koşum yeniden yapıldı.
