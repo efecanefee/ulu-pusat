@@ -15,6 +15,8 @@ const HINT_AGAIN := 10.0
 var _line: Label
 var _hint: Label
 var _black: ColorRect
+var _art: TextureRect                     # onaylı hikâye resmi
+var _art_tw: Tween
 var _tw: Tween
 var _left: float = 0.0
 var _want: String = ""
@@ -32,6 +34,15 @@ func _init() -> void:
 	_black.color = Color(0.008, 0.007, 0.008, 1.0)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_black)
+	_art = TextureRect.new()
+	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.visible = false
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/world/shaders/resim_canlanir.gdshader")
+	_art.material = m
+	root.add_child(_art)
 	_line = _label(root, Rect2(330, 914, 1260, 120), FONT, Color(0.98, 0.95, 0.88))
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -62,6 +73,37 @@ func reset() -> void:
 	tell("")
 	_line.modulate.a = 0.0
 	hint("")
+	if _art_tw:
+		_art_tw.kill()
+	_art.visible = false
+
+
+# --- Resimden 3D'ye ---
+
+## Hikâye resmini gösterir; center = kırpmanın ortası, zoom = 3D kadraja uysun diye yaklaştırma.
+func art(tex: Texture2D, center: Vector2 = Vector2(0.5, 0.5), zoom: float = 1.0, fade_in: float = 0.0) -> void:
+	var m: ShaderMaterial = _art.material
+	var wide: float = tex.get_width() / float(tex.get_height()) * 9.0 / 16.0
+	var part: Vector2 = Vector2(1.0 / maxf(wide, 1.0), minf(wide, 1.0)) / zoom
+	m.set_shader_parameter("oran", part)
+	m.set_shader_parameter("orta", center.clamp(part * 0.5, Vector2.ONE - part * 0.5))
+	m.set_shader_parameter("erime", 0.0)
+	m.set_shader_parameter("yakin", 1.0)
+	_art.texture = tex
+	_art.modulate.a = 1.0
+	_art.visible = true
+	if fade_in > 0.0:
+		_art.modulate.a = 0.0
+		_art_tw = create_tween()
+		_art_tw.tween_property(_art, "modulate:a", 1.0, fade_in)
+
+
+## Resim durur, sonra fırça lekeleri hâlinde 3D sahneye erir. push = bu sırada ne kadar yaklaşır.
+func alive(k: float, push: float) -> void:
+	var m: ShaderMaterial = _art.material
+	m.set_shader_parameter("erime", k)
+	m.set_shader_parameter("yakin", push)
+	_art.visible = k < 1.0
 
 
 # --- Anlatıcı ---

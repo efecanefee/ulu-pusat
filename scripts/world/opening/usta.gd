@@ -9,19 +9,36 @@ var kutlug: Folk
 var kayra: Folk
 var mount: Horse
 var strain: float = 0.0                     # dizginin gerilmesi 0-1
-var _rein: MeshInstance3D
+var hold_k: Lean
+var hold_y: Lean
+var _leather: StandardMaterial3D
+var _reins_mesh: Array[MeshInstance3D] = []
+var _let: float = 0.0                       # Kayra dizgini bıraktı
 
 
 func build() -> void:
 	oba("safak", 14000)
-	mount = horse(PLACE + Vector3(-1.55, 0, -0.35), 78.0)
-	kutlug = person("kutlug", PLACE + Vector3(0.05, 0, 0.05), 78.0, "Kutluğ")
-	kayra = person("kayra", PLACE + Vector3(1.35, 0, 0.35), -102.0, "Kayra")
-	var c := CylinderMesh.new()
-	c.top_radius = 0.012
-	c.bottom_radius = 0.012
-	c.height = 1.0
-	_rein = _mesh(c, _mat("deri_koyu"), Vector3.ZERO)
+	mount = horse(PLACE + Vector3(-1.55, 0, -0.75), 38.0)
+	kutlug = person("kutlug", PLACE + Vector3(0.0, 0, 0.0), 48.0, "Kutluğ")
+	kayra = person("kayra", PLACE + Vector3(1.12, 0, 0.30), -98.0, "Kayra")
+	hold_k = pose(kutlug, PLACE, PLACE)
+	hold_k.left_k = 0.0
+	hold_y = pose(kayra, PLACE, PLACE)
+	hold_y.right_k = 0.0
+	if kutlug.face:
+		kutlug.face.grip("R", "yumruk")
+		kutlug.face.mood("cat", 0.4)
+	if kayra.face:
+		kayra.face.grip("L", "yumruk")
+		kayra.face.mood("cat", 0.6)
+	_leather = _mat("deri_koyu")
+	_leather.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for i in 2:
+		_reins_mesh.append(_mesh(ImmediateMesh.new(), _leather, Vector3.ZERO))
+	person("kadin", PLACE + Vector3(-3.5, 0, -9.0), 20.0, "", "dinle")
+	person("genc", PLACE + Vector3(4.6, 0, -8.0), -30.0)
+	for y in [6, 7]:
+		smoke(YURTS[y][0] + Vector3.UP * 3.0, 0.5, Color(0.5, 0.5, 0.55, 0.16), 1.6, 14)
 	sound("ruzgar", -16.0)
 
 
@@ -76,18 +93,26 @@ func _reins(pull: bool) -> void:
 		sfx("ui_click", -20.0, 0.5)
 		while strain > 0.0:
 			strain = move_toward(strain, 0.0, delta / 0.9)
+			_let = 1.0 - strain
 			await tick
+		_let = 1.0
 		kayra.look.target = kayra.head_point() + Vector3(-0.5, -0.9, 0)        # başını eğer
 
 
 func live(dt: float) -> void:
 	super(dt)
-	var hand: Vector3 = kutlug.global_position + Vector3(-0.10, 1.12, -0.42)
+	var let: float = smoothstep(0.0, 1.0, _let)
 	var bit: Vector3 = mount.global_transform * Vector3(0, 1.55, 1.15)
-	var mine: Vector3 = kayra.global_position + Vector3(-0.42 + 0.14 * strain, 1.02 + 0.10 * strain, -0.35)
-	_line(_rein, bit, hand.lerp(mine, 0.98))
-	_rein.visible = strain > 0.02 or t < 9999.0
-	kayra.lean = 0.0
+	var hand: Vector3 = PLACE + Vector3(-0.30 + 0.10 * strain, 1.12 + 0.05 * strain, 0.42)
+	var mine: Vector3 = PLACE + Vector3(0.68 + 0.13 * strain, 1.00 + 0.09 * strain, 0.46 + 0.02 * sin(t * 23.0) * strain)
+	hold_k.right = hand
+	hold_k.tilt = 7.0 * strain
+	hold_k.bend = 5.0
+	hold_y.left = mine
+	hold_y.left_k = 1.0 - let
+	hold_y.bend = -9.0 * strain
+	_strap(_reins_mesh[0], bit, hand + Vector3(0, 0, 0.08), 0.10 * (1.0 - 0.8 * strain))
+	_strap(_reins_mesh[1], hand + Vector3(0, 0, 0.08), mine.lerp(hand + Vector3(0.12, -0.62, 0.10), let), 0.12 * (1.0 - strain) * (1.0 - let))
 	match d.talk.speaker():
 		"Kutluğ":
 			close_up(kutlug, -0.45, 1.6)
@@ -95,11 +120,20 @@ func live(dt: float) -> void:
 			close_up(kayra, 0.45, 1.6)
 		_:
 			light.off()
-			shot(PLACE + Vector3(0.15, 1.45, 3.9 - minf(t, 20.0) * 0.02), PLACE + Vector3(-0.1, 1.25, 0), 46.0)
+			shot(PLACE + Vector3(0.10, 1.42, 2.95 - minf(t, 20.0) * 0.015), PLACE + Vector3(0.02, 1.30, 0), 42.0)
 
 
-func _line(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
-	var y: Vector3 = b - a
-	var n: Vector3 = y.normalized()
-	var r: Vector3 = n.cross(Vector3.BACK).normalized()
-	mi.transform = Transform3D(Basis(r, y, r.cross(n)), (a + b) * 0.5)
+## Sarkan deri dizgin (yassı şerit).
+func _strap(mi: MeshInstance3D, a: Vector3, b: Vector3, sag: float) -> void:
+	var im: ImmediateMesh = mi.mesh
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 15:
+		var k: float = i / 14.0
+		var p: Vector3 = a.lerp(b, k) + Vector3.DOWN * sag * 4.0 * k * (1.0 - k)
+		for s in 2:
+			im.surface_set_normal(Vector3(0, 0.3, 1).normalized())
+			im.surface_set_tangent(Plane(1, 0, 0, 1))
+			im.surface_set_uv(Vector2(k * 3.0, s))
+			im.surface_add_vertex(p + Vector3(0, 0.013 * (s * 2 - 1), 0.004 * s))
+	im.surface_end()

@@ -1,12 +1,12 @@
 extends "res://scripts/world/opening/tent_set.gd"
 ## 6. Bekçinin sandığı: oyuncu ocağa yürür, sandık tıkırdar; İnal Kayra'ya değil sandığa bakar.
 
-const Lean := preload("res://scripts/world/opening/lean_hand.gd")
 const SEAT := Vector3(0.62, 0, -0.86)
 const SPOT := Vector3(1.15, 0, 0.75)         # sandığın yanı
 
 var inal: Folk
 var lean: Lean
+var _view_t: float = 0.0
 var _view: int = 0                          # 0 oyuncu, 1 sandık, 2 İnal
 
 
@@ -23,7 +23,10 @@ func build() -> void:
 	lean.bend = 7.0
 	lean.left = SEAT + Vector3(0.52, 0.07, 0.36)
 	lean.right = SEAT + Vector3(-0.27, 0.27, 0.36)
+	lean.amount = 0.3
 	inal.skeleton().add_child(lean)
+	if inal.face:
+		inal.face.grip("L", "acik")
 	walk_from(Vector3(0, 0, 2.75), 0.0)
 	solid_box(Vector3(0.7, 1.2, 0.7), SEAT + Vector3.UP * 0.6)
 	inal.look.target = Vector3(0, 0.3, 0)
@@ -76,10 +79,16 @@ func play() -> void:
 	rattle()
 	for i in range(1, talk[0]):
 		if i == talk[0] - 1:                              # "Bilge İnal başını kaldırdı..."
-			_view = 2
+			var show: Callable = func() -> void: await painting("bekci_sandigi.png", 2.4, Vector2(0.5, 0.52))
+			show.call()                                       # onaylı resim belirir...
+			await wait(0.5)
+			_view = 2                                         # ...altında aynı kadraj kurulur ve resim canlanır
+			_view_t = 0.0
+			lean.amount = 1.0
 			inal.look.target = chest.position + Vector3(0, 0.6, 0)
 			if inal.face:
 				inal.face.mood("cat", 0.55)
+			await wait(2.3)
 			rattle()
 		await tell(i)
 	await say(talk[0], talk.size())
@@ -91,12 +100,14 @@ func live(dt: float) -> void:
 	super(dt)
 	if _view > 0:
 		blue(smoothstep(0.2, 1.2, t) * (0.8 + 0.2 * sin(t * 2.3)))
+	_view_t += dt
 	match _view:
 		1:
 			shot(Vector3(0.52, 1.02 - t * 0.01, 1.05 - t * 0.02), chest.position + Vector3(-0.05, 0.42, 0), 44.0)
 			walker.global_position = Vector3(0.9, 0, 1.95)
 		2:                                               # resimdeki gibi: önde ocak, solda Kayra, sağda sandık
-			shot(Vector3(0.50 - t * 0.004, 1.08, 2.30), Vector3(0.60, 0.92, -1.0), 43.0)
-			walker.global_position = Vector3(-0.60, 0, 0.42)
+			var k: float = smoothstep(4.2, 9.5, _view_t)          # resmin kadrajında başlar, ağır ağır geri çekilir
+			shot(Vector3(0.50, lerpf(1.0, 1.10, k), lerpf(1.75, 2.45, k)), Vector3(0.66, 0.42, -1.0).lerp(Vector3(0.62, 1.0, -1.0), k), lerpf(40.0, 46.0, k))
+			walker.global_position = Vector3(-0.10, 0, 0.80)
 			walker.face(Vector3(1.0, 0, 0.55))
-			walker.body.look.target = Vector3(1.6, 0.9, 1.6)
+			walker.body.look.target = Vector3(1.6, 0.9, 1.6).lerp(SEAT + Vector3(0, 0.8, 0), smoothstep(5.0, 7.0, _view_t))     # sonra İnal'e döner

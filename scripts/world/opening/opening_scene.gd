@@ -10,6 +10,7 @@ const Horse := preload("res://scripts/world/horse_body.gd")
 const Walker := preload("res://scripts/world/world_walker.gd")
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 const Campfire := preload("res://scripts/world/campfire.gd")
+const Lean := preload("res://scripts/world/opening/lean_hand.gd")
 const SKY := preload("res://assets/world/shaders/ani_goku.gdshader")
 
 var d: Node                                # opening.gd
@@ -94,6 +95,20 @@ func wait(sec: float) -> void:
 func fade(to: float, sec: float, col: Color = Color(0.008, 0.007, 0.008)) -> void:
 	d.hud.fade(to, sec, col)
 	await wait(sec)
+
+
+## Onaylı resim görünür, `hold` saniye durur, sonra aynı kadrajdaki 3D sahneye canlanır. from_black = perde kapalıyken.
+func painting(file: String, hold: float = 2.4, center: Vector2 = Vector2(0.5, 0.5), zoom: float = 1.0, from_black: bool = false) -> void:
+	d.hud.art(load("res://assets/story/" + file), center, zoom, 0.0 if from_black else 0.45)
+	if from_black:
+		d.hud.fade(0.0, 1.4)
+	var t0: float = t
+	var melt: float = 2.0
+	while t - t0 < hold + melt:
+		var s: float = t - t0
+		d.hud.alive(smoothstep(0.0, 1.0, (s - hold) / melt), 1.0 + 0.012 * s)
+		await tick
+	d.hud.alive(1.0, 1.0)
 
 
 ## Anlatıcının sözü (sayfadaki sıra numarası). hold: sözün bitmesi beklenir.
@@ -234,6 +249,18 @@ func tint(node: Node3D, name: String, col: Color) -> void:
 					own.albedo_color = own.albedo_color * col
 					own.emission_energy_multiplier *= col.v
 				mi.set_surface_override_material(s, own)
+
+
+## Kişiye duruş ekler; noktalar dünyada verilir.
+func pose(f: Folk, left: Vector3, right: Vector3, tilt: float = 0.0, bend: float = 0.0, flat: bool = false) -> Lean:
+	var p: Lean = Lean.new()
+	p.left = left
+	p.right = right
+	p.tilt = tilt
+	p.bend = bend
+	p.flat = flat
+	f.skeleton().add_child(p)
+	return p
 
 
 func horse(at: Vector3, yaw: float, coat: Color = Color.WHITE, rider: String = "") -> Horse:
