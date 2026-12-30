@@ -744,7 +744,7 @@ func _process(delta: float) -> void:
 	if combat.rule != "":
 		rule += " · %s: %s" % [tr(TribeRules.title(combat.rule)), tr(TribeRules.text(combat.rule))]
 	rule += "\n"
-	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + tr("Sahte hamle: savururken savun") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
+	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + tr("Sahte hamle: savururken savun") + " · " + tr("Alçak kaçış: yerde S") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
 	if _campaign:
 		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win + keys
 		return

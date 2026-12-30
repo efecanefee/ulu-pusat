@@ -179,6 +179,11 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 			ch = (sw as Object).call("get_strike_charge")
 		if target.get_meta("power").call("on_counter_hit", attacker, ch, point):
 			return
+	# Alçak kaçış: savuruşun altından geçti, vuruş sayılmaz.
+	if target.has_method("is_low_dodging") and target.call("is_low_dodging"):
+		if target.call("on_dodged"):
+			guard_event.emit("dodge", attacker, target, point)
+		return
 	# Boy hareketi: Uygur Yan Kayış'ta vurulmaz, Karluk Kalkan Karşılığı saldıranı sersemletir.
 	var ttm: Object = _tm(target)
 	if ttm:

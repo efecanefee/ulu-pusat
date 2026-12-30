@@ -72,6 +72,9 @@ func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		character.jump_pressed = true
 	character.dive_held = Input.is_action_pressed("dive")
+	# Yerde S: alçak kaçış (havada S yine dalıştır).
+	if Input.is_action_just_pressed("dive") and bool(character.get("is_grounded")):
+		character.set("dodge_pressed", true)
 	character.aim_point = character.get_global_mouse_position()
 	# Sol tık da Space gibi rakibe kilitli otomatik savuruş yapar (Efecan'ın isteği).
 	character.attack_held = false
