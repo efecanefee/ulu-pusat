@@ -5,6 +5,9 @@ extends Node3D
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Kit := preload("res://scripts/world/world_kit.gd")
 const Spear := preload("res://scripts/world/spear.gd")
+const Balloon := preload("res://scripts/world/balloon.gd")
+## def'te "name" yoksa ekrandaki ad
+const NAMES := {"kadin": "Köylü kadın", "genc": "Köylü", "katip": "Kâtip yamağı", "tuccar": "Tüccar", "kervanci": "Kervancı", "nine": "Nine", "kiz": "Çocuk", "cocuk": "Çocuk"}
 
 const SEE := 6.0                   # bu uzaklıkta başını çevirir
 const TALK := 3.0                  # bu uzaklıkta söz söyler
@@ -14,7 +17,7 @@ static var hush: float = 0.0       # aynı anda herkes konuşmasın: son sözden
 
 var def: Dictionary
 var body: Folk
-var bubble: Label3D
+var bubble: Balloon
 var said: int = 0
 var broom: Node3D
 var spear: Spear
@@ -46,28 +49,9 @@ func build(d: Dictionary) -> void:
 	rotation.y = _yaw
 	said = randi() % 4
 	_hold(d.get("hold", ""))
-	bubble = balloon()
+	bubble = Balloon.make(def.get("name", NAMES.get(d["model"], "")), def.get("face", ""))
 	bubble.position.y = 1.22 if str(def.get("idle", "")).begins_with("otur") else 1.62 if d["model"] in ["cocuk", "kiz"] else 2.05
 	add_child(bubble)
-
-
-## Baş üstünde duran söz yazısı.
-static func balloon() -> Label3D:
-	var l := Label3D.new()
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.fixed_size = true                             # uzaklık değişse de aynı büyüklükte okunur
-	l.pixel_size = 0.00095
-	l.font_size = 44
-	l.outline_size = 14
-	l.modulate = Color(1.0, 0.94, 0.78, 0.0)
-	l.outline_modulate = Color(0.05, 0.03, 0.02, 0.0)
-	l.no_depth_test = true
-	l.render_priority = 5
-	l.outline_render_priority = 4
-	l.width = 560.0
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	return l
 
 
 func _hold(what: String) -> void:
@@ -98,8 +82,8 @@ func _sweep() -> void:
 
 
 func say(text: String) -> void:
-	bubble.text = tr(text)
-	_show = 1.4 + bubble.text.length() * 0.075
+	bubble.words = tr(text)
+	_show = 1.4 + bubble.words.length() * 0.075
 	hush = _show + 0.4                              # önceki yazı silinmeden yenisi çıkmasın
 
 

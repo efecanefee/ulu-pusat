@@ -4,6 +4,7 @@ extends Node3D
 
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Villager := preload("res://scripts/world/villager.gd")
+const Balloon := preload("res://scripts/world/balloon.gd")
 const Spear := preload("res://scripts/world/spear.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const Lines := preload("res://scripts/world/serhan_lines.gd")
@@ -21,7 +22,7 @@ var _bubbles: Dictionary = {}                                                   
 var _queue: Array = []                                                           # [gövde, söz]
 var _show: float = 0.0
 var _gap: float = 0.0
-var _on: Label3D
+var _on: Balloon
 var _heard: Dictionary = {}
 var _count: int = 0
 var _yaw: float = PI
@@ -173,16 +174,16 @@ func _talk(delta: float) -> void:
 			if _gap <= 0.0 and not _queue.is_empty() and Villager.hush <= 0.05:
 				var l: Array = _queue.pop_front()
 				if not _bubbles.has(l[0]):
-					_bubbles[l[0]] = Villager.balloon()
+					_bubbles[l[0]] = Balloon.make(Lines.NAME, "kervanbasi") if l[0] == serhan["root"] else Balloon.make(Lines.KEEPER, "bekci") if l[0] == keeper["root"] else Balloon.make(l[0].bubble.who, l[0].def.get("face", ""))
 					l[0].add_child(_bubbles[l[0]])
 					_bubbles[l[0]].position.y = 2.1 if not l[0] is Villager else l[0].bubble.position.y
 				_on = _bubbles[l[0]]
-				_on.text = tr(l[1])
-				_show = 1.2 + _on.text.length() * 0.06
+				_on.words = tr(l[1])
+				_show = 1.5 + _on.words.length() * 0.062
 				_gap = 0.25
 				Villager.hush = _show + _gap
 	for n: Node3D in _bubbles:
-		var label: Label3D = _bubbles[n]
+		var label: Balloon = _bubbles[n]
 		var a: float = move_toward(label.modulate.a, 1.0 if label == _on and _show > 0.0 and not quiet else 0.0, delta * 4.0)
 		label.modulate.a = a
 		label.outline_modulate.a = a

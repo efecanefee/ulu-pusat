@@ -7,6 +7,7 @@ const Horse := preload("res://scripts/world/horse_body.gd")
 const Beast := preload("res://scripts/world/beast.gd")
 const Doves := preload("res://scripts/world/doves.gd")
 const Villager := preload("res://scripts/world/villager.gd")
+const Balloon := preload("res://scripts/world/balloon.gd")
 const Kit := preload("res://scripts/world/world_kit.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
 
@@ -30,7 +31,7 @@ func build(road: RoadMap, caravan: float) -> void:
 		h.build(d[0], d[4])
 		h.speed = 1.6
 		riders.append([h, RIDERS_AT + float(d[2]), d[3]])
-	shepherd = _stand({"model": "genc", "at": [0, 0], "yaw": 0, "swap": {"keten_krem": "kece"}, "greet": "el_salla", "turns": true, "lines": ["Sürüyü köye indiriyorum. Gökyüzünü beğenmedim!"]}, SHEPHERD_AT, 7.4)
+	shepherd = _stand({"model": "genc", "name": "Çoban", "at": [0, 0], "yaw": 0, "swap": {"keten_krem": "kece"}, "greet": "el_salla", "turns": true, "lines": ["Sürüyü köye indiriyorum. Gökyüzünü beğenmedim!"]}, SHEPHERD_AT, 7.4)
 	for i in 8:
 		var b := Beast.new()
 		add_child(b)
@@ -77,10 +78,10 @@ func live(delta: float, who: Vector3, s: float, fast: bool, quiet: bool) -> void
 		h.rider.look.target = who + Vector3(0, 2.2, 0) if absf(r[1] - s) < 14.0 else Vector3.INF
 	if not _greeted and riders[0][1] - s < 11.0:
 		_greeted = true
-		var l := Villager.balloon()
+		var l := Balloon.make("Yolcu")
 		riders[0][0].add_child(l)
 		l.position.y = 2.75
-		l.text = tr("Yolun açık olsun yiğit! Geride teker kırmış bir kervan var.")
+		l.words = tr("Yolun açık olsun yiğit! Geride teker kırmış bir kervan var.")
 		var tw := create_tween()
 		tw.tween_method(func(a: float) -> void:
 			l.modulate.a = a

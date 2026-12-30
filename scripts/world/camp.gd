@@ -169,7 +169,7 @@ func _sky_and_light() -> void:
 func _ground() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/world/shaders/kum_zemin.gdshader")
-	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"], ["kaya_n", "kaya_n"]]:
+	for d in [["kum", "kum"], ["kum_n", "kum_n"], ["yol", "toprak"], ["yol_n", "toprak_n"], ["kaya", "kaya"], ["kaya_n", "kaya_n"], ["cakil", "cakil"], ["cakil_n", "cakil_n"], ["eski_iz", "eski_iz"]]:
 		m.set_shader_parameter(d[0], load(Kit.TEX % d[1]))
 	m.set_shader_parameter("dalga", 0.45)
 	map.build_near(self, m)

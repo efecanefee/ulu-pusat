@@ -234,9 +234,9 @@ func _omni(pos: Vector3, energy: float, reach: float, shadow: bool) -> OmniLight
 	l.light_size = 0.12
 	l.light_volumetric_fog_energy = 1.3
 	l.distance_fade_enabled = true
-	l.distance_fade_begin = 45.0
-	l.distance_fade_length = 12.0
-	l.distance_fade_shadow = 15.0              # uzaktaki fenerin gölgesi seçilmez, ama kartı çok yorar
+	l.distance_fade_begin = 48.0
+	l.distance_fade_length = 6.0               # gölge de bu mesafede söner
+	l.distance_fade_shadow = 8.0               # köyde kartı en çok fener gölgeleri yoruyor: yalnız yakındakiler gölge yapar
 	l.shadow_bias = 0.06
 	l.set_meta("golge", shadow)
 	l.set_meta("guc", energy)

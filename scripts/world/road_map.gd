@@ -7,9 +7,12 @@ const FORK_A := 400.0             # yolun ayrıldığı yer
 const FORK_B := 690.0             # yolların birleştiği yer
 const SPREAD := 36.0              # iki yolun merkezden en çok uzaklaşması
 const HALF_ROAD := 3.4
+const MESH_FROM := -45.0
+const MESH_STEP := 1.8
 
 var _n := FastNoiseLite.new()
 var _fine := FastNoiseLite.new()
+var _dense: float                 # zemin ağında sık sütunların başladığı yer
 
 
 func _init() -> void:
@@ -19,6 +22,10 @@ func _init() -> void:
 	_fine.seed = 5
 	_fine.frequency = 0.09
 	_fine.fractal_octaves = 3
+	for u: float in _columns():
+		if absf(u) < 54.0:
+			_dense = u
+			break
 
 
 static func middle(s: float) -> float:
@@ -79,16 +86,51 @@ func point(s: float, lat: float, branch: int = 0) -> Vector3:
 	return Vector3(x, height(x, s), -s)
 
 
-## Zemin ağını parça parça kurar.
-func build_ground(parent: Node3D, mat: Material) -> void:
+## Zeminin çizilen yüzeyi (ağın üçgenleri): iz gibi yere yapışan şeyler buna oturur. [yükseklik, yüzey yönü]
+func ground(x: float, s: float) -> Array:
+	var r: float = (s - MESH_FROM) / MESH_STEP
+	var j: float = floorf(r)
+	var t: float = r - j
+	var s0: float = MESH_FROM + j * MESH_STEP
+	var m0: float = middle(s0)
+	var m1: float = middle(s0 + MESH_STEP)
+	var u: float = x - lerpf(m0, m1, t)
+	var i: float = floorf((u - _dense) / 1.5)
+	var f: float = (u - _dense) / 1.5 - i
+	if absf(u) > 47.0:                             # uzakta ağ seyrek
+		return [height(x, s), Vector3.UP]
+	var u0: float = _dense + i * 1.5
+	var c := Vector3(m0 + u0 + 1.5, height(m0 + u0 + 1.5, s0), -s0)
+	var b := Vector3(m1 + u0, height(m1 + u0, s0 + MESH_STEP), -s0 - MESH_STEP)
+	if f + t <= 1.0:
+		var a := Vector3(m0 + u0, height(m0 + u0, s0), -s0)
+		return [a.y + f * (c.y - a.y) + t * (b.y - a.y), (c - a).cross(b - a).normalized()]
+	var d := Vector3(m1 + u0 + 1.5, height(m1 + u0 + 1.5, s0 + MESH_STEP), -s0 - MESH_STEP)
+	return [d.y + (1.0 - f) * (b.y - d.y) + (1.0 - t) * (c.y - d.y), (b - d).cross(c - d).normalized()]
+
+
+## En yakın yolun ortasından yana uzaklık (sağ artı): tekerlek izleri buna göre çizilir.
+func across(x: float, s: float) -> float:
+	var l: float = x - road_x(s, -1)
+	var r: float = x - road_x(s, 1)
+	return l if absf(l) < absf(r) else r
+
+
+static func _columns() -> PackedFloat32Array:
 	var us := PackedFloat32Array()
 	var u: float = -135.0
 	while u <= 135.0:
 		us.append(u)
 		u += 1.5 if absf(u) < 54.0 else 5.4
-	var step: float = 1.8
+	return us
+
+
+## Zemin ağını parça parça kurar.
+func build_ground(parent: Node3D, mat: Material) -> void:
+	var us: PackedFloat32Array = _columns()
+	var step: float = MESH_STEP
 	var chunk: int = 28
-	var s0: float = -45.0
+	var s0: float = MESH_FROM
 	while s0 < LENGTH + 90.0:
 		_chunk(parent, mat, us, s0, step, chunk)
 		s0 += step * chunk
@@ -98,6 +140,7 @@ func _chunk(parent: Node3D, mat: Material, us: PackedFloat32Array, s0: float, st
 	var nx: int = us.size()
 	var pos := PackedVector3Array()
 	var col := PackedColorArray()
+	var side := PackedVector2Array()
 	for j in range(-1, rows + 2):                  # kenarlardaki birer fazla sıra yalnızca normal hesabı için
 		var s: float = s0 + j * step
 		var m: float = middle(s)
@@ -106,9 +149,11 @@ func _chunk(parent: Node3D, mat: Material, us: PackedFloat32Array, s0: float, st
 			var q: Vector3 = shape(x, s)
 			pos.append(Vector3(x, q.x, -s))
 			col.append(Color(q.y, q.z, 0.0))
+			side.append(Vector2(across(x, s), s))
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
+	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
 	for j in range(1, rows + 2):
 		for i in nx:
@@ -116,6 +161,7 @@ func _chunk(parent: Node3D, mat: Material, us: PackedFloat32Array, s0: float, st
 			var dx: Vector3 = pos[k + (1 if i < nx - 1 else 0)] - pos[k - (1 if i > 0 else 0)]
 			var ds: Vector3 = pos[k + nx] - pos[k - nx]
 			v.append(pos[k])
+			uv.append(side[k])
 			var nn: Vector3 = dx.cross(ds).normalized()
 			n.append(nn)
 			var cc: Color = col[k]
@@ -130,6 +176,7 @@ func _chunk(parent: Node3D, mat: Material, us: PackedFloat32Array, s0: float, st
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_NORMAL] = n
 	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
