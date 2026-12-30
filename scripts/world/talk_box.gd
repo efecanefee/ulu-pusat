@@ -121,6 +121,11 @@ func speaker() -> String:
 	return str(_lines[_i][0]) if active and _i < _lines.size() else ""
 
 
+## Kaçıncı söz gösteriliyor.
+func index() -> int:
+	return _i
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	var n: int = (event as InputEventKey).physical_keycode - KEY_1
 	if asking() and event.is_pressed() and not event.is_echo() and n >= 0 and n < _options.size():
@@ -146,7 +151,7 @@ func pick(i: int) -> void:
 
 func _show() -> void:
 	var who: String = str(_lines[_i][0])
-	box.fill(tr(who), FACE % FACES[who] if FACES.has(who) else "", tr(str(_lines[_i][1])))
+	box.fill(tr(who), FACE % FACES[who] if FACES.has(who) else "", tr(str(_lines[_i][1])), Rect2(), who != "")
 	_text.visible_ratio = 0.0
 	_shown = 0.0
 

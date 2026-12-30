@@ -11,6 +11,7 @@ const Folk := preload("res://scripts/world/folk_body.gd")
 const CALL := "Serhan seninle konuşmak istiyor."
 
 var village: Node3D
+var bearer: Folk                      # kurtarılan Emir (yalnızca baskından dönülen gelişte)
 var _mode: String = ""                # "" | oneri | evet | donus
 var _asking: bool = false
 var _told: bool = false               # çağrı yazısı gösterildi
@@ -86,6 +87,7 @@ func _chosen(i: int) -> void:
 func _bearer() -> void:
 	var s: Node3D = village.company.serhan["root"]
 	var f := Folk.new()
+	bearer = f
 	village.add_child(f)
 	f.build("dost", "nobet")
 	f.position = s.position + Vector3(-1.1, 0, 0.5)

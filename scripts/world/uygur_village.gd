@@ -10,6 +10,7 @@ const Mirror := preload("res://scripts/world/water_mirror.gd")
 const Walker := preload("res://scripts/world/world_walker.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const TalkLight := preload("res://scripts/world/talk_light.gd")
+const Evening := preload("res://scripts/world/village_evening.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
 const Journey := preload("res://scripts/world/journey.gd")
@@ -68,6 +69,7 @@ var lamps: Array = []
 var mirror: Mirror
 var player: Walker
 var talk: TalkBox
+var evening: Evening
 var talk_light := TalkLight.new()
 var folk: Array = []
 var clues: Dictionary = {}
@@ -130,6 +132,9 @@ func _ready() -> void:
 	raid = Raid.new()
 	add_child(raid)
 	raid.build(self)
+	evening = Evening.new()
+	add_child(evening)
+	evening.build(self)
 	if errand.restore():                    # 2D talimden dönüldü
 		talk.clues(clues.size(), clue_total())
 	else:
@@ -433,7 +438,7 @@ func _process(delta: float) -> void:
 		var l: OmniLight3D = lamps[i]
 		l.light_energy = float(l.get_meta("guc")) * (1.0 + 0.05 * sin(_t * 7.3 + i * 2.1) + 0.04 * sin(_t * 12.7 + i * 5.3))
 	for f: Dictionary in folk:
-		if f != company.serhan and f != company.aziz and not errand.busy(f):
+		if f != company.serhan and f != company.aziz and not errand.busy(f) and not company.staged and not evening.escorting(f):
 			_live(f, delta)
 	company.live(delta)
 	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)
@@ -466,7 +471,12 @@ func _live(f: Dictionary, delta: float) -> void:
 
 
 func _look_around() -> void:
-	if talk.active or _leaving or errand.page:
+	if talk.active or _leaving or errand.page or evening.busy():
+		return
+	if evening.near_table():
+		_near = {}
+		_at_gate = false
+		talk.hint("E: Sofraya otur")
 		return
 	_near = {}
 	var best: float = 2.1
@@ -496,6 +506,8 @@ func use() -> void:
 		errand.close_page()
 	elif talk.active:
 		talk.advance()
+	elif evening.busy() or evening.sit():
+		return
 	elif not _near.is_empty():
 		if not raid.pick_lines(_near) and not company.pick_lines(_near):        # uzun sözü bitti: baş üstünde kısa bir söz söyler
 			return
@@ -503,8 +515,14 @@ func use() -> void:
 		_begin(_near)
 	elif _at_gate:
 		company.come_to_gate()
-		_parting = true
-		_begin(company.serhan)
+		if not evening.at_gate():
+			part()
+
+
+## Serhan'ın vedası; bitince arenaya girilir.
+func part() -> void:
+	_parting = true
+	_begin(company.serhan)
 
 
 func _begin(f: Dictionary) -> void:
@@ -519,6 +537,9 @@ func _begin(f: Dictionary) -> void:
 
 
 func _talk_done() -> void:
+	if evening.busy() and _speaking.is_empty():            # sofra
+		evening.spoke()
+		return
 	player.locked = false
 	var d: Dictionary = _speaking["def"]
 	_speaking["body"].talking = false
@@ -530,6 +551,9 @@ func _talk_done() -> void:
 		_leaving = true
 		arena_entered.emit()
 		_leave()
+		return
+	if evening.busy():
+		evening.spoke()
 		return
 	if not raid.busy():
 		company.spoke(d)
