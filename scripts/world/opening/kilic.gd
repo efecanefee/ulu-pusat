@@ -24,24 +24,26 @@ func build() -> void:
 	wreck(true)
 	inal = person("inal", SEAT, 46.0, "Bilge İnal", "otur")
 	kayra = person("kayra", KNEE, -122.0, "Kayra", "otur")
+	for k: String in ["yun_koyu", "keten_koyu", "keten_kahve"]:
+		tint(inal, k, Color(0.34, 0.28, 0.25))
 	inal.look.target = REST
 	kayra.look.target = REST
-	give = pose(inal, REST + Vector3(0.10, -0.05, -0.12), REST + Vector3(-0.34, -0.05, 0.02), 0.0, 12.0)
+	give = pose(inal, REST + Vector3(0.10, -0.05, -0.12), REST + Vector3(-0.34, -0.05, 0.02), 0.0, 14.0)
 	take = pose(kayra, KNEE, KNEE, 0.0, 14.0)
 	take.amount = 0.0
-	var wool: StandardMaterial3D = _mat("kece", Vector3(2, 1, 1), Color(0.50, 0.44, 0.38))
+	var wool: StandardMaterial3D = _mat("kece", Vector3(2, 1, 1), Color(0.32, 0.27, 0.23))
 	wool.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var turn := Basis(Vector3.UP, LIE)
 	_cloth = _sheet(func(u: float, v: float) -> Vector3:            # kılıcın sarıldığı bez: iki yandan sarkar, kırışık
-		var x: float = (u - 0.42) * 0.95
-		var z: float = (v - 0.5) * 0.56
-		var drop: float = pow(absf(v - 0.5) * 2.0, 2.2) * (0.20 + 0.07 * sin(u * 11.0)) + 0.14 * pow(maxf(0.0, absf(u - 0.5) * 2.0 - 0.75) * 4.0, 2.0)
+		var x: float = (u - 0.42) * 0.86
+		var z: float = (v - 0.5) * 0.44
+		var drop: float = pow(absf(v - 0.5) * 2.0, 2.2) * (0.10 + 0.05 * sin(u * 11.0)) + 0.07 * pow(maxf(0.0, absf(u - 0.5) * 2.0 - 0.75) * 4.0, 2.0)
 		return REST + turn * Vector3(x, 0.0, z * (0.9 + 0.1 * sin(u * 9.0))) + Vector3.UP * (-0.022 - drop + 0.010 * sin(u * 19.0 + v * 7.0)), 30, 18, wool)
 	sword = Node3D.new()
 	sword.position = REST
 	sword.rotation = Vector3(0, LIE, 0)
 	add_child(sword)
-	var rust: StandardMaterial3D = _mat("demir", Vector3(1, 4, 1), Color(0.55, 0.32, 0.22))
+	var rust: StandardMaterial3D = _mat("demir", Vector3(1, 4, 1), Color(1.05, 0.68, 0.50))
 	var b := BoxMesh.new()
 	b.size = Vector3(0.86, 0.012, 0.055)
 	sword.add_child(_mesh(b, rust, Vector3(0.18, 0, 0), false))
@@ -66,6 +68,21 @@ func _dress() -> void:
 	quiver(wall.call(3.10, 1.05), inward.call(3.10))
 	pelt(Vector3(-0.9, 0.02, 0.75), Vector2(0.9, 0.6), 0.6, Color(0.58, 0.52, 0.46))
 	bowl(Vector3(-1.02, 0.012, 1.05), 0.16)
+	var key := SpotLight3D.new()                         # tündükten inen şafak ışığı
+	add_child(key)
+	key.look_at_from_position(Vector3(-0.15, 2.80, -0.30), Vector3(-0.10, 0.4, -0.35), Vector3.BACK)
+	key.light_color = Color(0.92, 0.94, 1.0)
+	key.light_energy = 5.0
+	key.spot_range = 4.0
+	key.spot_angle = 44.0
+	key.shadow_enabled = true
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(0.1, 1.5, 1.9)
+	fill.light_color = Color(1.0, 0.82, 0.64)
+	fill.light_energy = 0.8
+	fill.omni_range = 4.5
+	fill.light_specular = 0.2
+	add_child(fill)
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.42
 	cone.bottom_radius = 0.95
@@ -127,25 +144,27 @@ func _raise_sword() -> void:
 func live(dt: float) -> void:
 	super(dt)
 	var k: float = smoothstep(0.0, 1.0, lift)
-	var up: Vector3 = Vector3(0.24, 0.40, 0.16) * k                # Kayra'ya doğru yükselir
-	sword.position = REST + up + Vector3(0, 0.004 * sin(t * 31.0) * (1.0 - k) * minf(1.0, lift * 6.0), 0)
-	sword.rotation = Vector3(0, LIE - 0.25 * k, -0.30 * k)
+	var turn: float = 1.05 * smoothstep(0.15, 1.0, lift)             # önce kabza kalkar, sonra namlu doğrulur
+	var hilt: Vector3 = (REST + Basis(Vector3.UP, LIE) * Vector3(-0.39, 0, 0)).lerp(KNEE + Vector3(-0.40, 0.50, -0.24), k)
+	sword.rotation = Vector3(0, LIE, turn)
+	sword.position = hilt + sword.basis.x * 0.39 + Vector3(0, 0.004 * sin(t * 31.0) * (1.0 - k) * minf(1.0, lift * 6.0), 0)
 	take.amount = move_toward(take.amount, 1.0 if _view != "genis" or lift > 0.0 else 0.0, dt * 1.1)
-	take.right = sword.to_global(Vector3(-0.39, -0.03, 0.02))      # sağ el kabzada, sol el namlunun altında
-	take.left = sword.to_global(Vector3(0.02, -0.05, 0.03))
+	take.right = sword.to_global(Vector3(-0.36, -0.02, 0.05))      # iki el kabzada
+	take.left = sword.to_global(Vector3(-0.44, -0.02, 0.06))
 	give.amount = 1.0 - 0.55 * k
 	if kayra.face:
-		kayra.face.grip("R", "kavra" if take.amount > 0.8 else "rahat")
+		for s: String in ["L", "R"]:
+			kayra.face.grip(s, "kavra" if take.amount > 0.8 else "rahat")
 	if _view != "genis":
 		kayra.look.target = sword.global_position
 	match _view:
 		"kilic":
-			shot(Vector3(-0.35, 1.05 + 0.15 * k, 1.75), REST + Vector3(0.30, 0.12 + 0.32 * k, 0), 42.0)
+			shot(Vector3(-0.35, 1.05 + 0.15 * k, 1.75), REST + Vector3(0.28, 0.12 + 0.24 * k, 0), 42.0)
 		"inal":
-			close_up(inal, 0.35, 1.35)
+			close_up(inal, -0.45, 1.35)
 		_:
 			if d.talk.speaker() == "Bilge İnal":
-				close_up(inal, 0.35, 1.45)
+				close_up(inal, -0.45, 1.45)
 			else:
 				light.off()
-				shot(Vector3(0.10, 1.02, 1.95 + minf(t, 14.0) * 0.02), Vector3(-0.10, 0.72, -0.8), 44.0)
+				shot(Vector3(0.0, 0.98, 1.50 + minf(t, 14.0) * 0.02), Vector3(-0.12, 0.62, -0.8), 46.0)

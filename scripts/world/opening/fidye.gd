@@ -33,7 +33,7 @@ func build() -> void:
 	inal = room.person("inal", SEAT, 82.0, "", "otur")
 	for k: String in ["yun_koyu", "keten_koyu"]:
 		tint(inal, k, Color(0.36, 0.33, 0.32))
-	grief = pose(inal, _in(SEAT + Vector3(0.34, 0.30, -0.26)), _in(SEAT + Vector3(0.40, 0.74, 0.05)), 0.0, 30.0)
+	grief = pose(inal, _in(SEAT + Vector3(0.34, 0.30, -0.26)), _in(SEAT + Vector3(0.37, 0.57, 0.05)), 0.0, 22.0)
 	inal.look.target = _in(SEAT + Vector3(0.55, 0.1, 0.0))
 	if inal.face:
 		inal.face.mood("uzul", 0.9)
@@ -53,7 +53,7 @@ func _view_from(a: Vector3, b: Vector3, fov: float) -> void:
 ## Direk ve bıçakla kazınmış söz (Göktürk harfleri gibi dik çizgiler).
 func _post() -> void:
 	var r: float = 0.165
-	room._rod(room, POST, POST + Vector3.UP * 2.62, r, r * 0.92, room._mat("ahsap", Vector3(1, 3, 1), Color(0.72, 0.50, 0.36)))
+	room._rod(room, POST, POST + Vector3.UP * 2.62, r, r * 0.92, room._mat("ahsap", Vector3(1, 3, 1), Color(0.52, 0.60, 0.62)))
 	room.solid_box(Vector3(0.36, 2.4, 0.36), POST + Vector3.UP * 1.2)
 	var cut: StandardMaterial3D = plain(Color(0.028, 0.014, 0.008), 1.0)
 	var raw: StandardMaterial3D = plain(Color(0.62, 0.38, 0.20), 0.9)
@@ -74,8 +74,8 @@ func _post() -> void:
 	var warm := SpotLight3D.new()                          # közün direğe vuran ışığı
 	room.add_child(warm)
 	warm.look_at_from_position(room.to_global(Vector3(-0.35, 0.55, -2.0)), room.to_global(POST + Vector3(0, 1.35, 0)))
-	warm.light_color = Color(1.0, 0.52, 0.24)
-	warm.light_energy = 3.4
+	warm.light_color = Color(1.0, 0.68, 0.44)
+	warm.light_energy = 2.4
 	warm.spot_range = 3.2
 	warm.spot_angle = 34.0
 	warm.shadow_enabled = false
@@ -119,7 +119,7 @@ func live(dt: float) -> void:
 	super(dt)
 	if _view == 0:
 		return
-	walker.body.visible = false
+	walker.visible = false
 	if _view == 1:
 		_view_from(POST + Vector3(-0.42, 1.62 - minf(t, 10.0) * 0.045, -1.12), POST + Vector3(0, 1.62 - minf(t, 10.0) * 0.055, 0), 40.0)
 	else:                                                # resimdeki kadraj: solda direk, ortada kapı, sağda İnal

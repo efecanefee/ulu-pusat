@@ -1198,6 +1198,34 @@ Nine = Granny
 Çoban = Shepherd
 Yolcu = Traveler
 Nöbetçi = Guard
+
+// 3D açılış
+3D açılış (deneme) = 3D opening (trial)
+3D açılışa devam et = Continue the 3D opening
+Destan başlıyor = The saga begins
+Bu sahneyi atla = Skip this scene
+Açılışı atla = Skip the opening
+Açılış = Opening
+Resimli = Pictures
+3D bakış = 3D view
+Bakış hızı = Look speed
+Dikey bakış ters = Invert vertical look
+Basılı tutma: bir kez bas = Holding: press once instead
+Yürü: W A S D     Bak: fare = Walk: W A S D     Look: mouse
+Yayı ger: sol fare basılı     Bırak: ok gider = Draw: hold left mouse     Release to shoot
+Ocağa yürü: W A S D = Walk to the hearth: W A S D
+At sür: W A S D = Ride: W A S D
+Obaya yürü = Walk to the camp
+Yerdeki parıltıya yaklaş = Go to the glint on the ground
+Direğe yaklaş = Go to the pole
+Yazıya bak: E = Look at the carving: E
+Dizgini çek: S basılı = Pull the reins: hold S
+Dizgini bırak: S'ye bas ve bırak = Let go of the reins: press and release S
+Kılıcı kaldır: sol fare ya da Boşluk basılı = Lift the sword: hold left mouse or Space
+Kadın = Woman
+Sen = You
+
+
 // Aziz: iz sürme ve baskın
 Geç kaldınız. = You're late.
 Üç kişi gidecektik. = There were meant to be three of us.
@@ -1228,28 +1256,5 @@ Duymuş. = He heard.
 Çağan'ın atı sağ arkasını sürürdü. Burada var mı? = Çağan's horse dragged its right hind leg. Is it here?
 Yok. Olsa ilk sana söylerdim. = No. If it were, you'd be the first I'd tell.
 
+
 // 3D açılış
-3D açılış (deneme) = 3D opening (trial)
-3D açılışa devam et = Continue the 3D opening
-Destan başlıyor = The saga begins
-Bu sahneyi atla = Skip this scene
-Açılışı atla = Skip the opening
-Açılış = Opening
-Resimli = Pictures
-3D bakış = 3D view
-Bakış hızı = Look speed
-Dikey bakış ters = Invert vertical look
-Basılı tutma: bir kez bas = Holding: press once instead
-Yürü: W A S D     Bak: fare = Walk: W A S D     Look: mouse
-Yayı ger: sol fare basılı     Bırak: ok gider = Draw: hold left mouse     Release to shoot
-Ocağa yürü: W A S D = Walk to the hearth: W A S D
-At sür: W A S D = Ride: W A S D
-Obaya yürü = Walk to the camp
-Yerdeki parıltıya yaklaş = Go to the glint on the ground
-Direğe yaklaş = Go to the pole
-Yazıya bak: E = Look at the carving: E
-Dizgini çek: S basılı = Pull the reins: hold S
-Dizgini bırak: S'ye bas ve bırak = Let go of the reins: press and release S
-Kılıcı kaldır: sol fare ya da Boşluk basılı = Lift the sword: hold left mouse or Space
-Kadın = Woman
-Sen = You

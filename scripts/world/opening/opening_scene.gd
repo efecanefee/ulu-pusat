@@ -197,6 +197,13 @@ func sky(top: Color, mid: Color, low: Color, dir: Vector3, col: Color, energy: f
 	_tone(ambient, amb)
 
 
+## Göğün bulut, hale, güneş/ay ve dağ renkleri (verilmezse gün batımı).
+func clouds(dark: Vector3, lit: Vector3, halo: Vector3, disc: Vector3, hills: Vector3 = Vector3.ONE) -> void:
+	var m: ShaderMaterial = env.sky.sky_material
+	for p: Array in [["bulut_koyu", dark], ["bulut_isik", lit], ["hale", halo], ["kurs", disc], ["dag", hills]]:
+		m.set_shader_parameter(p[0], p[1])
+
+
 ## Kapalı ya da karanlık yer: düz renk arka plan.
 func gloom(back: Color, ambient: Color, amb: float) -> void:
 	env.background_mode = Environment.BG_COLOR
