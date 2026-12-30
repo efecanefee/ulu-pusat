@@ -42,8 +42,8 @@ func _build() -> void:
 
 	# İki sütunlu pencere: solda dil, ses ve görüntü; sağda tuşlar. 1080p ekrana rahat sığar.
 	var panel := PanelContainer.new()
-	panel.position = Vector2(200, 110)
-	panel.size = Vector2(1520, 860)
+	panel.position = Vector2(200, 30)
+	panel.size = Vector2(1520, 960)
 	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(0.96))
 	_root.add_child(panel)
 	var margin := MarginContainer.new()
@@ -71,11 +71,11 @@ func _build() -> void:
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(cols)
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 14)
+	left.add_theme_constant_override("separation", 10)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(left)
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 14)
+	right.add_theme_constant_override("separation", 10)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(right)
 
@@ -135,7 +135,7 @@ func _build() -> void:
 		for a in st.rebindable():
 			var r := _row(right, str(a[1]))
 			var b := Button.new()
-			b.custom_minimum_size = Vector2(300, 50)
+			b.custom_minimum_size = Vector2(300, 42)
 			b.add_theme_font_size_override("font_size", 22)
 			b.text = st.key_name(str(a[0]))
 			b.pressed.connect(_start_rebind.bind(str(a[0])))
@@ -185,7 +185,7 @@ func _build() -> void:
 
 func _option() -> OptionButton:
 	var o := OptionButton.new()
-	o.custom_minimum_size = Vector2(300, 50)
+	o.custom_minimum_size = Vector2(300, 42)
 	o.add_theme_font_size_override("font_size", 22)
 	o.get_popup().add_theme_font_size_override("font_size", 22)
 	return o

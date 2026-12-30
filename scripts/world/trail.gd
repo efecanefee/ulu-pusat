@@ -5,6 +5,9 @@ extends "res://scripts/world/night_canyon.gd"
 const TrailGround := preload("res://scripts/world/trail_ground.gd")
 const Patch := preload("res://scripts/world/track_patch.gd")
 
+const Torch := preload("res://scripts/world/torch.gd")
+const TorchArm := preload("res://scripts/world/torch_arm.gd")
+
 const START := -37.5
 const STOPS := [-27.0, -12.0]                # at sayısı, taze iz
 const ARMS := 6.5                            # kollardaki izlerin yeri (y)
@@ -20,6 +23,9 @@ const PLACES := [
 ]
 
 var scout: Folk
+var aziz: Folk                               # meşaleyi taşır, izleri aydınlatır
+var torch: Torch
+var arm := TorchArm.new()                    # meşaleyi yukarıda tutan kol
 var right: Array = [false, false, false]
 var seen: Array = [false, false]             # cevaplanan duraklar
 var fresh: int = 1                           # taze iz: -1 solda, 1 sağda
@@ -55,6 +61,13 @@ func _ready() -> void:
 	scout = _person("gozcu", _at(ground.middle(START + 2.4) + 0.9, START + 2.4), Vector3(0, 0, 1), "dur")
 	Sneak.teach(scout.skeleton(), scout.player)
 	_people[Lines.SCOUT] = scout
+	aziz = _person("nobetci", _at(ground.middle(START + 2.4) - 0.7, START + 2.7), Vector3(0, 0, 1), "dur")
+	aziz.skeleton().add_child(arm)
+	Sneak.teach(aziz.skeleton(), aziz.player)
+	torch = Torch.new()
+	aziz.add_child(torch)
+	torch.build(1.0)
+	_people[Lines.WATCHMAN] = aziz
 	_cam = Camera3D.new()
 	_cam.fov = 50.0
 	_cam.near = 0.05
@@ -181,7 +194,10 @@ func _chosen(i: int) -> void:
 				_leaving = true
 				WorldLoader.open(get_tree(), Journey.VILLAGE, "Köye dönülüyor")
 		"durak":
-			_answer(looking, i)
+			if i == 3:
+				_sweep(looking)
+			else:
+				_answer(looking, i)
 
 
 func _free() -> void:
@@ -221,15 +237,42 @@ func look(i: int) -> void:
 	await tw.finished
 	if looking != i:
 		return
+	_kneel(i, 1.0)
 	if i < 2:
 		var q: Array = Lines.HORSES if i == 0 else Lines.FRESH
-		_ask("durak", q[0], q[1])
+		_ask("durak", q[0], q[1] + [Lines.CLOSER])
 	else:
 		talk.hint(Lines.STAND)
 
 
+## Aziz izin öbür ucunda çömelir; k: -1 sol kenar .. 1 sağ kenar.
+func _kneel(i: int, k: float) -> void:
+	var s: Vector3 = spot(i)
+	var fwd := Vector3(sin(s.z), 0, -cos(s.z))
+	var side := Vector3(cos(s.z), 0, sin(s.z))
+	aziz.speed = 0.0
+	aziz.idle = "sn/comel"
+	arm.lift = 0.0
+	aziz.position = _at(s.x, s.y) + fwd * 1.75 + side * (k * 1.5)
+	aziz.position.y = _at(aziz.position.x, -aziz.position.z).y
+	aziz.rotation.y = atan2(-fwd.x, -fwd.z)
+
+
+## "Aziz, ışığı indir": meşale izlerin üstünden alçaktan geçer, gölgeler tek tek uzar. Sonra soru yeniden sorulur.
+func _sweep(i: int) -> void:
+	player.locked = true
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void: _kneel(i, k), 1.0, -1.0, 2.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(k: float) -> void: _kneel(i, k), -1.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE)
+	var q: Array = Lines.HORSES if i == 0 else Lines.FRESH
+	_then = func() -> void: _ask("durak", q[0], q[1])
+	talk.start([[Lines.WATCHMAN, Lines.CLOSER_HINT[i]]])
+
+
 func stand() -> void:
 	looking = -1
+	aziz.idle = "dur"
+	arm.lift = 1.0
 	talk.hint("")
 	player.low = false
 	player.camera.current = true
@@ -247,7 +290,7 @@ func _answer(i: int, pick: int) -> void:
 	var q: Array = Lines.HORSES if i == 0 else Lines.FRESH
 	_then = stand
 	player.locked = true
-	talk.start([[Lines.SCOUT, q[2] if right[i] else q[3]]])
+	talk.start([[Lines.SCOUT, q[2] if right[i] else q[3]]] + (Lines.BROTHER if i == 1 else []))
 
 
 ## Sadık doğrusunu yerde gösterir: atlar sayılır ya da taze iz ışıklanır.
@@ -274,6 +317,8 @@ func _show_truth(i: int) -> void:
 
 func _process(delta: float) -> void:
 	_fade_whisper(delta)
+	if torch.get_parent() == aziz:
+		torch.follow(aziz.skeleton(), aziz)
 	if _leaving:
 		return
 	if talk.active:
@@ -282,8 +327,10 @@ func _process(delta: float) -> void:
 		return
 	if open:
 		_walk_scout(delta)
+		_walk_aziz(delta)
 	else:
 		scout.speed = 0.0
+		aziz.speed = 0.0
 	if not open or looking >= 0:
 		return
 	_use = -1
@@ -295,7 +342,7 @@ func _process(delta: float) -> void:
 	var y: float = -player.position.z
 	if not _told_fork and y > TrailGround.FORK - 1.5:
 		_told_fork = true
-		_tell(scout, Lines.FORK, 4.0)
+		_tell(Lines.SCOUT, Lines.FORK, 4.0)
 	if y > DECIDE:
 		_decide(1 if player.position.x > ground.middle(y) else -1)
 
@@ -304,7 +351,7 @@ func _decide(side: int) -> void:
 	if side != cart:
 		if not _wrong_arm:
 			_wrong_arm = true
-			_tell(scout, Lines.FORK_WRONG, 4.0)
+			_tell(Lines.SCOUT, Lines.FORK_WRONG, 4.0)
 		return
 	right[2] = not _wrong_arm
 	open = false
@@ -318,11 +365,17 @@ func _decide(side: int) -> void:
 	scout.position = _at(ground.arm(y + 1.8, side), y + 1.8)
 	var d: Vector3 = player.position - scout.position
 	scout.rotation.y = atan2(d.x, d.z)
+	aziz.speed = 0.0
+	aziz.position = _at(ground.arm(y + 1.5, side) - 1.2, y + 1.5)
+	aziz.rotation.y = atan2(player.position.x - aziz.position.x, player.position.z - aziz.position.z)
+	torch.plant(self, _at(aziz.position.x - 0.55, -aziz.position.z - 0.1))
+	arm.lift = 0.0
 	hud.fade(0.0, 0.35)
 	var n: int = right.count(true)
 	var lines: Array = [[Lines.SCOUT, Lines.FORK_RIGHT]]
 	if n == 3:
 		lines.append([Lines.SCOUT, Lines.SIDE_WAY])
+	lines.append_array(Lines.PLANT)
 	lines.append([Lines.SCOUT, Lines.AHEAD])
 	_talk(lines, scout, _leave.bind(n))
 
@@ -350,6 +403,21 @@ func _walk_scout(delta: float) -> void:
 	scout.position += dir * minf(2.3 * delta, d.length())
 	scout.position.y = _at(scout.position.x, -scout.position.z).y
 	scout.rotation.y = lerp_angle(scout.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-6.0 * delta))
+
+
+## Aziz meşaleyle Kayra'nın bir iki adım önünde, solunda yürür: yolu aydınlatır, hep görünür. O durunca durur.
+func _walk_aziz(delta: float) -> void:
+	var y: float = -player.position.z
+	var goal: Vector3 = _at(clampf(player.position.x - 1.7, ground.middle(y) - 3.2, ground.middle(y) + 3.0), minf(y + 1.5, TrailGround.FORK - 0.5))
+	var d: Vector3 = goal - aziz.position
+	d.y = 0.0
+	if d.length() < (0.35 if aziz.speed > 0.0 else 1.2):
+		aziz.speed = 0.0
+		return
+	aziz.speed = clampf(d.length() * 1.6, 1.0, 4.4)
+	aziz.position += d.normalized() * minf(aziz.speed * delta, d.length())
+	aziz.position.y = _at(aziz.position.x, -aziz.position.z).y
+	aziz.rotation.y = lerp_angle(aziz.rotation.y, atan2(d.x, d.z), 1.0 - exp(-6.0 * delta))
 
 
 # ---------------------------------------------------------------- tuşlar

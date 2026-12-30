@@ -141,6 +141,13 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	v.use()
+	_check(v.talk.active and v.talk.speaker() == "Efehan", "kapıda önce Efehan soruyor")
+	v.use()
+	v.use()
+	v.talk.pick(2)
+	_check(v.Journey.gate_answer == 2 and v.talk.active and v.talk.speaker() == "Efehan", "verilen cevap hatırlanıyor, Efehan karşılık veriyor")
+	v.use()
+	v.use()
 	_check(v.talk.active and v.talk.speaker() == "Serhan", "kapıda Serhan vedalaşıyor")
 	for i in 12:
 		if current_scene == v:

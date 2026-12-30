@@ -35,6 +35,7 @@ var _turn: float = 0.0
 var _side: int = 0
 var _look: float = 0.0             # durup baktığı süre
 var _spot: Vector3
+var _lure: Array = []              # bakmaya gittiği yer: [[x, y, bekleme], ...], bitince yoluna döner
 var _mark: Label3D
 var _bubble: Balloon
 var _show: float = 0.0
@@ -131,6 +132,18 @@ func speaking() -> bool:
 	return _show > 0.0
 
 
+## Dolaşan nöbetçi yolunu bırakıp verilen duraklardan geçer; beklediği durakta konuşur.
+func lure(points: Array) -> void:
+	if not out and not held and def.has("path"):
+		_lure = points.duplicate()
+		_wait = 0.0
+
+
+## Bakmaya gittiği yerde duruyor mu?
+func lured() -> bool:
+	return not _lure.is_empty() and _lure[0].size() > 2 and _wait > 0.0
+
+
 ## Şüphe bu adımda ne kadar artar (1/sn). lit: 0 karanlık .. 1 ateşin dibi.
 func notice(who: CharacterBody3D, lit: float) -> float:
 	var eye: Vector3 = global_position + Vector3(0, 1.55 if def.get("idle", "dur") != "otur" else 0.95, 0)
@@ -204,12 +217,22 @@ func _move(delta: float) -> void:
 		body.look.target = global_position + global_basis.z * 0.9
 	if def.has("path"):
 		var path: Array = def["path"]
-		var d: Vector3 = Villager.at(path[_next][0], path[_next][1]) - position
+		var goal: Array = path[_next] if _lure.is_empty() else _lure[0]
+		var d: Vector3 = Villager.at(goal[0], goal[1]) - position
 		d.y = 0.0
 		if _wait > 0.0:
 			_wait -= delta
+			if _wait <= 0.0 and not _lure.is_empty():
+				_lure.pop_front()
 			return
 		if d.length() < 0.2:
+			if not _lure.is_empty():
+				if goal.size() > 2:
+					_wait = float(goal[2])
+					say(Lines.FIRE_OUT)
+				else:
+					_lure.pop_front()
+				return
 			_wait = float(path[_next][2])
 			_next = (_next + 1) % path.size()
 			return

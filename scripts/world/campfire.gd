@@ -5,6 +5,9 @@ const Kit := preload("res://scripts/world/world_kit.gd")
 
 var light: OmniLight3D
 var power: float = 3.2
+var lit: float = 1.0               # 1 yanıyor .. 0 söndü
+var _spark: GPUParticles3D
+var _sound: AudioStreamPlayer3D
 var _t: float = randf() * 50.0
 var _sh: ShaderMaterial
 var _haunt: float = 0.0
@@ -28,7 +31,8 @@ func build(strength: float = 3.2, reach: float = 9.0, sound_db: float = -8.0) ->
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_flames.append(mi)
-	add_child(_sparks())
+	_spark = _sparks()
+	add_child(_spark)
 	light = OmniLight3D.new()
 	light.position = Vector3(0, 0.75, 0)
 	light.light_color = Color(1.0, 0.55, 0.24)
@@ -49,6 +53,71 @@ func build(strength: float = 3.2, reach: float = 9.0, sound_db: float = -8.0) ->
 		a.bus = "SFX"
 	a.autoplay = true
 	add_child(a)
+	_sound = a
+
+
+## Üstüne kum atılınca söner; geriye kor ve duman kalır.
+func douse(time: float = 0.9) -> void:
+	_spark.emitting = false
+	_puff(Color(0.62, 0.50, 0.36, 0.55), 30, 0.7, Vector3(0, -2.2, 0), 1.5, 0.28, true)
+	_puff(Color(0.42, 0.42, 0.46, 0.22), 14, 4.0, Vector3(0.1, 0.25, 0), 0.5, 0.55, false)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "lit", 0.0, time)
+	tw.tween_property(_sound, "volume_db", -60.0, time)
+	for f: MeshInstance3D in _flames:
+		tw.tween_property(f, "scale", Vector3(0.3, 0.02, 0.3), time)
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):       # korun parlaklığı yalnız bu ateşte düşer
+		for i in (mi.mesh.get_surface_count() if mi.mesh else 0):
+			var m: BaseMaterial3D = mi.get_active_material(i) as BaseMaterial3D
+			if m and m.emission_enabled:
+				m = m.duplicate()
+				if mi.material_override:
+					mi.material_override = m
+				else:
+					mi.set_surface_override_material(i, m)
+				tw.tween_property(m, "emission_energy_multiplier", 0.35, time)
+	tw.chain().tween_callback(func() -> void:
+		_sound.stop()
+		for f: MeshInstance3D in _flames:
+			f.visible = false)
+
+
+func _puff(col: Color, amount: int, life: float, pull: Vector3, push: float, wide: float, once: bool) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.one_shot = once
+	p.explosiveness = 0.85 if once else 0.0
+	p.position.y = 0.3
+	p.visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4))
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 0.22
+	m.direction = Vector3.UP
+	m.spread = 60.0 if once else 14.0
+	m.gravity = pull
+	m.initial_velocity_min = push * 0.5
+	m.initial_velocity_max = push
+	m.scale_min = 0.6
+	m.scale_max = 1.5
+	var g := Gradient.new()
+	g.set_color(0, col)
+	g.set_color(1, Color(col, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	m.color_ramp = gt
+	p.process_material = m
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * wide
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = Kit.soft_dot()
+	q.material = mat
+	p.draw_pass_1 = q
+	add_child(p)
+	p.emitting = true
 
 
 ## Döngülü ses: .import ayarına güvenmez.
@@ -109,5 +178,5 @@ func haunt(k: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	light.light_energy = power * (1.0 + 0.10 * sin(_t * 9.1) + 0.07 * sin(_t * 15.7 + 1.0) + 0.05 * sin(_t * 27.0))
+	light.light_energy = power * maxf(lit, 0.035) * (1.0 + 0.10 * sin(_t * 9.1) + 0.07 * sin(_t * 15.7 + 1.0) + 0.05 * sin(_t * 27.0))
 	light.position = Vector3(0.03 * sin(_t * 7.0), 0.75 + 0.03 * sin(_t * 11.0), 0.03 * cos(_t * 8.0))

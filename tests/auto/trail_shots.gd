@@ -61,6 +61,11 @@ func _shot(n: String) -> void:
 		"yol":
 			h.player.test_input = Vector2(0, 1)
 			await _steps(150)
+		"indir":
+			h.look(0)
+			await _steps(75)
+			h.talk.pick(3)
+			await _steps(75)
 		"kac", "kac_cevap", "taze":
 			h.look(1 if n == "taze" else 0)
 			await _steps(90)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Kodla yazılır ve kişinin kendi iskelet ölçüsüne göre kurulur (ayaklar kaymaz, yere gömülmez).
 ## Kemiklerin duruş eksenleri dünya eksenleridir: x sol, y yukarı, z ileri (kaynak/insan/anim.py ile aynı).
 
-## Oynatırken adların başına "sn/" gelir: sn/comel, sn/comel_yuru, sn/bayilt, sn/bayil, sn/goster.
+## Oynatırken adların başına "sn/" gelir: sn/comel, sn/comel_yuru, sn/bayilt, sn/bayil, sn/goster, sn/kum.
 
 const FPS := 24
 const STEP := 0.34                 # çömelerek adımın yarısı (m)
@@ -28,7 +28,7 @@ static func teach(sk: Skeleton3D, p: AnimationPlayer) -> void:
 	var node: Node = p.get_node(p.root_node)
 	var path: String = str(node.get_path_to(sk))
 	for a: Array in [["comel", 4.0, m._crouch, true], ["comel_yuru", STEP_TIME, m._creep, true], ["bayilt", 1.7, m._choke, false],
-			["bayil", 1.9, m._faint, false], ["goster", 1.5, m._point, false]]:
+			["bayil", 1.9, m._faint, false], ["goster", 1.5, m._point, false], ["kum", 1.5, m._sand, false]]:
 		lib.add_animation(a[0], m._record(path, a[1], a[2], a[3]))
 
 
@@ -189,6 +189,20 @@ func _faint(x: float) -> Dictionary:
 	p["head"] = p["head"] * _q(Vector3.RIGHT, 26.0 * fold * (1.0 - tip)) * _q(Vector3.BACK, 16.0 * tip)
 	_arms(p, "R", lerpf(4.0, 62.0, grab) + 34.0 * tip, 9.0, lerpf(16.0, 118.0, grab) + 30.0 * tip, 40.0 * grab)
 	_arms(p, "L", lerpf(4.0, 58.0, grab) + 58.0 * tip, 9.0, lerpf(16.0, 114.0, grab) + 18.0 * tip, 40.0 * grab)
+	return p
+
+
+## Çömelmişken iki avuç kum alıp öne savurur.
+func _sand(x: float) -> Dictionary:
+	var p: Dictionary = _crouch(0.0)
+	var dip: float = _in(x, 0.0, 0.28) * (1.0 - _in(x, 0.40, 0.56))
+	var toss: float = _in(x, 0.42, 0.58) * (1.0 - _in(x, 0.78, 1.0))
+	p["at"] = Vector3(0, _hip * (LOW - 0.10 * dip + 0.10 * toss), -0.10 + 0.05 * toss)
+	_lean(p, 38.0 + 26.0 * dip - 22.0 * toss, 3.0)
+	_leg(p, "L", 0.17, 0.0)
+	_leg(p, "R", -0.21, 0.045, 24.0)
+	for s: String in ["L", "R"]:
+		_arms(p, s, 30.0 + 12.0 * dip + 52.0 * toss, 12.0, 54.0 - 30.0 * dip - 22.0 * toss, 26.0)
 	return p
 
 

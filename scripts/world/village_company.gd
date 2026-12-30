@@ -26,6 +26,9 @@ var keeper: Dictionary
 var scout: Dictionary                                                            # Sadık
 var banner: Dictionary                                                           # Emir (kurtarıldıysa)
 var aziz: Dictionary
+var yagiz: Dictionary
+var staged: bool = false                                                         # herkes sofrada: kendi işine bakmasın
+var _arm_up := TorchArm.new()
 var _step: int = 0                                                               # nöbet turunda sıradaki nokta
 var _rest: float = 14.0
 var _rounds: int = 0
@@ -49,10 +52,10 @@ func build(to: Node3D) -> void:
 	_path = WAY.slice(1)
 	_arm(keeper)
 	scout = _guard("sadik", Lines.SCOUT, "gozcu", [-3.0, -18.7], 60.0, Lines.SCOUT_TALK, Lines.SCOUT_SHORT)
-	_guard("yagiz", Lines.RIGHT_HAND, "muhafiz", [-4.3, -2.6], 70.0, Lines.RIGHT_TALK, Lines.RIGHT_SHORT)
+	yagiz = _guard("yagiz", Lines.RIGHT_HAND, "muhafiz", [-4.3, -2.6], 70.0, Lines.RIGHT_TALK, Lines.RIGHT_SHORT)
 	aziz = _person("aziz", Lines.WATCHMAN, "nobetci", ROUND[0], 8.0, "dur", [Lines.WATCH_TALK])
 	_short["aziz"] = Lines.WATCH_SHORT
-	aziz["body"].skeleton().add_child(TorchArm.new())
+	aziz["body"].skeleton().add_child(_arm_up)
 	var light := Torch.new()
 	aziz["root"].add_child(light)
 	light.build()
@@ -67,16 +70,18 @@ func build(to: Node3D) -> void:
 func _guard(id: String, called: String, model: String, spot: Array, yaw: float, talk: Array, short: Array) -> Dictionary:
 	var f: Dictionary = _person(id, called, model, spot, yaw, "nobet", [talk])
 	_short[id] = short
-	_arm(f)
+	_arm(f, id != "yagiz")
 	return f
 
 
-func _arm(f: Dictionary) -> void:
+## fixed: yerinden hiç ayrılmayanın içinden geçilmez.
+func _arm(f: Dictionary, fixed: bool = true) -> void:
 	var sp := Spear.new()
 	f["root"].add_child(sp)
 	sp.build()
 	_held.append([sp, f])
-	village._post(f["root"].position, 0.32, 1.8)
+	if fixed:
+		village._post(f["root"].position, 0.32, 1.8)
 
 
 ## tufts: eksi ise yenilen boylar kadar tutam.
@@ -164,6 +169,16 @@ func say(who: Node3D, text: String) -> void:
 	_queue.append([who, text])
 
 
+## Sırayı beklemeden, sıradaki ilk söz olarak.
+func say_next(who: Node3D, text: String) -> void:
+	_queue.push_front([who, text])
+
+
+## Kimse konuşmuyor (sıradakiler bekleyebilir).
+func silent() -> bool:
+	return _show <= 0.0
+
+
 func _once(key: String, now: bool) -> bool:
 	if not now or _heard.has(key):
 		return false
@@ -185,6 +200,9 @@ func _greet(model: String, lines: Array) -> void:
 
 ## Aziz'in nöbet turu: kapıdan köprü başına yürür, döner. Kayra yaklaşınca durur ve bir şey söyler; ışığı hep elindedir.
 func _night_round(delta: float) -> void:
+	if Journey.raid_back:                          # baskından dönüldü: Emir'in yanında haberi bekler (raid_errand.gd)
+		aziz["body"].speed = 0.0
+		return
 	var root: Node3D = aziz["root"]
 	var b: Folk = aziz["body"]
 	var to: Vector3 = village.player.global_position - root.global_position
@@ -215,11 +233,24 @@ func _night_round(delta: float) -> void:
 	root.rotation.y = lerp_angle(root.rotation.y, turn, 1.0 - exp(-5.0 * delta))
 
 
+## Sofra sahnesi: ellerindekiler (mızrak, tuğ, meşale) bırakılır, sonra geri alınır.
+func stage(on: bool) -> void:
+	staged = not on
+	for h: Array in _held:
+		h[0].visible = on
+	_arm_up.lift = 1.0 if on else 0.0
+	_queue.clear()
+	_show = 0.0
+
+
 func busy() -> bool:
 	return _show > 0.0 or not _queue.is_empty()
 
 
 func live(delta: float) -> void:
+	if staged:
+		_talk(delta)
+		return
 	_night_round(delta)
 	var root: Node3D = serhan["root"]
 	var b: Folk = serhan["body"]
@@ -228,7 +259,7 @@ func live(delta: float) -> void:
 	var speaking: bool = village._speaking == serhan or village._speaking == keeper
 	b.look.target = village.player.global_position + Vector3(0, 1.55, 0) if to.length() < 6.0 else Vector3.INF
 	b.speed = 0.0
-	if _once("yol", village.player.position.z < -4.5 and _path.is_empty()):       # Kayra kuzeye yöneldi
+	if not Journey.raid_back and _once("yol", village.player.position.z < -4.5 and _path.is_empty()):       # Kayra kuzeye yöneldi
 		_path = TO_GATE.duplicate()
 	if not _path.is_empty() and not village.talk.active:
 		var d: Vector3 = Villager.at(_path[0][0], _path[0][1]) - root.position
@@ -251,7 +282,7 @@ func live(delta: float) -> void:
 		say(scout["root"], Lines.WELCOME)
 		if Journey.by_road:
 			say(scout["root"], Lines.SCOUT_SEES)
-	if _heard.has("kapi"):
+	if _heard.has("kapi") and not village.evening.escorting(yagiz):
 		_greet("kiz", Lines.CHILD)
 		_greet("nine", Lines.GRANNY)
 	if Journey.by_road and not Journey.helped:

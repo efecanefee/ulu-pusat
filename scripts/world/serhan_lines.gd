@@ -101,6 +101,23 @@ const WATCH_SHORT := ["Işık sönmesin yeter.", "O çan bir gün çalarsa büt�
 const BANNER_TALK := [["Kayra", "O sopa ne?"], [BANNER, "Yedi boyun tuğu. Her boy bir tutam at kılı bağlardı. Reis hepsini kesti."], ["Kayra", "Yapacak bir şey kalmamış."],
 	[BANNER, "Sopa duruyor. Kıllar atlarda yeniden uzar."], [BANNER, "Sen her boyun meydanına çıkacaksın. Ben de kapısına. Kazandığın her yerden bir tutam isteyeceğim."]]
 const BANNER_SHORT := ["Sopa ağırlaşıyor. İyiye işaret.", "Kimse \"neden\" diye sormuyor artık."]
+## Baskından sonra arena kapısının önündeki sofra. Adsız satırlar anlatımdır.
+const FEAST := [["", "Sofrayı arena kapısının önüne kurdular, çünkü Efehan kapısından ayrılmazdı. Nine altı tas doldurdu. Emir'e baktı, yedincisini de doldurdu."],
+	[RIGHT_HAND, "Kafeste sana hikâye anlatan oldu mu?"], [BANNER, "Olmadı."], [RIGHT_HAND, "Çok ayıp. Baştan alıyorum o zaman. Bir deve vardı..."],
+	[NAME, "Otur Efehan."], [KEEPER, "Sırtım kapıya gelir."],
+	["", "Sadık hiçbir şey söylemeden kalktı ve ona kendi yerini verdi. Oradan kapı görünüyordu. Efehan oturdu."],
+	["", "Aziz tasına dokunmamıştı. Emir yanına geçti."],
+	[BANNER, "Çağan senden söz ederdi."], [WATCHMAN, "Ne derdi?"], [BANNER, "\"Kardeşim ışığı söndürmez\" derdi."],
+	["", "Aziz tasını eline aldı."],
+	["", "Kayra'nın obası yandığından beri ilk kez bir sofrası vardı. Bunu kimseye söylemedi. Serhan fark etti, o da söylemedi."]]
+const FEAST_SWAP := 6                 # bu satırda Sadık yerini Efehan'a verir
+const FEAST_TRADER := [RIGHT_HAND, "Bu arada kervancıyı buldum. Yol boyu uyutmadım."]
+## Arenaya girmeden önce Efehan'ın sorusu. Doğru cevap yoktur.
+const GATE_ASK := "Herkese bir şey sorarım. Neden giriyorsun?"
+const GATE_OPTIONS := ["Birini kurtarmak için", "Başbuğ olmak için", "Bilmiyorum"]
+const GATE_ANSWERS := ["O zaman çıkmayı unutma. Seni bekleyen, kazananı değil seni bekliyor.", "Çok başbuğ adayı gördüm. Kapıdan girerken hepsi aynı boydaydı.", "İlk doğru cevap. Geç."]
+## Yağız meydandan arena kapısına kadar yanında yürür.
+const ESCORT := ["Açılın! Adam dövüşe gidiyor!", "Korkuyorsan konuş. Ben öyle yapıyorum.", "Nine sana iki tas ayırdı. Kaybetsen de.", "Bak, sustum. Üç adım sustum."]
 ## Fırtınada, Peçeneklere salı veren Kayra'nın yardımına gelenler.
 const RAFT_KEPT := "Salı unutmamışlar. Getirdim."
 
