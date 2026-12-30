@@ -2,7 +2,7 @@ extends RefCounted
 ## Kervan yolunun haritası. s = yol boyunca ilerleme (metre, Godot'ta -Z yönü); branch: -1 kanyon, 1 kervan yolu, 0 tek yol.
 ## Yükseklik ve yol çizgisi formülle bulunur: at bunun üstünde gider, zemin ağı da buradan üretilir (çarpışma gerekmez).
 
-const LENGTH := 960.0
+const LENGTH := 1260.0
 const FORK_A := 400.0             # yolun ayrıldığı yer
 const FORK_B := 690.0             # yolların birleştiği yer
 const SPREAD := 36.0              # iki yolun merkezden en çok uzaklaşması
@@ -29,7 +29,7 @@ func _init() -> void:
 
 
 static func middle(s: float) -> float:
-	return (24.0 * sin(s * 0.0085) + 9.0 * sin(s * 0.021 + 1.0) - 7.6) * smoothstep(-20.0, 120.0, s) * (1.0 - smoothstep(880.0, 985.0, s))
+	return (24.0 * sin(s * 0.0085) + 9.0 * sin(s * 0.021 + 1.0) - 7.6) * smoothstep(-20.0, 120.0, s) * (1.0 - smoothstep(LENGTH - 80.0, LENGTH + 25.0, s))
 
 
 static func bump(s: float) -> float:
@@ -76,7 +76,7 @@ func shape(x: float, s: float) -> Vector3:
 		h += lerpf(w, (floorf(w / 3.4) + smoothstep(0.35, 1.0, fposmod(w, 3.4) / 3.4)) * 3.4, 0.75)      # basamaklı kaya katmanları
 		rock = smoothstep(0.004, 0.05, up)
 	# köyün önü düz
-	h = lerpf(h, 0.0, smoothstep(925.0, 960.0, s) * (1.0 - smoothstep(26.0, 60.0, absf(x))))
+	h = lerpf(h, 0.0, smoothstep(LENGTH - 35.0, LENGTH, s) * (1.0 - smoothstep(26.0, 60.0, absf(x))))
 	return Vector3(h, road, rock)
 
 

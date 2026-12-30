@@ -48,6 +48,9 @@ func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
 			if lazy:
 				return out
 		was_chased = r.chased
+		if r.aziz.back(r.s):
+			out["light"] = true
+		out["storm"] = out.get("storm", 0.0) + (1.0 / 60.0 if r.chased and r.s < r.FLEE else 0.0)
 		if r.raft and r.raft.beside(r.s):
 			out["raft"] = true
 		out["held"] = maxi(out["held"], r.raiders.filter(func(x: Node) -> bool: return x.rest > 6.0).size())
@@ -144,12 +147,13 @@ func _run() -> void:
 			gap = maxf(gap, absf(r.map.point(i + 1.0, 0.0, b).y - r.map.point(i, 0.0, b).y))
 	_check(gap < 0.45, "yol düzgün (en dik adım %.2f m)" % gap)
 	_check(r.raft == null, "sal verilmediyse Peçenekler gelmiyor")
-	var a: Dictionary = await _ride(0, -1.0, false, 260.0)
+	var a: Dictionary = await _ride(0, -1.0, false, 330.0)
 	_check(a["asked"] and Journey.helped, "kervancıya yardım seçeneği çalışıyor")
 	_check(a["branch"] == -1, "soldan kanyona giriyor")
 	await process_frame
 	await process_frame
 	_check(current_scene != null and current_scene.scene_file_path == Journey.CAMP, "kampa varıyor (%.0f sn, kalan can %d, düştü: %s, takılma %d)" % [a["time"], a["worst"], a["fell"], a["trips"]])
+	_check(a.has("light") and a["storm"] > 32.0, "kovalamaca %.0f sn sürüyor, sonunda Aziz atlıları ışığıyla çekip kapıda yetişiyor" % a["storm"])
 	await _camp()
 	_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "ateş başından köye geçiliyor")
 	if current_scene and "clues" in current_scene:
@@ -165,7 +169,7 @@ func _run() -> void:
 	_check(a["raft"] and a["held"] == 2, "salı alan Peçenekler geliyor, iki atlıyı geride bırakıyor (%d)" % a["held"])
 	Choices.set_choice("pecenek", "")
 	await _open()
-	a = await _ride(1, 1.0, true, 260.0)
+	a = await _ride(1, 1.0, true, 330.0)
 	_check(not Journey.helped and a["branch"] == 1, "yardımsız ve kervan yolundan gidiyor")
 	_check(a["fell"] and r.s < r.STORM and r.lives == 3, "kaçmayan yakalanıyor ve fırtınanın başından deniyor (%.0f sn)" % a["time"])
 	Choices.set_choice("pecenek", old)

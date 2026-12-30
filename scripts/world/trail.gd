@@ -6,6 +6,7 @@ const TrailGround := preload("res://scripts/world/trail_ground.gd")
 const Patch := preload("res://scripts/world/track_patch.gd")
 
 const Torch := preload("res://scripts/world/torch.gd")
+const TorchArm := preload("res://scripts/world/torch_arm.gd")
 
 const START := -37.5
 const STOPS := [-27.0, -12.0]                # at sayısı, taze iz
@@ -24,6 +25,7 @@ const PLACES := [
 var scout: Folk
 var aziz: Folk                               # meşaleyi taşır, izleri aydınlatır
 var torch: Torch
+var arm := TorchArm.new()                    # meşaleyi yukarıda tutan kol
 var right: Array = [false, false, false]
 var seen: Array = [false, false]             # cevaplanan duraklar
 var fresh: int = 1                           # taze iz: -1 solda, 1 sağda
@@ -59,7 +61,8 @@ func _ready() -> void:
 	scout = _person("gozcu", _at(ground.middle(START + 2.4) + 0.9, START + 2.4), Vector3(0, 0, 1), "dur")
 	Sneak.teach(scout.skeleton(), scout.player)
 	_people[Lines.SCOUT] = scout
-	aziz = _person("nobetci", _at(ground.middle(START + 2.4) - 0.7, START + 2.7), Vector3(0, 0, 1), "nobet")
+	aziz = _person("nobetci", _at(ground.middle(START + 2.4) - 0.7, START + 2.7), Vector3(0, 0, 1), "dur")
+	aziz.skeleton().add_child(arm)
 	Sneak.teach(aziz.skeleton(), aziz.player)
 	torch = Torch.new()
 	aziz.add_child(torch)
@@ -249,6 +252,7 @@ func _kneel(i: int, k: float) -> void:
 	var side := Vector3(cos(s.z), 0, sin(s.z))
 	aziz.speed = 0.0
 	aziz.idle = "sn/comel"
+	arm.lift = 0.0
 	aziz.position = _at(s.x, s.y) + fwd * 1.75 + side * (k * 1.5)
 	aziz.position.y = _at(aziz.position.x, -aziz.position.z).y
 	aziz.rotation.y = atan2(-fwd.x, -fwd.z)
@@ -267,7 +271,8 @@ func _sweep(i: int) -> void:
 
 func stand() -> void:
 	looking = -1
-	aziz.idle = "nobet"
+	aziz.idle = "dur"
+	arm.lift = 1.0
 	talk.hint("")
 	player.low = false
 	player.camera.current = true
@@ -364,6 +369,7 @@ func _decide(side: int) -> void:
 	aziz.position = _at(ground.arm(y + 1.5, side) - 1.2, y + 1.5)
 	aziz.rotation.y = atan2(player.position.x - aziz.position.x, player.position.z - aziz.position.z)
 	torch.plant(self, _at(aziz.position.x - 0.55, -aziz.position.z - 0.1))
+	arm.lift = 0.0
 	hud.fade(0.0, 0.35)
 	var n: int = right.count(true)
 	var lines: Array = [[Lines.SCOUT, Lines.FORK_RIGHT]]

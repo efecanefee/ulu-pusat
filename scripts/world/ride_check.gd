@@ -155,7 +155,7 @@ func _run() -> void:
 ## Normal hızda baştan sona sürer: kayalardan ve vuruşlardan kaçar.
 func _play_road(r: Node) -> void:
 	_begin()
-	var shots := {"oyun_yol": 60.0, "oyun_yolcu": 88.0, "oyun_coban": 304.0, "oyun_ayrim": 385.0, "oyun_kanyon": 540.0, "oyun_firtina": 805.0, "oyun_kapi": 925.0}
+	var shots := {"oyun_yol": 60.0, "oyun_yolcu": 88.0, "oyun_coban": 304.0, "oyun_ayrim": 385.0, "oyun_kanyon": 540.0, "oyun_firtina": 805.0, "oyun_aziz": 1140.0, "oyun_kapi": 1225.0}
 	var t0: int = Time.get_ticks_msec()
 	var worst: int = 3
 	var asked: bool = false

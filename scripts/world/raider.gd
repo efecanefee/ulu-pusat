@@ -23,6 +23,7 @@ var side: float = 1.0              # Kayra'nın hangi yanından yaklaşır
 var body: Horse
 var flank: Vector2 = Vector2(5.0, 2.5)   # beklerken Kayra'ya göre yeri: x yana, y öne (metre)
 var my_turn: bool = false          # saldırı sırası onda
+var lured: float = 0.0             # ışığın peşine takıldı: bu kadar saniyedir geri dönüyor
 var _mark: MeshInstance3D
 
 
@@ -112,8 +113,21 @@ func _close_chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
 	return struck
 
 
+## Aziz'in ışığını görünce atını çevirir ve onun peşinden uzaklaşır.
+func follow_light(delta: float) -> void:
+	lured += delta
+	_mark.visible = false
+	my_turn = false
+	warn = -1.0
+	speed = move_toward(speed, 3.0 if lured < 0.9 else 9.5, 9.0 * delta)
+	s += speed * delta * lerpf(1.0, -1.0, smoothstep(0.2, 1.3, lured))
+	lat = move_toward(lat, clampf(lat, -3.0, 3.0), 2.0 * delta)
+	body.speed = speed
+
+
 ## Yeni bir kovalamaca için sıfırlar.
 func fresh() -> void:
+	lured = 0.0
 	warn = -1.0
 	rest = 0.0
 	my_turn = false

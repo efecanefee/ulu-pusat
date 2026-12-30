@@ -433,7 +433,7 @@ func _process(delta: float) -> void:
 		var l: OmniLight3D = lamps[i]
 		l.light_energy = float(l.get_meta("guc")) * (1.0 + 0.05 * sin(_t * 7.3 + i * 2.1) + 0.04 * sin(_t * 12.7 + i * 5.3))
 	for f: Dictionary in folk:
-		if f != company.serhan and not errand.busy(f):
+		if f != company.serhan and f != company.aziz and not errand.busy(f):
 			_live(f, delta)
 	company.live(delta)
 	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)

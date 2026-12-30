@@ -59,14 +59,16 @@ func _shot(n: String) -> void:
 		await process_frame
 		h = current_scene
 		await _steps(60)
-		var s: Node3D = h.company.serhan["root"]
-		h.player.position = s.position + Vector3(0.9, 0.1, 1.2)
-		h.player.yaw = 0.0
-		await _steps(60)
-		h.use()
+		await _save(n + "_giris")
+		h.raid.pick_lines(h.company.serhan)
+		h._begin(h.company.serhan)
 		await _steps(60)
 		h.talk._text.visible_ratio = 1.0
 		await _save(n)
+		h.talk.advance()
+		await _steps(70)
+		h.talk._text.visible_ratio = 1.0
+		await _save(n + "_emir")
 		return
 	change_scene_to_file(Journey.HIDEOUT)
 	await process_frame

@@ -51,8 +51,16 @@ func _rod(low: float, top: float, tall: float, mid: float, mat: String) -> void:
 	add_child(mi)
 
 
-## Her karede: meşaleyi sağ elin olduğu yere, dik koyar. me: taşıyanın kökü (meşale onun çocuğu olmalı).
+## Meşaleyi sağ elin olduğu yere, dik koyar. me: taşıyanın kökü (meşale onun çocuğu olmalı). Her karede çağrılabilir;
+## asıl yerleştirme iskelet güncellenince yapılır, çünkü torch_arm.gd kolu ancak o sırada kaldırır.
 func follow(sk: Skeleton3D, me: Node3D) -> void:
+	if not sk.skeleton_updated.is_connected(_place):
+		sk.skeleton_updated.connect(_place.bind(sk, me))
+
+
+func _place(sk: Skeleton3D, me: Node3D) -> void:
+	if get_parent() != me:
+		return
 	var t: Transform3D = me.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone("wrist_R"))
 	var rest: Vector3 = sk.get_bone_global_rest(sk.find_bone("wrist_R")).origin - sk.get_bone_global_rest(sk.find_bone("lowerarm01_R")).origin
 	position = t * (rest.normalized() * 0.075) - Vector3(0, GRIP, 0)
@@ -60,7 +68,7 @@ func follow(sk: Skeleton3D, me: Node3D) -> void:
 
 ## Taşıyandan ayırıp yere diker; yanmayı sürdürür.
 func plant(to: Node3D, at: Vector3) -> void:
-	reparent(to, false)
+	reparent(to, false)                # artık elde değil: _place dokunmaz
 	global_position = at - Vector3(0, 0.12, 0)
 	rotation = Vector3(0.10, 0, 0.06)
 

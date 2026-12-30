@@ -42,6 +42,7 @@ var vsync: bool = true
 var language: String = "tr"  # "tr" ya da "en"
 var difficulty: int = 1  # 0 Kolay, 1 Normal, 2 Zor (scripts/managers/difficulty.gd)
 var graphics: int = 1  # 3D bölümler: 0 Düşük, 1 Orta, 2 Yüksek (scripts/world/world_quality.gd)
+var talk_size: int = 1  # 3D konuşma kutusu: 0 Küçük, 1 Orta, 2 Büyük (scripts/world/speech_box.gd)
 var _translations: Array = []
 var _added: Dictionary = {}
 var keys: Dictionary = {}  # eylem -> physical_keycode (birincil tuş)
@@ -73,6 +74,7 @@ func load_settings() -> void:
 	language = str(cfg.get_value("general", "language", language))
 	difficulty = clampi(int(cfg.get_value("general", "difficulty", difficulty)), 0, 2)
 	graphics = clampi(int(cfg.get_value("video", "graphics", graphics)), 0, 2)
+	talk_size = clampi(int(cfg.get_value("general", "talk_size", talk_size)), 0, 2)
 	if cfg.has_section("keys"):
 		for a in cfg.get_section_keys("keys"):
 			keys[a] = int(cfg.get_value("keys", a))
@@ -89,6 +91,7 @@ func save_settings() -> void:
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("general", "language", language)
 	cfg.set_value("general", "difficulty", difficulty)
+	cfg.set_value("general", "talk_size", talk_size)
 	for a in keys:
 		cfg.set_value("keys", a, keys[a])
 	cfg.save(PATH)

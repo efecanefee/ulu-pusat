@@ -168,8 +168,8 @@ func _company(by: Vector3, dir: Vector3) -> void:
 	serhan = _person("kervanbasi", _at(a.x, -a.z), dir, "dur")
 	Sneak.teach(serhan.skeleton(), serhan.player)
 	scout = _person("gozcu", _at(b.x, -b.z), dir - side, "dur")
-	var c: Vector3 = by - dir * 3.3 + side * 0.9 if Journey.raid_tracks < 3 else by - dir * 3.6 + side * 1.4
-	aziz = _person("nobetci", _at(c.x, -c.z), dir + side, "dur")
+	var c: Vector3 = by + dir * 0.3 + side * 2.8 if Journey.raid_tracks < 3 else by - dir * 3.6 + side * 1.4
+	aziz = _person("nobetci", _at(c.x, -c.z), by - c, "dur")
 	Sneak.teach(aziz.skeleton(), aziz.player)
 	aziz.walk = "sn/comel_yuru"
 	chief = _person("atli", _at(TENT[0], TENT[1]), Vector3(0, 0, 1), "dur", {"kumas_kara": "keten_kizil"})
