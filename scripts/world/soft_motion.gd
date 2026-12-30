@@ -40,6 +40,7 @@ var _bank: float = 0.0
 var _plant: float = 0.0
 var _feet: Dictionary = {"L": Transform3D(), "R": Transform3D()}         # yerdeki ayak (dünya)
 var _from: Dictionary = {}
+var _aim: Dictionary = {}                          # adımın basacağı yer; adımın yarısından sonra değişmez
 var _swing: Dictionary = {"L": -1.0, "R": -1.0}
 var _side: float = 1.0 if randf() < 0.5 else -1.0  # ağırlığın olduğu bacak (1 = sol)
 var _hip: float = 0.0
@@ -347,13 +348,16 @@ func _ground(sk: Skeleton3D, dt: float, now: Transform3D, stand: bool) -> void:
 		if off[s] > 1.0:
 			_swing[s] = 0.0
 			_from[s] = _feet[s]
+			_aim[s] = want[s]
 	var lift: Dictionary = {"L": 0.0, "R": 0.0}
 	for s: String in ["L", "R"]:
 		if _swing[s] >= 0.0:
 			_swing[s] += dt / (0.40 if off[s] < 2.5 else 0.27)
 			var u: float = clampf(_swing[s], 0.0, 1.0)
 			var e: float = u * u * (3.0 - 2.0 * u)
-			_feet[s] = Transform3D(Basis(_from[s].basis.get_rotation_quaternion().slerp(want[s].basis.get_rotation_quaternion(), e)), _from[s].origin.lerp(want[s].origin, e))
+			if u < 0.55:
+				_aim[s] = want[s]
+			_feet[s] = Transform3D(Basis(_from[s].basis.get_rotation_quaternion().slerp(_aim[s].basis.get_rotation_quaternion(), e)), _from[s].origin.lerp(_aim[s].origin, e))
 			lift[s] = sin(PI * u)
 			if u >= 1.0:
 				_swing[s] = -1.0
