@@ -33,6 +33,16 @@ func braids(sk: Skeleton3D) -> void:
 			chain(sk, names, 1.0 if z > 0.0 else -1.0)
 
 
+## Pelerin: üç şerit yan yana, yalnızca geriye savrulur.
+func cape(sk: Skeleton3D) -> void:
+	pull = 26.0
+	drag = 2.6
+	weight = 3.0
+	wind = 1.6
+	for c in 3:
+		chain(sk, range(4).map(func(i: int) -> String: return "pel_%d_%d" % [c, i]), -1.0)
+
+
 func chain(sk: Skeleton3D, names: Array, side: float = 0.0) -> void:
 	_chains.append(names.map(func(n: String) -> int: return sk.find_bone(n)))
 	_now.append([])
