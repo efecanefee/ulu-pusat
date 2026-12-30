@@ -41,6 +41,7 @@ static func save_selected(id: String) -> void:
 	cfg.load(PROGRESS_PATH)  # Diğer bölümleri (antrenman ilerlemesi) koru.
 	cfg.set_value("player", "tribe", id)
 	cfg.save(PROGRESS_PATH)
+	(load("res://scripts/progression/campaign.gd") as GDScript).call("_invalidate")  # Campaign'ın kare önbelleği
 
 
 ## Oyuncunun kavmi dışından rastgele bir rakip kavmi.

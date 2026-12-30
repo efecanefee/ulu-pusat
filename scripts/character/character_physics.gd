@@ -76,6 +76,13 @@ signal balance_recovered
 ## Vurulmadan poise_regen_delay sn geçince saniyede bu kadar dolar.
 @export var poise_regen: float = 20.0
 @export var poise_regen_delay: float = 1.5
+## Savunma dengesi (puanlı maçlarda, Efecan 2026-12-30): savunmada beklemek denge çubuğunu eritir,
+## bitince savunma kırılır. Değerler combat_system'deki GUARD_* sabitlerinden gelir. false = kapalı.
+var guard_drain_enabled: bool = false
+var guard_drain: float = 0.0           # savunmada saniyede azalan denge
+var guard_regen: float = 0.0           # savunma bırakılınca saniyede dolan denge
+var guard_regen_delay: float = 0.6
+var _since_guard: float = 99.0
 ## Yere yığılınca kontrolsüz kalma süresi (sn).
 @export var knockdown_time: float = 1.5
 
@@ -143,6 +150,10 @@ var guard_held: bool = false
 var swing_pressed: bool = false
 ## Space / sol tık basılı tutuluyor mu (güç biriktirme). Yapay zekâ kullanmazsa normal savuruş.
 var swing_held: bool = false
+## Boy hareketi tuşu (E / Y) basıldı (tek seferlik; tribe_move.gd).
+var move_pressed: bool = false
+const MOVE_BUFFER_TIME := 0.3
+var _move_buffer: float = 0.0
 ## Kavim çarpanları (TribeData.apply_to doldurur; 1 = Göktürk / nötr).
 ## Vurduğun rakibi ne kadar savurduğun:
 var knockback_dealt: float = 1.0
@@ -181,6 +192,20 @@ var power_shield: String = ""
 var body_scale: float = 1.0
 var stun_time: float = 0.0
 var guard_cooldown: float = 0.0
+## Alçak kaçış (yerde S): kısa süre geriye eğilip kayar, savuruşların altından geçer.
+const DODGE_TIME := 0.28
+const DODGE_COOLDOWN := 1.1
+const DODGE_WHIFF_LOCK := 0.35
+const DODGE_LEAN := 0.62
+const DODGE_SLIDE := 240.0
+var dodge_pressed: bool = false
+var dodge_enabled: bool = true
+var _dodge_t: float = 0.0
+var _dodge_cd: float = 0.0
+var _dodge_hit: bool = false
+var _dodge_shown: bool = false
+var _dodge_dir: float = 1.0
+signal low_dodged(by_hit: bool)
 var _guard_age: float = 99.0
 var _guard_was_held: bool = false
 var _guard_released_age: float = 99.0
@@ -270,6 +295,9 @@ func _attach_sword() -> void:
 	sword = sword_scene.instantiate()
 	sword.name = "Sword"
 	sword.top_level = true
+	# top_level: z sırası miras kalmaz. Kılıç gövdenin ve bacağın önünde, kılıç kolunun arkasında çizilir.
+	sword.z_as_relative = false
+	sword.z_index = z_index + 1
 	sword.set("owner_body", self)
 	add_child(sword)
 	sword.global_transform = Transform2D(rotation, hand_anchor.global_position)
@@ -403,6 +431,8 @@ func get_guard_break() -> float:
 func _cancel_swing() -> void:
 	swing_pressed = false
 	swing_held = false
+	move_pressed = false
+	_move_buffer = 0.0
 	if sword and sword.has_method("cancel_swing"):
 		sword.call("cancel_swing")
 
@@ -429,12 +459,16 @@ func _update_guard(delta: float) -> void:
 
 
 func reset_combat_state() -> void:
+	_dodge_t = 0.0
+	_dodge_cd = 0.0
+	dodge_pressed = false
 	attack_lock = 0.0
 	stun_time = 0.0
 	guard_cooldown = 0.0
 	poise = max_poise
 	down_time = 0.0
 	_since_hit = 99.0
+	_since_guard = 99.0
 
 
 func _on_teleported() -> void:
@@ -495,18 +529,43 @@ func _physics_process(delta: float) -> void:
 			# Yığılmışken hiçbir kontrol, kendini toparlama ya da zıplama yok: gövde serbestçe savrulur.
 			jump_pressed = false
 			swing_pressed = false
+			move_pressed = false
+			_move_buffer = 0.0
 			return
+	elif guard_drain_enabled:
+		if is_guarding():
+			poise = maxf(poise - guard_drain * delta, 0.0)
+			_since_guard = 0.0
+		else:
+			_since_guard += delta
+			if _since_guard > guard_regen_delay:
+				poise = minf(poise + guard_regen * delta, max_poise)
 	elif _since_hit > poise_regen_delay:
 		poise = minf(poise + poise_regen * delta, max_poise)
 
+	if move_pressed:
+		move_pressed = false
+		_move_buffer = MOVE_BUFFER_TIME
+	if _move_buffer > 0.0:
+		# Basış kısa bir süre saklanır: trambolinde sekerken ya da kısa bir kilitte basılan E kaybolmaz.
+		_move_buffer -= delta
+		var tm: Object = get_meta("tribe_move") if has_meta("tribe_move") else null
+		if tm == null or not bool(tm.call("is_ready")) or bool(tm.call("try_use")):
+			_move_buffer = 0.0
+
 	var inertia_now: float = get_moment_of_inertia()
 	var tilt: float = get_tilt()
+	_update_dodge(delta)
 
 	if is_grounded:
-		_apply_ground_move()
-		if is_balanced:
+		if _dodge_t <= 0.0:
+			_apply_ground_move()
+		if is_balanced or _dodge_t > 0.0:
 			# Yerde, dengedeyken karakter kendini dik tutmaya çalışır (kas gücü gibi).
-			apply_torque(inertia_now * (-upright_stiffness * tilt - upright_damping * angular_velocity))
+			# Alçak kaçışta hedef dik değil, rakipten geriye eğik duruştur.
+			var lean: float = -_dodge_dir * DODGE_LEAN if _dodge_t > 0.0 else 0.0
+			apply_torque(inertia_now * (-upright_stiffness * 1.6 * (tilt - lean) - upright_damping * angular_velocity) if _dodge_t > 0.0 \
+				else inertia_now * (-upright_stiffness * tilt - upright_damping * angular_velocity))
 	elif _landing_assist_active(tilt):
 		# Yere çok yaklaştı ve ters: kedi gibi dönüp ayaklarının üstüne in (oyuncu dönüşünü geçersiz kılar).
 		apply_torque(inertia_now * (-landing_assist_stiffness * tilt - landing_assist_damping * angular_velocity))
@@ -548,7 +607,73 @@ func _physics_process(delta: float) -> void:
 	jump_pressed = false  # Tek seferlik girdi.
 
 
+## Alçak kaçış: yerde, dengede, savuruş ve sersemleme yokken S'ye basınca başlar.
+func _update_dodge(delta: float) -> void:
+	_dodge_cd = maxf(_dodge_cd - delta, 0.0)
+	if _dodge_t > 0.0:
+		_dodge_t = maxf(_dodge_t - delta, 0.0)
+		if _dodge_t == 0.0:
+			_dodge_cd = DODGE_COOLDOWN
+			if not _dodge_hit:
+				# Boşa kaçış: kısa süre saldıramaz ve savunamaz (rakip cezalandırabilir).
+				attack_lock = maxf(attack_lock, DODGE_WHIFF_LOCK)
+				guard_cooldown = maxf(guard_cooldown, DODGE_WHIFF_LOCK * 0.6)
+	if dodge_pressed:
+		dodge_pressed = false
+		if dodge_enabled and _dodge_t <= 0.0 and _dodge_cd <= 0.0 and is_grounded and absf(get_tilt()) < 0.7 \
+				and not is_down() and stun_time <= 0.0 and not input_locked \
+				and not (sword and sword.has_method("is_swinging") and sword.call("is_swinging")):
+			_dodge_t = DODGE_TIME
+			_dodge_hit = false
+			_dodge_shown = false
+			_dodge_dir = _look_face
+			guard_held = false
+			swing_pressed = false
+			swing_held = false
+			var away: float = -_dodge_dir
+			if move_input != 0.0:
+				away = signf(move_input)
+			linear_velocity.x = away * DODGE_SLIDE
+			_spawn_dust(Vector2(global_position.x, get_bottom_y()), 0.35)
+	if _dodge_t > 0.0:
+		guard_held = false
+		swing_pressed = false
+		swing_held = false
+		# Yakındaki rakip tam bu sırada vurduysa kaçış boşa sayılmaz (kılıç değmeden geçse bile).
+		if not _dodge_hit:
+			for f in get_tree().get_nodes_in_group("fighters"):
+				if f == self or not (f is Node2D):
+					continue
+				var fsw: Variant = f.get("sword")
+				if absf((f as Node2D).global_position.x - global_position.x) < 260.0 and fsw is Object and fsw != null \
+						and (fsw as Object).has_method("is_striking") and (fsw as Object).call("is_striking", 0):
+					_dodge_hit = true
+					low_dodged.emit(false)
+					break
+
+
+## Dövüş sistemi sorar: alçak kaçışın içinde mi (savuruşlar altından geçer).
+func is_low_dodging() -> bool:
+	return _dodge_t > 0.0
+
+
+## Dövüş sistemi çağırır: kaçış bir vuruştan kurtardı (boşa kaçış cezası kalkar).
+func on_dodged() -> bool:
+	if _dodge_shown:
+		return false
+	_dodge_shown = true
+	if not _dodge_hit:
+		_dodge_hit = true
+		low_dodged.emit(true)
+	return true
+
+
+func get_dodge_ready() -> float:
+	return 1.0 - clampf(_dodge_cd / DODGE_COOLDOWN, 0.0, 1.0)
+
+
 func _clear_control_inputs() -> void:
+	dodge_pressed = false
 	move_input = 0.0
 	jump_pressed = false
 	dive_held = false
@@ -779,14 +904,15 @@ func _update_limb_pose(delta: float) -> void:
 
 	# Kılıç eli: kılıcın kabzası (bıçağın başından biraz içeri).
 	if sword:
-		var grip: Vector2 = sword.global_position + Vector2.from_angle(sword.global_rotation) * 6.0
+		var grip: Vector2 = sword.global_position + Vector2.from_angle(sword.global_rotation) * 14.0
 		_hand_main = to_local(grip)
 	else:
 		_hand_main = Vector2(face * 12.0, -6.0 - FighterArt.BODY_LIFT)
 	# Boştaki el: yürürken sallanır, havada dengeye açılır, savunmada kabzaya gelir.
-	var g_free := Vector2(-face * (8.0 + 3.0 * idle_k) - sin(_walk_phase) * 7.0 * speed_k,
-		4.0 - FighterArt.BODY_LIFT + sin(_breath_t * 2.3 + 0.8) * 1.6 * idle_k - 3.0 * idle_k)
-	var a_free := Vector2(-face * 22.0, -22.0 - FighterArt.BODY_LIFT)
+	# Yandan görünüşte arka kol da önde: yumruk göğsün önünde, dirsek aşağıda (dövüş duruşu).
+	var g_free := Vector2(face * (14.0 + 1.0 * idle_k) - sin(_walk_phase) * 3.0 * speed_k,
+		-1.0 - FighterArt.BODY_LIFT + sin(_breath_t * 2.3 + 0.8) * 1.2 * idle_k)
+	var a_free := Vector2(face * 13.0, -8.0 - FighterArt.BODY_LIFT)
 	var free: Vector2 = g_free.lerp(a_free, _air_blend)
 	if guard_held:
 		free = _hand_main + Vector2(-face * 4.0, 5.0)

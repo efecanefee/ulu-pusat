@@ -28,6 +28,10 @@ var sprite: Texture2D
 var sprite_lower: bool = false
 ## Teçhizat çizimi için parça adı: upper_arm / forearm / thigh / shin.
 var gear_part: String = ""
+## Yalnızca çizim: parça draw_from'dan draw_tip'e çizilir (savaşçının yerel uzayında; kılıç kolu kabzaya uzansın).
+## draw_tip Vector2.ZERO ise parça kendi boyunda çizilir. Fizik ve isabet alanı değişmez.
+var draw_tip: Vector2 = Vector2.ZERO
+var draw_from: Vector2 = Vector2.ZERO
 
 var _snap_pending: bool = false
 var _snap_xf: Transform2D
@@ -93,10 +97,17 @@ func _draw() -> void:
 			var t: Variant = fighter.get("sprite_tint")
 			if t is Color:
 				tint = t
-		FighterSprites.draw_limb(self, Transform2D.IDENTITY, sprite, Vector2.ZERO, Vector2(length, 0.0), face, sprite_lower, tint)
+		var arm_style: int = int(fighter.get("armor_style")) if fighter else 0
+		var tip := Vector2(length, 0.0)
+		var from := Vector2.ZERO
+		if draw_tip != Vector2.ZERO and fighter:
+			tip = to_local(fighter.to_global(draw_tip))
+			from = to_local(fighter.to_global(draw_from))
+		FighterSprites.draw_limb(self, Transform2D.IDENTITY, FighterSprites.worn(gear_part, sprite, arm_style), from,
+			tip, face, sprite_lower, tint, FighterSprites.worn_wmul(gear_part, sprite, arm_style))
 		if fighter and gear_part != "":
 			FighterSprites.gear_tint = tint
-			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, Vector2.ZERO, Vector2(length, 0.0),
+			FighterSprites.draw_limb_gear(self, Transform2D.IDENTITY, gear_part, from, tip,
 				int(fighter.get("armor_style")), face)
 		return
 	# Aşama 9: koyu kenar çizgisi + gövdeyle aynı ışıkta ince parlak şerit.

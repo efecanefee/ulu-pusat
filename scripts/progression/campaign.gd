@@ -28,6 +28,23 @@ const MATCHES_PER := 4
 const ONCU_POINTS := 10
 const CHAMPION_POINTS := 20
 const FINAL_POINTS := 30
+## Raunt düzeni (Efecan, 2026-12-29): öncü ve şampiyon maçları 3 rauntluk; 2 raunt alan kazanır.
+## Raunt başına puan buradan ayarlanır. Final (Kara Tolun) tek maç kalır, evreleri puana bağlı.
+const ROUNDS_TO_WIN := 2
+const ROUND_POINTS := {"oncu": 7, "champion": 10}
+## Serbest maçta raunt başına puan.
+const FREE_ROUND_POINTS := 10
+
+## Şampiyonların okunabilir dövüş huyu: [huy id, adı, belirtisi, açığı] (enemy_ai.gd habit).
+const HABITS := {
+	"pecenek": ["dive", "Şahin inişi", "Havaya sıçrayıp tepeden iner", "İndiği an bir nefes açık kalır"],
+	"uygur": ["wait", "Bekleyiş", "Yakında savunmada bekler, sen gelmezsen atılır", "Uzun savunur, dengesi erir: üstüne bas"],
+	"kipcak": ["chain", "Üçlü akın", "Üç vuruşu art arda getirir", "Üçüncüden sonra soluklanır: o an vur"],
+	"hun": ["charge", "Dağ vuruşu", "Kılıcı turuncu parlayınca dolu güç gelir", "Altından kaç; sonra ağır toparlanır"],
+	"karluk": ["parry", "Kalkan gözü", "Art arda gelen üçüncü savuruşu savuşturur", "Arka arkaya vurma: sahte hamle yap ya da ara ver"],
+	"gokturk": ["read", "Kurt gözü", "Tekrar ettiğin hamleyi çok çabuk okur", "Hamlelerini değiştir, aynı şeyi tekrarlama"],
+	"selcuklu": ["edge", "Kenar uçuşu", "Kenar trambolinlerinden uçarak gelir", "İndiği an bir nefes açık kalır"],
+}
 
 ## Boy -> şampiyon, tarzı, arena ve öncüler.
 const INFO := {
@@ -76,10 +93,26 @@ static func input_blocked() -> bool:
 
 # ------------------------------------------------------------------ kayıt
 
+## Kayıt dosyası bir karede yalnızca bir kez diskten okunur: harita ekranı her karede
+## onlarca kez soruyordu (45 FPS). Her çağıran kendi ConfigFile kopyasını alır.
+static var _cache_text := ""
+static var _cache_frame := -1
+
+
 static func _load() -> ConfigFile:
+	var frame: int = Engine.get_process_frames()
+	if frame != _cache_frame:
+		_cache_text = FileAccess.get_file_as_string(PROGRESS_PATH) if FileAccess.file_exists(PROGRESS_PATH) else ""
+		_cache_frame = frame
 	var cfg := ConfigFile.new()
-	cfg.load(PROGRESS_PATH)
+	if _cache_text != "":
+		cfg.parse(_cache_text)
 	return cfg
+
+
+## Kayıt yazıldı: aynı karedeki sonraki okumalar diskten yapılsın.
+static func _invalidate() -> void:
+	_cache_frame = -1
 
 
 static func is_active() -> bool:
@@ -120,6 +153,7 @@ static func start_new(tribe_id: String) -> void:
 	cfg.set_value("progress", "tamgas", 0)
 	cfg.set_value("player", "tribe", tribe_id)
 	cfg.save(PROGRESS_PATH)
+	_invalidate()
 
 
 static func set_ending(ending: String) -> void:
@@ -131,6 +165,7 @@ static func set_ending(ending: String) -> void:
 		seen.append(ending)
 	cfg.set_value("meta", "seen_endings", seen)
 	cfg.save(PROGRESS_PATH)
+	_invalidate()
 
 
 static func seen_endings() -> Array:
@@ -181,10 +216,12 @@ static func match_info(t: int, m: int) -> Dictionary:
 		"name": info["champion"] if champ else info["oncu"][m],
 		"title": "%s — %s" % [_t("%s Turnuvası") % _t(tribe.display_name if tribe else tribe_id),
 			_t("Boy Şampiyonu") if champ else _t("%d. öncü") % (m + 1)],
-		"points": CHAMPION_POINTS if champ else ONCU_POINTS,
+		# Raunt başına puan; maç 3 rauntluk (ROUNDS_TO_WIN raunt alan kazanır).
+		"points": int(ROUND_POINTS["champion" if champ else "oncu"]), "rounds": ROUNDS_TO_WIN,
 		# Öncüler de boylarının dövüş tarzıyla dövüşür (her boy kendine özgü hissettirsin).
 		"style": info["style"],
 		"style_text": _t(info["style_text"]),
+		"habit": str(HABITS[tribe_id][0]) if champ and HABITS.has(tribe_id) else "",
 		"arena": _t(info["arena"]), "level": level,
 	}
 
@@ -205,10 +242,12 @@ static func record_win() -> Dictionary:
 		res["story"] = "final_win"
 		cfg.set_value("campaign", "t", TOURNAMENTS + 1)
 		cfg.save(PROGRESS_PATH)
+		_invalidate()
 		return res
 	if m < MATCHES_PER - 1:
 		cfg.set_value("campaign", "m", m + 1)
 		cfg.save(PROGRESS_PATH)
+		_invalidate()
 		return res
 	# Şampiyon yenildi: tamga + pusat.
 	var tribe_id: String = tournament_order(str(cfg.get_value("campaign", "tribe", "")))[t]
@@ -223,6 +262,7 @@ static func record_win() -> Dictionary:
 	cfg.set_value("campaign", "t", t + 1)
 	cfg.set_value("campaign", "m", 0)
 	cfg.save(PROGRESS_PATH)
+	_invalidate()
 	res["champion"] = tribe_id
 	res["reward"] = reward
 	res["story"] = str(AFTER_TOURNAMENT_STORY.get(t, ""))
@@ -256,6 +296,8 @@ static func ai_settings(level: float, style: String) -> Dictionary:
 		"punish_chance": lerpf(0.2, 0.7, l),
 		"parry_chance": lerpf(0.05, 0.4, l / 1.4),
 		"guard_break_chance": lerpf(0.2, 0.7, l / 1.4),
+		"move_chance": lerpf(0.12, 0.45, l / 1.4),
+		"dodge_chance": lerpf(0.04, 0.22, l / 1.4),
 	}
 	match style:
 		"jumper":

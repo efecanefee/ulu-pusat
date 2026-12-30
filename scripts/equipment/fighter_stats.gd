@@ -17,6 +17,7 @@ extends RefCounted
 ##   mass                    → gövde kütlesi
 
 const GearAbilities := preload("res://scripts/equipment/gear_abilities.gd")
+const TribeMove := preload("res://scripts/combat/tribe_move.gd")
 
 const MIN_PCT := 75
 const MAX_PCT := 125
@@ -25,6 +26,8 @@ const HIDDEN_PER_TAMGA := 2
 ## Hissedilirlik: değerlerin fiziğe etkisi bu kat büyütülür (örn. hava 88 → %24 daha az hava kontrolü).
 ## Ekranda gösterilen değerler (75–125) değişmez; yalnızca oyundaki etki güçlenir.
 const FEEL := 2.0
+## Teçhizatın yüzde değerleri bu kat büyütülerek eklenir (2.2: Efecan "teçhizat etkisi güçlensin").
+const ITEM_MULT := 1.5
 ## Ağır zırh: yerçekimini artırır (havada daha az kalır), zıplamayı kısaltır.
 ## YALNIZCA ağırlaştırır: hafif zırh ve boy değerleri zıplamayı/yerçekimini değiştirmez,
 ## böylece temel zıplama hissi her zaman aynı kalır (Efecan, 2026-12-05).
@@ -56,7 +59,7 @@ static func compute(tribe: Resource, items: Array, tamgas: int = 0) -> Dictionar
 		if it == null:
 			continue
 		for k in map:
-			s[map[k]] = int(s[map[k]]) + int(it.get(k))
+			s[map[k]] = int(s[map[k]]) + int(round(float(it.get(k)) * ITEM_MULT))
 	s["power"] = int(s["power"]) + HIDDEN_PER_TAMGA * tamgas
 	s["recover"] = int(s["recover"]) + HIDDEN_PER_TAMGA * tamgas
 	for k in s:
@@ -130,6 +133,19 @@ static func apply(fighter: Node, tribe: Resource, items: Array = [], tamgas: int
 	gear.name = "GearAbilities"
 	fighter.add_child(gear)
 	gear.setup(fighter, items)
+	# Boy hareketi (tribe_move.gd): boyu olan herkes, rakipler de.
+	var old_move: Node = fighter.get_node_or_null("TribeMove")
+	if old_move:
+		fighter.remove_child(old_move)
+		old_move.queue_free()
+		if fighter.has_meta("tribe_move"):
+			fighter.remove_meta("tribe_move")
+	var tid: String = str(fighter.get("tribe_id")) if fighter.get("tribe_id") != null else ""
+	if TribeMove.kind_for(tid) != "" and fighter is RigidBody2D:
+		var mv := TribeMove.new()
+		mv.name = "TribeMove"
+		fighter.add_child(mv)
+		mv.setup(fighter as RigidBody2D, tid)
 	return s
 
 

@@ -3,6 +3,7 @@ extends Control
 ## uçta boyun damgası (tamga). Çubuk her puanda bir dilim dolar; hedef puana ulaşınca tam dolar.
 ## match_manager kurar: hud.left = player, hud.right = enemy, hud.combat = combat.
 
+const _Ui := preload("res://scripts/ui/ui_style.gd")
 const GOLD := Color(0.86, 0.68, 0.3)
 const INK := Color(0.04, 0.03, 0.02, 0.95)
 const BAR_W := 520.0
@@ -40,13 +41,12 @@ func _draw() -> void:
 	# Ortada skor levhası (yazısı match_manager'daki Score etiketi).
 	var plate := Rect2(960.0 - 120.0, 44.0, 240.0, 70.0)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.035, 0.025, 0.82)
-	sb.border_color = GOLD
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(0, 0, 0, 0.45)
-	sb.shadow_size = 8
-	draw_style_box(sb, plate)
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 10
+	draw_style_box(sb, plate.grow(-4))
+	_Ui.draw_leather(self, plate.grow(-4), 0.95)
+	draw_style_box(_Ui.frame_box("frame_card_on", 32.0), plate)
 	draw_line(plate.position + Vector2(18, plate.size.y - 12), plate.end - Vector2(18, 12), Color(GOLD, 0.35), 1.0)
 	_bar(left, 960.0 - GAP, -1.0, goal)
 	_bar(right, 960.0 + GAP, 1.0, goal)
@@ -82,14 +82,17 @@ func _bar(f: Node2D, inner_x: float, dir: float, goal: int) -> void:
 	var r := Rect2(x0, Y, BAR_W, BAR_H)
 	var acc: Color = f.get("accent_color") if f.get("accent_color") is Color else Color(0.8, 0.3, 0.2)
 	# Çerçeve: koyu zemin, altın kenar, uçlarda sivri süs.
-	draw_rect(r.grow(4.0), INK)
-	draw_rect(r, Color(0.1, 0.08, 0.07, 0.9))
+	draw_rect(r.grow(4.0), Color(INK, 0.7))
+	draw_style_box(_Ui.frame_box("bar_slot", 6.0, true), r.grow(3.0))
 	var k: float = clampf(float(_shown.get(f, 0.0)) / float(goal), 0.0, 1.0)
 	if k > 0.0:
 		var fw: float = BAR_W * k
 		var fr := Rect2(inner_x - fw if dir < 0.0 else inner_x, Y, fw, BAR_H)
-		draw_rect(fr, acc.darkened(0.15))
-		draw_rect(Rect2(fr.position, Vector2(fr.size.x, BAR_H * 0.4)), acc.lightened(0.25))
+		var top: Color = acc.lightened(0.3)
+		var bot: Color = acc.darkened(0.4)
+		draw_polygon(PackedVector2Array([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)]),
+			PackedColorArray([top, top, bot, bot]))
+		draw_line(fr.position + Vector2(0, 1), Vector2(fr.end.x, fr.position.y + 1), Color(1, 1, 1, 0.35), 1.5)
 		# Dolu ucun parıltısı.
 		var tip_x: float = inner_x + dir * fw
 		draw_circle(Vector2(tip_x, Y + BAR_H * 0.5), 6.0, Color(1.0, 0.95, 0.75, 0.5))
@@ -99,7 +102,6 @@ func _bar(f: Node2D, inner_x: float, dir: float, goal: int) -> void:
 		var x: float = inner_x + dir * BAR_W * float(i) / float(goal)
 		var tall: bool = i % 5 == 0
 		draw_line(Vector2(x, Y + (0.0 if tall else 5.0)), Vector2(x, Y + BAR_H), Color(0, 0, 0, 0.55), 2.0 if tall else 1.0)
-	draw_rect(r.grow(2.0), GOLD, false, 2.0)
 	# Ortadaki uçta küçük baklava, dış uçta tamga madalyonu.
 	var mid := Vector2(inner_x, Y + BAR_H * 0.5)
 	draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -12), mid + Vector2(dir * 9, 0), mid + Vector2(0, 12), mid + Vector2(-dir * 9, 0)]), GOLD)

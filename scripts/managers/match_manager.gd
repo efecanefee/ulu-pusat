@@ -27,8 +27,9 @@ const ScoreHud := preload("res://scripts/ui/score_hud.gd")
 const ResultPanel := preload("res://scripts/ui/result_panel.gd")
 const Difficulty := preload("res://scripts/managers/difficulty.gd")
 const TribeRules := preload("res://scripts/combat/tribe_rules.gd")
+const TribeMove := preload("res://scripts/combat/tribe_move.gd")
 const MatchTalk := preload("res://scripts/progression/match_talk.gd")
-const SpeechBubble := preload("res://scripts/ui/speech_bubble.gd")
+const TalkBox := preload("res://scripts/ui/talk_box.gd")
 const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
 
 ## Geri sayım her sayı için kaç saniye sürsün.
@@ -64,6 +65,30 @@ var _campaign: bool = false
 var _cm: Dictionary = {}
 var _talk: Dictionary = {}
 var _mid_said: bool = false
+## İkinci evrede şampiyonun yapay zekâ seviyesine eklenen pay.
+const RAGE_LEVEL_BONUS := 0.35
+## Okuma sözleri (boylara özel sözler gelene kadar ortak sözler; match_talk'ta "read_<tür>" varsa o söylenir).
+const READ_LINES := {
+	"air": "Havadan geleceğini biliyordum!",
+	"charged": "O ağır vuruşu ta uzaktan gördüm.",
+	"move": "Aynı oyunu bir daha mı deneyeceksin?",
+	"ground": "Hep aynı yerden vuruyorsun.",
+	"feint": "Sahte hamleni artık yemem!",
+}
+## Maç öncesi atışma: sırayla okunur, bir tuşla geçilir; bitince geri sayım başlar.
+var _pretalk: Array = []          # [ad, söz, renk]
+var _pretalk_left: float = 0.0
+var _pretalk_done: bool = false
+## Raunt düzeni (Campaign.ROUNDS_TO_WIN): raunt bitince skor sıfırlanır; maç, 2 raunt alanındır.
+var _rounds_on: bool = false
+var _round_no: int = 1
+var _round_wins: Dictionary = {}     # dövüşçü -> kazandığı raunt
+var _match_pts: Dictionary = {}      # dövüşçü -> önceki rauntlarda topladığı puan
+var _round_label: Label
+var _between_rounds: bool = false
+## Şampiyonun ikinci evresi: oyuncu öne geçince bir kez öfkelenir, daha sert dövüşür.
+var _raged: bool = false
+var _enemy_overhead: Node
 var _choice_pending: bool = false
 ## Maç boyunca oyuncunun en çok kaç puan geride kaldığı ("Son Nefeste" başarımı için).
 var _max_deficit: int = 0
@@ -146,7 +171,28 @@ func _ready() -> void:
 	if _campaign:
 		enemy.display_name = str(_cm["name"]) if _cm["kind"] == "final" else "%s (%s)" % [_cm["name"], tr(theirs.display_name)]
 		combat.knockdowns_to_win = int(_cm["points"])
+		_rounds_on = int(_cm.get("rounds", 0)) > 0
+	else:
+		_rounds_on = true
+		combat.knockdowns_to_win = Campaign.FREE_ROUND_POINTS
+	_round_wins = {player: 0, enemy: 0}
+	_match_pts = {player: 0, enemy: 0}
 	_apply_ai()
+	# Sahte hamle: kılıcın üstünde kısa yazı.
+	for f in [player, enemy]:
+		var sw: Object = f.get("sword")
+		if sw and sw.has_signal("feinted"):
+			sw.connect("feinted", func() -> void:
+				if is_instance_valid(f):
+					feedback.call("_float_text", f.global_position + Vector2(0, -150), tr("SAHTE HAMLE"), Color(0.85, 0.9, 1.0), 28))
+	# Rakip, oyuncunun tekrar ettiği saldırıyı okuyunca söyler (enemy_ai.gd "okuma").
+	if ai.has_signal("read_player"):
+		ai.connect("read_player", _on_ai_read)
+	# Huy açığı: şampiyon soluklanınca üstünde kısa yazı (vurma anı).
+	if ai.has_signal("habit_opening"):
+		ai.connect("habit_opening", func() -> void:
+			if is_instance_valid(enemy):
+				feedback.call("_float_text", enemy.global_position + Vector2(0, -150), tr("AÇIK!"), Color(1.0, 0.85, 0.35), 30))
 	Difficulty.apply_to_player_sword(player.get("sword"))
 	player.surface_y = trampoline.get_surface_y()
 	enemy.surface_y = trampoline.get_surface_y()
@@ -205,6 +251,18 @@ func _ready() -> void:
 	score_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	score_label.add_theme_font_size_override("font_size", 44)
 	score_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
+	# Raunt: skor levhasının altında "RAUNT 2" ve iki yanda kazanılan rauntlar (●).
+	_round_label = Label.new()
+	_round_label.position = Vector2(660.0, 104.0)
+	_round_label.size = Vector2(600.0, 34.0)
+	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_round_label.add_theme_font_size_override("font_size", 22)
+	_round_label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.55))
+	UiStyle.outline(_round_label, 6)
+	_round_label.visible = _rounds_on
+	score_label.get_parent().add_child(_round_label)
+	if _rounds_on:
+		_announce_label.position.y = 140.0
 	# Maç sonu penceresi (tıklanır düğmeli).
 	_result = ResultPanel.new()
 	$UI.add_child(_result)
@@ -212,7 +270,8 @@ func _ready() -> void:
 	for f in [player, enemy]:
 		var oh := Overhead.new()
 		oh.fighter = f
-		oh.show_poise = combat.uses_poise()
+		# Denge çubuğu: puanlı maçta savunma dengesini gösterir (savunmada erir).
+		oh.show_poise = combat.uses_poise() or combat.guard_drain_enabled
 		if f == player:
 			oh.tag = "SEN"
 			oh.tag_color = Color(1.0, 0.85, 0.3)
@@ -220,6 +279,7 @@ func _ready() -> void:
 		else:
 			oh.tag = str(_cm["name"]) if _campaign else theirs.display_name
 			oh.tag_color = Color(1.0, 0.55, 0.45)
+			_enemy_overhead = oh
 		add_child(oh)
 	_ensure_power()
 	player_bar.visible = combat.uses_poise()
@@ -264,7 +324,8 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 		Achievements.add_stat("points_scored", points)
 		if strong:
 			Achievements.add_stat("strong_hits")
-	_max_deficit = maxi(_max_deficit, combat.get_score(enemy) - combat.get_score(player))
+	_max_deficit = maxi(_max_deficit, _total(enemy) - _total(player))
+	_maybe_rage()
 	if combat.uses_poise():
 		return  # Eski biçimde duyuruyu _on_knockdown yapar.
 	var who: String = str(attacker.get("display_name"))
@@ -282,13 +343,18 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 
 func _on_match_over(winner: Node2D) -> void:
 	ai.enabled = false
+	if _rounds_on:
+		_round_wins[winner] = int(_round_wins.get(winner, 0)) + 1
+		if int(_round_wins[winner]) < Campaign.ROUNDS_TO_WIN:
+			_end_round(winner)
+			return
 	result_label.visible = true
 	_record_match_stats(winner == player)
 	if _campaign:
 		_campaign_over(winner == player)
 		return
 	result_label.visible = false
-	var score := "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
+	var score := _score_text()
 	var title: String = tr("KAZANDIN!") if winner == player else tr("%s KAZANDI") % str(winner.get("display_name"))
 	_result.call("show_result", title, winner == player, [], score, [
 		[tr("Yeni maç  (R)"), _restart],
@@ -299,8 +365,17 @@ func _on_match_over(winner: Node2D) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Maç öncesi konuşma: tuş, tık ya da kol düğmesi sıradaki söze geçer (Esc menü için kalır).
+	if _pretalk_left > 0.0 and event.is_pressed() and not event.is_echo() and not Campaign.input_blocked():
+		var esc := event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE
+		if not esc and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+			_skip_pretalk_line()
+			get_viewport().set_input_as_handled()
+			return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
+		return
+	if Campaign.input_blocked():
 		return
 	if _campaign:
 		_campaign_input(key)
@@ -325,7 +400,7 @@ func _record_match_stats(player_won: bool) -> void:
 	if not player_won:
 		return
 	Achievements.add_stat("matches_won")
-	if combat.get_score(enemy) == 0:
+	if combat.get_score(enemy) + int(_match_pts.get(enemy, 0)) == 0:
 		Achievements.add_stat("flawless_wins")
 		Achievements.unlock("kusursuz")
 	if _max_deficit >= 10:
@@ -352,9 +427,17 @@ func _restart() -> void:
 	player.request_reset()
 	enemy.request_reset()
 	combat.restart_match()
+	_round_no = 1
+	_ahead_said = false
+	_round_wins = {player: 0, enemy: 0}
+	_match_pts = {player: 0, enemy: 0}
+	_between_rounds = false
+	_set_rage(false)
 	for f in [player, enemy]:
 		if f.has_meta("gear"):
 			f.get_meta("gear").call("reset")
+		if f.has_meta("tribe_move"):
+			f.get_meta("tribe_move").call("reset")
 	ai.enabled = true
 	_manual_guard = false
 	result_label.visible = false
@@ -367,6 +450,15 @@ func _restart() -> void:
 
 
 func _start_countdown() -> void:
+	# Destan: önce iki taraf sırayla konuşur (yalnızca maçın ilk açılışında), sonra geri sayım.
+	if _campaign and not _pretalk_done:
+		_pretalk_done = true
+		_build_pretalk()
+		if not _pretalk.is_empty():
+			_set_locked(true)
+			_countdown_left = 0.0
+			_next_pretalk()
+			return
 	_countdown_left = countdown_step * 3.0
 	_countdown_shown = -1
 	_set_locked(true)
@@ -376,17 +468,62 @@ func _start_countdown() -> void:
 		_announce_time = countdown_step * 3.0 + 2.5
 	_rule_time_left = TribeRules.TIME_LIMIT if combat.rule == "timed" else -1.0
 	_say_start()
+	_show_move_cards()
 	if _rule_time_left > 0.0 and _timer_label == null:
 		_timer_label = Label.new()
-		_timer_label.position = Vector2(860.0, 116.0)
-		_timer_label.size = Vector2(200.0, 40.0)
+		_timer_label.position = Vector2(860.0, 0.0)  # skor levhasının üstü (alttaki duyuru yazısıyla çakışmasın)
+		_timer_label.size = Vector2(200.0, 36.0)
 		_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_timer_label.add_theme_font_size_override("font_size", 30)
+		_timer_label.add_theme_font_size_override("font_size", 26)
 		_timer_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
 		UiStyle.outline(_timer_label, 7)
 		$UI.add_child(_timer_label)
 	if _timer_label:
 		_timer_label.visible = _rule_time_left > 0.0
+
+
+## Maç başında iki küçük kart: iki tarafın boy hareketi (geri sayımla birlikte belirir, sonra söner).
+var _move_cards: Array = []
+
+
+func _show_move_cards() -> void:
+	for c in _move_cards:
+		if is_instance_valid(c):
+			c.queue_free()
+	_move_cards.clear()
+	var sides := [[player, 70.0, HORIZONTAL_ALIGNMENT_LEFT], [enemy, 1450.0, HORIZONTAL_ALIGNMENT_RIGHT]]
+	for sd in sides:
+		var f: Node = sd[0]
+		var k: String = TribeMove.kind_for(str(f.get("tribe_id")))
+		if k == "":
+			continue
+		var acc: Color = f.get("accent_color") if f.get("accent_color") is Color else Color(1, 0.85, 0.5)
+		var box := VBoxContainer.new()
+		box.position = Vector2(float(sd[1]), 150.0)
+		box.size = Vector2(400.0, 80.0)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var who := Label.new()
+		who.text = UiStyle.upper(tr("Boy hareketi") + (" (E)" if f == player else ""))
+		who.horizontal_alignment = sd[2]
+		who.add_theme_font_size_override("font_size", 18)
+		who.add_theme_color_override("font_color", Color(0.93, 0.86, 0.66))
+		UiStyle.outline(who, 6)
+		var nm := Label.new()
+		nm.text = tr(TribeMove.move_name(k))
+		nm.horizontal_alignment = sd[2]
+		nm.add_theme_font_size_override("font_size", 34)
+		nm.add_theme_color_override("font_color", acc.lightened(0.45))
+		UiStyle.outline(nm, 8)
+		box.add_child(who)
+		box.add_child(nm)
+		$UI.add_child(box)
+		box.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(box, "modulate:a", 1.0, 0.4)
+		tw.tween_interval(countdown_step * 3.0 + 1.6)
+		tw.tween_property(box, "modulate:a", 0.0, 0.8)
+		tw.tween_callback(box.queue_free)
+		_move_cards.append(box)
 
 
 ## Kervan töresi: süre işler; bitince önde olan kazanır, eşitse ilk puan kazanır.
@@ -406,37 +543,120 @@ func _update_rule_timer(delta: float) -> void:
 				_timer_label.text = tr("ALTIN VURUŞ")
 
 
-## Destan maç konuşmaları (match_talk.gd).
+## Destan maç konuşmaları (match_talk.gd). Maç başı sözleri maçtan önce okunur;
+## maç içindeki sözler ekran kenarında, konuşanın tarafında sabit kutuda durur.
 func _say_start() -> void:
 	_mid_said = false
 	if not _campaign:
 		return
+	if _talk.is_empty():
+		_talk = MatchTalk.lines_for(str(_cm.get("kind", "")), str(_cm.get("tribe_id", "")), str(_cm.get("name", "")))
+
+
+func _build_pretalk() -> void:
+	_pretalk.clear()
 	_talk = MatchTalk.lines_for(str(_cm.get("kind", "")), str(_cm.get("tribe_id", "")), str(_cm.get("name", "")))
-	# Konuşma "BAŞLA!" yazısı söndükten sonra başlar (geri sayım yazısının üstüne binmesin).
-	var after: float = countdown_step * 3.0 + 1.3
+	if _talk.has("pre"):
+		for ln in _talk["pre"]:
+			var f: Node2D = player if str(ln[0]) == "kayra" else enemy
+			if str(ln[1]) != "":
+				_pretalk.append([_speaker(f), tr(str(ln[1])), _side_color(f)])
+		_add_habit_line()
+		return
 	if _talk.has("start"):
-		get_tree().create_timer(after, true, false, true).timeout.connect(func() -> void:
-			if is_instance_valid(enemy):
-				SpeechBubble.say(enemy, tr(str(_talk["start"])), 2.8))
+		_pretalk.append([_speaker(enemy), tr(str(_talk["start"])), _side_color(enemy)])
 	if _talk.has("kayra_start"):
-		get_tree().create_timer(after + 2.9, true, false, true).timeout.connect(func() -> void:
-			if is_instance_valid(player):
-				SpeechBubble.say(player, tr(str(_talk["kayra_start"])), 2.6))
+		_pretalk.append([_speaker(player), tr(str(_talk["kayra_start"])), _side_color(player)])
+	_add_habit_line()
 
 
-func _on_talk_point(_a: Node2D, _t: Node2D, _p: int, _s: bool) -> void:
-	if _mid_said or not _talk.has("mid") or combat.is_match_over():
+## Şampiyon maçında konuşmanın sonunda huyu ve açığı yazılır (okunabilir dövüş).
+func _add_habit_line() -> void:
+	var tid: String = str(_cm.get("tribe_id", ""))
+	if str(_cm.get("habit", "")) == "" or not Campaign.HABITS.has(tid):
+		return
+	var hb: Array = Campaign.HABITS[tid]
+	_pretalk.append([tr("Huyu: %s") % tr(str(hb[1])), tr(str(hb[2])) + ". " + tr("Açığı: %s") % tr(str(hb[3])) + ".", Color(1.0, 0.82, 0.4)])
+
+
+func _next_pretalk() -> void:
+	if _pretalk.is_empty():
+		var b: Node = $UI.get_node_or_null("TalkBox2")
+		if b:
+			b.call("hide_now")
+		_pretalk_left = 0.0
+		_start_countdown()
+		return
+	var ln: Array = _pretalk.pop_front()
+	_pretalk_left = TalkBox.read_time(str(ln[1]))
+	TalkBox.show_line($UI, 2, str(ln[0]), str(ln[1]), ln[2], _pretalk_left + 0.25, tr("Geçmek için bir tuşa bas"))
+
+
+func _update_pretalk(real_delta: float) -> void:
+	if _pretalk_left <= 0.0:
+		return
+	_pretalk_left -= real_delta
+	if _pretalk_left <= 0.0:
+		_next_pretalk()
+
+
+func _skip_pretalk_line() -> void:
+	if _pretalk_left > 0.0:
+		_pretalk_left = 0.0
+		_next_pretalk()
+
+
+func _speaker(f: Node2D) -> String:
+	if f == player:
+		return "Kayra"
+	return str(_cm.get("name", enemy.display_name)) if _campaign else str(enemy.display_name)
+
+
+func _side_color(f: Node2D) -> Color:
+	var c: Variant = f.get("accent_color")
+	return c if c is Color else Color(1.0, 0.85, 0.5)
+
+
+func _say_side(f: Node2D, msg: String) -> void:
+	TalkBox.show_line($UI, 0 if f == player else 1, _speaker(f), msg, _side_color(f), TalkBox.read_time(msg))
+
+
+## Maç içi sözler: önde/geride kalınca (rauntta bir kez), arada da vuruşlara karşılık (seyrek).
+var _ahead_said: bool = false
+var _talk_ms: int = -100000
+const TALK_GAP_MS := 6500
+
+
+func _on_talk_point(a: Node2D, _t: Node2D, _p: int, _s: bool) -> void:
+	if combat.is_match_over() or _between_rounds:
+		return
+	if _talk.has("hit_given"):
+		var now: int = Time.get_ticks_msec()
+		var lead: int = combat.get_score(player) - combat.get_score(enemy)
+		var line: String = ""
+		if not _ahead_said and absi(lead) >= 3:
+			_ahead_said = true
+			line = str(_talk.get("you_ahead" if lead > 0 else "they_ahead", ""))
+		elif now - _talk_ms > TALK_GAP_MS and randf() < 0.45:
+			var pool: Array = _talk["hit_given"] if a == player else _talk.get("hit_taken", [])
+			if not pool.is_empty():
+				line = str(pool[randi() % pool.size()])
+		if line != "":
+			_talk_ms = now
+			_say_side(enemy, tr(line))
+		return
+	if _mid_said or not _talk.has("mid"):
 		return
 	var half: int = int(ceil(combat.knockdowns_to_win * 0.5))
 	if combat.get_score(player) >= half or combat.get_score(enemy) >= half:
 		_mid_said = true
-		SpeechBubble.say(enemy, tr(str(_talk["mid"])), 3.0)
+		_say_side(enemy, tr(str(_talk["mid"])))
 
 
 func _say_end(player_won: bool) -> void:
 	var k: String = "lose" if player_won else "win"
 	if _talk.has(k):
-		SpeechBubble.say(enemy, tr(str(_talk[k])), 3.5)
+		_say_side(enemy, tr(str(_talk[k])))
 
 
 func _set_locked(locked: bool) -> void:
@@ -486,6 +706,7 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_pretalk(delta / maxf(Engine.time_scale, 0.001))
 	_update_countdown(delta / maxf(Engine.time_scale, 0.001))
 	_update_rule_timer(delta)
 	if _campaign and _cm.get("kind", "") == "final":
@@ -507,6 +728,11 @@ func _process(delta: float) -> void:
 	enemy_label.text = "%s%s%s" % [enemy.display_name, ai_text, "  — " + tr("YERDE") if enemy.is_down() else ""]
 
 	score_label.text = "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
+	if _rounds_on:
+		var pw: int = int(_round_wins.get(player, 0))
+		var ew: int = int(_round_wins.get(enemy, 0))
+		_round_label.text = "%s   %s   %s" % ["●".repeat(pw) + "○".repeat(Campaign.ROUNDS_TO_WIN - pw),
+			tr("RAUNT %d") % _round_no, "○".repeat(Campaign.ROUNDS_TO_WIN - ew) + "●".repeat(ew)]
 	if _countdown_left <= 0.0 and _info_left > 0.0 and not _info_manual:
 		_info_left -= delta / maxf(Engine.time_scale, 0.001)
 		if _info_left <= 0.0:
@@ -518,17 +744,28 @@ func _process(delta: float) -> void:
 	_announce_time = maxf(_announce_time - delta, 0.0)
 	_announce_label.text = tr(_announce) if _announce_time > 0.0 else ""
 
-	var rule: String = tr("İlk %d puan kazanır · Savunulmayan vuruş +1, güçlü vuruş (basılı tut / dalış) +2 · Savunmaya gelen vuruş puan getirmez") \
+	var rule: String = (tr("3 raunt · Raunt %d puan · Güçlü vuruş +2") if _rounds_on else tr("İlk %d puan kazanır · Güçlü vuruş +2")) \
 		if not combat.uses_poise() else tr("İlk %d düşürme kazanır · Vuruşlar denge çubuğunu azaltır, bitince rakip yere yığılır")
 	if combat.rule != "":
 		rule += " · %s: %s" % [tr(TribeRules.title(combat.rule)), tr(TribeRules.text(combat.rule))]
 	rule += "\n"
+	var keys: String = tr("Saldırı: Sol tık/Boşluk · Savunma: Sağ tık/Shift") + " · " + tr("Sahte hamle: savururken savun") + " · " + tr("Alçak kaçış: yerde S") + " · " + _move_hint() + " · " + tr("F1 bilgi · Esc menü")
 	if _campaign:
-		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win \
-			+ tr("Sol tık/Space saldırı (basılı tut: güçlü) · Sağ tık/Shift savunma · A/D · W · S · R maçı baştan başlat · F1 · Esc menü")
+		info_label.text = "%s · %s\n" % [_cm["title"], _cm["name"]] + rule % combat.knockdowns_to_win + keys
 		return
-	info_label.text = rule % combat.knockdowns_to_win \
-		+ tr("Fare/Sol tık/Space saldırı · Sağ tık/Shift savunma · A/D · W · S · K rakip yapay zekâsı aç/kapat · G (YZ kapalıyken) rakibi savunmaya al · R yeni maç · T trambolin · F1 · Esc menü")
+	# Deneme tuşları (K, G, T) yalnızca geliştirme sürümünde yazılır.
+	if OS.is_debug_build():
+		keys += " · K/G/T"
+	info_label.text = rule % combat.knockdowns_to_win + keys
+
+
+## "Boy hareketi: E (Kurt Adımı)" — oyuncunun boyunun hareketi.
+func _move_hint() -> String:
+	var k: String = TribeMove.kind_for(str(player.get("tribe_id")))
+	if k == "":
+		return tr("Boy hareketi: E")
+	return tr("Boy hareketi: E") + " (" + tr(TribeMove.move_name(k)) + ")"
+
 
 
 ## Rakibin görünüşünü oyuncudan ayırır (yalnızca renk; fizik değişmez).
@@ -660,7 +897,93 @@ func _campaign_input(key: InputEventKey) -> void:
 
 
 func _score_text() -> String:
+	if _rounds_on:
+		return tr("Raunt %d — %d   ·   Puan %d — %d") % [int(_round_wins.get(player, 0)), int(_round_wins.get(enemy, 0)),
+			_total(player), _total(enemy)]
 	return "%d  —  %d" % [combat.get_score(player), combat.get_score(enemy)]
+
+
+## Maç boyunca toplam puan (bitmiş rauntlar + şimdiki raunt).
+func _total(f: Node2D) -> int:
+	return int(_match_pts.get(f, 0)) + combat.get_score(f)
+
+
+## Raunt bitti ama maç sürüyor: kısa duyuru, sonra yeni raunt (skor sıfır, dövüşçüler yerine).
+func _end_round(winner: Node2D) -> void:
+	_between_rounds = true
+	for f in [player, enemy]:
+		_match_pts[f] = int(_match_pts.get(f, 0)) + combat.get_score(f)
+	_set_locked(true)
+	var who: String = "Kayra" if (winner == player and _campaign) else str(winner.get("display_name"))
+	if winner == player and not _campaign:
+		who = tr("Sen")
+	_countdown_label.text = tr("%d. RAUNT: %s") % [_round_no, UiStyle.upper(who)]
+	_countdown_label.add_theme_font_size_override("font_size", 72)
+	_countdown_label.modulate = Color(1.0, 0.85, 0.3) if winner == player else Color(1.0, 0.6, 0.5)
+	_go_time = 2.4
+	_sfx("knockdown", -2.0, 0.9)
+	_pop(_countdown_label, 1.4, _countdown_label.modulate)
+	if winner == enemy and _talk.has("round_win"):
+		_say_side(enemy, tr(str(_talk["round_win"])))
+	elif winner == player and _talk.has("round_lose"):
+		_say_side(enemy, tr(str(_talk["round_lose"])))
+	get_tree().create_timer(2.6, true, false, true).timeout.connect(_next_round)
+
+
+func _next_round() -> void:
+	if not _between_rounds or not is_instance_valid(player):
+		return
+	_between_rounds = false
+	_round_no += 1
+	_ahead_said = false
+	_countdown_label.add_theme_font_size_override("font_size", 150)
+	player.request_reset()
+	enemy.request_reset()
+	combat.restart_match()
+	for f in [player, enemy]:
+		if f.has_meta("tribe_move"):
+			f.get_meta("tribe_move").call("reset")
+	ai.enabled = true
+	_maybe_rage()
+	_start_countdown()
+
+
+## Şampiyonun ikinci evresi: oyuncu bir raunt önde ya da raunt içinde 4 puan öndeyse.
+func _maybe_rage() -> void:
+	if _raged or not _campaign or str(_cm.get("kind", "")) != "champion":
+		return
+	var lead: int = combat.get_score(player) - combat.get_score(enemy)
+	if int(_round_wins.get(player, 0)) > int(_round_wins.get(enemy, 0)) or lead >= 4:
+		_set_rage(true)
+		_announce = tr("%s ÖFKELENDİ! İkinci evre: daha hızlı, daha sert") % str(_cm["name"])
+		_announce_time = 3.0
+		_sfx("knockdown", -2.0, 0.7)
+		_say_side(enemy, tr(str(_talk.get("rage", "Şimdi gerçekten başlıyoruz!"))))
+
+
+func _set_rage(on: bool) -> void:
+	_raged = on
+	_apply_ai()
+	if on:
+		var lv: float = Difficulty.campaign_ai_level(float(_cm.get("level", 0.0))) + RAGE_LEVEL_BONUS
+		var st: Dictionary = Difficulty.boost_ai(Campaign.ai_settings(lv, str(_cm.get("style", ""))))
+		st["attack_cooldown"] = float(st["attack_cooldown"]) * 0.8
+		st["move_chance"] = clampf(float(st["move_chance"]) + 0.15, 0.0, 0.9)
+		Campaign.apply_ai(ai, st)
+		_apply_habit()
+	if _enemy_overhead:
+		_enemy_overhead.set("tag", (str(_cm.get("name", "")) + "  ·  " + tr("ÖFKELİ")) if on else str(_cm.get("name", enemy.display_name)))
+		_enemy_overhead.set("tag_color", Color(1.0, 0.35, 0.25) if on else Color(1.0, 0.55, 0.45))
+
+
+## Rakip oyuncunun tekrar ettiği saldırıyı okudu: kenarda bir söz.
+func _on_ai_read(kind: String) -> void:
+	if combat.is_match_over() or _between_rounds:
+		return
+	var key: String = "read_" + kind
+	var line: String = str(_talk.get(key, _talk.get("read", READ_LINES.get(kind, ""))))
+	if line != "":
+		_say_side(enemy, tr(line))
 
 
 func _toggle_info() -> void:
@@ -775,8 +1098,17 @@ func _apply_ai() -> void:
 	if _campaign:
 		Campaign.apply_ai(ai, Difficulty.boost_ai(Campaign.ai_settings(Difficulty.campaign_ai_level(float(_cm.get("level", 0.0))),
 				str(_cm.get("style", "")))))
+		_apply_habit()
 	else:
 		Campaign.apply_ai(ai, Difficulty.boost_ai(Campaign.ai_settings(Difficulty.free_ai_level(), "")))
+
+
+## Şampiyonun dövüş huyu (Campaign.HABITS): yapay zekâya verilir; "read" okumayı hızlandırır.
+func _apply_habit() -> void:
+	var h: String = str(_cm.get("habit", ""))
+	ai.set("habit", h)
+	if h == "read":
+		ai.set("learn_rate", float(ai.get("learn_rate")) * 1.8)
 
 
 ## Umay'ın oku (basit çizim).

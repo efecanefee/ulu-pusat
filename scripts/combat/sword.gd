@@ -1,4 +1,7 @@
 extends RigidBody2D
+
+const SwordPaint := preload("res://scripts/combat/sword_paint.gd")
+const TribeMoveColors: Dictionary = preload("res://scripts/combat/tribe_move.gd").COLORS
 ## Kılıç (GDD §5.3): karakterden bağımsız fiziksel nesne.
 ##
 ## Kılıcın yerel +x ekseni bıçak boyuncadır; orijini (0,0) kabzadır ve karakterin eline
@@ -16,6 +19,8 @@ extends RigidBody2D
 ##                  tam rakibin üstünden geçer. Rakip yoksa son yürünen yöne yatay savurur.
 
 signal hit(target: Node2D, speed: float, point: Vector2)
+## Sahte hamle: savuruş hazırlıkta savunmaya basılarak bırakıldı.
+signal feinted()
 
 enum Stance { IDLE, ATTACK, GUARD }
 
@@ -135,6 +140,13 @@ var _charge_player: AudioStreamPlayer
 var _full_flash: float = 0.0
 var _swing_side: float = 1.0
 var _swing_center: float = 0.0  # rakibe doğru açı (dünya)
+# Boy hareketi (tribe_move.gd) savuruşu: yay ve süre geçici olarak değişir (< 0 = normal savuruş).
+var _ov_before: float = -1.0
+var _ov_after: float = -1.0
+var _ov_strike: float = -1.0
+var _ov_charge: float = 0.0
+## Boy hareketi savuruşunda en uzun hazırlık (sn).
+const SPECIAL_WINDUP := 0.12
 ## Aşama 9: kılıç izi (savuruşta bıçağın arkasında solan şerit).
 @export var trail_enabled: bool = true
 @export var trail_points: int = 9
@@ -224,6 +236,20 @@ func is_swinging() -> bool:
 	return _swing_time >= 0.0
 
 
+var _strike_end_frame: int = -1000
+## Savuruş sürüyor ya da vuruş az önce bitti (kılıç hâlâ savruluyor): karşılama bunu da sayar.
+func is_swinging_or_just_struck(frames: int = 12) -> bool:
+	return is_swinging() or Engine.get_physics_frames() - _strike_end_frame <= frames
+
+
+## Vuruş evresinde mi (hazırlık ya da güç biriktirme değil) ya da vuruş az önce mi bitti.
+func is_striking(frames: int = 8) -> bool:
+	# attack_held: eski elle savuruş kipi (oyunda kullanılmıyor, kılıç testi için) de vuruş sayılır.
+	if owner_body and owner_body.get("attack_held") == true:
+		return true
+	return (is_swinging() and _swing_striking) or Engine.get_physics_frames() - _strike_end_frame <= frames
+
+
 ## Savuruşu iptal eder (blok kilidi, parry).
 func cancel_swing() -> void:
 	_swing_time = -1.0
@@ -231,6 +257,7 @@ func cancel_swing() -> void:
 	_swing_striking = false
 	_charge_time = 0.0
 	_charge_ratio = 0.0
+	_clear_special()
 
 
 ## Şu anki vuruşun gücü (0 normal, 1 dolu). Yalnızca vuruş anında anlamlıdır.
@@ -276,8 +303,15 @@ func _physics_process(delta: float) -> void:
 			_charge_time = 0.0
 			_charge_ratio = 0.0
 			_spam_heat += 1.0
+			_clear_special()
 			_aim_swing_at_enemy()
 	_spam_heat = maxf(_spam_heat - delta * 1.3, 0.0)
+	# Sahte hamle: hazırlıkta (vuruş başlamadan) savunmaya basınca savuruş bırakılır, kilitlenme yok.
+	if is_swinging() and not _swing_striking and _ov_strike <= 0.0 and _swing_time > 0.05 \
+			and owner_body.get("guard_held") == true:
+		cancel_swing()
+		_spam_heat = maxf(_spam_heat - 1.0, 0.0)
+		feinted.emit()
 	if is_swinging():
 		_swing_time += delta
 		if not _swing_striking:
@@ -285,7 +319,7 @@ func _physics_process(delta: float) -> void:
 			# yukarıda bekler ve güç birikir; bırakılınca (ve kılıç başlangıca varınca) vuruş başlar.
 			if swing_retarget:
 				_aim_swing_at_enemy()
-			var held: bool = owner_body.get("swing_held") == true
+			var held: bool = owner_body.get("swing_held") == true and _ov_strike <= 0.0
 			if held:
 				_charge_time += delta
 			var start_err: float = absf(wrapf(_swing_start_angle() - rotation, -PI, PI))
@@ -293,12 +327,16 @@ func _physics_process(delta: float) -> void:
 			var fd: float = _fatigue_delay()
 			var can_strike: bool = (_swing_time >= swing_windup_min * gm + fd and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
 					or _swing_time >= swing_windup_max * gm + fd
+			if _ov_strike > 0.0:
+				can_strike = start_err < deg_to_rad(swing_windup_tolerance_deg) or _swing_time >= SPECIAL_WINDUP
 			# Tuş basılı kaldıkça vuruş yok; yalnızca bırakınca vurur.
 			if can_strike and not held:
 				_swing_striking = true
 				_swing_time = 0.0
 				# Kısa basış (~0.15 sn) normal savuruştur; ondan sonrası güç biriktirir.
 				_charge_ratio = clampf((_charge_time - 0.15) / charge_full_time, 0.0, 1.0)
+				if _ov_strike > 0.0:
+					_charge_ratio = _ov_charge
 				_lunge()
 				if _charge_ratio > 0.5:
 					_sfx("swing_heavy", 0.0, randf_range(0.95, 1.05))
@@ -306,6 +344,8 @@ func _physics_process(delta: float) -> void:
 					_sfx("swing", -3.0 + 3.0 * _charge_ratio, randf_range(0.93, 1.08))
 		elif _swing_time > _current_strike_time():
 			_swing_time = -1.0
+			_strike_end_frame = Engine.get_physics_frames()
+			_clear_special()
 
 	stance = Stance.GUARD if guard else (Stance.ATTACK if (attack or is_swinging()) else Stance.IDLE)
 	var target: float = to_aim.angle() if to_aim.length() > 4.0 else rotation
@@ -344,6 +384,11 @@ func _physics_process(delta: float) -> void:
 	var inertia_c: float = mass * length * length / 12.0
 	var torque: float = accel * inertia_c
 	apply_torque(torque)
+	# Boştayken kılıcın kendi ağırlığı ucu yere doğru eğmesin (ucu zemine giriyordu): yerçekiminin
+	# kabza etrafındaki torku karşılanır. Yalnızca boşta; savuruş ve savunma aynı kalır.
+	if stance == Stance.IDLE:
+		var g: float = float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)) * gravity_scale
+		apply_torque(-mass * g * length * 0.5 * cos(rotation))
 	# Otomatik savuruşta gövdeye tepki uygulanmaz: savuruş karakteri döndürüp yayı bozmasın.
 	if not is_swinging():
 		owner_body.apply_torque(-torque * reaction_factor)
@@ -393,7 +438,8 @@ func _aim_swing_at_enemy() -> void:
 ## soldaki için ters yönde döner; böylece kılıç hep tepeden gelir.
 func _swing_target_angle() -> float:
 	var start: float = _swing_start_angle()
-	var end: float = _swing_center + _swing_side * deg_to_rad(swing_arc_after_deg)
+	var after: float = _ov_after if _ov_after >= 0.0 else swing_arc_after_deg
+	var end: float = _swing_center + _swing_side * deg_to_rad(after)
 	if not _swing_striking:
 		return start
 	var t: float = clampf(_swing_time / _current_strike_time(), 0.0, 1.0)
@@ -402,6 +448,8 @@ func _swing_target_angle() -> float:
 
 ## Biriken güce göre vuruş süresi (Uygur kabzası zincirde kısaltır).
 func _current_strike_time() -> float:
+	if _ov_strike > 0.0:
+		return _ov_strike
 	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio) * _gear_mult()
 
 
@@ -426,7 +474,41 @@ func get_charge() -> float:
 
 
 func _swing_start_angle() -> float:
-	return _swing_center - _swing_side * deg_to_rad(swing_arc_before_deg)
+	var before: float = _ov_before if _ov_before >= 0.0 else swing_arc_before_deg
+	return _swing_center - _swing_side * deg_to_rad(before)
+
+
+## Boy hareketi için hazırlıksız özel savuruş: hemen vuruş aşamasında başlar, rakibe tam kilitlidir.
+## before/after: yayın rakip yönünden önceki/sonraki açısı (derece). Küçük yay = dürtüş.
+func special_swing(before_deg: float, after_deg: float, strike_time: float, charge: float = 0.0) -> void:
+	_swing_buffer = 0.0
+	_ov_before = before_deg
+	_ov_after = after_deg
+	_ov_strike = strike_time
+	var enemy: Node2D = _find_enemy()
+	if enemy:
+		var to_enemy: Vector2 = enemy.global_position - global_position
+		_swing_side = 1.0 if to_enemy.x >= 0.0 else -1.0
+		_swing_center = to_enemy.angle()
+	else:
+		var facing: Variant = owner_body.get("facing")
+		_swing_side = float(facing) if facing != null else 1.0
+		_swing_center = 0.0 if _swing_side > 0.0 else PI
+	_charge_time = 0.0
+	_charge_ratio = 0.0
+	_ov_charge = charge
+	_swing_striking = false
+	_swing_time = 0.0
+
+
+func is_special_swing() -> bool:
+	return is_swinging() and _ov_strike > 0.0
+
+
+func _clear_special() -> void:
+	_ov_before = -1.0
+	_ov_after = -1.0
+	_ov_strike = -1.0
 
 
 ## Vuruş başında rakip yakınsa ona doğru küçük bir adım: vuruş daha sık isabet etsin.
@@ -470,6 +552,13 @@ func _on_body_entered(body: Node) -> void:
 		return  # Hafif dokunma: vuruş değil.
 	_last_hit_time[id] = now
 	var point: Vector2 = _contact_point_on(limb if limb else body as Node2D)
+	# Savrulmayan kılıç (boşta ya da savunmada tutulan, hazırlıkta bekleyen) vuruş sayılmaz:
+	# üstüne koşan rakibi yalnızca hafifçe iter, dengesini bozmaz, puan/sersemletme yok.
+	if body.has_method("is_down") and not is_striking() and not is_special_swing():
+		if body is RigidBody2D:
+			var away: Vector2 = Vector2(signf((body as Node2D).global_position.x - global_position.x), -0.1).normalized()
+			(body as RigidBody2D).call_deferred("apply_central_impulse", away * minf(speed, 260.0) * 0.35 * (body as RigidBody2D).mass)
+		return
 	if body is RigidBody2D and body.get("power_shield") != "dome":
 		var target := body as RigidBody2D
 		var dir: Vector2 = (rel_vel.normalized() + Vector2.UP * knockback_lift).normalized()
@@ -546,7 +635,14 @@ func _draw_trail() -> void:
 	if n < 2:
 		return
 	var col: Color = Color(1.0, 0.95, 0.85)
-	if _charge_ratio > 0.5:
+	# Boyun rengi ize karışır; boy hareketinde hareketin rengi.
+	var acc: Variant = owner_body.get("accent_color") if owner_body else null
+	if acc is Color:
+		col = col.lerp((acc as Color).lightened(0.35), 0.45)
+	if _ov_strike > 0.0 and owner_body and owner_body.has_meta("tribe_move"):
+		var tm: Object = owner_body.get_meta("tribe_move")
+		col = Color(TribeMoveColors.get(str(tm.get("kind")), col))
+	elif _charge_ratio > 0.5:
 		col = Color(1.0, 0.65, 0.25)
 	for i in range(n - 1):
 		var a0: Vector2 = to_local(_trail[i][0])
@@ -568,8 +664,11 @@ func _draw() -> void:
 		_draw_axe()
 		return
 	var w: float = blade_width
-	# Kabza ve balçak (pusata göre).
-	match hilt_style:
+	var painted: bool = SwordPaint.tex(hilt_style) != null
+	# Kabza ve balçak (pusata göre). Boyalı kılıç resmi varsa kabzayı da o çizer.
+	match -1 if painted else hilt_style:
+		-1:
+			pass
 		1:  # Hafif kabza: ince, sarı-yeşil iplik sargılı, küçük balçak.
 			draw_rect(Rect2(Vector2(0.0, -w * 0.3), Vector2(16.0, w * 0.6)), Color(0.35, 0.55, 0.45))
 			for i in 4:
@@ -580,8 +679,12 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2(0.0, -w * 0.55), Vector2(16.0, w * 1.1)), Color(0.3, 0.2, 0.12))
 			draw_rect(Rect2(Vector2(15.0, -w * 2.0), Vector2(7.0, w * 4.0)), Color(0.6, 0.6, 0.66))
 		_:
-			draw_rect(Rect2(Vector2(0.0, -w * 0.4), Vector2(16.0, w * 0.8)), Color(0.45, 0.3, 0.18))
-			draw_rect(Rect2(Vector2(16.0, -w * 1.6), Vector2(5.0, w * 3.2)), Color(0.8, 0.65, 0.3))
+			draw_rect(Rect2(Vector2(0.0, -w * 0.4), Vector2(16.0, w * 0.8)), Color(0.36, 0.22, 0.12))
+			for i in 4:
+				draw_line(Vector2(2.0 + i * 4.0, -w * 0.4), Vector2(4.0 + i * 4.0, w * 0.4), Color(0.2, 0.12, 0.06), 1.2)
+			draw_circle(Vector2(-1.5, 0.0), w * 0.55, Color(0.82, 0.64, 0.28))
+			draw_rect(Rect2(Vector2(16.0, -w * 1.3), Vector2(5.0, w * 2.6)), Color(0.52, 0.38, 0.14))
+			draw_rect(Rect2(Vector2(16.5, -w * 1.3), Vector2(2.0, w * 2.6)), Color(0.9, 0.74, 0.36))
 	# Bıçak
 	var blade_color: Color = Color(0.85, 0.88, 0.92)
 	if stance == Stance.ATTACK:
@@ -606,11 +709,38 @@ func _draw() -> void:
 		var k: float = _full_flash / 0.25
 		draw_arc(Vector2(length, 0.0), 10.0 + 30.0 * (1.0 - k), 0.0, TAU, 24,
 			Color(1.0, 0.9, 0.6, k), 3.0)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(21.0, -w * 0.5), Vector2(length - 10.0, -w * 0.5),
-		Vector2(length, 0.0), Vector2(length - 10.0, w * 0.5), Vector2(21.0, w * 0.5)
-	]), blade_color)
+	if painted:
+		var tint := Color(minf(blade_color.r / 0.86, 1.0), minf(blade_color.g / 0.88, 1.0), minf(blade_color.b / 0.92, 1.0))
+		SwordPaint.draw(self, hilt_style, Vector2(18.5, 0.0), Vector2.RIGHT, length - 18.5, 1.45, tint)
+	else:
+		_draw_steel_blade(w, blade_color)
 	_draw_tamga_marks(w)
+
+
+## Çelik ağız (2.1): iki yüzü farklı ışık alır, ortada oluk, keskin kenarda parıltı, yumuşak koyu kontur.
+## Duruş rengi (saldırı/savunma/güç) çeliğe karışır.
+func _draw_steel_blade(w: float, tint: Color) -> void:
+	var b0 := Vector2(21.0, 0.0)
+	var sh := Vector2(length - 10.0, 0.0)
+	var tip := Vector2(length, 0.0)
+	var hw: float = w * 0.5
+	var k := Color(tint.r / 0.88, tint.g / 0.88, tint.b / 0.88)  # varsayılan bıçak rengi = saf çelik
+	var lit_a := Color(0.95, 0.97, 1.0) * k
+	var lit_b := Color(0.66, 0.7, 0.76) * k
+	var dark_a := Color(0.52, 0.55, 0.6) * k
+	var dark_b := Color(0.3, 0.32, 0.36) * k
+	lit_a.a = 1.0
+	lit_b.a = 1.0
+	dark_a.a = 1.0
+	dark_b.a = 1.0
+	draw_polygon(PackedVector2Array([b0 + Vector2(0, -hw), sh + Vector2(0, -hw), tip, b0]),
+		PackedColorArray([lit_b, lit_a, lit_a, lit_b]))
+	draw_polygon(PackedVector2Array([b0, tip, sh + Vector2(0, hw), b0 + Vector2(0, hw)]),
+		PackedColorArray([dark_b, dark_a, dark_a, dark_b]))
+	draw_line(b0 + Vector2(3, 0), sh - Vector2(6, 0), Color(0.18, 0.2, 0.24, 0.8), 1.0, true)
+	draw_line(b0 + Vector2(3, -hw + 0.6), sh + Vector2(0, -hw + 0.6), Color(1, 1, 1, 0.55), 0.8, true)
+	draw_polyline(PackedVector2Array([b0 + Vector2(0, -hw), sh + Vector2(0, -hw), tip, sh + Vector2(0, hw),
+		b0 + Vector2(0, hw), b0 + Vector2(0, -hw)]), Color(0.06, 0.06, 0.08, 0.85), 1.2, true)
 
 
 ## Kazanılan her tamga için bıçağın ortasında küçük, hafifçe nabız gibi parlayan altın baklava.

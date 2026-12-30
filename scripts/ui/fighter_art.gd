@@ -1,4 +1,6 @@
 extends RefCounted
+
+const _SwordPaint := preload("res://scripts/combat/sword_paint.gd")
 ## Savaşçının geçici çizimi: baş, gövde, iki kol, iki bacak (yalnızca görünüş).
 ## Fizik tek gövdedir (40x80 dikdörtgen); kol ve bacaklar bu kutunun içinde çizilir ve
 ## ters kinematik (iki kemik) ile istenen el/ayak noktasına uzanır. Aşama 9'da gerçek çizimler gelecek.
@@ -15,12 +17,13 @@ const FighterSprites := preload("res://scripts/character/fighter_sprites.gd")
 const BODY_LIFT := 10.0
 const HIP_Y := 10.0 - BODY_LIFT
 const SHOULDER_Y := -13.0 - BODY_LIFT
+const SHOULDER_X := 2.0    # yandan görünüş: iki omuz gövdenin ortasında, biri öne biri arkaya az kaymış
 const LEG_LEN := 21.0      # üst ve alt bacak
 const ARM_LEN := 16.0      # üst kol ve ön kol
 const LIMB_W := 7.0
 ## Başın merkezi (yükseltilmiş). HEAD_C0: gövde çiziminin kendi (yükseltilmemiş) koordinatında.
-const HEAD_C0 := Vector2(0, -28)
-const HEAD_C := Vector2(0, -28 - BODY_LIFT)
+const HEAD_C0 := Vector2(0, -32)
+const HEAD_C := Vector2(0, -32 - BODY_LIFT)
 const HEAD_R := 11.0
 const DEFAULT_SKIN := Color(0.92, 0.76, 0.60)
 ## Çizim büyütmesi: figür fizik kutusundan (40x80) büyük çizilir; ayaklar kutunun altında kalır,
@@ -78,8 +81,8 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 
 	var hip_back := Vector2(-face * 4.0, HIP_Y)
 	var hip_front := Vector2(face * 4.0, HIP_Y)
-	var sh_free := Vector2(-face * 6.0, SHOULDER_Y)
-	var sh_main := Vector2(face * 6.0, SHOULDER_Y)
+	var sh_free := Vector2(-face * SHOULDER_X, SHOULDER_Y)
+	var sh_main := Vector2(face * SHOULDER_X, SHOULDER_Y)
 	var knee_dir := Vector2(face, 0.0)
 
 	var limbs: bool = not pose.get("no_limbs", false)
@@ -90,9 +93,11 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	FighterSprites.gear_tint = tint
 	# Gövde ve baş BODY_LIFT kadar yukarıda çizilir (uzun bacaklar için).
 	var up: Transform2D = drawn * Transform2D(0.0, Vector2(0.0, -BODY_LIFT))
-	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında).
+	# Arkadaki bacak ve boştaki kol (koyu, gövdenin arkasında). Öndeki bacak da gövdenin arkasında:
+	# uyluk beline kadar çıkıp karnı örtmesin, bel, kemer ve etek görünsün (Efecan, 2.2).
 	if limbs:
 		_leg(ci, hip_back, pose.get("foot_back", Vector2(-7, 40)), knee_dir, cloth_back, boot, sp, face, back_tint)
+		_leg(ci, hip_front, pose.get("foot_front", Vector2(7, 40)), knee_dir, cloth, boot, sp, face, tint)
 	if limbs:
 		_arm(ci, sh_free, pose.get("hand_free", Vector2(-face * 8, 4 - BODY_LIFT)), Vector2(-face * 0.3, 1.0), cloth_back, skin, sp, face, back_tint)
 
@@ -101,18 +106,17 @@ static func draw_fighter(ci: CanvasItem, pose: Dictionary, look: Dictionary) -> 
 	if not sp.is_empty():
 		FighterSprites.gear_tint = tint
 		FighterSprites.living = {"breath": float(pose.get("breath", 0.0)), "sway": pose.get("sway", Vector2.ZERO)}
-		FighterSprites.draw_body(ci, up, sp, face, HEAD_C0, look.get("sprite_tint", Color.WHITE), down)
+		FighterSprites.draw_body(ci, up, sp, face, HEAD_C0, look.get("sprite_tint", Color.WHITE), down, _cur_armor)
 		FighterSprites.draw_gear(ci, up, sp, face, HEAD_C0, _cur_armor, int(look.get("helmet", -1)), down)
 		FighterSprites.living = {}
 	else:
 		_draw_code_body(ci, look, face, body, acc, skin, headgear, down, up)
 	ci.draw_set_transform_matrix(drawn)
 
-	# Öndeki bacak ve kılıç kolu.
+	# Kılıç kolu.
 	if not limbs:
 		ci.draw_set_transform_matrix(base)
 		return
-	_leg(ci, hip_front, pose.get("foot_front", Vector2(7, 40)), knee_dir, cloth, boot, sp, face, tint)
 	_arm(ci, sh_main, pose.get("hand_main", Vector2(face * 12, -6 - BODY_LIFT)), Vector2(face * 0.2, 1.0), cloth, skin, sp, face, tint)
 	ci.draw_set_transform_matrix(base)
 
@@ -216,10 +220,12 @@ static func _leg(ci: CanvasItem, hip: Vector2, foot: Vector2, bend: Vector2, col
 	var j: Array[Vector2] = ik(hip, foot, LEG_LEN, LEG_LEN, bend)
 	if not sp.is_empty():
 		var xf: Transform2D = _cur_xf
-		FighterSprites.draw_limb(ci, xf, sp["thigh"], hip, j[0], face, false, tint)
+		FighterSprites.draw_limb(ci, xf, FighterSprites.worn("thigh", sp["thigh"], _cur_armor), hip, j[0], face, false, tint,
+			FighterSprites.worn_wmul("thigh", sp["thigh"], _cur_armor))
 		FighterSprites.gear_tint = tint
 		FighterSprites.draw_limb_gear(ci, xf, "thigh", hip, j[0], _cur_armor, face)
-		FighterSprites.draw_limb(ci, xf, sp["shin"], j[0], j[1], face, true, tint)
+		FighterSprites.draw_limb(ci, xf, FighterSprites.worn("shin", sp["shin"], _cur_armor), j[0], j[1], face, true,
+			tint, FighterSprites.worn_wmul("shin", sp["shin"], _cur_armor))
 		FighterSprites.draw_limb_gear(ci, xf, "shin", j[0], j[1], _cur_armor, face)
 		return
 	_limb_ink(ci, [hip, j[0], j[1]], col, LIMB_W, 4.5)
@@ -234,10 +240,12 @@ static func _arm(ci: CanvasItem, shoulder: Vector2, hand: Vector2, bend: Vector2
 		sp: Dictionary = {}, face: float = 1.0, tint: Color = Color.WHITE) -> void:
 	var j: Array[Vector2] = ik(shoulder, hand, ARM_LEN, ARM_LEN, bend)
 	if not sp.is_empty():
-		FighterSprites.draw_limb(ci, _cur_xf, sp["upper_arm"], shoulder, j[0], face, false, tint)
+		FighterSprites.draw_limb(ci, _cur_xf, FighterSprites.worn("upper_arm", sp["upper_arm"], _cur_armor), shoulder, j[0], face,
+			false, tint, FighterSprites.worn_wmul("upper_arm", sp["upper_arm"], _cur_armor))
 		FighterSprites.gear_tint = tint
 		FighterSprites.draw_limb_gear(ci, _cur_xf, "upper_arm", shoulder, j[0], _cur_armor, face)
-		FighterSprites.draw_limb(ci, _cur_xf, sp["forearm"], j[0], j[1], face, true, tint)
+		FighterSprites.draw_limb(ci, _cur_xf, FighterSprites.worn("forearm", sp["forearm"], _cur_armor), j[0], j[1], face,
+			true, tint, FighterSprites.worn_wmul("forearm", sp["forearm"], _cur_armor))
 		FighterSprites.draw_limb_gear(ci, _cur_xf, "forearm", j[0], j[1], _cur_armor, face)
 		return
 	_limb_ink(ci, [shoulder, j[0], j[1]], col, LIMB_W - 1.0, 3.5)
@@ -258,24 +266,87 @@ static func _limb_ink(ci: CanvasItem, pts: Array, col: Color, w: float, end_r: f
 
 
 ## Seçim ekranı için dik duran figür (kılıcı önde tutar).
+## Büyük çizildiğinden kontur ekranda ~1.5 piksele indirilir (kalın siyah kenar "kesik parça" gibi duruyordu).
+## Menü duruşları (kavim seçimi her boya kendi duruşunu verir):
+## [ön el, arka el, arka ayak, ön ayak, kılıç yönü]. 0 = teçhizat ekranındaki varsayılan duruş.
+const MENU_POSES := [
+	[Vector2(15, -4), Vector2(16, 0), Vector2(-13, 40), Vector2(12, 40), Vector2(0.56, -0.83)],   # 0 kılıç önde, yukarı
+	[Vector2(14, 4), Vector2(15, 2), Vector2(-15, 40), Vector2(14, 40), Vector2(0.55, 0.83)],    # 1 kılıç aşağıda, sakin bekleyiş
+	[Vector2(13, -2), Vector2(9, 1), Vector2(-17, 40), Vector2(15, 40), Vector2(0.42, -0.91)],  # 2 iki elle tutuş, geniş duruş
+	[Vector2(17, -10), Vector2(15, -3), Vector2(-18, 40), Vector2(16, 40), Vector2(0.94, -0.33)],  # 3 kılıç ileri uzanmış, saldırıya hazır
+	[Vector2(12, 0), Vector2(15, 3), Vector2(-11, 40), Vector2(10, 40), Vector2(0.17, -0.98)],   # 4 kılıç dik, selam
+]
+
+
 static func draw_figure(ci: CanvasItem, center: Vector2, scale_f: float, headgear: int, acc: Color, body_color: Color,
-		armor: int = 0, hilt: int = 0, sprite_id: String = "", helmet: int = -1) -> void:
+		armor: int = 0, hilt: int = 0, sprite_id: String = "", helmet: int = -1, pose_id: int = 0) -> void:
 	ci.draw_set_transform(center, 0.0, Vector2.ONE * scale_f)
+	FighterSprites.outline_mul = clampf(1.15 / (scale_f * VIS_SCALE), 0.1, 1.0)
+	var mp: Array = MENU_POSES[clampi(pose_id, 0, MENU_POSES.size() - 1)]
+	var hand: Vector2 = (mp[0] as Vector2) - Vector2(0, BODY_LIFT)
 	var pose := {
-		"face": 1.0, "foot_back": Vector2(-8, 40), "foot_front": Vector2(9, 40),
-		"hand_main": Vector2(15, -4 - BODY_LIFT), "hand_free": Vector2(-9, 5 - BODY_LIFT), "down": false,
+		"face": 1.0, "foot_back": mp[2], "foot_front": mp[3],
+		"hand_main": hand, "hand_free": (mp[1] as Vector2) - Vector2(0, BODY_LIFT), "down": false,
 		"xf": Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center),
 	}
-	# Kılıç (çizim): elden yukarı-öne.
-	var grip := Vector2(15, -4 - BODY_LIFT)
+	# Kılıç, boyalı yumruğun içinden geçer: yumruk ön kol resminin ucunda, el noktasının biraz ötesindedir.
+	var j: Array[Vector2] = ik(Vector2(SHOULDER_X, SHOULDER_Y), hand, ARM_LEN, ARM_LEN, Vector2(0.2, 1.0))
+	var grip: Vector2 = hand + (hand - j[0]).normalized() * ARM_LEN * 0.16
+	var sd: Vector2 = (mp[4] as Vector2).normalized()
 	ci.draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * scale_f, 0.0, center) * vis_xf())
-	ci.draw_line(grip, grip + Vector2(30, -44), Color(0.85, 0.87, 0.92), 4.0)
-	var guard_col := Color(0.8, 0.65, 0.3) if hilt != 2 else Color(0.6, 0.6, 0.66)
-	ci.draw_line(grip + Vector2(-5, 3) * (1.4 if hilt == 2 else 1.0), grip + Vector2(5, -3) * (1.4 if hilt == 2 else 1.0), guard_col, 4.0)
-	if hilt == 2:
-		ci.draw_circle(grip + Vector2(-4, 6), 4.0, Color(0.55, 0.55, 0.6))
-	elif hilt == 1:
-		ci.draw_line(grip, grip + Vector2(-4, 6), Color(0.35, 0.55, 0.45), 3.0)
+	draw_menu_sword(ci, grip + sd * 3.2, sd, 48.0, hilt)
 	draw_fighter(ci, pose, {"body_color": body_color, "accent": acc, "headgear": headgear, "armor": armor,
 		"sprite_id": sprite_id, "helmet": helmet})
+	FighterSprites.outline_mul = 1.0
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Menüdeki kılıç: çelik ağız (iki yüzü farklı ışık alan, ortada oluk), altın balçak, deri sapı, topuz.
+static func draw_menu_sword(ci: CanvasItem, grip: Vector2, dir_in: Vector2, length: float, hilt: int) -> void:
+	if _SwordPaint.draw(ci, hilt, grip, dir_in, length, 1.2):
+		return
+	var dir: Vector2 = dir_in.normalized()
+	var n := Vector2(-dir.y, dir.x)
+	var base: Vector2 = grip + dir * 3.0
+	var tip: Vector2 = grip + dir * length
+	var shoulder: Vector2 = grip + dir * (length - 7.0)
+	var hw := 2.3
+	var ink := Color(0.06, 0.05, 0.05, 0.9)
+	# Kontur.
+	ci.draw_colored_polygon(PackedVector2Array([base + n * (hw + 0.6), shoulder + n * (hw * 0.8 + 0.6), tip + dir * 0.8,
+		shoulder - n * (hw * 0.8 + 0.6), base - n * (hw + 0.6)]), ink)
+	# Işık alan yüz ve gölgedeki yüz.
+	var lit_a := Color(0.93, 0.95, 0.98)
+	var lit_b := Color(0.62, 0.66, 0.72)
+	var dark_a := Color(0.5, 0.53, 0.58)
+	var dark_b := Color(0.26, 0.28, 0.32)
+	ci.draw_polygon(PackedVector2Array([base + n * hw, shoulder + n * hw * 0.8, tip, base]),
+		PackedColorArray([lit_b, lit_a, lit_a, lit_b]))
+	ci.draw_polygon(PackedVector2Array([base, tip, shoulder - n * hw * 0.8, base - n * hw]),
+		PackedColorArray([dark_b, dark_a, dark_a, dark_b]))
+	# Yumuşak (kenar yumuşatmalı) kontur: çokgen kenarları tırtıklı görünmesin.
+	ci.draw_polyline(PackedVector2Array([base + n * hw, shoulder + n * hw * 0.8, tip, shoulder - n * hw * 0.8, base - n * hw]),
+		Color(0.08, 0.08, 0.1, 0.9), 0.5, true)
+	# Oluk ve keskin kenar parıltısı.
+	ci.draw_line(base + dir * 2.0, shoulder - dir * 4.0, Color(0.2, 0.22, 0.26, 0.8), 0.7)
+	ci.draw_line(base + n * hw * 0.95 + dir * 2.0, shoulder + n * hw * 0.8, Color(1, 1, 1, 0.55), 0.45)
+	# Balçak.
+	var gold := Color(0.86, 0.66, 0.28) if hilt != 2 else Color(0.62, 0.63, 0.68)
+	var gold_dark := gold.darkened(0.45)
+	var gw: float = 4.6 if hilt == 2 else (3.4 if hilt == 1 else 3.9)
+	ci.draw_line(grip + n * (gw + 0.6), grip - n * (gw + 0.6), ink, 3.6, true)
+	ci.draw_line(grip + n * gw, grip - n * gw, gold_dark, 2.6, true)
+	ci.draw_line(grip + n * gw + dir * 0.5, grip - n * gw + dir * 0.5, gold, 1.3, true)
+	ci.draw_circle(grip + n * gw, 1.5, gold)
+	ci.draw_circle(grip - n * gw, 1.5, gold)
+	# Sap (deri sargı) ve topuz.
+	var grip_end: Vector2 = grip - dir * 9.0
+	var wrap := Color(0.36, 0.22, 0.12) if hilt != 1 else Color(0.22, 0.42, 0.36)
+	ci.draw_line(grip - dir * 0.8, grip_end, ink, 3.6, true)
+	ci.draw_line(grip - dir * 0.8, grip_end, wrap, 2.4, true)
+	for i in 4:
+		var q: Vector2 = grip - dir * (2.0 + i * 2.0)
+		ci.draw_line(q + n * 1.2, q - n * 1.2 - dir * 0.8, wrap.darkened(0.4), 0.6)
+	ci.draw_circle(grip_end - dir * 1.2, 2.6 if hilt == 2 else 2.0, ink)
+	ci.draw_circle(grip_end - dir * 1.2, 2.0 if hilt == 2 else 1.5, gold)
+	ci.draw_circle(grip_end - dir * 1.6 + n * 0.5, 0.6, Color(1, 0.95, 0.8, 0.8))

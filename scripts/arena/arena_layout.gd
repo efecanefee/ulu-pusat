@@ -328,9 +328,77 @@ class PlatformVisual extends Node2D:
 			fy = float(layout.get("_surface_y"))
 		return fy - global_position.y
 
+	# Boyalı düzenek resimleri (2.1, assets/arena/props). Yoksa aşağıdaki kod çizimi kullanılır.
+	const PROPS := {"stone": "gokturk_tas", "cart": "hun_araba", "lantern": "uygur_fener", "raft": "pecenek_sal",
+		"rock": "karluk_kaya", "arch": "selcuklu_kemer", "balcony": "selcuklu_balkon", "balbal": "balbal"}
+	const PROP_TINT := Color(0.9, 0.88, 0.86)
+	static var _tex: Dictionary = {}
+
+	static func _prop_tex(k: String) -> Texture2D:
+		if not PROPS.has(k):
+			return null
+		if not _tex.has(k):
+			var p: String = "res://assets/arena/props/%s.png" % PROPS[k]
+			_tex[k] = load(p) if ResourceLoader.exists(p) else null
+		return _tex[k]
+
+	## Resmi genişliği dw olacak şekilde, resmin y_anchor oranındaki satırı y'ye gelecek biçimde çizer.
+	## band = [a, b]: resmin bu dikey aralığı (sütun/ayak) zemine kadar uzatılır (bottom_y), alt kısım zemine oturur.
+	## crop_top: resmin bu oranın üstü çizilmez. ysc: dikey ölçek çarpanı.
+	func _paint(t: Texture2D, dw: float, y: float, y_anchor: float, band: Array = [], bottom_y: float = 0.0,
+			crop_top: float = 0.0, ysc: float = 1.0, dx: float = 0.0, tint: Color = PROP_TINT) -> void:
+		var tw: float = t.get_width()
+		var th: float = t.get_height()
+		var s: float = dw / tw
+		var sy: float = s * ysc
+		var top: float = y - (y_anchor - crop_top) * th * sy
+		var x0: float = -dw * 0.5 + dx
+		if band.is_empty():
+			draw_texture_rect_region(t, Rect2(x0, top, dw, (1.0 - crop_top) * th * sy),
+				Rect2(0, crop_top * th, tw, (1.0 - crop_top) * th), tint)
+			return
+		var a: float = band[0]
+		var b: float = band[1]
+		var h_top: float = (a - crop_top) * th * sy
+		var h_bot: float = (1.0 - b) * th * sy
+		draw_texture_rect_region(t, Rect2(x0, top, dw, h_top), Rect2(0, crop_top * th, tw, (a - crop_top) * th), tint)
+		var mid_h: float = maxf(bottom_y - h_bot - (top + h_top), 4.0)
+		draw_texture_rect_region(t, Rect2(x0, top + h_top, dw, mid_h), Rect2(0, a * th, tw, (b - a) * th), tint)
+		draw_texture_rect_region(t, Rect2(x0, top + h_top + mid_h, dw, h_bot), Rect2(0, b * th, tw, (1.0 - b) * th), tint)
+
+	func _draw_painted(t: Texture2D, w: float, now: float) -> void:
+		match kind:
+			"stone":
+				_paint(t, w * 1.04, -13.0, 0.03, [0.42, 0.9], _floor_local() + 4.0)
+			"arch":
+				_paint(t, w * 1.03, -13.0, 0.01, [0.58, 0.95], _floor_local() + 4.0)
+			"balcony":
+				_paint(t, w * 1.06, -13.0, 0.01, [0.42, 0.95], _floor_local() + 4.0)
+			"cart":
+				_paint(t, w * 1.06, -13.0, 0.07)
+			"raft":
+				_paint(t, w * 1.1, -14.0 + sin(now * 2.1) * 1.5, 0.03)
+			"rock":
+				_paint(t, w * 1.12, -14.0, 0.02, [], 0.0, 0.0, 0.72)
+			"lantern":
+				var top: float = -global_position.y + 20.0
+				for sx in [-w * 0.45, w * 0.45]:
+					draw_line(Vector2(sx, -10), Vector2(sx, top), ArenaPaint.INK, 4.0)
+					draw_line(Vector2(sx, -10), Vector2(sx, top), Color(0.62, 0.48, 0.3), 2.0)
+				var flick: float = 0.85 + 0.15 * sin(now * 7.7)
+				for i in 3:
+					draw_circle(Vector2((-0.33 + 0.33 * i) * w, 46), 40.0, Color(1.0, 0.55, 0.2, 0.1 * flick))
+				_paint(t, w * 1.12, -13.0, 0.41, [], 0.0, 0.39)
+			"balbal":
+				_paint(t, 66.0, -100.0, 0.0, [], 0.0, 0.0, 0.856)  # -100..82: heykelin başı da basılabilir tepeye denk gelir
+
 	func _draw() -> void:
 		var w: float = width
 		var now: float = Time.get_ticks_msec() / 1000.0
+		var pt: Texture2D = _prop_tex(kind)
+		if pt:
+			_draw_painted(pt, w, now)
+			return
 		match kind:
 			"stone":
 				# Göktürk yazıt taşı: yere dikili koyu taş ayak + üstte oyma yazıtlı taş tabla.

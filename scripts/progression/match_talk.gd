@@ -75,13 +75,58 @@ const ONCU := {
 }
 
 
+## Yedi boyun atışma sözleri (Efecan onaylı, 2026-12-30): data/story/atisma.json. Sözler yalnız bu dosyada;
+## değiştirmek için JSON'u düzenle (İngilizceleri data/lang/en.txt'te, aynı Türkçe satır = anahtar).
+## JSON: boylar[].once {r1,k1,r2,k2} maç öncesi; ic {vurdun1/2, vurdu1/2, sen_onde, o_onde, raunt_sen, raunt_o,
+## tekrar, evre2}; kazaninca / kaybedince (rakip söyler); oncu [{rakip, kayra}] öncülerin maç öncesi.
+const ATISMA_PATH := "res://data/story/atisma.json"
+static var _atisma: Dictionary = {}
+
+
+static func _boy(tribe_id: String) -> Dictionary:
+	if _atisma.is_empty():
+		var txt := FileAccess.get_file_as_string(ATISMA_PATH)
+		var d: Variant = JSON.parse_string(txt) if txt != "" else null
+		_atisma = {"_": true}
+		if d is Dictionary:
+			for b in (d as Dictionary).get("boylar", []):
+				if b is Dictionary:
+					_atisma[str(b.get("id", ""))] = b
+	return _atisma.get(tribe_id, {})
+
+
 ## Maçın konuşmaları. kind: "oncu", "champion", "final". seed: öncü adı (aynı öncü hep aynı sözü söylesin).
+## Dönen anahtarlar: pre [[taraf, söz]...] (taraf "enemy" | "kayra"), hit_given / hit_taken (dizi),
+## you_ahead, they_ahead, round_win / round_lose (rakip kazanınca / kaybedince), read, rage, win, lose.
 static func lines_for(kind: String, tribe_id: String, seed: String) -> Dictionary:
 	if kind == "final":
 		return CHAMPIONS["final"]
+	var b: Dictionary = _boy(tribe_id)
+	if b.is_empty():
+		# Atışma dosyası yoksa eski sözler.
+		if kind == "champion":
+			return CHAMPIONS.get(tribe_id, {})
+		var pool: Array = ONCU.get(tribe_id, [])
+		return {} if pool.is_empty() else {"start": pool[absi(seed.hash()) % pool.size()]}
+	var ic: Dictionary = b.get("ic", {})
+	var out := {
+		"hit_given": [ic.get("vurdun1", ""), ic.get("vurdun2", "")],
+		"hit_taken": [ic.get("vurdu1", ""), ic.get("vurdu2", "")],
+		"you_ahead": ic.get("sen_onde", ""), "they_ahead": ic.get("o_onde", ""),
+		"round_lose": ic.get("raunt_sen", ""), "round_win": ic.get("raunt_o", ""),
+		"read": ic.get("tekrar", ""), "rage": ic.get("evre2", ""),
+	}
 	if kind == "champion":
-		return CHAMPIONS.get(tribe_id, {})
-	var pool: Array = ONCU.get(tribe_id, [])
-	if pool.is_empty():
-		return {}
-	return {"start": pool[absi(seed.hash()) % pool.size()]}
+		var o: Dictionary = b.get("once", {})
+		out["pre"] = [["enemy", o.get("r1", "")], ["kayra", o.get("k1", "")], ["enemy", o.get("r2", "")], ["kayra", o.get("k2", "")]]
+		out["lose"] = b.get("kazaninca", "")
+		out["win"] = b.get("kaybedince", "")
+	else:
+		var pairs: Array = b.get("oncu", [])
+		if not pairs.is_empty():
+			var pr: Dictionary = pairs[absi(seed.hash()) % pairs.size()]
+			out["pre"] = [["enemy", pr.get("rakip", "")], ["kayra", pr.get("kayra", "")]]
+	for k in out.keys():
+		if out[k] is String and out[k] == "":
+			out.erase(k)
+	return out

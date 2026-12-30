@@ -13,9 +13,10 @@ const REBINDABLE := [
 	["move_left", "Sola git", "Move left"],
 	["move_right", "Sağa git", "Move right"],
 	["jump", "Zıpla", "Jump"],
-	["dive", "Dalış (havada)", "Dive (in air)"],
+	["dive", "Kaçış (yerde) / Dalış (havada)", "Dodge (ground) / Dive (air)"],
 	["swing", "Savur (basılı: güç topla)", "Swing (hold: charge)"],
 	["guard", "Savun", "Guard"],
+	["tribe_move", "Boy hareketi", "Tribe move"],
 ]
 ## Türkçe seçiliyken tuş adları da Türkçe görünsün.
 const KEY_NAMES_TR := {"Space": "Boşluk", "Shift": "Shift", "Ctrl": "Ctrl", "Enter": "Enter", "Escape": "Esc",
@@ -54,6 +55,7 @@ func _ready() -> void:
 	load_settings()
 	_load_translations()
 	apply_all()
+	preload("res://scripts/ui/ui_style.gd").apply_theme()
 	if "--3d-test" in OS.get_cmdline_user_args():      # kendi kendine deneme ve akıcılık ölçümü
 		add_child((load("res://scripts/world/ride_check.gd") as GDScript).new())
 
@@ -228,6 +230,7 @@ func _ensure_gamepad() -> void:
 	_add_joy_button("dive", JOY_BUTTON_B)
 	_add_joy_button("swing", JOY_BUTTON_X)
 	_add_joy_button("guard", JOY_BUTTON_RIGHT_SHOULDER)
+	_add_joy_button("tribe_move", JOY_BUTTON_Y)
 	_add_joy_axis("guard", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_add_joy_axis("swing", JOY_AXIS_TRIGGER_RIGHT, 1.0)
 

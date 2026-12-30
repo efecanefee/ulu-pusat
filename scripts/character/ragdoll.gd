@@ -48,8 +48,8 @@ func _build() -> void:
 			arm_up = Color(0.66, 0.65, 0.63)
 			arm_low = Color(0.56, 0.55, 0.54)
 			leg_up = Color(0.6, 0.59, 0.57)
-	_make_limb("arm_l", Vector2(-6, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
-	_make_limb("arm_r", Vector2(6, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
+	_make_limb("arm_l", Vector2(-FighterArt.SHOULDER_X, FighterArt.SHOULDER_Y), -1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
+	_make_limb("arm_r", Vector2(FighterArt.SHOULDER_X, FighterArt.SHOULDER_Y), 1.0, "arm", FighterArt.ARM_LEN, 6.0, 5.0, 0.8, 0.6, arm_up, skin, 3.5, arm_low)
 	_make_limb("leg_l", Vector2(-4, FighterArt.HIP_Y), -1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
 	_make_limb("leg_r", Vector2(4, FighterArt.HIP_Y), 1.0, "leg", FighterArt.LEG_LEN, 7.0, 6.0, 1.2, 1.0, leg_up, boot, 4.5, cloth)
 	apply_sprites(String(fighter.call("get_sprite_id")))
@@ -212,9 +212,33 @@ func _physics_process(delta: float) -> void:
 		upper.set("muscle", muscle)
 		lower.set("muscle", muscle)
 		# Öndeki kol/bacak gövdenin önünde, arkadaki arkasında ve daha koyu çizilir.
-		var z: int = 1 if front else -1
+		# Parçalar top_level: z sırası savaşçıdan miras kalmaz, savaşçının z'sine göre mutlak verilir.
+		var z: int = fighter.z_index + (1 if front else -1)
+		# Bacaklar gövdenin arkasında (öndeki az arkada): bel, kemer ve etek uyluğun üstünde görünsün.
+		if String(L["kind"]) == "leg":
+			z = fighter.z_index - (1 if front else 2)
+		upper.z_as_relative = false
+		lower.z_as_relative = false
 		upper.z_index = z
 		lower.z_index = z
+		# Kılıç kolu yalnızca çizimde kabzaya kadar uzanır: omuzdan kabzaya, gerekirse biraz uzatılmış
+		# bir IK zinciri çizilir (fizik parçaları ve isabet alanları olduğu gibi kalır). Bacağın da önünde.
+		if key == "arm_front" and not fighter.call("is_down"):
+			upper.z_index = z + 1
+			lower.z_index = z + 1
+			var to_grip: Vector2 = target - root
+			var hand: Vector2 = target - to_grip.normalized() * seg_len * 0.16
+			var need: float = (hand - root).length() / (2.0 * seg_len)
+			var s_len: float = seg_len * clampf(need * 1.04, 1.0, 1.8)
+			var jv: Array[Vector2] = FighterArt.ik(root, hand, s_len, s_len, bend)
+			# Noktalar savaşçının yerel uzayında; parça çizerken kendi uzayına çevirir (titremesin).
+			upper.set("draw_from", root)
+			upper.set("draw_tip", jv[0])
+			lower.set("draw_from", jv[0])
+			lower.set("draw_tip", jv[1])
+		else:
+			upper.set("draw_tip", Vector2.ZERO)
+			lower.set("draw_tip", Vector2.ZERO)
 		var shade: float = 1.0 if front else 0.75
 		upper.modulate = Color(shade, shade, shade)
 		lower.modulate = Color(shade, shade, shade)

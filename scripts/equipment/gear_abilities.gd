@@ -8,7 +8,7 @@ extends Node2D
 ##   quick_chain   Uygur hafif kabzası: puan alınca kısa süre savuruşlar hazırlıksız ve hızlı.
 ##   guard_breaker Karluk ağır kabzası: yarı dolu vuruş bile savunmayı kırar ve kırmak 1 puan.
 ##   wolf_howl     Göktürk kurt miğferi: güçlü vuruştan sonra uluma, birkaç saniye daha güçlü ve hızlı.
-##   fearless      Kıpçak maskeli miğferi: vurulunca kollar gevşemez, daha az savrulur.
+##   fearless      Kıpçak sivri miğferi: vurulunca kollar gevşemez, daha az savrulur.
 ##   falcon_dive   Selçuklu çakır miğferi: havadayken (yere basmadan) yapılan vuruş +1 puan.
 
 const NAMES := {
@@ -22,22 +22,22 @@ const NAMES := {
 }
 const TEXTS := {
 	"double_jump": "Havada W'ye bir kez daha basınca ikinci kez sıçrarsın.",
-	"scale_shield": "Pullar puanlık bir vuruşu yutar. 10 saniyede yeniden dolar.",
-	"quick_chain": "Puan aldıktan sonra 1,5 saniye savuruşların hazırlıksız ve hızlıdır.",
-	"guard_breaker": "Yarı dolu güçlü vuruş da savunmayı kırar; kırmak 1 puan getirir.",
-	"wolf_howl": "Güçlü vuruştan sonra ulursun: 4 saniye daha sert vurur, daha hızlı koşarsın.",
-	"fearless": "Vurulunca kolların gevşemez ve yarı yarıya az savrulursun.",
+	"scale_shield": "Pullar puanlık bir vuruşu yutar. 7 saniyede yeniden dolar.",
+	"quick_chain": "Puan aldıktan sonra 2,5 saniye savuruşların hazırlıksız ve hızlıdır.",
+	"guard_breaker": "Üçte bir dolu güçlü vuruş da savunmayı kırar; kırmak 1 puan getirir.",
+	"wolf_howl": "Güçlü vuruştan sonra ulursun: 6 saniye daha sert vurur, daha hızlı koşarsın.",
+	"fearless": "Vurulunca kolların gevşemez ve çok daha az savrulursun.",
 	"falcon_dive": "Havadayken (ayakların yere değmeden) vurursan 1 puan fazla alırsın.",
 }
 
-const AIR_JUMP_SPEED := 640.0
-const SHIELD_RECHARGE := 10.0
-const CHAIN_TIME := 1.5
-const BREAK_CHARGE := 0.5
-const HOWL_TIME := 4.0
-const HOWL_POWER := 1.45
-const HOWL_SPEED := 1.18
-const FEARLESS_KNOCKBACK := 0.55
+const AIR_JUMP_SPEED := 760.0
+const SHIELD_RECHARGE := 7.0
+const CHAIN_TIME := 2.5
+const BREAK_CHARGE := 0.35
+const HOWL_TIME := 6.0
+const HOWL_POWER := 1.6
+const HOWL_SPEED := 1.25
+const FEARLESS_KNOCKBACK := 0.4
 
 var abilities: Array[String] = []
 var fighter: Node2D
@@ -124,6 +124,7 @@ func try_air_jump() -> bool:
 	if rb:
 		rb.linear_velocity.y = minf(rb.linear_velocity.y, 0.0) - AIR_JUMP_SPEED
 	_flash = 0.6
+	_show("AKINCI SIÇRAYIŞI", 0.7)
 	return true
 
 
@@ -134,7 +135,7 @@ func allows_limp() -> bool:
 
 ## Uygur kabzası: hazırlık ve vuruş süresi çarpanı.
 func swing_time_mult() -> float:
-	return 0.55 if _chain_left > 0.0 else 1.0
+	return 0.5 if _chain_left > 0.0 else 1.0
 
 
 # ---------------------------------------------------------------- dövüş sisteminin sorduğu
@@ -173,6 +174,7 @@ func break_scores() -> bool:
 func on_scored(strong: bool) -> void:
 	if has_ability("quick_chain"):
 		_chain_left = CHAIN_TIME
+		_show("ÇİFTE VURUŞ!", 0.9)
 	if has_ability("wolf_howl") and strong and _howl_left <= 0.0:
 		_start_howl()
 
@@ -235,6 +237,6 @@ func _draw() -> void:
 		var font: Font = ThemeDB.fallback_font
 		var a2: float = clampf(_popup_left * 2.0, 0.0, 1.0)
 		var y: float = -150.0 - (1.0 - a2) * 20.0
-		var w: float = font.get_string_size(_popup, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string_outline(font, Vector2(-w * 0.5, y), _popup, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, a2))
-		draw_string(font, Vector2(-w * 0.5, y), _popup, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.85, 0.45, a2))
+		var w: float = font.get_string_size(_popup, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		draw_string_outline(font, Vector2(-w * 0.5, y), _popup, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 7, Color(0, 0, 0, a2))
+		draw_string(font, Vector2(-w * 0.5, y), _popup, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1.0, 0.85, 0.45, a2))

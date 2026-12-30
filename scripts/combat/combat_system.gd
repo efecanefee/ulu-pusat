@@ -67,8 +67,37 @@ func _ready() -> void:
 	_register_all.call_deferred()
 
 
+## Savunma dengesi (yalnız puanlı maçta): denge çubuğu savunmada erir, bitince savunma kırılır.
+## Tam zamanında savuşturma, saldıranın dengesini bozar. Hepsi buradan ayarlanır.
+const GUARD_DRAIN := 12.0          # savunmada saniyede (100'lük çubuk: ~8 sn kesintisiz savunma)
+const GUARD_REGEN := 30.0          # savunma bırakılınca saniyede
+const GUARD_BLOCK_COST := 14.0     # karşılanan her vuruş
+const GUARD_BLOCK_COST_CHARGED := 30.0
+const PARRY_POISE_DAMAGE := 40.0   # savuşturulan saldırganın dengesinden
+const PARRY_BROKEN_STUN := 1.6     # dengesi biten saldırgan bu kadar sersem kalır
+@export var guard_drain_enabled: bool = true
+
+
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if not guard_drain_enabled or uses_poise():
+		return
+	# Savunmada beklerken denge bitti: savunma kırılır.
+	for f in _fighters:
+		if is_instance_valid(f) and _is_guarding(f) and float(f.get("poise")) <= 0.0:
+			_break_by_poise(f)
+
+
+func _break_by_poise(f: Node2D) -> void:
+	if f.has_method("break_guard"):
+		f.call("break_guard")
+	guard_event.emit("break", f, f, f.global_position + Vector2(0, -60))
+
+
+func _drain(f: Object, amount: float) -> void:
+	if not guard_drain_enabled or uses_poise() or f == null:
+		return
+	f.set("poise", maxf(float(f.get("poise")) - amount, 0.0))
 
 
 func _register_all() -> void:
@@ -77,6 +106,10 @@ func _register_all() -> void:
 
 
 func register_fighter(f: Node2D) -> void:
+	if guard_drain_enabled and not uses_poise():
+		f.set("guard_drain_enabled", true)
+		f.set("guard_drain", GUARD_DRAIN)
+		f.set("guard_regen", GUARD_REGEN)
 	if f == null or f in _fighters:
 		return
 	_fighters.append(f)
@@ -120,7 +153,14 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 			clash.emit(point, speed)
 			# Kılıç, savunan rakibin kılıcına geldi: blok.
 			if owner is Node2D and owner in _fighters and owner != attacker and not is_match_over():
-				if _is_guarding(owner):
+				var otm: Object = _tm(owner)
+				var atm: Object = _tm(attacker)
+				if otm and otm.call("try_counter", attacker):
+					guard_event.emit("parry", attacker, owner, point)
+				elif atm and atm.call("try_counter", owner):
+					# Çarpışmayı karşılama duruşundaki taraf bildirdi: savuran rakip yine sersemler.
+					guard_event.emit("parry", owner, attacker, point)
+				elif _is_guarding(owner):
 					_on_guarded(attacker, owner, point, speed)
 		return
 	if is_match_over():
@@ -139,12 +179,31 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 			ch = (sw as Object).call("get_strike_charge")
 		if target.get_meta("power").call("on_counter_hit", attacker, ch, point):
 			return
+	# Alçak kaçış: savuruşun altından geçti, vuruş sayılmaz.
+	if target.has_method("is_low_dodging") and target.call("is_low_dodging"):
+		if target.call("on_dodged"):
+			guard_event.emit("dodge", attacker, target, point)
+		return
+	# Boy hareketi: Uygur Yan Kayış'ta vurulmaz, Karluk Kalkan Karşılığı saldıranı sersemletir.
+	var ttm: Object = _tm(target)
+	if ttm:
+		if ttm.call("is_evading"):
+			return
+		# Atılış hareketleri, rakibin boşta uzattığı kılıca koşarak puan vermez (savuruş ya da savunma gerekir).
+		if ttm.call("dash_armor"):
+			var asw: Variant = attacker.get("sword")
+			if asw is Object and asw != null and (asw as Object).has_method("is_swinging") and not (asw as Object).call("is_swinging"):
+				return
+		if ttm.call("try_counter", attacker):
+			guard_event.emit("parry", attacker, target, point)
+			return
 
 	# Hasarsız sürtünme bekleme süresini harcamasın: hemen ardından gelen gerçek vuruş sayılsın.
 	if damage_for_speed(speed) <= 0.0 and not _is_guarding(target):
 		return
 	var key: String = "%d:%d" % [attacker.get_instance_id(), target.get_instance_id()]
-	if _clock - float(_last_pair_hit.get(key, -10.0)) < pair_cooldown:
+	var ptm: Object = _tm(attacker)
+	if _clock - float(_last_pair_hit.get(key, -10.0)) < pair_cooldown and not (ptm and ptm.call("combo_active") and _clock - float(_last_pair_hit.get(key, -10.0)) > 0.2):
 		return
 	_last_pair_hit[key] = _clock
 
@@ -166,18 +225,24 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	if score_mode == ScoreMode.CLEAN_HITS:
 		if guarded or speed < clean_hit_min_speed:
 			return  # Savunmaya gelen ya da sürtme sayılacak kadar yavaş vuruş puan getirmez.
+		# Yalnızca savrulan kılıç puan alır. Duran kılıca (ör. savunmada tutulan) koşarak çarpan
+		# rakip itilir ama puan vermez (Efecan 2026-12-29: "sadece sağ tıkla herkesi yenebiliyoruz").
+		if not _is_striking(attacker):
+			return
 		# Ulu Zırh (final): hafif vuruş zırhta seker, puan getirmez.
 		if target.has_meta("ulu_zirh") and not _pierces_armor(attacker, target, speed):
 			guard_event.emit("armor", attacker, target, point)
 			return
 		var aid: int = attacker.get_instance_id()
-		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown:
+		var atm: Object = _tm(attacker)
+		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown and not (atm and atm.call("combo_active")):
 			return
 		_last_point[aid] = _clock
 		# Teçhizat: Hun pullu zırhı puanlık vuruşu yutabilir.
 		var tg: Object = _gear(target)
 		if tg and tg.call("absorb_point"):
-			guard_event.emit("armor", attacker, target, point)
+			# Teçhizatın pulları (Ulu Zırh değil: o yalnız finalde, Kara Tolun'da).
+			guard_event.emit("scales", attacker, target, point)
 			return
 		var strong: bool = speed >= strong_hit_speed
 		var pts: int = strong_hit_points if strong else 1
@@ -219,6 +284,11 @@ func _is_guarding(f: Object) -> bool:
 func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: float) -> void:
 	if speed < min_damage_speed:
 		return
+	# Hazırlıktaki / güç biriktiren kılıç savunmaya değerse blok sayılmaz (saldırı kilitlenmez).
+	var asw: Variant = attacker.get("sword")
+	if asw is Object and asw != null and (asw as Object).has_method("is_striking") \
+			and not (asw as Object).call("is_striking") and not (asw as Object).call("is_special_swing"):
+		return
 	var key: String = "%d:%d" % [attacker.get_instance_id(), defender.get_instance_id()]
 	if _clock - float(_last_guard_event.get(key, -10.0)) < pair_cooldown:
 		return
@@ -245,18 +315,40 @@ func _on_guarded(attacker: Node2D, defender: Node2D, point: Vector2, speed: floa
 	elif defender.has_method("in_parry_window") and defender.call("in_parry_window"):
 		if attacker.has_method("stun"):
 			attacker.call("stun")
+		# Tam zamanında savuşturma saldıranın dengesini bozar; biterse daha uzun sersemler.
+		_drain(attacker, PARRY_POISE_DAMAGE)
+		if guard_drain_enabled and not uses_poise() and float(attacker.get("poise")) <= 0.0 and attacker.has_method("stun"):
+			attacker.call("stun", PARRY_BROKEN_STUN)
+			attacker.set("poise", 35.0)
 		# Saldıranın kılıcı geri savrulur.
 		if sword is RigidBody2D:
 			var away: Vector2 = ((sword as RigidBody2D).global_position - defender.global_position).normalized()
 			(sword as RigidBody2D).call_deferred("apply_central_impulse", away * 900.0 * (sword as RigidBody2D).mass)
 		guard_event.emit("parry", attacker, defender, point)
 		if rule == "parry_point" and not is_match_over():
-			rule_bonus.emit(defender, "Bilge töresi: parry +1")
+			rule_bonus.emit(defender, "Bilge töresi: savuşturma +1")
 			_add_points(defender, attacker, 1, false)
 	else:
+		_drain(defender, GUARD_BLOCK_COST_CHARGED if charge > 0.5 else GUARD_BLOCK_COST)
 		if attacker.has_method("lock_attack"):
 			attacker.call("lock_attack")
+		var gtm: Object = _tm(attacker)
+		if gtm:
+			gtm.call("on_guarded")
 		guard_event.emit("block", attacker, defender, point)
+
+
+## Saldıran gerçekten vuruyor mu: kılıcı savruluyor / az önce vurdu ya da boy hareketi sürüyor.
+func _is_striking(attacker: Object) -> bool:
+	var tm: Object = _tm(attacker)
+	if tm and tm.call("is_active"):
+		return true
+	var sw: Variant = attacker.get("sword")
+	if not (sw is Object) or sw == null:
+		return true
+	if not (sw as Object).has_method("is_swinging_or_just_struck"):
+		return true
+	return bool((sw as Object).call("is_swinging_or_just_struck", 8))
 
 
 func uses_poise() -> bool:
@@ -296,6 +388,13 @@ func end_by_time() -> bool:
 	winner = a if get_score(a) > get_score(b) else b
 	match_over.emit(winner)
 	return true
+
+
+## Savaşçının boy hareketi (tribe_move.gd) ya da null.
+func _tm(f: Object) -> Object:
+	if f != null and f.has_meta("tribe_move"):
+		return f.get_meta("tribe_move")
+	return null
 
 
 ## Savaşçının teçhizat yetenekleri (gear_abilities.gd) ya da null.

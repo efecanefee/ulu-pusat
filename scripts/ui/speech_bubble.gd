@@ -63,7 +63,7 @@ func _process(_delta: float) -> void:
 		return
 	_left -= dt
 	if fighter and is_instance_valid(fighter):
-		global_position = fighter.global_position + Vector2(0, -200)
+		global_position = fighter.global_position + Vector2(0, -228)  # ad etiketi ve "!" uyarısıyla arada boşluk kalsın
 	queue_redraw()
 
 

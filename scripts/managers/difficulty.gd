@@ -6,25 +6,28 @@ const NAMES := ["Kolay", "Normal", "Zor"]
 const DEFAULT := 1
 
 ## Destan'da yapay zekâ seviyesine eklenen pay (0 = ilk öncü, 1 = son şampiyon).
-const CAMPAIGN_AI_OFFSET := [-0.15, 0.4, 0.85]
+const CAMPAIGN_AI_OFFSET := [-0.15, 0.55, 0.85]
 ## Serbest maçta yapay zekâ seviyesi.
-const FREE_AI_LEVEL := [0.2, 0.8, 1.3]
+const FREE_AI_LEVEL := [0.2, 0.95, 1.3]
 ## Oyuncunun savuruşu rakibe ne kadar yönelir (1 = tam kilit, 0 = yalnızca baktığı yöne).
-const SWING_ASSIST := [1.0, 0.55, 0.3]
+const SWING_ASSIST := [1.0, 0.5, 0.3]
 ## Savuruş başında rakibe doğru atılma: menzil (px) ve hız.
-const LUNGE_RANGE := [340.0, 190.0, 110.0]
+const LUNGE_RANGE := [340.0, 170.0, 110.0]
 const LUNGE_SPEED := [320.0, 240.0, 180.0]
 ## Savuruş hazırlığında rakip yön değiştirirse kılıç da dönsün mü (Kolay'da evet).
 const RETARGET := [true, false, false]
 ## Art arda savurma yorgunluğu: tuşa durmadan basınca hazırlık uzar (rakip görüp savunur). 0 = yok.
-const SPAM_FATIGUE := [0.0, 0.9, 1.5]
+const SPAM_FATIGUE := [0.0, 1.1, 1.5]
 ## Yapay zekânın savunma/karşılık şanslarına eklenen pay.
-const AI_DEFENSE_BONUS := [0.0, 0.08, 0.18]
+const AI_DEFENSE_BONUS := [0.0, 0.11, 0.18]
+## Rakibin, oyuncunun tekrar ettiği saldırıyı öğrenme hızı (enemy_ai.gd okuma). 0 = öğrenmez.
+const LEARN_RATE := [0.4, 1.0, 1.3]
 
 
 ## Yapay zekâ ayarlarına zorluğun savunma payını ekler.
 static func boost_ai(s: Dictionary) -> Dictionary:
 	var b: float = float(AI_DEFENSE_BONUS[level()])
+	s["learn_rate"] = float(LEARN_RATE[level()])
 	for k in ["block_chance", "parry_chance", "punish_chance", "counter_chance"]:
 		if s.has(k):
 			s[k] = clampf(float(s[k]) + b, 0.0, 0.9)
