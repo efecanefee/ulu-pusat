@@ -11,6 +11,7 @@ extends RefCounted
 ## Kullanım: const Campaign := preload("res://scripts/progression/campaign.gd")
 ## Öncü adları kurgudur (tarihî kişi değildir). Şampiyonlar hikâye taslağı §7.3'ten.
 
+const FriendStory := preload("res://scripts/progression/friend_story.gd")
 const Achievements := preload("res://scripts/progression/achievements.gd")
 const PROGRESS_PATH := "user://progress.cfg"
 const MAP_SCENE := "res://scenes/main/campaign_map.tscn"
@@ -64,10 +65,10 @@ const INFO := {
 		"arena": "Kervansaray avlusu", "oncu": ["Akkuş", "Doğan Er", "Sarıca"]},
 }
 
-## Turnuva sonrası hikâye sahnesi (story_data.gd anahtarı). 4. boydan sonra sahne yok.
+## Turnuva sonrası hikâye sahnesi (story_data.gd anahtarı). 5. boydan sonra yalnız sessiz yol vardır (konuşma yok).
 ## Kadın karakterler (uzun saç, sakalsız). Öncü adları kurgudur.
 const FEMALE_NAMES := ["Aybike", "Bilgesu", "Umay", "Künay"]
-const AFTER_TOURNAMENT_STORY := {0: "ara_1", 1: "ara_2", 2: "ara_3", 3: "ara_4", 5: "ara_5", 6: "ara_6"}
+const AFTER_TOURNAMENT_STORY := {0: "ara_1", 1: "ara_2", 2: "ara_3", 3: "ara_4", 4: "yol_5", 5: "ara_5", 6: "ara_6"}
 
 ## Sahneler arası geçici bilgi (statik: sahne değişince kaybolmaz).
 static var in_match: bool = false          # maç Destan'dan mı açıldı
@@ -248,6 +249,8 @@ static func record_win() -> Dictionary:
 		cfg.set_value("campaign", "m", m + 1)
 		cfg.save(PROGRESS_PATH)
 		_invalidate()
+		# Serhan ve arkadaşların maç arası kısa sahneleri.
+		res["story"] = FriendStory.between(t, m, tournament_order(str(cfg.get_value("campaign", "tribe", ""))))
 		return res
 	# Şampiyon yenildi: tamga + pusat.
 	var tribe_id: String = tournament_order(str(cfg.get_value("campaign", "tribe", "")))[t]
@@ -266,6 +269,8 @@ static func record_win() -> Dictionary:
 	res["champion"] = tribe_id
 	res["reward"] = reward
 	res["story"] = str(AFTER_TOURNAMENT_STORY.get(t, ""))
+	if res["story"] == "yol_5" and FriendStory.merge("yol_5", [], tournament_order()).is_empty():
+		res["story"] = ""  # İngilizcede arkadaş sahneleri henüz yok
 	if t + 1 >= TOURNAMENTS and res["story"] == "":
 		res["story"] = "ara_6"
 	return res

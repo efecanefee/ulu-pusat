@@ -18,6 +18,8 @@ const KEYS := {
 	"Kangar Alp": "kangar_alp", "Bitig Er": "bitig_er", "Kurtbay": "kurtbay", "Dağbars": "dagbars",
 	"Dagbars": "dagbars", "Aybike": "aybike", "Işbara Alp": "isbara_alp", "Isbara Alp": "isbara_alp",
 	"Ilgaz Bey": "ilgaz_bey",
+	"Serhan": "serhan", "Efehan": "efehan", "Sadık": "sadik", "Yağız": "yagiz", "Aziz": "aziz", "Emir": "emir",
+	"Çağan": "cagan",
 }
 ## Figma portresi yoksa kullanılacak boyalı baş (savaşçı resim seti). "player" = oyuncunun boyu.
 const FALLBACK := {
