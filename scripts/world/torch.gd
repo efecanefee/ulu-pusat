@@ -60,7 +60,7 @@ func follow(sk: Skeleton3D, me: Node3D) -> void:
 
 
 func _place(sk: Skeleton3D, me: Node3D) -> void:
-	if get_parent() != me:
+	if get_parent() != me or not is_inside_tree() or not sk.is_inside_tree():
 		return
 	var t: Transform3D = me.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone("wrist_R"))
 	var rest: Vector3 = sk.get_bone_global_rest(sk.find_bone("wrist_R")).origin - sk.get_bone_global_rest(sk.find_bone("lowerarm01_R")).origin
