@@ -1,8 +1,8 @@
 shader_type spatial;
 // Tündükten inen tozlu ışık: yukarıda parlak, aşağıda ve kenarlarda söner.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform vec3 renk : source_color = vec3(1.0, 0.88, 0.70);
-uniform float guc = 0.16;
+uniform vec3 renk : source_color = vec3(0.80, 0.88, 1.0);
+uniform float guc = 0.42;
 void fragment() {
 	float kenar = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6);
 	float boy = smoothstep(0.5, 0.05, UV.y) * smoothstep(0.0, 0.03, UV.y);

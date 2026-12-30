@@ -1,4 +1,4 @@
-extends "res://scripts/world/opening/opening_scene.gd"
+extends "res://scripts/world/opening/tent_things.gd"
 ## İçinde yürünen oba. Kayra'nın çadırı güneyde (0, 0, 7), kapısı kuzeye (-Z) bakar; yol yele örülen yerden, kımız
 ## tulumlarından ve ok hedefinden geçer. Aynı yer dört hâlde kurulur: "sabah", "aksam", "yanik" (gece), "safak".
 
@@ -13,7 +13,7 @@ const INAL := Vector3(-17.0, 0, -36.0)      # İnal'in çadırı: obanın kenar�
 const YURTS := [[HOME, 3.0, true], [Vector3(-11, 0, -3), 3.1, true], [Vector3(11.5, 0, -6), 3.2, true], [Vector3(-12, 0, -15), 3.0, true], [Vector3(12.5, 0, -18), 3.0, true],
 	[Vector3(13, 0, -30), 3.1, true], [INAL, 3.3, false], [Vector3(-24, 0, -24), 2.9, false], [Vector3(24, 0, -40), 3.0, false], [Vector3(-9, 0, -48), 2.9, false]]
 const BANNERS := [[Vector3(-5.5, 0, -11), "kumas_mavi"], [Vector3(6.5, 0, -15), "kumas_kirmizi"], [Vector3(-7, 0, -24), "ipek_cimen"], [Vector3(7.5, 0, -26), "kumas_krem"], [Vector3(-3, 0, -40), "ipek_lacivert"], [Vector3(5, 0, 1), "ipek_al"], [Vector3(-6, 0, 3), "ipek_yesil"],
-	[Vector3(3.4, 0, -4.5), "kumas_mavi"], [Vector3(-3.2, 0, -8.5), "ipek_al"], [Vector3(4.6, 0, -20.5), "ipek_yesil"], [Vector3(-4.4, 0, -18.0), "kumas_kirmizi"]]
+	[Vector3(3.4, 0, -4.5), "kumas_mavi"], [Vector3(-3.2, 0, -8.5), "ipek_al"], [Vector3(4.6, 0, -21.4), "ipek_yesil"], [Vector3(-4.4, 0, -18.0), "kumas_kirmizi"]]
 
 var home: Node3D                            # Kayra'nın çadırının dışı
 var inside: Vector3 = Vector3.INF
@@ -33,11 +33,14 @@ func oba(mode: String, blades: int = 30000, south: float = 24.0) -> void:
 			sky(Color(0.20, 0.38, 0.64), Color(0.90, 0.64, 0.46), Color(1.0, 0.70, 0.36), Vector3(0.75, 0.22, -0.55), Color(1.0, 0.74, 0.44), 2.7, Color(0.78, 0.66, 0.62), 0.5)
 			fog(Color(0.95, 0.66, 0.42), 0.0030)
 		"yanik":
-			sky(Color(0.050, 0.010, 0.012), Color(0.24, 0.030, 0.018), Color(0.72, 0.13, 0.04), Vector3(-0.35, 0.40, -0.85), Color(1.0, 0.42, 0.24), 0.6, Color(0.46, 0.22, 0.18), 0.30)
-			fog(Color(0.32, 0.075, 0.035), 0.010)
+			sky(Color(0.050, 0.010, 0.012), Color(0.24, 0.030, 0.018), Color(0.72, 0.13, 0.04), Vector3(-0.35, 0.17, -0.85), Color(1.0, 0.52, 0.34), 1.1, Color(0.46, 0.32, 0.30), 0.44)
+			fog(Color(0.22, 0.060, 0.035), 0.009)
+			clouds(Vector3(0.05, 0.010, 0.010), Vector3(0.62, 0.085, 0.030), Vector3(0.55, 0.09, 0.03), Vector3(2.6, 0.50, 0.16), Vector3(0.24, 0.07, 0.06))
 		"mehtap":
-			sky(Color(0.018, 0.030, 0.065), Color(0.07, 0.11, 0.19), Color(0.13, 0.17, 0.25), Vector3(0.42, 0.38, 0.80), Color(0.60, 0.72, 1.0), 0.8, Color(0.34, 0.42, 0.62), 0.26)
+			sky(Color(0.018, 0.030, 0.065), Color(0.07, 0.11, 0.19), Color(0.13, 0.17, 0.25), Vector3(0.64, 0.085, 0.76), Color(0.60, 0.72, 1.0), 2.2, Color(0.34, 0.42, 0.62), 0.34)
 			fog(Color(0.08, 0.11, 0.17), 0.012)
+			clouds(Vector3(0.020, 0.028, 0.050), Vector3(0.16, 0.20, 0.30), Vector3(0.10, 0.14, 0.22), Vector3(3.2, 3.5, 4.0), Vector3(0.14, 0.18, 0.30))
+			env.sky.sky_material.set_shader_parameter("dag_boy", 0.35)
 		"safak":
 			sky(Color(0.16, 0.20, 0.34), Color(0.46, 0.42, 0.48), Color(0.96, 0.68, 0.34), Vector3(0.85, 0.05, -0.52), Color(1.0, 0.72, 0.46), 0.9, Color(0.50, 0.52, 0.64), 0.5)
 			fog(Color(0.58, 0.50, 0.50), 0.0040)
@@ -109,7 +112,7 @@ func _land(south: float) -> void:
 	_mesh(st.commit(), m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _meadow(count: int, south: float) -> void:
+func _meadow(count: int, south: float, trail: bool = true) -> void:
 	var src: Node3D = Kit.make("yol/ot")
 	var mesh: Mesh = (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	src.free()
@@ -121,10 +124,10 @@ func _meadow(count: int, south: float) -> void:
 	rng.seed = 11
 	while spots.size() < count:
 		var p := Vector3(rng.randf_range(-44, 44), 0, rng.randf_range(-62, south))
-		if absf(p.x - 0.8 * sin(p.z * 0.13)) < 1.2 or burnt and p.z < 12.0 and rng.randf() < 0.8:
+		if trail and absf(p.x - 0.8 * sin(p.z * 0.13)) < 1.2 or burnt and p.z < 12.0 and rng.randf() < 0.8:
 			continue
 		var free: bool = true
-		for y in YURTS:
+		for y in YURTS if trail else []:
 			free = free and _flat(p, y[0]) > y[1] + 0.3
 		if not free:
 			continue

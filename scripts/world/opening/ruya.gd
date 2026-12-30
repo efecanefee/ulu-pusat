@@ -1,4 +1,4 @@
-extends "res://scripts/world/opening/opening_scene.gd"
+extends "res://scripts/world/opening/tent_things.gd"
 ## 2. Bu kez: karanlıkta Pusat kısaca parlar ve söner; uzun sessizlik; sonra sahibi belli olmayan söz.
 
 const QUIET := 4.0
@@ -15,16 +15,17 @@ func build() -> void:
 	blade.rotation.z = 0.12
 	add_child(blade)
 	_mat_b = plain(Color(1.0, 0.74, 0.34), 0.3, 1.0)
-	var b := BoxMesh.new()
-	b.size = Vector3(0.055, 1.0, 0.012)
-	blade.add_child(_mesh(b, _mat_b, Vector3(0, -0.1, 0), false))
-	var guard := BoxMesh.new()
-	guard.size = Vector3(0.26, 0.035, 0.05)
-	blade.add_child(_mesh(guard, _mat("altin"), Vector3(0, 0.42, 0), false))
-	_rod(blade, Vector3(0, 0.42, 0), Vector3(0, 0.62, 0), 0.017, 0.015, _mat("deri"))
-	var eagle := PrismMesh.new()                    # kartal başı kabza (kaba)
-	eagle.size = Vector3(0.09, 0.07, 0.04)
-	blade.add_child(_mesh(eagle, _mat("altin"), Vector3(0.015, 0.65, 0), false))
+	for s: float in [-1.0, 1.0]:                        # hafif eğri, ortası sırtlı namlu; ucu aşağıda
+		_sheet(func(u: float, v: float) -> Vector3:
+			var w: float = 0.030 * (1.0 - 0.95 * smoothstep(0.86, 1.0, v))
+			var x: float = (u - 0.5) * 2.0
+			return Vector3(x * w - 0.075 * v * v, 0.40 - 1.02 * v, s * 0.0065 * (1.0 - absf(x)) * (1.0 - 0.6 * v)), 8, 30, _mat_b, Vector2.ONE, blade).set_meta("namlu", true)
+	_rod(blade, Vector3(-0.125, 0.41, 0), Vector3(0.125, 0.41, 0), 0.016, 0.016, _mat("altin"))
+	for s: float in [-1.0, 1.0]:
+		_rod(blade, Vector3(s * 0.12, 0.41, 0), Vector3(s * 0.155, 0.385, 0), 0.019, 0.006, _mat("altin"))
+	_rod(blade, Vector3(0, 0.42, 0), Vector3(0.008, 0.60, 0), 0.017, 0.015, _mat("deri"))
+	_lathe([Vector2(0.016, 0), Vector2(0.026, 0.02), Vector2(0.030, 0.045), Vector2(0.022, 0.07), Vector2(0.001, 0.082)], _mat("altin"), Vector3(0.008, 0.59, 0), blade, 14)     # kartal başı
+	_rod(blade, Vector3(0.028, 0.64, 0), Vector3(0.070, 0.618, 0), 0.016, 0.002, _mat("altin"))
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color(1.0, 0.72, 0.38)
 	_lamp.position = Vector3(0.3, 1.3, 0.8)
@@ -36,7 +37,9 @@ func build() -> void:
 
 
 func shine(k: float) -> void:
-	_mat_b.emission_energy_multiplier = 2.2 * k
+	for m: Node in blade.get_children():
+		if m.has_meta("namlu"):
+			(m.material_override as StandardMaterial3D).emission_energy_multiplier = 2.2 * k
 	_lamp.light_energy = 2.2 * k
 	blade.visible = k > 0.01
 

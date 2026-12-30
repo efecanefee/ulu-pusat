@@ -26,7 +26,7 @@ func build() -> void:
 		f.position = YURTS[i][0] + Vector3(-0.8, 0.1, 0.9)
 		f.scale = Vector3.ONE * 1.7
 		add_child(f)
-		f.build(3.0, 11.0, -14.0)
+		f.build(1.3, 8.0, -14.0)
 	_knife_and_tamga()
 	sound("ruzgar", -14.0)
 
@@ -83,12 +83,18 @@ func play() -> void:
 	pose(walker.body, me + Vector3(-0.22, 0.24, -0.22), me + Vector3(0.36, 0.20, -0.12), 0.0, 20.0)
 	mount.rider.get_parent().visible = true
 	mount.rider.visible = false                          # at arkasında bekler
-	mount.position = KNIFE + Vector3(-1.75, 0, -0.35)
+	mount.position = KNIFE + Vector3(-2.35, 0, -2.3)
 	mount.rotation.y = deg_to_rad(65.0)
 	for k: Array in [[Vector3(0.22, 0.03, 0.72), Vector2(0.62, 0.24), 0.5], [Vector3(0.52, 0.03, 0.90), Vector2(0.40, 0.12), 0.6]]:
 		var fox := Furs.new()                            # tilki postu
 		add_child(fox)
 		fox.pelt(KNIFE + k[0], k[1], k[2], Color(1.15, 0.42, 0.14))
+	var ember := OmniLight3D.new()                       # yanan çadırların vurduğu ışık
+	ember.position = KNIFE + Vector3(2.6, 1.3, 0.6)
+	ember.light_color = Color(1.0, 0.46, 0.22)
+	ember.light_energy = 0.7
+	ember.omni_range = 6.0
+	add_child(ember)
 	_kneel = 0.0
 	d.hud.fade(0.0, 0.7)
 	for i in range(3, steps.size() - 1):
@@ -119,5 +125,6 @@ func _process(dt: float) -> void:
 		shot(mount.position + Vector3(0.7, 2.55, 5.4), mount.position + Vector3(-_look * 6.0, 1.7, -6.0), 58.0)
 	elif _kneel >= 0.0:
 		_kneel += dt
-		shot(KNIFE + Vector3(-0.10, 1.15, 3.1 - minf(_kneel, 14.0) * 0.03), KNIFE + Vector3(0.30, 0.86, -2.0), 46.0)
+		light.off()
+		shot(KNIFE + Vector3(0.0, 1.0, 2.75 - minf(_kneel, 14.0) * 0.03), KNIFE + Vector3(0.22, 0.66, -1.0), 44.0)
 	super(dt)

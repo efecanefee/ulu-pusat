@@ -41,7 +41,7 @@ func tent(mode: String) -> void:
 			hearth(0.6)
 			_beam(Vector3(0.3, 1.9, 5.2), Vector3(0, 0.2, -0.6), Color(0.52, 0.66, 1.0), 5.0, 32.0)
 		"safak":
-			gloom(Color(0.55, 0.42, 0.34), Color(0.50, 0.44, 0.44), 0.16)
+			gloom(Color(0.55, 0.42, 0.34), Color(0.52, 0.47, 0.46), 0.30)
 			_beam(Vector3(0.5, 5.2, 0.5), Vector3(-0.1, 0, -0.5), Color(1.0, 0.86, 0.66), 9.0, 22.0)
 		"sabah":
 			gloom(Color(1.0, 0.93, 0.78), Color(0.70, 0.60, 0.50), 0.30)
@@ -70,6 +70,7 @@ func _beam(from: Vector3, to: Vector3, col: Color, energy: float, angle: float) 
 ## Keçe kabuk, ağaç kafes, çatı sırıkları ve kapı.
 func _shell(mode: String) -> void:
 	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(0.78, 0.66, 0.54) if mode == "sabah" else Color(0.42, 0.39, 0.35))
+	felt.normal_scale = 0.3
 	felt.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.8, 0.6, 0.5) if mode == "sabah" else Color(0.52, 0.38, 0.30))
 	var st := SurfaceTool.new()
@@ -117,8 +118,8 @@ func _quad(st: SurfaceTool, a: float, b: float, r0: float, y0: float, r1: float,
 
 func _carpets() -> void:
 	var c := CylinderMesh.new()
-	c.top_radius = R
-	c.bottom_radius = R
+	c.top_radius = R + 0.25
+	c.bottom_radius = R + 0.25
 	c.height = 0.02
 	c.rings = 1
 	_mesh(c, _mat("toprak", Vector3(4, 4, 1), Color(0.45, 0.40, 0.36)), Vector3(0, -0.011, 0))

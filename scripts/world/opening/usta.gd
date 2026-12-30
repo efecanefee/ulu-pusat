@@ -39,6 +39,13 @@ func build() -> void:
 	person("genc", PLACE + Vector3(4.6, 0, -8.0), -30.0)
 	for y in [6, 7]:
 		smoke(YURTS[y][0] + Vector3.UP * 3.0, 0.5, Color(0.5, 0.5, 0.55, 0.16), 1.6, 14)
+	var fill := OmniLight3D.new()                        # güneşe sırtı dönük yüzlere yumuşak dolgu
+	fill.position = PLACE + Vector3(0.3, 2.1, 2.6)
+	fill.light_color = Color(1.0, 0.84, 0.70)
+	fill.light_energy = 1.3
+	fill.omni_range = 5.0
+	fill.light_specular = 0.2
+	add_child(fill)
 	sound("ruzgar", -16.0)
 
 
@@ -120,7 +127,7 @@ func live(dt: float) -> void:
 			close_up(kayra, 0.45, 1.6)
 		_:
 			light.off()
-			shot(PLACE + Vector3(0.10, 1.42, 2.95 - minf(t, 20.0) * 0.015), PLACE + Vector3(0.02, 1.30, 0), 42.0)
+			shot(PLACE + Vector3(0.08, 1.45, 2.65 - minf(t, 20.0) * 0.015), PLACE + Vector3(0.0, 1.34, 0), 41.0)
 
 
 ## Sarkan deri dizgin (yassı şerit).
