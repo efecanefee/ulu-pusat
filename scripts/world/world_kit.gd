@@ -85,6 +85,9 @@ static func material(name: String) -> Material:
 		var km := ShaderMaterial.new()
 		km.shader = HAIR_MASS
 		km.set_shader_parameter("foto", load(TEX % key.replace("sac_kabuk_", "tel_")))
+		if key == "sac_kabuk_inal":                     # kısa ve mat saç
+			km.set_shader_parameter("parlak", 0.25)
+			km.set_shader_parameter("guc", 0.50)
 		m = km
 	elif "_foto_" in key:                               # aynı saçın telleri: renk görselden
 		m = _photo_hair(key)

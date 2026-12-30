@@ -32,7 +32,7 @@ func _init() -> void:
 	_black.color = Color(0.008, 0.007, 0.008, 1.0)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_black)
-	_line = _label(root, Rect2(), FONT, Color(0.98, 0.95, 0.88))
+	_line = _label(root, Rect2(330, 914, 1260, 120), FONT, Color(0.98, 0.95, 0.88))
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var back := StyleBoxFlat.new()
@@ -84,11 +84,12 @@ func fits(t: String) -> bool:
 func tell(t: String) -> void:
 	_left = 0.0 if t == "" else maxf(2.4, 1.2 + t.length() / LETTERS)
 	if t != "":
-		_line.text = t
+		_line.text = ""                       # önce yer, sonra söz: kutu eski ölçüyle büyümesin
 		var tall: float = 120.0 * SpeechBox.scale_now()
 		_line.add_theme_font_size_override("font_size", _font())
 		_line.position = Vector2(960.0 - _wide() * 0.5 - 30.0, FLOOR - tall)
 		_line.size = Vector2(_wide() + 60.0, tall)
+		_line.text = t
 
 
 func telling() -> bool:

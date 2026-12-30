@@ -1,15 +1,16 @@
-extends "res://scripts/world/opening/opening_scene.gd"
+extends "res://scripts/world/opening/tent_things.gd"
 ## Çadırın içi: Bilge İnal'in çadırı (akşam, dağılmış gece, şafak) ve Kayra'nın çadırı (sabah). Kapı +Z yönünde.
 
 const R := 3.5                              # duvarın yarıçapı
 const WALL := 1.75
 const HOLE := 0.55                          # tündük
-const CHEST := Vector3(2.15, 0, -0.75)
+const CHEST := Vector3(2.05, 0, -0.50)
 
 var fire: Campfire
 var glow: OmniLight3D                       # sandığın aralığındaki mavi ışık (oyuncu görür, Kayra görmez)
 var slit: MeshInstance3D
 var chest: Node3D
+var _lid: Node3D
 var _shake: float = 0.0
 
 
@@ -25,8 +26,11 @@ func tent(mode: String) -> void:
 	solid_box(Vector3(2.0, 2.4, 0.2), Vector3(0, 1.2, R + 0.35))
 	match mode:
 		"aksam":
-			gloom(Color(0.16, 0.09, 0.05), Color(0.60, 0.36, 0.22), 0.10)
-			hearth(3.4)
+			gloom(Color(0.02, 0.012, 0.008), Color(0.62, 0.46, 0.36), 0.12)
+			hearth(2.3)
+			fire.scale = Vector3.ONE * 0.82
+			fire.light.light_color = Color(1.0, 0.70, 0.44)
+			cauldron(Vector3.ZERO)
 		"gece":
 			gloom(Color(0.020, 0.028, 0.050), Color(0.30, 0.40, 0.62), 0.16)
 			hearth(0.6)
@@ -59,10 +63,10 @@ func _beam(from: Vector3, to: Vector3, col: Color, energy: float, angle: float) 
 
 
 ## Keçe kabuk, ağaç kafes, çatı sırıkları ve kapı.
-func _shell(_mode: String) -> void:
-	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(1.1, 0.95, 0.8))
+func _shell(mode: String) -> void:
+	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(1.1, 0.95, 0.8) if mode == "sabah" else Color(0.42, 0.39, 0.35))
 	felt.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.8, 0.6, 0.5))
+	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.8, 0.6, 0.5) if mode == "sabah" else Color(0.52, 0.38, 0.30))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n: int = 48
@@ -111,9 +115,17 @@ func _carpets() -> void:
 	c.bottom_radius = R
 	c.height = 0.02
 	c.rings = 1
-	_mesh(c, _mat("toprak", Vector3(4, 4, 1)), Vector3(0, -0.011, 0))
-	for k in [["hali_kirmizi", 0.0, -1.5, 3.6, 2.0, 0.0], ["hali_mavi", 0.2, 1.7, 2.0, 2.4, 0.05], ["hali_kirmizi", -2.0, 0.2, 1.5, 2.4, 0.1], ["hali_kirmizi", 1.9, 0.6, 1.4, 2.2, -0.12]]:
-		box(Vector3(k[3], 0.02, k[4]), Vector3(k[1], 0.005 + absf(k[5]) * 0.05, k[2]), _mat(k[0], Vector3(1.5, 1.5, 1)), k[5])
+	_mesh(c, _mat("toprak", Vector3(4, 4, 1), Color(0.45, 0.40, 0.36)), Vector3(0, -0.011, 0))
+	var tone := Color(0.62, 0.54, 0.48)
+	for k in [["hali_kirmizi", 0.1, -1.75, 2.1, 3.2, PI * 0.5], ["hali_mavi", 0.35, 1.85, 1.7, 2.5, 0.05], ["hali_kirmizi", -2.05, 0.35, 1.35, 2.3, 0.1], ["hali_mavi", 1.55, 0.85, 1.4, 2.2, -0.30]]:
+		var at := Vector3(k[1], 0.004 + k[3] * 0.002, k[2])
+		var size := Vector2(k[3], k[4])
+		var turn := Basis(Vector3.UP, k[5])
+		_sheet(func(u: float, v: float) -> Vector3:              # kenarları hafif kıvrık, düz durmayan kilim
+			var p := Vector3((u - 0.5) * size.x, 0, (v - 0.5) * size.y)
+			var wave: float = 0.006 + 0.006 * sin(p.x * 5.0 + p.z * 3.0) + 0.010 * pow(absf(u * 2.0 - 1.0), 6.0)
+			return at + turn * (p + Vector3.UP * wave), 18, 24, _mat(k[0], Vector3.ONE, tone))
+	pelt(Vector3(0.75, 0.02, -1.25), Vector2(1.5, 1.15), 0.4, Color(0.50, 0.42, 0.36))
 
 
 ## Bekçinin sandığı: demir kuşaklı, üstü keçe örtülü.
@@ -122,24 +134,71 @@ func keeper_chest(at: Vector3 = CHEST, yaw: float = -0.95) -> void:
 	chest.position = at
 	chest.rotation.y = yaw
 	add_child(chest)
-	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.62, 0.45, 0.36))
-	var iron: StandardMaterial3D = _mat("demir")
-	var lid := BoxMesh.new()
-	lid.size = Vector3(1.24, 0.12, 0.66)
-	var body := BoxMesh.new()
-	body.size = Vector3(1.2, 0.56, 0.62)
-	chest.add_child(_mesh(body, wood, Vector3(0, 0.28, 0), false))
-	chest.add_child(_mesh(lid, wood, Vector3(0, 0.645, 0), false))
-	for x in [-0.42, 0.0, 0.42]:
-		var b := BoxMesh.new()
-		b.size = Vector3(0.05, 0.72, 0.68)
-		chest.add_child(_mesh(b, iron, Vector3(x, 0.36, 0), false))
-	var cloth := BoxMesh.new()
-	cloth.size = Vector3(1.05, 0.03, 0.78)
-	chest.add_child(_mesh(cloth, _mat("hali_kirmizi", Vector3(1, 1, 1)), Vector3(-0.06, 0.72, 0), false))
-	var line := BoxMesh.new()
-	line.size = Vector3(0.62, 0.012, 0.01)
-	slit = _mesh(line, plain(Color(0.45, 0.75, 1.0), 1.0, 6.0), Vector3(0.05, 0.572, 0.312), false)
+	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.44, 0.32, 0.25))
+	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.36, 0.33, 0.31))
+	for k in 4:                                          # gövde: yatık tahtalar
+		var plank := BoxMesh.new()
+		plank.size = Vector3(1.22 - 0.004 * (k % 2), 0.142, 0.64 - 0.006 * (k % 2))
+		chest.add_child(_mesh(plank, wood, Vector3(0, 0.075 + k * 0.145, 0), false))
+	_lid = Node3D.new()                                  # bombeli kapak, arka kenardan açılır
+	_lid.position = Vector3(0, 0.60, -0.32)
+	chest.add_child(_lid)
+	var vault := func(u: float, v: float, grow: float) -> Vector3:
+		var a: float = PI * v
+		return Vector3((u - 0.5) * (1.24 + grow), sin(a) * (0.17 + grow) + 0.012, 0.32 - cos(a) * (0.33 + grow))
+	_sheet(func(u: float, v: float) -> Vector3: return vault.call(u, v, 0.0), 6, 16, wood, Vector2(2, 1), _lid)
+	for x in [0.0, 1.0]:                                 # kapağın yan yüzleri
+		_sheet(func(u: float, v: float) -> Vector3: return vault.call(x, v, 0.0) * Vector3(1, 1.0 - u, 1), 2, 16, wood, Vector2(1, 1), _lid)
+	for x in [-0.56, -0.28, 0.0, 0.28, 0.56]:            # demir kuşaklar ve perçinler
+		var band := BoxMesh.new()
+		band.size = Vector3(0.045, 0.59, 0.655)
+		chest.add_child(_mesh(band, iron, Vector3(x, 0.295, 0), false))
+		for y in [0.05, 0.16, 0.27, 0.38, 0.49]:
+			var s := SphereMesh.new()
+			s.radius = 0.011
+			s.height = 0.016
+			chest.add_child(_mesh(s, iron, Vector3(x, y, 0.33), false))
+	for y in [0.03, 0.565]:
+		var rim := BoxMesh.new()
+		rim.size = Vector3(1.245, 0.035, 0.66)
+		chest.add_child(_mesh(rim, iron, Vector3(0, y, 0), false))
+	for x in [-0.63, 0.63]:                              # yan halkalar
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.045
+		ring.outer_radius = 0.060
+		var mi: MeshInstance3D = _mesh(ring, iron, Vector3(x, 0.30, 0), false)
+		mi.rotation.z = PI * 0.5 + 0.12 * signf(x)
+		chest.add_child(mi)
+	var hasp := BoxMesh.new()
+	hasp.size = Vector3(0.07, 0.15, 0.012)
+	chest.add_child(_mesh(hasp, iron, Vector3(-0.14, 0.50, 0.336), false))
+	# keçe örtü: kapağın üstüne serili, önden ve yandan sarkar
+	_sheet(func(u: float, v: float) -> Vector3:
+		var p: Vector3 = vault.call(0.10 + 0.88 * u, 0.02 + 0.90 * v, 0.022)
+		p.y += 0.010 * sin(u * 17.0 + v * 6.0) + 0.006 * sin(u * 39.0)
+		p.y += 0.012 * sin(u * 23.0) * smoothstep(0.85, 1.0, v)      # ön kenar düz durmaz
+		return p, 40, 30, _mat("hali_kirmizi", Vector3.ONE, Color(0.72, 0.62, 0.55)), Vector2(1, 0.8), _lid)
+	var red: StandardMaterial3D = _mat("kumas_kirmizi", Vector3.ONE, Color(0.7, 0.6, 0.55))
+	var cream: StandardMaterial3D = _mat("kumas_krem", Vector3.ONE, Color(0.62, 0.55, 0.47))
+	for x in [-0.50, -0.30, 0.34, 0.56]:
+		tassel(_lid, Vector3(x, 0.065, 0.672), 0.24 if absf(x) > 0.4 else 0.17, red, cream)
+	_lid.rotation.x = 0.0
+	var line := QuadMesh.new()                           # aralıktan sızan ince ışık: ortası parlak, uçları söner
+	line.size = Vector2(0.86, 0.075)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = Kit.soft_dot()
+	slit = _mesh(line, m, Vector3(-0.04, 0.603, 0.338), false)
+	slit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var core: MeshInstance3D = _mesh(line, m, Vector3(0, 0, 0.001), false)
+	core.scale = Vector3(0.75, 0.20, 1)
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	slit.add_child(core)
+	var gap := BoxMesh.new()                             # aralığın karanlık içi
+	gap.size = Vector3(1.18, 0.06, 0.02)
+	chest.add_child(_mesh(gap, plain(Color(0.01, 0.01, 0.012)), Vector3(0, 0.60, 0.30), false))
 	chest.add_child(slit)
 	glow = OmniLight3D.new()
 	glow.position = Vector3(0.05, 0.6, 0.45)
@@ -152,9 +211,10 @@ func keeper_chest(at: Vector3 = CHEST, yaw: float = -0.95) -> void:
 
 func blue(k: float) -> void:
 	slit.visible = k > 0.01
-	(slit.material_override as StandardMaterial3D).emission_energy_multiplier = 6.0 * k
+	(slit.material_override as StandardMaterial3D).albedo_color = Color(0.16, 0.42, 1.0) * 1.5 * k
 	glow.visible = k > 0.01
-	glow.light_energy = 1.1 * k
+	glow.light_energy = 0.7 * k
+	_lid.rotation.x = -0.045 * k                          # kapak parmak kadar aralanır
 
 
 ## Sandığın içinden demir tıkırtısı.

@@ -15,7 +15,7 @@ func build() -> void:
 	tent("safak")
 	keeper_chest(Vector3(-2.1, 0, -1.0), 0.8)
 	wreck(true)
-	inal = person("kervanci", Vector3(-0.75, 0, -1.05), 50.0, "Bilge İnal", "otur")
+	inal = person("inal", Vector3(-0.75, 0, -1.05), 50.0, "Bilge İnal", "otur")
 	kayra = person("kayra", Vector3(0.75, 0, -0.05), -130.0, "Kayra", "otur")
 	inal.look.target = REST
 	kayra.look.target = REST

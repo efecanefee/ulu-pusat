@@ -43,6 +43,11 @@ func _run() -> void:
 	quit(1 if errors > 0 else 0)
 
 
+## Görüntü alan betik (opening_shots.gd) burayı doldurur; since: son sözden beri geçen kare.
+func _seen(_id: String, _said: int, _since: int) -> void:
+	pass
+
+
 ## Bir sahneyi oyuncu gibi oynar; ekrana gelen sözleri toplar.
 func _play(i: int) -> void:
 	var c: Node = await _open(i)
@@ -55,6 +60,7 @@ func _play(i: int) -> void:
 	var f: int = 0
 	var draw: int = 0
 	var stuck: String = ""
+	var since: int = 0
 	while current_scene == c and c.index == i and f < 60 * 240:
 		await physics_frame
 		f += 1
@@ -67,6 +73,9 @@ func _play(i: int) -> void:
 				c.use()
 		if line != "" and (got.is_empty() or got[-1] != line):
 			got.append(line)
+			since = 0
+		since += 1
+		await _seen(id, got.size(), since)
 		stuck = c.hud.hint_text()
 		var w: Node = s.walker
 		if w:

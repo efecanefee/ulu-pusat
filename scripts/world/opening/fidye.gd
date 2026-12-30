@@ -13,7 +13,7 @@ func build() -> void:
 	wreck(false)
 	_rod(self, POST, POST + Vector3.UP * 2.55, 0.13, 0.12, _mat("ahsap", Vector3(1, 3, 1), Color(0.7, 0.55, 0.48)))
 	solid_box(Vector3(0.3, 2.4, 0.3), POST + Vector3.UP * 1.2)
-	inal = person("kervanci", Vector3(1.25, 0, -1.2), 60.0, "", "otur")
+	inal = person("inal", Vector3(1.25, 0, -1.2), 60.0, "", "otur")
 	inal.look.target = chest.position + Vector3(0, 0.3, 0)
 	solid_box(Vector3(0.7, 1.2, 0.7), inal.position + Vector3.UP * 0.6)
 	walk_from(Vector3(0.1, 0, 2.7), 10.0)
