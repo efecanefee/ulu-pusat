@@ -1,7 +1,6 @@
 extends "res://scripts/world/opening/oba_set.gd"
 ## 7. Baskın: at sırtında kısa dönüş yolu, sonra sabahki yoldan yürüyüş. Baskının kendisi gösterilmez; sözler oyuncu yerine varınca gelir.
 
-const Furs := preload("res://scripts/world/opening/tent_things.gd")
 const FROM := 218.0                          # yolun başı (z)
 const STOP := 17.0                           # attan indiği yer
 const FAST := 9.4
@@ -27,6 +26,13 @@ func build() -> void:
 		f.scale = Vector3.ONE * 1.7
 		add_child(f)
 		f.build(1.3, 8.0, -14.0)
+	for a: Array in [[Vector3(9.6, 0, -31.5), 2.7], [Vector3(6.2, 0, -43.0), 2.6]]:      # diz çökünce görünen yanık çadırlar
+		_ruin(a[0], a[1])
+		var g := Campfire.new()
+		g.position = a[0] + Vector3(-0.5, 0.1, 0.8)
+		g.scale = Vector3.ONE * 1.6
+		add_child(g)
+		g.build(1.6, 7.0, -22.0)
 	_knife_and_tamga()
 	sound("ruzgar", -14.0)
 
@@ -37,7 +43,7 @@ func _knife_and_tamga() -> void:
 	box(Vector3(0.028, 0.006, 0.13), KNIFE + Vector3(-0.10, 0.012, 0.05), steel, 0.5)
 	box(Vector3(0.026, 0.006, 0.08), KNIFE + Vector3(0.10, 0.012, -0.08), steel, -0.7)
 	box(Vector3(0.034, 0.024, 0.11), KNIFE + Vector3(-0.17, 0.014, 0.15), _mat("deri_kizil"), 0.5)
-	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.45, 0.42, 0.42))
+	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.30, 0.25, 0.24))
 	var at: Vector3 = KNIFE + Vector3(0.62, 0, -0.30)                   # boynuzlu demir tamga
 	_rod(self, at + Vector3.DOWN * 0.05, at + Vector3(0.01, 0.62, 0), 0.020, 0.026, iron)
 	_rod(self, at + Vector3(-0.13, 0.40, 0), at + Vector3(0.14, 0.40, 0), 0.018, 0.018, iron)
@@ -83,16 +89,14 @@ func play() -> void:
 	pose(walker.body, me + Vector3(-0.22, 0.24, -0.22), me + Vector3(0.36, 0.20, -0.12), 0.0, 20.0)
 	mount.rider.get_parent().visible = true
 	mount.rider.visible = false                          # at arkasında bekler
-	mount.position = KNIFE + Vector3(-2.35, 0, -2.3)
+	mount.position = KNIFE + Vector3(-1.75, 0, -2.3)
 	mount.rotation.y = deg_to_rad(65.0)
 	for k: Array in [[Vector3(0.22, 0.03, 0.72), Vector2(0.62, 0.24), 0.5], [Vector3(0.52, 0.03, 0.90), Vector2(0.40, 0.12), 0.6]]:
-		var fox := Furs.new()                            # tilki postu
-		add_child(fox)
-		fox.pelt(KNIFE + k[0], k[1], k[2], Color(1.15, 0.42, 0.14))
+		pelt(KNIFE + k[0], k[1], k[2], Color(1.15, 0.42, 0.14))   # tilki postu
 	var ember := OmniLight3D.new()                       # yanan çadırların vurduğu ışık
 	ember.position = KNIFE + Vector3(2.6, 1.3, 0.6)
 	ember.light_color = Color(1.0, 0.46, 0.22)
-	ember.light_energy = 0.7
+	ember.light_energy = 2.6
 	ember.omni_range = 6.0
 	add_child(ember)
 	_kneel = 0.0
@@ -126,5 +130,5 @@ func _process(dt: float) -> void:
 	elif _kneel >= 0.0:
 		_kneel += dt
 		light.off()
-		shot(KNIFE + Vector3(0.0, 1.0, 2.75 - minf(_kneel, 14.0) * 0.03), KNIFE + Vector3(0.22, 0.66, -1.0), 44.0)
+		shot(KNIFE + Vector3(0.0, 1.0, 2.75 - minf(_kneel, 14.0) * 0.03), KNIFE + Vector3(0.95, 0.66, -1.0), 48.0)
 	super(dt)
