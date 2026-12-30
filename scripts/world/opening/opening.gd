@@ -17,10 +17,11 @@ const Props := preload("res://scripts/world/steppe_props.gd")
 
 const SCENE := "res://scenes/world/opening.tscn"
 const SAVE := "user://acilis.cfg"
-## Efecan onaylayınca true: "Destan" düğmesi 3D açılışı başlatır. O zamana kadar menüdeki deneme düğmesinden girilir.
-const READY := false
+## true: "Destan" düğmesi 3D açılışla başlar (ayar "Resimli" ise resimli açılışla). false: her zaman resimli açılış.
+const READY := true
 const ORDER: Array[String] = ["kirik_hatira", "ruya", "ozan", "oba", "bir_soru", "bekci_sandigi", "baskin", "fidye", "usta", "kilic"]
 
+static var any_card: bool = false         # otomatik deneme: ekran kartı aranmaz
 static var start_at: int = 0              # menüden "kaldığın yerden" açılırken
 
 var index: int = -1
@@ -42,7 +43,7 @@ var _was_down: bool = false
 ## Bu bilgisayar 3D açılışı açabilir mi? Açamıyorsa ya da oyuncu istemezse resimli açılış oynar.
 static func wanted() -> bool:
 	var st: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Settings")
-	return Quality.advanced() and not (st and bool(st.get("opening_pictures")))
+	return (any_card or Quality.advanced()) and not (st and bool(st.get("opening_pictures")))
 
 
 ## Yarım kalan açılışın sahnesi; yoksa -1.
