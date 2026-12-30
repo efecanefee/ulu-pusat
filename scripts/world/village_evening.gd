@@ -25,6 +25,7 @@ var _who: Dictionary = {}                   # ad -> [kök, gövde]
 var _saved: Array = []                      # sofradan önceki yerleri
 var _mode: String = ""                      # "" | sofra | soru | cevap
 var _line: int = -1
+var _last: String = ""                      # bir önceki konuşan: söz ona söylenir
 var _walk: String = ""                      # "" | yuruyor | bitti
 var _step: int = 0
 var _said: float = 0.0                      # sıradaki sözüne kalan süre
@@ -57,7 +58,7 @@ func _set_table() -> void:
 	rug.position.y = 0.012
 	table.add_child(rug)
 	var pot: Node3D = Kit.make("kup")
-	pot.scale = Vector3.ONE * 0.34
+	pot.scale = Vector3.ONE * 0.24
 	pot.position = Vector3(0.0, 0.02, 0.0)
 	table.add_child(pot)
 	for i in 7:
@@ -166,9 +167,13 @@ func _shot() -> void:
 		_put(Lines.KEEPER, deg_to_rad(SEATS["Sadık"]), ROUND, true)
 		_put(Lines.SCOUT, deg_to_rad(STAND["Sadık"][0]), STAND["Sadık"][1], false)
 	var who: String = village.talk.speaker()
+	var to_whom: String = _last if _last != "" and _last != who else (Lines.BANNER if who != Lines.BANNER else Lines.RIGHT_HAND)
 	for n: String in _who:
 		_who[n][1].talking = n == who
-		_who[n][1].look.target = _who[who][1].head_point() if _who.has(who) and n != who else Vector3.INF
+		var eyes: String = to_whom if n == who else who
+		_who[n][1].look.target = _who[eyes][1].head_point() if _who.has(eyes) and eyes != n else Vector3.INF
+	if _who.has(who):
+		_last = who
 	var mid: Vector3 = table.position + Vector3.UP * 0.75
 	if not _who.has(who):
 		var side: float = -1.0 if i > Lines.FEAST_SWAP else 1.0
