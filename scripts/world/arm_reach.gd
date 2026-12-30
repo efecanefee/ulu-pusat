@@ -6,7 +6,7 @@ extends SkeletonModifier3D
 func grip(sk: Skeleton3D) -> Transform3D:
 	var a: Vector3 = _dir(sk, "lowerarm01_L", "wrist_L")
 	var y: Vector3 = (Vector3.BACK - a * a.z).normalized()
-	return Transform3D(Basis(a, y, a.cross(y)), a * 0.088 + Vector3(-0.012, -0.022, 0.012))
+	return Transform3D(Basis(a, y, a.cross(y)), _palm(sk, "L", 0.74, 0.040))
 
 
 func fingers(sk: Skeleton3D) -> Vector3:
@@ -37,6 +37,17 @@ func _reach(sk: Skeleton3D, s: String, goal: Vector3, elbow: Vector3, up: Vector
 	sk.set_bone_global_pose(u, Transform3D(_turn(ru, Vector3.BACK, mid - p0, up), p0))
 	sk.set_bone_global_pose(l, Transform3D(_turn(rl, Vector3.BACK, end - mid, up), mid))
 	sk.set_bone_global_pose(w, Transform3D(_turn(rl, Vector3.BACK, end - mid, up), end))
+
+
+## Kapanan avucun ortası, bileğe göre.
+func _palm(sk: Skeleton3D, s: String, along: float = 0.95, deep: float = 0.028) -> Vector3:
+	var at := func(b: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(b + "_" + s)).origin
+	if sk.find_bone("finger2-1_" + s) < 0:
+		return _dir(sk, "lowerarm01_" + s, "wrist_" + s) * 0.08
+	var w: Vector3 = at.call("wrist")
+	var n: Vector3 = (at.call("finger2-1") - w).cross(at.call("finger5-1") - w).normalized() * (1.0 if s == "R" else -1.0)
+	return (at.call("finger3-1") - w) * along + n * deep
+
 
 ## a0'ı a1'e, y0'ı y1 yönüne çeviren dönüş.
 func _turn(a0: Vector3, y0: Vector3, a1: Vector3, y1: Vector3) -> Basis:

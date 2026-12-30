@@ -255,6 +255,9 @@ func _people() -> void:
 	_bow = _make_bow()
 	umay.hold(_bow, "wrist_L", _pose.grip(umay.skeleton()))
 	umay.hold(_fingers, "wrist_R", Transform3D(Basis(), _pose.fingers(umay.skeleton())))
+	if umay.face:
+		umay.face.grip("L", "yay")
+		umay.face.grip("R", "ince")
 	umay.look.target = _bow_point()
 	kayra.look.target = _face(umay)
 

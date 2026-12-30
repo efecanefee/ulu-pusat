@@ -69,6 +69,9 @@ func live(delta: float, open: bool, camera: Camera3D) -> void:
 	_pose.pull = smoothstep(0.0, 1.0, pull)
 	_pose.dir = -camera.global_basis.z
 	_bow.visible = aim > 0.03
+	if _rider.face:                                        # sol el yayı kavrar, sağ parmaklar kirişi tutar
+		_rider.face.grip("L", "yay" if aim > 0.1 else "rahat")
+		_rider.face.grip("R", "ince" if aim > 0.1 else "rahat")
 	_ready_arrow.visible = hold
 	var p: Vector3 = _bow.global_transform.affine_inverse() * _fingers.global_position
 	var mid := Vector3(minf(p.x, -BRACE), p.y, p.z) if hold and absf(p.y) < 0.3 and absf(p.z) < 0.2 else Vector3(-BRACE, 0, 0)

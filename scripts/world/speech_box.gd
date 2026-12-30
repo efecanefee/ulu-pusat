@@ -92,17 +92,18 @@ func fill(who: String, face: String, words: String, at: Rect2 = Rect2(), portrai
 	_letter.text = who.left(1).to_upper()
 	_letter.size = Vector2.ONE * side
 	_letter.add_theme_font_size_override("font_size", int(side * 0.55))
-	var x: float = pad * 1.9 + side if portrait else pad * 1.4
-	var wide: float = r.size.x - x - pad * 1.4
+	var x: float = pad * 1.9 + side if portrait else pad * 2.5      # portresiz kutuda yazı köşe süsünden içeride başlar
+	var up: float = pad * (0.72 if portrait else 1.25)
+	var wide: float = r.size.x - x - pad * (1.4 if portrait else 2.5)
 	name_label.add_theme_font_size_override("font_size", int(NAME_FONT * _k))
 	next_label.add_theme_font_size_override("font_size", int(24 * _k))
 	name_label.text = who
-	name_label.position = Vector2(x, pad * 0.72)
+	name_label.position = Vector2(x, up)
 	name_label.size = Vector2(wide, 0)
-	next_label.position = Vector2(x, pad * 0.85)
+	next_label.position = Vector2(x, up + pad * 0.13)
 	next_label.size = Vector2(wide - pad * 1.2, 0)
-	var top: float = pad * 0.72 + (NAME_FONT * 1.32) * _k
-	_fit(words, Vector2(wide, r.size.y - top - pad * 0.62))
+	var top: float = up + (NAME_FONT * 1.32) * _k
+	_fit(words, Vector2(wide, r.size.y - top - pad * (0.62 if portrait else 1.0)))
 	text_label.position = Vector2(x, top)
 
 
