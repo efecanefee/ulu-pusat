@@ -5,6 +5,19 @@ const FORK := 0.0
 const END := 26.0
 const ARM := 8.0                # kolların ortadan uzaklığı
 
+var pits: Array = []            # iz parçaları: [x, y, yön, en, boy]
+
+
+func dug(x: float, y: float) -> float:
+	var d: float = 0.0
+	for p: Array in pits:
+		var c: float = cos(p[2])
+		var s: float = sin(p[2])
+		var u: float = (x - p[0]) * c - (y - p[1]) * s
+		var v: float = (y - p[1]) * c + (x - p[0]) * s
+		d = maxf(d, 0.16 * smoothstep(0.25, 0.9, minf(p[3] * 0.5 - absf(u), p[4] * 0.5 - absf(v))))
+	return d
+
 
 static func middle(y: float) -> float:
 	return 1.5 * sin((y + 40.0) * 0.11)

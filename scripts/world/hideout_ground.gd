@@ -33,6 +33,11 @@ func shape(x: float, y: float) -> Vector3:
 	return Vector3(h, path * (1.0 - smoothstep(6.0, 14.0, y)), smoothstep(0.004, 0.05, w / 13.0))
 
 
+## Yalnızca çizilen ve çarpışan yüzeyde açılan çukur (iz parçaları bunun içine oturur).
+func dug(_x: float, _y: float) -> float:
+	return 0.0
+
+
 func build(parent: Node3D, mat: Material) -> void:
 	const STEP := 0.8
 	const NX := 86
@@ -46,7 +51,7 @@ func build(parent: Node3D, mat: Material) -> void:
 			var x: float = x0 + i * STEP
 			var y: float = y0 + j * STEP
 			var q: Vector3 = shape(x, y)
-			pos.append(Vector3(x, q.x, -y))
+			pos.append(Vector3(x, q.x - dug(x, y), -y))
 			col.append(Color(q.y, q.z, 0.0))
 	var nrm := PackedVector3Array()
 	var idx := PackedInt32Array()

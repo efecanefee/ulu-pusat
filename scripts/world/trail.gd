@@ -10,7 +10,8 @@ const START := -37.5
 const STOPS := [-27.0, -12.0]                # at sayısı, taze iz
 const ARMS := 6.5                            # kollardaki izlerin yeri (y)
 const DECIDE := 14.5                         # bunu geçen kolunu seçmiş sayılır
-const REACH := 2.9
+const REACH := 3.5
+const SIZES := [4.6, 4.6, 3.8, 3.8]        # iz parçalarının eni
 const LANES := [-1.22, -0.62, 0.0, 0.62, 1.22]
 
 const PLACES := [
@@ -42,6 +43,9 @@ func _ready() -> void:
 	Journey.raid_tracks = 0
 	_sky_and_light()
 	moon.rotation_degrees = Vector3(-38, 118, 0)          # yandan: çukurların kenarı gölgelenir
+	for i in 4:
+		var s: Vector3 = spot(i)
+		(ground as TrailGround).pits.append([s.x, s.y, s.z, SIZES[i], 3.8])
 	_ground(0.22)
 	_place(PLACES)
 	_tracks()
@@ -74,20 +78,18 @@ func _tracks() -> void:
 	for i in 4:
 		var p := Patch.new()
 		add_child(p)
+		p.setup(SIZES[i], 3.8)
 		match i:
 			0:                                               # beş at: biri ağır, birinin nalı kırık (yalpalar), biri dar adımlı
-				p.setup(4.0, 3.4)
 				var order: Array = [{"start": 0.1}, {"deep": 1.5, "start": 0.35}, {"broken": true, "gap": 0.16, "start": 0.2}, {"step": 0.44, "gap": 0.07}, {"start": 0.5}]
 				order.shuffle()
 				for k in 5:
 					p.add_horse(LANES[k], 10 + k, order[k])
 			1:                                               # taze ve dolmuş iz yan yana
-				p.setup(4.0, 3.4)
 				for k in 2:
 					p.add_horse(fresh * (0.70 + k * 0.62), 20 + k, {"start": 0.15 + k * 0.3})
 					p.add_horse(-fresh * (0.70 + k * 0.62), 30 + k, {"full": true, "start": 0.3 - k * 0.2})
 			_:
-				p.setup(3.4, 3.4)
 				var with_cart: bool = (cart < 0) == (i == 2)
 				p.add_horse(-1.12, 40 + i, {"start": 0.2})
 				p.add_horse(1.12, 50 + i, {"start": 0.4})
@@ -171,8 +173,8 @@ func look(i: int) -> void:
 	var side := Vector3(cos(s.z), 0, sin(s.z))
 	player.position = _at(s.x - fwd.x * 2.0 + side.x * 1.5, s.y + fwd.z * 2.0 - side.z * 1.5) + Vector3.UP * 0.1
 	player.face(mid - player.position)
-	var shift: Vector3 = side * (0.75 if i < 2 else 0.0)            # solda soru kutusu durur: iz sağda kalsın
-	var to := Transform3D(Basis.IDENTITY, mid - shift - fwd * 2.35 + Vector3(0, 2.55, 0)).looking_at(mid - shift - fwd * 0.05, Vector3.UP)
+	var shift: Vector3 = side * (1.0 if i < 2 else 0.0)            # solda soru kutusu durur: iz sağda kalsın
+	var to := Transform3D(Basis.IDENTITY, mid - shift - fwd * 2.6 + Vector3(0, 3.0, 0)).looking_at(mid - shift - fwd * 0.05, Vector3.UP)
 	_cam.global_transform = player.camera.global_transform
 	_cam.current = true
 	var tw := create_tween()
@@ -241,7 +243,10 @@ func _process(delta: float) -> void:
 		if looking < 0 and not _menu:
 			_talk_faces()
 		return
-	_walk_scout(delta)
+	if open:
+		_walk_scout(delta)
+	else:
+		scout.speed = 0.0
 	if not open or looking >= 0:
 		return
 	_use = -1

@@ -67,6 +67,9 @@ func _run() -> void:
 	var quiet: bool = not "yakalan" in OS.get_cmdline_user_args()
 	if quiet:
 		await _village_offer()
+		_check(await _scene(Journey.TRAIL) != null, "önce iz sürme açılıyor")
+		Journey.raid_tracks = 0
+		change_scene_to_file(Journey.HIDEOUT)
 	else:
 		change_scene_to_file(Journey.HIDEOUT)
 	h = await _scene(Journey.HIDEOUT)

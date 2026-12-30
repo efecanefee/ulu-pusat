@@ -3,7 +3,7 @@ extends Node3D
 ## Önce add_* ile izler eklenir, sonra build. Yerel ölçü: u sağa, v ileri (metre).
 
 const CELL := 0.016
-const RAISE := 0.075               # parça zeminden bu kadar yüksek: çukurlar zeminin altına inmez
+const RAISE := 0.012               # parça zeminden bu kadar yüksek; altındaki zemin trail_ground.dug ile alçalır
 const HOOF := 0.088
 
 var wide: float
@@ -58,7 +58,7 @@ func add_hoof(u: float, v: float, turn: float, deep: float = 1.0, broken: bool =
 	_stamp(u, v, HOOF * 1.9, turn, func(a: float, b: float) -> Vector2:
 		var r: float = sqrt(a * a + b * b * 0.86)
 		if full:                                               # rüzgâr doldurmuş: sığ, kenarsız
-			return Vector2(0.014 * smoothstep(HOOF * 1.35, HOOF * 0.3, r), 0.0)
+			return Vector2(0.024 * smoothstep(HOOF * 1.3, HOOF * 0.25, r), 0.0)
 		var d: float = 0.020 * smoothstep(HOOF + 0.004, HOOF - 0.012, r)
 		var shoe: float = smoothstep(HOOF + 0.004, HOOF - 0.008, r) * smoothstep(HOOF * 0.50, HOOF * 0.64, r)
 		if b < -HOOF * 0.45 and absf(a) < HOOF * 0.42:          # nalın arkası açık
@@ -121,7 +121,7 @@ func build(ground: RefCounted, x: float, y: float, turn: float, mat: Material) -
 			var edge: float = minf(wide * 0.5 - absf(u), long * 0.5 - absf(v))
 			var on: float = smoothstep(0.05, 0.40, edge)
 			var d: float = _dep[k]
-			var h: float = q.x + lerpf(-0.10, RAISE, smoothstep(0.0, 0.55, edge)) + on * (_rim[k] * (1.0 - minf(1.0, d / 0.012)) - d)
+			var h: float = q.x + lerpf(-0.02, RAISE, smoothstep(0.0, 0.45, edge)) + on * (_rim[k] * (1.0 - minf(1.0, d / 0.012)) - d)
 			pos[k] = Vector3(wx, h, -wy)
 			col[k] = Color(q.y + on * minf(d / 0.04, 1.0) * 0.35, q.z, 0.0)
 	for j in _nv:
@@ -168,7 +168,7 @@ func _floor(ground: RefCounted, x: float, y: float, c: float, s: float) -> void:
 			var wx: float = x + u * c + v * s
 			var wy: float = y + v * c - u * s
 			var edge: float = minf(wide * 0.5 - absf(u), long * 0.5 - absf(v))
-			p.append(Vector3(wx, ground.shape(wx, wy).x + lerpf(-0.10, RAISE - 0.02, smoothstep(0.0, 0.55, edge)), -wy))
+			p.append(Vector3(wx, ground.shape(wx, wy).x + lerpf(-0.02, RAISE - 0.01, smoothstep(0.0, 0.45, edge)), -wy))
 	var f := PackedVector3Array()
 	for j in N:
 		for i in N:
