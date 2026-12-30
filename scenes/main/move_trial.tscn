@@ -1,0 +1,46 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/managers/move_trial.gd" id="1_train"]
+[ext_resource type="PackedScene" path="res://scenes/arena/arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/characters/fighter.tscn" id="3_fighter"]
+[ext_resource type="PackedScene" path="res://scenes/combat/sword.tscn" id="4_sword"]
+[ext_resource type="Script" path="res://scripts/character/character_controller.gd" id="5_ctrl"]
+[ext_resource type="Script" path="res://scripts/combat/hit_feedback.gd" id="6_fx"]
+[ext_resource type="Script" path="res://scripts/combat/combat_system.gd" id="7_combat"]
+[ext_resource type="Script" path="res://scripts/ai/enemy_ai.gd" id="8_ai"]
+
+[node name="MoveTrial" type="Node2D"]
+script = ExtResource("1_train")
+
+[node name="Arena" parent="." instance=ExtResource("2_arena")]
+
+[node name="Player" parent="." instance=ExtResource("3_fighter")]
+position = Vector2(700, 760)
+display_name = "Oyuncu"
+sword_scene = ExtResource("4_sword")
+
+[node name="CharacterController" type="Node" parent="Player"]
+script = ExtResource("5_ctrl")
+
+[node name="Partner" parent="." instance=ExtResource("3_fighter")]
+position = Vector2(1220, 760)
+display_name = "Talimci"
+body_color = Color(0.8, 0.68, 0.45, 1)
+sword_scene = ExtResource("4_sword")
+
+[node name="EnemyAI" type="Node" parent="Partner"]
+script = ExtResource("8_ai")
+enabled = false
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="CombatSystem" type="Node" parent="."]
+script = ExtResource("7_combat")
+knockdowns_to_win = 9999
+
+[node name="HitFeedback" type="Node" parent="."]
+script = ExtResource("6_fx")
+camera_path = NodePath("../Camera2D")
+
+[node name="UI" type="CanvasLayer" parent="."]

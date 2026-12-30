@@ -5,9 +5,16 @@ const Folk := preload("res://scripts/world/folk_body.gd")
 
 const WALK := 1.9
 const RUN := 4.8
+const CREEP := 1.45
 const TURN := 10.0
 
 var locked: bool = false                 # konuşurken true: karakter durur
+var low: bool = false:                   # çömelmiş (sığınak baskını): yavaş, alçak ve sessiz
+	set(v):
+		low = v
+		body.idle = "sn/comel" if v else "dur"
+		body.walk = "sn/comel_yuru" if v else "yuru"
+var test_run: bool = false
 var test_input: Vector2 = Vector2.ZERO   # otomatik testler için (kameraya göre x sağ, y ileri)
 var yaw: float = 0.0
 var pitch: float = -0.12
@@ -16,6 +23,7 @@ var camera: Camera3D
 var _arm: SpringArm3D
 var _pair: Vector3 = Vector3.INF         # konuşulan kişinin yeri: kamera ikisini yandan görür
 var _pair_yaw: float = 0.0
+var _eye: float = 1.55
 
 
 func _ready() -> void:
@@ -76,9 +84,9 @@ func _physics_process(delta: float) -> void:
 		yaw -= look.x * delta * 2.6
 		pitch = clampf(pitch - look.y * delta * 1.8, -1.1, 0.5)
 	var w: Vector2 = Vector2.ZERO if locked else _wish()
-	var fast: bool = Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+	var fast: bool = Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER) or test_run
 	var dir: Vector3 = Basis(Vector3.UP, yaw) * Vector3(w.x, 0, -w.y)
-	var target: Vector3 = dir * (RUN if fast else WALK)
+	var target: Vector3 = dir * (CREEP if low else RUN if fast else WALK)
 	var k: float = 1.0 - exp(-9.0 * delta)
 	velocity.x = lerpf(velocity.x, target.x, k)
 	velocity.z = lerpf(velocity.z, target.z, k)
@@ -96,6 +104,7 @@ func face(dir: Vector3, k: float = 1.0) -> void:
 
 
 func _process(delta: float) -> void:
+	_eye = lerpf(_eye, 1.12 if low else 1.55, 1.0 - exp(-8.0 * delta))
 	_place_camera(1.0 - exp(-14.0 * delta))
 	body.visible = _pair != Vector3.INF or _arm.get_hit_length() > 1.3      # duvara sıkışınca sırttaki kılıç ekranı kaplamasın
 
@@ -131,6 +140,6 @@ func _place_camera(k: float) -> void:
 		_arm.global_position = _arm.global_position.lerp((global_position + _pair) * 0.5 + Vector3.UP * 1.35, k)
 		_arm.rotation = Vector3(-0.05, lerp_angle(_arm.rotation.y, _pair_yaw, k), 0)
 		return
-	var to: Vector3 = global_position + Vector3(0, 1.55, 0) + Basis(Vector3.UP, yaw) * Vector3(0.45, 0, 0)
+	var to: Vector3 = global_position + Vector3(0, _eye, 0) + Basis(Vector3.UP, yaw) * Vector3(0.45, 0, 0)
 	_arm.global_position = _arm.global_position.lerp(to, k) if k < 1.0 else to
 	_arm.rotation = Vector3(pitch, yaw, 0)

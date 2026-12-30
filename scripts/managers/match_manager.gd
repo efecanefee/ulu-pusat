@@ -28,6 +28,7 @@ const ResultPanel := preload("res://scripts/ui/result_panel.gd")
 const Difficulty := preload("res://scripts/managers/difficulty.gd")
 const TribeRules := preload("res://scripts/combat/tribe_rules.gd")
 const TribeMove := preload("res://scripts/combat/tribe_move.gd")
+const MoveSigns := preload("res://scripts/combat/move_signs.gd")
 const MatchTalk := preload("res://scripts/progression/match_talk.gd")
 const TalkBox := preload("res://scripts/ui/talk_box.gd")
 const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
@@ -117,7 +118,7 @@ func _ready() -> void:
 	# Kavimler: oyuncu seçtiğini, rakip başka bir boydan rastgele birini alır.
 	_campaign = Campaign.in_match and Campaign.is_active() and not Campaign.is_finished()
 	var mine := Tribes.get_selected()
-	var theirs := Tribes.random_opponent(mine.id)
+	var theirs := _free_rival(mine.id)
 	var their_items: Array = []
 	if _campaign:
 		_cm = Campaign.current_match()
@@ -137,7 +138,7 @@ func _ready() -> void:
 	FighterStats.apply(player, mine, Equipment.get_equipped_items(), Equipment.get_tamga_count())
 	FighterStats.apply(enemy, theirs, their_items)
 	# Arena görünümü: Destan'da turnuvanın boyu (finalde Kut Arenası), serbest maçta rakibin boyu.
-	var arena_theme: String = theirs.id
+	var arena_theme: String = _free_arena(theirs.id)
 	if _campaign:
 		arena_theme = "kut" if _cm["kind"] == "final" else str(_cm["tribe_id"])
 	ArenaBackdrop.attach(get_node_or_null("Arena"), arena_theme)
@@ -178,6 +179,8 @@ func _ready() -> void:
 	_round_wins = {player: 0, enemy: 0}
 	_match_pts = {player: 0, enemy: 0}
 	_apply_ai()
+	if _campaign:
+		TribeChoices.apply_fighters.call_deferred(player, enemy)  # Dövüş sistemi kaydından sonra. Boy seçimlerinin küçük etkileri (tribe_choices.gd).
 	# Sahte hamle: kılıcın üstünde kısa yazı.
 	for f in [player, enemy]:
 		var sw: Object = f.get("sword")
@@ -281,6 +284,7 @@ func _ready() -> void:
 			oh.tag_color = Color(1.0, 0.55, 0.45)
 			_enemy_overhead = oh
 		add_child(oh)
+	MoveSigns.attach(self, enemy, player)     # 3D köyde öğrenilen hareketin işaretleri
 	_ensure_power()
 	player_bar.visible = combat.uses_poise()
 	enemy_bar.visible = combat.uses_poise()
@@ -308,6 +312,15 @@ func _ready() -> void:
 	$UI.add_child(_countdown_label)
 	score_label.pivot_offset = score_label.size * 0.5
 	_start_countdown()
+
+
+## Serbest maçta rakip ve arena. Sığınak baskınındaki reis düellosu (hideout_duel.gd) bunları değiştirir.
+func _free_rival(mine_id: String) -> TribeData:
+	return Tribes.random_opponent(mine_id)
+
+
+func _free_arena(rival_id: String) -> String:
+	return rival_id
 
 
 func _on_knockdown(attacker: Node2D, _target: Node2D) -> void:
@@ -860,6 +873,8 @@ func _campaign_over(player_won: bool) -> void:
 			_choice_pending = true
 			var c: Dictionary = TribeChoices.BY_TRIBE[champ]
 			lines.append(tr(str(c["q"])))
+			lines.append("• %s — %s" % [tr(str(c["a"])), tr(TribeChoices.effect_text(champ, "a"))])
+			lines.append("• %s — %s" % [tr(str(c["b"])), tr(TribeChoices.effect_text(champ, "b"))])
 			_result.call("show_result", tr("KAZANDIN!"), true, lines, _score_text(), [
 				[tr(str(c["a"])), func() -> void: _pick_tribe_choice(champ, "a")],
 				[tr(str(c["b"])), func() -> void: _pick_tribe_choice(champ, "b")]])
@@ -1109,6 +1124,7 @@ func _apply_habit() -> void:
 	ai.set("habit", h)
 	if h == "read":
 		ai.set("learn_rate", float(ai.get("learn_rate")) * 1.8)
+	TribeChoices.apply_ai(ai)
 
 
 ## Umay'ın oku (basit çizim).

@@ -82,7 +82,7 @@ const SPEAR_REACH := 1.4
 const SPEAR_TIME := 0.4
 # Bitişte açık kalma (saldıramaz, savunamaz).
 const RECOVER := {
-	"kurt_adimi": 0.4, "yer_sarsan": 0.65, "yan_kayis": 0.3, "cift_kesik": 0.6,
+	"kurt_adimi": 0.4, "yer_sarsan": 0.65, "yan_kayis": 0.9, "cift_kesik": 0.6,
 	"sahin": 0.5, "kalkan": 0.55, "mizrak": 0.5,
 }
 

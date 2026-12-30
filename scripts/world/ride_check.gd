@@ -2,6 +2,7 @@ extends Node
 ## 3D bölümün kendi kendine denemesi ve akıcılık ölçümü. Oyunu şöyle açınca çalışır:
 ##   UluPusat.exe -- --3d-test
 ##   UluPusat.exe -- --3d-test --maliyet     (yalnızca köyde neyin ne kadar yorduğunu ölçer, bir dakika)
+##   UluPusat.exe -- --3d-test --baskin      (yalnızca sığınak baskını ve köyün suyu, iki dakika)
 ## Menüdeki düğmeye basar, yolu ve köyü baştan sona oynar, sonra üç kalitede aynı yerleri ölçer ve oyunu kapatır.
 ## Sonuç: user://3d_test/sonuc.txt ve ekran görüntüleri. Ayarları kaydetmez. Bir tuşa ya da fareye basılırsa hemen kapanır.
 
@@ -115,6 +116,11 @@ func _run() -> void:
 		await _costs(st)
 		_say("BITTI hata=0")
 		get_tree().quit()
+		return
+	if "--baskin" in OS.get_cmdline_user_args():
+		await _raid(st)
+		_say("BITTI hata=%d" % errors)
+		get_tree().quit(errors)
 		return
 	st.graphics = 1
 	var button: Button = null
@@ -424,3 +430,78 @@ func _costs(st: Node) -> void:
 		await _wait(1.8)
 		_end("KAPALI " + x[0])
 		x[1].call(true)
+
+
+## Baskını gerçek oyun gibi oynar (bayılt, kafes, reis, düello), üç kalitede ölçer; köyün suyunu görüntüler.
+func _raid(st: Node) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	for q in 3:
+		st.graphics = q
+		get_tree().change_scene_to_file(Journey.HIDEOUT)
+		var h: Node = await _scene(Journey.HIDEOUT)
+		_check(h != null, "kamp aciliyor")
+		while not h.talk.active:
+			await get_tree().process_frame
+		await _wait(1.2)
+		await _shot("%s_baskin_gelis" % QUALITY[q].to_lower())
+		while h.talk.active:
+			h.talk.advance()
+			await get_tree().process_frame
+		h.set_physics_process(false)                      # nöbetçiler ölçerken alarm vermesin
+		h.player.position = h._at(-0.8, -28.2) + Vector3.UP * 0.05
+		await _wait(1.0)
+		_begin()
+		await _wait(3.0)
+		_end("%s / baskin girisi" % QUALITY[q])
+		await _shot("%s_baskin_giris" % QUALITY[q].to_lower())
+		h.player.position = h._at(-3.4, 5.0) + Vector3.UP * 0.05
+		h.player.yaw = -0.6
+		await _wait(1.0)
+		_begin()
+		await _wait(3.0)
+		_end("%s / baskin kampi" % QUALITY[q])
+		await _shot("%s_baskin_kamp" % QUALITY[q].to_lower())
+		if q == 1:
+			await _raid_play(h)
+		get_tree().change_scene_to_file(Journey.VILLAGE)
+		var v: Node = await _scene(Journey.VILLAGE)
+		for d in VILLAGE_SPOTS:
+			v.player.position = d[1]
+			v.player.yaw = d[2]
+			await _wait(1.0)
+			await _shot("%s_su_%s" % [QUALITY[q].to_lower(), d[0]])
+
+
+func _raid_play(h: Node) -> void:
+	var g: Node3D = h.guards[0]
+	h.player.position = g.position - g.global_basis.z * 0.9 + Vector3.UP * 0.05
+	h.player.yaw = g.rotation.y + 1.9
+	await _wait(0.1)
+	h.use()
+	await _wait(0.7)
+	await _shot("oyun_baskin_bayilt")
+	await _wait(2.0)
+	_check(g.out and not h.caught, "nobetci bayiliyor")
+	h.player.position = h.captive.position + Vector3(1.9, 0.05, 0.2)
+	await _wait(0.2)
+	h.use()
+	await _wait(2.4)
+	_check(h.talk.active, "kafes aciliyor, esir konusuyor")
+	await _shot("oyun_baskin_kafes")
+	while h.stage != 2 or h.player.locked:
+		if h.talk.active:
+			h.talk.advance()
+		await _wait(0.05)
+	h.player.position = h._at(h.TENT[0], h.TENT[1] - 3.4) + Vector3.UP * 0.05
+	await _wait(0.3)
+	h.use()
+	await _wait(2.0)
+	await _shot("oyun_baskin_reis")
+	while h.talk.active:
+		h.talk.advance()
+		await _wait(0.05)
+	var d: Node = await _scene(Journey.DUEL)
+	_check(d != null, "duello aciliyor")
+	await _wait(6.0)
+	await _shot("oyun_baskin_duello")

@@ -15,6 +15,8 @@ const Horse := preload("res://scripts/world/horse_body.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const Life := preload("res://scripts/world/village_life.gd")
 const Company := preload("res://scripts/world/village_company.gd")
+const Errand := preload("res://scripts/world/move_errand.gd")
+const Raid := preload("res://scripts/world/raid_errand.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 const WARM := Color(1.0, 0.65, 0.36)
 
@@ -59,6 +61,8 @@ const FOLK := [
 var env: Environment
 var life: Life
 var company: Company                    # Serhan ve Efehan
+var errand: Errand                      # keşif görevi: Yan Kayış
+var raid: Raid                          # Serhan'ın önerdiği sığınak baskını
 var moon: DirectionalLight3D
 var lamps: Array = []
 var mirror: Mirror
@@ -120,7 +124,16 @@ func _ready() -> void:
 		clues["kervanci"] = true            # yolda yardım edilen kervancının ipucu
 	talk.clues(clues.size(), clue_total())
 	_tied_horse()
-	talk.toast("Uygur köyü. Halkla konuş, Bitig Er hakkında ipucu topla. Sonra kuzey kapısından arenaya gir.")
+	errand = Errand.new()
+	add_child(errand)
+	errand.build(self)
+	raid = Raid.new()
+	add_child(raid)
+	raid.build(self)
+	if errand.restore():                    # 2D talimden dönüldü
+		talk.clues(clues.size(), clue_total())
+	else:
+		talk.toast("Uygur köyü. Halkla konuş, Bitig Er hakkında ipucu topla. Sonra kuzey kapısından arenaya gir.")
 	var probe := ReflectionProbe.new()          # ekran yansıması kapalıyken suyun göreceği hazır görüntü
 	probe.position = at(1.2, -2.0, 1.4)
 	probe.size = Vector3(40, 16, 48)
@@ -148,7 +161,7 @@ func apply_quality(level: int = -1) -> void:
 
 
 func clue_total() -> int:
-	return FOLK.filter(func(f: Dictionary) -> bool: return f.has("clue")).size() + int(Journey.helped)
+	return FOLK.filter(func(f: Dictionary) -> bool: return f.has("clue")).size() + int(Journey.helped) + int(clues.has("tugcu"))
 
 
 func _sky_and_light() -> void:
@@ -363,7 +376,8 @@ func _dust() -> void:
 
 
 func _people() -> void:
-	for f in FOLK:
+	for def: Dictionary in FOLK:
+		var f: Dictionary = def.duplicate()          # görev sözleri değiştirebilsin
 		var root := Node3D.new()
 		root.position = at(f["at"][0], f["at"][1])
 		root.rotation.y = deg_to_rad(float(f["yaw"]))
@@ -419,7 +433,7 @@ func _process(delta: float) -> void:
 		var l: OmniLight3D = lamps[i]
 		l.light_energy = float(l.get_meta("guc")) * (1.0 + 0.05 * sin(_t * 7.3 + i * 2.1) + 0.04 * sin(_t * 12.7 + i * 5.3))
 	for f: Dictionary in folk:
-		if f != company.serhan:
+		if f != company.serhan and not errand.busy(f):
 			_live(f, delta)
 	company.live(delta)
 	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)
@@ -452,7 +466,7 @@ func _live(f: Dictionary, delta: float) -> void:
 
 
 func _look_around() -> void:
-	if talk.active or _leaving:
+	if talk.active or _leaving or errand.page:
 		return
 	_near = {}
 	var best: float = 2.1
@@ -463,7 +477,7 @@ func _look_around() -> void:
 			_near = f
 	var g: Vector3 = player.global_position - at(0.6, 13.0)
 	var there: bool = absf(g.x) < 1.6 and absf(g.z) < 2.6
-	if there and company.settled(_near):       # söyleyeceğini söyledi: kapıya geçilsin
+	if there and company.settled(_near) and not raid.waiting():       # söyleyeceğini söyledi: kapıya geçilsin
 		_near = {}
 	_at_gate = _near.is_empty() and there
 	if not _near.is_empty():
@@ -478,11 +492,14 @@ func _look_around() -> void:
 func use() -> void:
 	if _leaving:
 		return
-	if talk.active:
+	if errand.page:
+		errand.close_page()
+	elif talk.active:
 		talk.advance()
 	elif not _near.is_empty():
-		if not company.pick_lines(_near):        # uzun sözü bitti: baş üstünde kısa bir söz söyler
+		if not raid.pick_lines(_near) and not company.pick_lines(_near):        # uzun sözü bitti: baş üstünde kısa bir söz söyler
 			return
+		errand.pick_lines(_near)
 		_begin(_near)
 	elif _at_gate:
 		company.come_to_gate()
@@ -514,10 +531,13 @@ func _talk_done() -> void:
 		arena_entered.emit()
 		_leave()
 		return
-	company.spoke(d)
-	if d.has("clue") and not clues.has(d["id"]):
+	if not raid.busy():
+		company.spoke(d)
+	var fresh: bool = d.has("clue") and not clues.has(d["id"])
+	if fresh:
 		clues[d["id"]] = true
 		talk.clues(clues.size(), clue_total())
+	if not raid.spoke(d) and not errand.spoke(d) and fresh:
 		talk.toast(d["clue"])
 
 

@@ -195,6 +195,8 @@ var guard_cooldown: float = 0.0
 ## Alçak kaçış (yerde S): kısa süre geriye eğilip kayar, savuruşların altından geçer.
 const DODGE_TIME := 0.28
 const DODGE_COOLDOWN := 1.1
+## Boy seçimi (Peçenek) kaçış bekleme süresini kısaltabilir.
+var dodge_cooldown_mult: float = 1.0
 const DODGE_WHIFF_LOCK := 0.35
 const DODGE_LEAN := 0.62
 const DODGE_SLIDE := 240.0
@@ -613,7 +615,7 @@ func _update_dodge(delta: float) -> void:
 	if _dodge_t > 0.0:
 		_dodge_t = maxf(_dodge_t - delta, 0.0)
 		if _dodge_t == 0.0:
-			_dodge_cd = DODGE_COOLDOWN
+			_dodge_cd = DODGE_COOLDOWN * dodge_cooldown_mult
 			if not _dodge_hit:
 				# Boşa kaçış: kısa süre saldıramaz ve savunamaz (rakip cezalandırabilir).
 				attack_lock = maxf(attack_lock, DODGE_WHIFF_LOCK)
@@ -669,7 +671,7 @@ func on_dodged() -> bool:
 
 
 func get_dodge_ready() -> float:
-	return 1.0 - clampf(_dodge_cd / DODGE_COOLDOWN, 0.0, 1.0)
+	return 1.0 - clampf(_dodge_cd / (DODGE_COOLDOWN * dodge_cooldown_mult), 0.0, 1.0)
 
 
 func _clear_control_inputs() -> void:
