@@ -58,6 +58,77 @@ const BY_TRIBE := {
 }
 
 
+## Seçimlerin maçlardaki küçük etkisi (Destan'da, seçimden sonraki bütün maçlarda): [anahtar, çarpan, açıklama].
+## Oyuncu tarafı: dodge_cd, speed, charge, my_drain, strength, parry, regen, poise, rearm. Rakip: foe_drain, ai_learn, ai_cool, ai_feint.
+const EFFECTS := {
+	"pecenek": {"a": ["dodge_cd", 0.75, "Akıncılar kaçmayı öğretti: alçak kaçış daha sık"],
+		"b": ["speed", 1.07, "Yolun kısaldı: biraz daha hızlı koşarsın"]},
+	"uygur": {"a": ["ai_learn", 0.8, "Öfkeni biliyorsun: rakipler seni daha geç okur"],
+		"b": ["charge", 0.88, "Zafer hırsı: güçlü vuruşun daha çabuk dolar"]},
+	"kipcak": {"a": ["my_drain", 0.85, "Balbalın gölgesi: savunman daha geç erir"],
+		"b": ["foe_drain", 1.15, "Maskenin korkusu: rakiplerin savunması daha çabuk erir"]},
+	"hun": {"a": ["ai_cool", 1.08, "Dağbars'ın saygısı: rakipler biraz daha temkinli saldırır"],
+		"b": ["strength", 1.08, "Hun atlıları arkanda: güçlü vuruşun biraz daha sert"]},
+	"karluk": {"a": ["parry", 1.25, "Zincirsiz asker: savuşturma anın daha geniş"],
+		"b": ["ai_feint", 0.6, "Esirin bilgisi: rakipler daha az sahte hamle yapar"]},
+	"gokturk": {"a": ["regen", 1.2, "Umay'ın adı: dengen daha çabuk toplanır"],
+		"b": ["poise", 1.1, "Taştaki ad: denge çubuğun biraz daha uzun"]},
+	"selcuklu": {"a": ["rearm", 0.8, "Kervancının duası: savuşturmayı daha çabuk yeniden denersin"],
+		"b": ["speed", 1.05, "Erken varış: biraz daha hızlı koşarsın"]},
+}
+
+
+static func effect_text(tribe_id: String, pick: String) -> String:
+	if not EFFECTS.has(tribe_id) or not (EFFECTS[tribe_id] as Dictionary).has(pick):
+		return ""
+	return str(EFFECTS[tribe_id][pick][2])
+
+
+static func _active_effects() -> Array:
+	var out: Array = []
+	var cfg := ConfigFile.new()
+	if cfg.load(PROGRESS_PATH) != OK or not cfg.has_section("choices"):
+		return out
+	for tid in cfg.get_section_keys("choices"):
+		var pick: String = str(cfg.get_value("choices", tid, ""))
+		if EFFECTS.has(tid) and (EFFECTS[tid] as Dictionary).has(pick):
+			out.append(EFFECTS[tid][pick])
+	return out
+
+
+## Maç başında bir kez: oyuncuya ve rakibin dövüşçüsüne seçim etkileri.
+static func apply_fighters(player: Node, enemy: Node) -> void:
+	for e in _active_effects():
+		var k: String = str(e[0])
+		var m: float = float(e[1])
+		var sw: Object = player.get("sword")
+		match k:
+			"dodge_cd": player.set("dodge_cooldown_mult", float(player.get("dodge_cooldown_mult")) * m)
+			"speed": player.set("max_ground_speed", float(player.get("max_ground_speed")) * m)
+			"charge":
+				if sw: sw.set("charge_full_time", float(sw.get("charge_full_time")) * m)
+			"strength":
+				if sw: sw.set("charged_strength_mult", float(sw.get("charged_strength_mult")) * m)
+			"my_drain": player.set("guard_drain", float(player.get("guard_drain")) * m)
+			"foe_drain": enemy.set("guard_drain", float(enemy.get("guard_drain")) * m)
+			"parry": player.set("parry_window", float(player.get("parry_window")) * m)
+			"regen": player.set("guard_regen", float(player.get("guard_regen")) * m)
+			"poise":
+				player.set("max_poise", float(player.get("max_poise")) * m)
+				player.set("poise", float(player.get("max_poise")))
+			"rearm": player.set("parry_rearm_time", float(player.get("parry_rearm_time")) * m)
+
+
+## Her yapay zekâ ayarından sonra (öfke evresi de yeniden ayarlar).
+static func apply_ai(ai: Object) -> void:
+	for e in _active_effects():
+		var m: float = float(e[1])
+		match str(e[0]):
+			"ai_learn": ai.set("learn_rate", float(ai.get("learn_rate")) * m)
+			"ai_cool": ai.set("attack_cooldown", float(ai.get("attack_cooldown")) * m)
+			"ai_feint": ai.set("feint_chance", float(ai.get("feint_chance")) * m)
+
+
 static func has_choice(tribe_id: String) -> bool:
 	return BY_TRIBE.has(tribe_id)
 
