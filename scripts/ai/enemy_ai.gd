@@ -57,6 +57,10 @@ enum Plan { ATTACK, FEINT, JUMP }
 ## Rakip savururken alçak kaçışla altından geçip karşı vurma olasılığı.
 @export_range(0.0, 1.0) var dodge_chance: float = 0.12
 
+@export_group("Huy")
+## Şampiyonun okunabilir dövüş huyu (Campaign.HABITS): chain, charge, dive, wait, parry, read, edge. "" yok.
+@export var habit: String = ""
+
 @export_group("Okuma")
 ## Oyuncunun tekrar ettiği saldırı türünü öğrenme hızı (0 = öğrenmez). Zorluğa göre (difficulty.gd LEARN_RATE).
 @export var learn_rate: float = 1.0
@@ -81,6 +85,15 @@ var _decided_block: bool = false
 var _dodge_hooked: bool = false
 var _dodge_punish: float = 0.0
 var _want_dodge: float = 0.0
+## Huy: açık verdiği soluklanma süresi, üçlü akın sayacı, bekleyiş süresi, rakibin art arda savuruşları.
+signal habit_opening()
+var _rest: float = 0.0
+var _chain_n: int = 0
+var _wait_t: float = 0.0
+var _foe_streak: int = 0
+var _foe_streak_t: float = 0.0
+var _last_charged: bool = false
+var _was_jump: bool = false
 var _charge_left: float = 0.0
 var _jump_cooldown: float = 0.0
 var _plan: Plan = Plan.ATTACK
@@ -178,6 +191,14 @@ func _think(delta: float) -> void:
 	_clear_inputs()
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_jump_cooldown = maxf(_jump_cooldown - delta, 0.0)
+	_foe_streak_t += delta
+	if _foe_streak_t > 1.6:
+		_foe_streak = 0
+	# Huy: soluklanırken saldırmaz, savunmaz (okunabilir açık).
+	if _rest > 0.0:
+		_rest -= delta
+		_set_state(State.OBSERVE)
+		return
 	if _want_dodge > 0.0:
 		_want_dodge -= delta
 		var tsw: Object = target.sword
@@ -244,7 +265,9 @@ func _think(delta: float) -> void:
 			if not _decided_block:
 				_decided_block = true
 				var tm: Object = _me.get_meta("tribe_move") if _me.has_meta("tribe_move") else null
-				if tm and tm.call("ai_defense_ok", target) and _rng.randf() < move_chance * 1.5:
+				if habit == "parry" and _foe_streak >= 3 and _poise_ok() > 0.4 and _rng.randf() < 0.85:
+					_set_state(State.DEFEND)
+				elif tm and tm.call("ai_defense_ok", target) and _rng.randf() < move_chance * 1.5:
 					_me.move_pressed = true
 				elif _me.is_grounded and _me.has_method("get_dodge_ready") and float(_me.call("get_dodge_ready")) >= 1.0 \
 						and _rng.randf() < dodge_chance * (1.0 + 1.2 * (1.0 - _poise_ok())):
@@ -283,7 +306,14 @@ func _think(delta: float) -> void:
 				_set_state(State.APPROACH)
 		State.APPROACH:
 			_approach(to_target, dist_x, dir)
-			if _cooldown > 0.0:
+			if habit == "wait" and dist_x < attack_range + 110.0 and _wait_t < 2.2:
+				# Bitig Er: yakında savunmada bekler; sen gelmezsen sıçrayıp vurur.
+				_wait_t += delta
+				_me.move_input = 0.0
+				_me.guard_held = not (_me.guard_drain_enabled and _me.poise < 30.0)
+				if _wait_t >= 2.2:
+					_start_attack(true)
+			elif _cooldown > 0.0:
 				pass
 			elif _try_tribe_move():
 				_cooldown = attack_cooldown * _rng.randf_range(0.8, 1.2)
@@ -313,6 +343,7 @@ func _think(delta: float) -> void:
 			if _state_time > 1.2:
 				_set_state(State.OBSERVE)
 		State.JUMP_ATTACK:
+			_was_jump = true
 			_me.move_input = dir
 			if not _me.is_grounded and to_target.length() < attack_range + 50.0:
 				_start_attack(true)
@@ -335,6 +366,7 @@ func _think(delta: float) -> void:
 			if _state_time > 0.2 and _charge_left <= 0.0 and not _me_swinging():
 				_cooldown = attack_cooldown * _rng.randf_range(0.8, 1.3)
 				_set_state(State.OBSERVE)
+				_after_attack_habit()
 
 
 ## Saldırı için boy hareketi: uygun anda, düşünme aralığında bir kez zar atılır.
@@ -378,11 +410,44 @@ func _start_attack(quick: bool = false) -> void:
 	var turtle: float = clampf((_foe_guard_time - 0.6) / 1.5, 0.0, 1.0) * clampf(learn_rate, 0.0, 1.5)
 	if not quick and target.has_method("is_guarding") and target.call("is_guarding") and _rng.randf() < guard_break_chance + turtle:
 		_charge_left = 1.2
+	if habit == "charge" and not quick and _rng.randf() < 0.65:
+		_charge_left = max_charge_time + 0.1
+	_last_charged = _charge_left > 0.5
 	if _charge_left > 0.0:
 		_me.swing_held = true
 	# Savunan rakibe ara sıra sahte hamle (dengesini eritir, savuşturmasını boşa çıkarır).
 	_will_feint = not quick and _rng.randf() < feint_chance * (0.4 + 0.6 * clampf(_foe_guard_time, 0.0, 1.0))
 	_set_state(State.ATTACK)
+
+
+## Huy: bir saldırı bittiğinde.
+func _after_attack_habit() -> void:
+	match habit:
+		"chain":
+			# Kurtbay: üç vuruşu art arda getirir, sonra soluklanır.
+			_chain_n += 1
+			if _chain_n < 3:
+				_cooldown = 0.08
+				_set_state(State.APPROACH)
+			else:
+				_chain_n = 0
+				_open(1.1)
+		"charge":
+			# Dağbars: dolu güçlü vuruştan sonra ağır toparlanır.
+			if _last_charged:
+				_open(0.85)
+		"dive", "edge":
+			# Kangar Alp / Ilgaz Bey: havadan inişten sonra bir an açık.
+			if _was_jump:
+				_open(0.6)
+	_last_charged = false
+	_was_jump = false
+
+
+func _open(t: float) -> void:
+	_rest = t
+	_cooldown = maxf(_cooldown, t)
+	habit_opening.emit()
 
 
 func _target_winding_up() -> bool:
@@ -412,6 +477,8 @@ func _set_state(s: State, new_plan: bool = true) -> void:
 		_state_time = 0.0
 		if s == State.DEFEND:
 			_parry_try = _rng.randf() < parry_chance + 0.3 * _read_factor(_cur_kind)
+			if habit == "parry" and _foe_streak >= 2:
+				_parry_try = true  # Aybike: art arda gelen üçüncü savuruşu savuşturur.
 		if s == State.APPROACH and new_plan:
 			var r: float = _rng.randf()
 			if _foe_guard_time > 1.0:
@@ -449,6 +516,10 @@ func _attack_kind() -> String:
 
 func _note_attack(kind: String) -> void:
 	_cur_kind = kind
+	_foe_streak = _foe_streak + 1 if _foe_streak_t < 1.6 else 1
+	_foe_streak_t = 0.0
+	if habit == "wait":
+		_wait_t = 0.0
 	for k in _read:
 		if k != kind:
 			_read[k] = float(_read[k]) * 0.6

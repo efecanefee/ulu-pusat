@@ -106,12 +106,13 @@ func _register_all() -> void:
 
 
 func register_fighter(f: Node2D) -> void:
+	if f == null or f in _fighters:
+		return
+	# Yalnızca ilk kayıtta: boy seçimleri bu değerleri sonradan değiştirebilir (tribe_choices.gd).
 	if guard_drain_enabled and not uses_poise():
 		f.set("guard_drain_enabled", true)
 		f.set("guard_drain", GUARD_DRAIN)
 		f.set("guard_regen", GUARD_REGEN)
-	if f == null or f in _fighters:
-		return
 	_fighters.append(f)
 	scores[f] = 0
 	f.connect("sword_hit", _on_sword_hit.bind(f))
