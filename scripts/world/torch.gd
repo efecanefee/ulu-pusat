@@ -55,6 +55,7 @@ func _rod(low: float, top: float, tall: float, mid: float, mat: String) -> void:
 ## asıl yerleştirme iskelet güncellenince yapılır, çünkü torch_arm.gd kolu ancak o sırada kaldırır.
 func follow(sk: Skeleton3D, me: Node3D) -> void:
 	if not sk.skeleton_updated.is_connected(_place):
+		sk.set_meta("dolu_R", true)
 		sk.skeleton_updated.connect(_place.bind(sk, me))
 
 

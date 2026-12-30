@@ -42,6 +42,10 @@ var vsync: bool = true
 var language: String = "tr"  # "tr" ya da "en"
 var difficulty: int = 1  # 0 Kolay, 1 Normal, 2 Zor (scripts/managers/difficulty.gd)
 var graphics: int = 1  # 3D bölümler: 0 Düşük, 1 Orta, 2 Yüksek (scripts/world/world_quality.gd)
+var opening_pictures: bool = false  # açılış resimli oynasın (3D yerine)
+var look_speed: float = 0.5  # 3D bölümlerde bakış hızı (0.5 = olağan)
+var look_flip: bool = false  # dikey bakış ters
+var hold_once: bool = false  # basılı tutmak yerine bir kez basmak yeter
 var talk_size: int = 1  # 3D konuşma kutusu: 0 Küçük, 1 Orta, 2 Büyük (scripts/world/speech_box.gd)
 var _translations: Array = []
 var _added: Dictionary = {}
@@ -74,6 +78,10 @@ func load_settings() -> void:
 	language = str(cfg.get_value("general", "language", language))
 	difficulty = clampi(int(cfg.get_value("general", "difficulty", difficulty)), 0, 2)
 	graphics = clampi(int(cfg.get_value("video", "graphics", graphics)), 0, 2)
+	opening_pictures = bool(cfg.get_value("general", "opening_pictures", opening_pictures))
+	look_speed = clampf(float(cfg.get_value("general", "look_speed", look_speed)), 0.0, 1.0)
+	look_flip = bool(cfg.get_value("general", "look_flip", look_flip))
+	hold_once = bool(cfg.get_value("general", "hold_once", hold_once))
 	talk_size = clampi(int(cfg.get_value("general", "talk_size", talk_size)), 0, 2)
 	if cfg.has_section("keys"):
 		for a in cfg.get_section_keys("keys"):
@@ -91,10 +99,20 @@ func save_settings() -> void:
 	cfg.set_value("video", "graphics", graphics)
 	cfg.set_value("general", "language", language)
 	cfg.set_value("general", "difficulty", difficulty)
+	cfg.set_value("general", "opening_pictures", opening_pictures)
+	cfg.set_value("general", "look_speed", look_speed)
+	cfg.set_value("general", "look_flip", look_flip)
+	cfg.set_value("general", "hold_once", hold_once)
 	cfg.set_value("general", "talk_size", talk_size)
 	for a in keys:
 		cfg.set_value("keys", a, keys[a])
 	cfg.save(PATH)
+
+
+## Fare ve çubukla bakışın çarpanı (x yatay, y dikey).
+func look_scale() -> Vector2:
+	var k: float = 0.4 + 1.2 * look_speed
+	return Vector2(k, -k if look_flip else k)
 
 
 func apply_all() -> void:

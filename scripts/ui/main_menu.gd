@@ -5,6 +5,7 @@ extends Control
 ##   Antrenman  · Teçhizat · Çık
 
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
+const Opening := preload("res://scripts/world/opening/opening.gd")
 const Campaign := preload("res://scripts/progression/campaign.gd")
 const Tribes := preload("res://scripts/progression/tribes.gd")
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
@@ -115,6 +116,9 @@ func _build() -> void:
 	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
 	_button(box, "3D yolculuk (deneme)", func() -> void: WorldLoader.open(get_tree(), "res://scenes/world/caravan_road.tscn", "Yola çıkılıyor"))
+	if Opening.wanted():
+		var at: int = Opening.saved()
+		_button(box, "3D açılışa devam et" if at > 0 else "3D açılış (deneme)", _open_opening.bind(maxi(at, 0)))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
 	_button(box, "Başarımlar", _open_achievements)
 	_button(box, "Ayarlar", _open_settings)
@@ -183,10 +187,18 @@ func _new_campaign() -> void:
 		_confirm_new = true
 		_new_button.text = "Emin misin? İlerleme silinir (tekrar bas)"
 		return
+	if Opening.READY and Opening.wanted():
+		_open_opening(0)
+		return
 	Campaign.story_id = "intro"
 	Campaign.story_next = Campaign.TRIBE_SCENE
 	Campaign.choosing_tribe = true
 	get_tree().change_scene_to_file(Campaign.STORY_SCENE)
+
+
+func _open_opening(at: int) -> void:
+	Opening.start_at = at
+	WorldLoader.open(get_tree(), Opening.SCENE, "Destan başlıyor")
 
 
 func _button(parent: Control, text: String, action: Callable) -> Button:

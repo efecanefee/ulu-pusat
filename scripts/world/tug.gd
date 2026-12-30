@@ -48,6 +48,7 @@ func _tuft(top: float, coat: Color, seed_no: int) -> void:
 					st.add_index(j)
 		base += (STEPS + 1) * 2
 	var mi: MeshInstance3D = _mesh(st.commit(), "puskul")
+	_manes.append(mi)
 	var m: ShaderMaterial = Kit.material("puskul").duplicate()
 	m.set_shader_parameter("renk", coat)
 	if m.next_pass:

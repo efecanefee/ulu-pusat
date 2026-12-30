@@ -117,6 +117,19 @@ func _build() -> void:
 	row.add_child(_res_button)
 	_check(left, "Dikey eşitleme (V-Sync)", st.vsync if st else true, func(on: bool) -> void: _change("vsync", on, false))
 
+	var op := _row(left, "Açılış")
+	var oq := _option()
+	for n in ["3D", "Resimli"]:
+		oq.add_item(tr(n))
+	oq.select(1 if st and st.opening_pictures else 0)
+	oq.item_selected.connect(func(i: int) -> void: _change("opening_pictures", i == 1, false))
+	op.add_child(oq)
+
+	_section(left, "3D bakış")
+	_slider(left, "Bakış hızı", st.look_speed if st else 0.5, func(v: float) -> void: _change("look_speed", v, false))
+	_check(left, "Dikey bakış ters", st.look_flip if st else false, func(on: bool) -> void: _change("look_flip", on, false))
+	_check(left, "Basılı tutma: bir kez bas", st.hold_once if st else false, func(on: bool) -> void: _change("hold_once", on, false))
+
 	_section(right, "Tuşlar")
 	if st:
 		for a in st.rebindable():

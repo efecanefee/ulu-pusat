@@ -11,7 +11,7 @@ const SpeechBox := preload("res://scripts/world/speech_box.gd")
 const ASK_AT := Vector2(56, 552)         # karar sorulurken kutu solda durur: ortadaki karakteri kapatmaz
 const ASK_SIZE := Vector2(720, 230)
 const FACE := "res://assets/world/portre/%s.webp"        # Efecan'ın görselleri (kaynak/insan/portre.py keser)
-const FACES := {"Kayra": "kayra", "Kutluğ": "kutlug", "Umay": "umay", "Serhan": "kervanbasi", "Efehan": "bekci", "Kervancı": "kervanci",
+const FACES := {"Kayra": "kayra", "Kutluğ": "kutlug", "Umay": "umay", "Bilge İnal": "inal", "Serhan": "kervanbasi", "Efehan": "bekci", "Kervancı": "kervanci",
 	"Demirci": "demirci", "Tüccar": "tuccar", "Kâtip": "katip", "Fener ustası": "fenerci", "Nine": "nine", "Çoban": "genc",
 	"Sadık": "gozcu", "Yağız": "muhafiz", "Aziz": "nobetci", "Emir": "dost"}
 

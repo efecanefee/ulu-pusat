@@ -3,6 +3,7 @@ extends Node3D
 ## Model: BlendSwap 28627 (fdoss001), taban ağ: BlendSwap 17172 (Tarnyloo, CC BY 4.0). Eyer ve koşum bu oyun için yapıldı.
 
 const Kit := preload("res://scripts/world/world_kit.gd")
+const HairSway := preload("res://scripts/world/hair_sway.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 
 ## [en düşük hız, hareket, hareketin doğal hızı]
@@ -29,6 +30,12 @@ func build(rider_model: String = "", coat: Color = Color.WHITE, swap: Dictionary
 			for i in mi.mesh.get_surface_count():
 				if mi.get_surface_override_material(i) == Kit.material("at_doru"):
 					mi.set_surface_override_material(i, dark)
+	var bones: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
+	var tail := HairSway.new()                      # kuyruk rüzgârda ve dörtnalda savrulur
+	bones.add_child(tail)
+	tail.pull = 45.0
+	tail.drag = 2.2
+	tail.chain(bones, ["tail_001", "tail_002", "tail_003", "tail_004", "tail_005"])
 	if rider_model != "":
 		var skel: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
 		var at := BoneAttachment3D.new()

@@ -19,6 +19,9 @@ var tribe_scene_path: String = "res://scenes/main/tribe_select.tscn"
 var equipment_scene_path: String = "res://scenes/main/equipment.tscn"
 var menu_scene_path: String = "res://scenes/main/main_menu.tscn"
 
+## Bölüme özel düğmeler: [[yazı, eylem], ...]. Doluysa "Yeniden başla" yerine bunlar çıkar.
+var items: Array = []
+
 var _root: Control
 var _first_button: Button
 
@@ -133,9 +136,12 @@ func _build() -> void:
 	box = lines
 
 	_first_button = _button(box, "Devam  (Esc)", close)
-	_button(box, "Yeniden başla", func() -> void:
-		close()
-		restart_requested.emit())
+	for it in items:
+		_button(box, str(it[0]), it[1])
+	if items.is_empty():
+		_button(box, "Yeniden başla", func() -> void:
+			close()
+			restart_requested.emit())
 	if alt_scene_path != "":
 		_button(box, alt_scene_label, func() -> void: _change_scene(alt_scene_path))
 	if tribe_scene_path != "":

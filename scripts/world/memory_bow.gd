@@ -249,7 +249,7 @@ func _people() -> void:
 	kayra.build("kayra", "dur")
 	kayra.position = Vector3(0.85, 0, -0.35)
 	kayra.rotation.y = deg_to_rad(-44)
-	_unarm(kayra)
+	unarm(kayra)              # bu hatırada Pusat daha Kayra'nın değil
 	_pose = Pose.new()
 	umay.skeleton().add_child(_pose)
 	_bow = _make_bow()
@@ -265,38 +265,6 @@ func _face(f: Folk) -> Vector3:
 
 func _bow_point() -> Vector3:
 	return umay.global_transform * Vector3(0.30, 1.08, 0.95)
-
-
-## Bu hatırada Pusat daha Kayra'nın değil: sırtındaki kılıcın üçgenleri çıkarılır.
-func _unarm(f: Folk) -> void:
-	var a := Vector3(-0.273, 1.711, -0.149)
-	var d: Vector3 = (Vector3(0.180, 0.973, -0.107) - a).normalized()
-	for mi: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
-		var out := ArrayMesh.new()
-		var mats: Array = []
-		for s in mi.mesh.get_surface_count():
-			var src: Material = mi.mesh.surface_get_material(s)
-			var what: String = src.resource_name.get_slice(".", 0) if src else ""
-			if what == "demir":                      # yalnızca kabza siperi
-				continue
-			var arr: Array = mi.mesh.surface_get_arrays(s)
-			if what in ["deri", "altin"]:
-				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-				var keep := PackedInt32Array()
-				for i in range(0, idx.size(), 3):
-					var far: float = 0.0
-					for q in 3:
-						var p: Vector3 = v[idx[i + q]] - a
-						far = maxf(far, (p - d * p.dot(d)).length())
-					if far > 0.05:
-						keep.append_array(idx.slice(i, i + 3))
-				arr[Mesh.ARRAY_INDEX] = keep
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			mats.append(mi.get_surface_override_material(s))
-		mi.mesh = out
-		for s in mats.size():
-			mi.set_surface_override_material(s, mats[s])
 
 
 ## Tuğ: direk, çapraz kol, rüzgârda sallanan bez ve at kılı.

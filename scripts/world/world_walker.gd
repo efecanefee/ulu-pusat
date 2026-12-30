@@ -62,8 +62,15 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * 0.0026
-		pitch = clampf(pitch - event.relative.y * 0.0022, -1.1, 0.5)
+		var k: Vector2 = _look()
+		yaw -= event.relative.x * 0.0026 * k.x
+		pitch = clampf(pitch - event.relative.y * 0.0022 * k.y, -1.1, 0.5)
+
+
+## Ayarlardaki bakış hızı ve ters bakış.
+func _look() -> Vector2:
+	var st: Node = get_node_or_null("/root/Settings")
+	return st.look_scale() if st else Vector2.ONE
 
 
 func _wish() -> Vector2:
@@ -81,6 +88,7 @@ func _wish() -> Vector2:
 func _physics_process(delta: float) -> void:
 	var look := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	if look.length() > 0.2:
+		look *= _look()
 		yaw -= look.x * delta * 2.6
 		pitch = clampf(pitch - look.y * delta * 1.8, -1.1, 0.5)
 	var w: Vector2 = Vector2.ZERO if locked else _wish()

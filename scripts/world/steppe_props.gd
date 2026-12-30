@@ -180,3 +180,56 @@ func _yurt(at: Vector3, r: float) -> void:
 	n.add_child(_mesh(q, _mat("hali_kirmizi", Vector3(3, 2, 1)), Vector3(0, 0.74, r), false))
 	for d in [[-0.54, 0.0, -0.54, 1.55], [0.54, 0.0, 0.54, 1.55], [-0.62, 1.50, 0.62, 1.50]]:
 		_rod(n, Vector3(d[0], d[1], r + 0.03), Vector3(d[2], d[3], r + 0.03), 0.055, 0.055, _mat("ahsap"))
+
+
+# --- Kılıçsız Kayra ---
+
+static var _bare: Dictionary = {}           # asıl ağ -> [kılıçsız ağ, kalan yüzeylerin sırası]
+
+
+## Kayra'nın modelinde Pusat sırtına işlenmiştir; hikâyede kılıcı daha almadığı yerlerde o üçgenler çıkarılır.
+static func unarm(f: Node3D) -> void:
+	for mi: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
+		var src: Mesh = mi.mesh
+		if not _bare.has(src):
+			_bare[src] = _without_sword(src)
+		var mats: Array = []
+		for s: int in _bare[src][1]:
+			mats.append(mi.get_surface_override_material(s))
+		mi.mesh = _bare[src][0]
+		for s in mats.size():
+			mi.set_surface_override_material(s, mats[s])
+
+
+static func forget() -> void:
+	_bare.clear()
+
+
+static func _without_sword(mesh: Mesh) -> Array:
+	var a := Vector3(-0.273, 1.711, -0.149)
+	var d: Vector3 = (Vector3(0.180, 0.973, -0.107) - a).normalized()
+	var out := ArrayMesh.new()
+	var kept: Array = []
+	for s in mesh.get_surface_count():
+		var src: Material = mesh.surface_get_material(s)
+		var what: String = src.resource_name.get_slice(".", 0) if src else ""
+		if what == "demir":                      # yalnızca kabza siperi
+			continue
+		var arr: Array = mesh.surface_get_arrays(s)
+		if what in ["deri", "altin"]:
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var keep := PackedInt32Array()
+			for i in range(0, idx.size(), 3):
+				var far: float = 0.0
+				for q in 3:
+					var p: Vector3 = v[idx[i + q]] - a
+					far = maxf(far, (p - d * p.dot(d)).length())
+				if far > 0.05:
+					keep.append_array(idx.slice(i, i + 3))
+			if keep.is_empty():
+				continue
+			arr[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		kept.append(s)
+	return [out, kept]

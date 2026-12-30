@@ -11,6 +11,8 @@ const Hud := preload("res://scripts/world/ride_hud.gd")
 const Raider := preload("res://scripts/world/raider.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
 const RoadLife := preload("res://scripts/world/road_life.gd")
+const FarHills := preload("res://scripts/world/far_hills.gd")
+const SteppeGrass := preload("res://scripts/world/steppe_grass.gd")
 const ArrowShot := preload("res://scripts/world/arrow_shot.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Companion := preload("res://scripts/world/companion.gd")
@@ -102,6 +104,7 @@ var _pebbles: Array = []                  # yol kenarındaki küçük taşlar (D
 var _sand: GPUParticles3D
 var _wind: AudioStreamPlayer
 var _hills: Node3D
+var _grass: SteppeGrass
 
 
 func _ready() -> void:
@@ -115,10 +118,8 @@ func _ready() -> void:
 	add_child(life)
 	life.build(map, CARAVAN)
 	_village_front()
-	_hills = Kit.make("daglar")
-	_hills.scale = Vector3(3.2, 2.6, 3.2)
-	for mi: MeshInstance3D in _hills.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hills = FarHills.new()
+	_hills.build(430.0, 760.0, 150.0)
 	add_child(_hills)
 	horse = Horse.new()
 	add_child(horse)
@@ -190,6 +191,7 @@ func apply_quality(level: int = -1) -> void:
 	env.ssr_enabled = false                    # bu bölümde su yok
 	_talk_light.look(Color(1.0, 0.80, 0.60), Color(0.70, 0.74, 0.95), Color(1.0, 0.78, 0.55), Vector3(0.8, 0.85, 0.9), level)
 	_tracks.set_level(level)
+	_grass.visible = level > 0
 	for n: MultiMeshInstance3D in _pebbles:
 		n.visible = level > 0
 	sun.directional_shadow_max_distance = [45.0, 80.0, 130.0][clampi(level, 0, 2)]
@@ -312,6 +314,27 @@ func _stand(x: float, at_s: float, size: float, rng: RandomNumberGenerator, sink
 	return Transform3D(b, Vector3(x, map.height(x, at_s) - sink, -at_s))
 
 
+## Yakın otların kökleri: yolun iki yanında kümeler, yola doğru seyrelir.
+func _blades() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var out: Array = []
+	for i in 15000:
+		var at_s: float = rng.randf_range(-20.0, GATE - 6.0)
+		var b: int = 0 if at_s < RoadMap.FORK_A or at_s > RoadMap.FORK_B else (1 if i % 2 == 0 else -1)
+		var l: float = (1.0 if rng.randf() < 0.5 else -1.0) * (3.0 + absf(rng.randfn(0.0, 8.0)))
+		var x: float = RoadMap.road_x(at_s, b) + l
+		if map._fine.get_noise_2d(x * 0.5, at_s * 0.5 + 40.0) < 0.05 - 0.08 * float(i % 7 == 0):
+			continue
+		var q: Vector3 = map.shape(x, at_s)
+		if q.y > 0.12 or q.z > 0.2:
+			continue
+		var t: Transform3D = _stand(x, at_s, rng.randf_range(0.75, 1.25), rng)
+		t.origin.y = map.ground(x, at_s)[0] - 0.02
+		out.append(t)
+	return out
+
+
 ## Otlar, yol kenarı taşları ve yola düşmüş kayalar.
 func _scatter() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -373,6 +396,9 @@ func _scatter() -> void:
 			gravel.append(t)
 	_pebbles = _many("yol/kaya_2", gravel, 34.0, false) + _many("yol/ot", weeds, 45.0, false)
 	_many("yol/ot", grass, 75.0)
+	_grass = SteppeGrass.new()
+	add_child(_grass)
+	_grass.build(_blades())
 	_many("yol/kaya_2", small, 110.0)
 	_many("yol/kaya_1", big, 260.0)
 	_many("yol/kaya_3", huge, 600.0)
