@@ -7,9 +7,13 @@ const Lines := preload("res://scripts/world/hideout_lines.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 
+const Tug := preload("res://scripts/world/tug.gd")
+
 const CALL := "Serhan seninle konuşmak istiyor."
 
 var village: Node3D
+var _emir: Folk
+var _tug: Tug
 var _mode: String = ""                # "" | oneri | evet | donus
 var _asking: bool = false
 var _told: bool = false               # çağrı yazısı gösterildi
@@ -81,18 +85,24 @@ func _chosen(i: int) -> void:
 		village.company.say(village.company.serhan["root"], Lines.NO)
 
 
-## Kurtarılan tuğcu Serhan'ın yanında durur (kendi modeli gelene kadar geçici gövde).
+## Kurtarılan tuğcu Serhan'ın yanında durur, elinde reisin çıplak bıraktığı tuğ.
 func _bearer() -> void:
 	var s: Node3D = village.company.serhan["root"]
 	var f := Folk.new()
 	village.add_child(f)
-	f.build("genc", "dur")
+	f.build("dost", "dur")
 	f.position = s.position + Vector3(-1.1, 0, 0.5)
 	f.rotation.y = s.rotation.y
+	_tug = Tug.new()
+	f.add_child(_tug)
+	_tug.raise(0)
+	_emir = f
 	village.talk.toast("Emir kurtuldu. Serhan'la konuş.")
 
 
 func _process(_delta: float) -> void:
+	if _tug:
+		_tug.follow(_emir.skeleton(), _emir)
 	if not _told and village.company.serhan["said"] >= village.company.serhan["talks"].size() and waiting() and not Journey.raid_back and not village.talk.active and not village.errand.page:
 		_told = true
 		village.talk.toast(CALL)

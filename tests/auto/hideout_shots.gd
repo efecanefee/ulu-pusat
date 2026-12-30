@@ -1,6 +1,6 @@
 extends SceneTree
 ## Sığınak baskını görüntüleri: tests/out/baskin_<ad>.png
-## Çalıştırma: godot --path . --fixed-fps 60 -s res://tests/auto/hideout_shots.gd -- <gelis,nobetci,bayilt,kafes,reis,ust,yakalan,duello> [genişlik]
+## Çalıştırma: godot --path . --fixed-fps 60 -s res://tests/auto/hideout_shots.gd -- <gelis,nobetci,bayilt,kafes,reis,ust,yakalan,duello,donus> [genişlik]
 
 const Journey := preload("res://scripts/world/journey.gd")
 
@@ -50,6 +50,21 @@ func _shot(n: String) -> void:
 		Journey.raid_caught = n == "duello_yakalandi"
 		change_scene_to_file(Journey.DUEL)
 		await _steps(60 * 5)
+		await _save(n)
+		return
+	if n == "donus":                                      # köyde Emir, elinde çıplak tuğ
+		Journey.raid_back = true
+		change_scene_to_file(Journey.VILLAGE)
+		await process_frame
+		await process_frame
+		h = current_scene
+		await _steps(60)
+		var s: Node3D = h.company.serhan["root"]
+		h.player.position = s.position + Vector3(0.3, 0.1, 2.6)
+		h.player.yaw = 0.0
+		await _steps(60)
+		h.use()
+		await _steps(60)
 		await _save(n)
 		return
 	change_scene_to_file(Journey.HIDEOUT)

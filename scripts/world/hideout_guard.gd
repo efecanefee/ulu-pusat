@@ -8,6 +8,8 @@ const Kit := preload("res://scripts/world/world_kit.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Sneak := preload("res://scripts/world/sneak_moves.gd")
 const Villager := preload("res://scripts/world/villager.gd")
+const Canyon := preload("res://scripts/world/night_canyon.gd")
+const Balloon := preload("res://scripts/world/balloon.gd")
 const Lines := preload("res://scripts/world/hideout_lines.gd")
 
 const FAR := 11.0                  # ışıktaki, ayaktaki birini gördüğü uzaklık
@@ -34,7 +36,7 @@ var _side: int = 0
 var _look: float = 0.0             # durup baktığı süre
 var _spot: Vector3
 var _mark: Label3D
-var _bubble: Label3D
+var _bubble: Balloon
 var _show: float = 0.0
 var _cone: MeshInstance3D
 var _cone_mat: StandardMaterial3D
@@ -49,13 +51,12 @@ func build(d: Dictionary) -> void:
 	position = Villager.at(d["path"][0][0], d["path"][0][1]) if d.has("path") else Villager.at(d["at"][0], d["at"][1])
 	_yaw = deg_to_rad(float(d["yaw"][0])) if d.has("yaw") else 0.0
 	rotation.y = _yaw
-	_mark = Villager.balloon()
-	_mark.font_size = 96
+	_mark = Canyon.sign_label(96)
 	_mark.position.y = 2.15 if d.get("idle", "dur") != "otur" else 1.35
 	_mark.modulate.a = 0.0
 	add_child(_mark)
-	_bubble = Villager.balloon()
-	_bubble.position.y = _mark.position.y + 0.35
+	_bubble = Balloon.make(Lines.GUARD)
+	_bubble.position.y = _mark.position.y
 	add_child(_bubble)
 	_build_cone()
 
@@ -122,8 +123,12 @@ func open_to(who: Vector3) -> bool:
 
 
 func say(text: String) -> void:
-	_bubble.text = tr(text)
-	_show = 1.2 + _bubble.text.length() * 0.05
+	_bubble.words = tr(text)
+	_show = 1.2 + _bubble.words.length() * 0.05
+
+
+func speaking() -> bool:
+	return _show > 0.0
 
 
 ## Şüphe bu adımda ne kadar artar (1/sn). lit: 0 karanlık .. 1 ateşin dibi.

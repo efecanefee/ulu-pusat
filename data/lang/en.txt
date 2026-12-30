@@ -1111,3 +1111,4 @@ Kâtip yamağı = Scribe's apprentice
 Nine = Granny
 Çoban = Shepherd
 Yolcu = Traveler
+Nöbetçi = Guard

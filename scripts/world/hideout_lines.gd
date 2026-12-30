@@ -6,6 +6,7 @@ const SERHAN := "Serhan"
 const SCOUT := "Sadık"
 const BEARER := "Emir"
 const CHIEF := "Reis"
+const GUARD := "Nöbetçi"
 
 # --- Köyde öneri ---
 const OFFER := [[SERHAN, "Sadık kanyonda taze iz bulmuş. Bir de araba tekeri."], ["Kayra", "Kara Tamgalılar mı?"], [SERHAN, "Onlar. Arabanın yanında yalın ayak izi var. Birini götürüyorlar."],
