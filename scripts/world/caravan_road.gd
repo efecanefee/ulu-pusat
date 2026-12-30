@@ -18,6 +18,8 @@ const Tracks := preload("res://scripts/world/hoof_tracks.gd")
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 const Serhan := preload("res://scripts/world/serhan_lines.gd")
 const Journey := preload("res://scripts/world/journey.gd")
+const RaftRiders := preload("res://scripts/world/raft_riders.gd")
+const Choices := preload("res://scripts/progression/tribe_choices.gd")
 const MENU := "res://scenes/main/main_menu.tscn"
 
 const WALK := 1.9
@@ -30,6 +32,7 @@ const CARAVAN := 215.0             # kervanın yeri
 const STORM := 715.0               # fırtınanın başladığı yer
 const GATE := 962.0                # köyün kapısı
 const LIVES := 3
+const RAFT_AT := STORM + 48.0      # Peçenekler burada yetişir (salı aldılarsa)
 const REVEAL := 2.6                # fırtına başında kamera bu kadar atlılara bakar (sn)
 
 const MEET := [["Kervancı", "Dur yolcu! Tekerim kırıldı, güneş de batıyor."], ["Kayra", "Uygur köyüne ne kadar var?"],
@@ -50,6 +53,7 @@ var hud: Hud
 var talk: TalkBox
 var life: RoadLife
 var mate: Companion                       # Serhan
+var raft: RaftRiders                      # Sadık ve iki Peçenek; sal verilmediyse yok
 var _after: Callable                      # açık konuşma bitince yapılacak iş
 var _helper: Folk                         # araba kaldırılırken yerde duran Serhan
 var _talk_light := TalkLight.new()
@@ -723,12 +727,21 @@ func _prepare_band() -> void:
 		r._mark.visible = true
 		_ready_band.append(r)
 		_tracks.follow(r.body)
+	if Choices.get_choice("pecenek") == "a":
+		raft = RaftRiders.new()
+		add_child(raft)
+		raft.build(map)
+		mate.guests[Serhan.SCOUT] = raft.voice
+		for e: Array in raft.riders:
+			_tracks.follow(e[0])
 	var a := ArrowShot.new()
 	add_child(a)
 	a.fly(ArrowShot.FOLLOW + ArrowShot.WAIT - 0.1, map.point(12.0, 0.0), map.point(16.0, 0.0) + Vector3.UP * 2.0)
 	for i in 5:
 		await get_tree().process_frame
 	a.queue_free()
+	if raft:
+		raft.away()
 	for r in _ready_band:
 		r.visible = false
 		r._mark.visible = false
@@ -756,6 +769,24 @@ func _start_chase() -> void:
 		r.speed = 9.0
 		r.flank = [Vector2(-5.2, 2.6), Vector2(5.2, 2.2), Vector2(-7.6, 7.0)][i]
 		raiders.append(r)
+
+
+## Salın karşılığı: iki saldırı arasında Sadık'la Peçenekler gelir, iki atlıyı üstlerine alır.
+func _raft_help(delta: float) -> void:
+	if raft == null:
+		return
+	if raft.ready_to_come() and s > RAFT_AT and s < GATE - 95.0 and shot == null and mate.duel == null \
+			and not raiders.any(func(r: Raider) -> bool: return r.my_turn or r.warn >= 0.0):
+		raft.come(s, raiders.slice(0, 2))
+	if raft.helping():
+		_pause = maxf(_pause, 0.8)
+		if raft.beside(s) and _once("sal", true):
+			mate.say([[Serhan.SCOUT, Serhan.RAFT_KEPT]], true)
+		if s > GATE - 60.0 or not raft.fighting() and _said.has("sal") and not mate.busy():
+			raft.turn_back()
+	if raft.live(delta, Vector3(s, lat, speed), -mate.side, rocks):
+		_sfx("clash")
+		_sfx("body_fall")
 
 
 ## Yakın kovalamacada sıradaki saldıranı seçer: aynı anda yalnızca biri gelir.
@@ -819,6 +850,7 @@ func _fly_arrow(delta: float) -> void:
 
 func _chase(delta: float) -> void:
 	if Raider.CLOSE_CHASE:
+		_raft_help(delta)
 		_next_attack(delta)
 		if raiders.is_empty():
 			return
@@ -874,6 +906,9 @@ func _struck() -> void:
 		r.visible = false
 		r.process_mode = Node.PROCESS_MODE_DISABLED
 	raiders.clear()
+	if raft:
+		raft.away()
+		_said.erase("sal")
 	chased = false
 	lives = LIVES
 	s = STORM - 12.0

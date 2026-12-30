@@ -18,7 +18,7 @@ var hoof_db: float = -100.0       # nal sesi; duyulsun istenen at için yükselt
 
 
 ## coat: tüy rengi çarpanı (beyaz = doru).
-func build(rider_model: String = "", coat: Color = Color.WHITE) -> void:
+func build(rider_model: String = "", coat: Color = Color.WHITE, swap: Dictionary = {}) -> void:
 	var n: Node3D = Kit.make("at/at")
 	add_child(n)
 	player = Kit.animations(n)
@@ -36,7 +36,7 @@ func build(rider_model: String = "", coat: Color = Color.WHITE) -> void:
 		skel.add_child(at)
 		rider = Folk.new()
 		at.add_child(rider)
-		rider.build(rider_model, "bin")
+		rider.build(rider_model, "bin", swap)
 		rider.transform = skel.get_bone_global_rest(skel.find_bone("spine_004")).affine_inverse() * Transform3D(Basis(), SEAT)
 	_pick(0)
 

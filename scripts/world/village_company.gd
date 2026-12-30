@@ -1,12 +1,15 @@
 extends Node3D
 ## Köydeki yol arkadaşları: Serhan güney kapısından Kayra'yla girer, köprü başında bekler, sonra arena kapısına gelir. Efehan kapıyı tutar.
+## Sadık güney kapısında, Yağız meydanda, Aziz yola bakan gece nöbetindedir; baskında kurtarıldıysa Emir de tuğuyla arena kapısında durur.
 ## İkisi de köyün konuşma listesine (uygur_village.folk) eklenir; sözleri serhan_lines.gd'de.
 
 const Folk := preload("res://scripts/world/folk_body.gd")
 const Villager := preload("res://scripts/world/villager.gd")
 const Balloon := preload("res://scripts/world/balloon.gd")
 const Spear := preload("res://scripts/world/spear.gd")
+const Tug := preload("res://scripts/world/tug.gd")
 const Journey := preload("res://scripts/world/journey.gd")
+const Choices := preload("res://scripts/progression/tribe_choices.gd")
 const Lines := preload("res://scripts/world/serhan_lines.gd")
 
 const WAY := [[-0.5, -17.4], [-1.0, -12.0], [-0.95, -2.7]]                      # güney kapısı -> köprü başı
@@ -16,7 +19,10 @@ const PACE := 1.45
 var village: Node3D
 var serhan: Dictionary
 var keeper: Dictionary
-var _spear: Spear
+var scout: Dictionary                                                            # Sadık
+var banner: Dictionary                                                           # Emir (kurtarıldıysa)
+var _held: Array = []                                                            # [mızrak ya da tuğ, kişi]
+var _short: Dictionary = {}                                                      # kimlik -> uzun sözü bitince söyledikleri
 var _path: Array = []
 var _bubbles: Dictionary = {}                                                    # gövde -> yazı
 var _queue: Array = []                                                           # [gövde, söz]
@@ -33,10 +39,46 @@ func build(to: Node3D) -> void:
 	serhan = _person("serhan", Lines.NAME, "kervanbasi", WAY[0], 180.0, "dur", Lines.TALKS)
 	keeper = _person("efehan", Lines.KEEPER, "bekci", [2.35, 10.6], 335.0, "nobet", [Lines.KEEPER_TALK])
 	_path = WAY.slice(1)
-	_spear = Spear.new()
-	keeper["root"].add_child(_spear)
-	_spear.build()
-	village._post(keeper["root"].position, 0.32, 1.8)
+	_arm(keeper)
+	scout = _guard("sadik", Lines.SCOUT, "gozcu", [-2.3, -18.4], 60.0, Lines.SCOUT_TALK, Lines.SCOUT_SHORT)
+	_guard("yagiz", Lines.RIGHT_HAND, "muhafiz", [-4.3, -2.6], 70.0, Lines.RIGHT_TALK, Lines.RIGHT_SHORT)
+	_guard("aziz", Lines.WATCHMAN, "nobetci", [3.3, -18.6], 180.0, Lines.WATCH_TALK, Lines.WATCH_SHORT)
+	if Journey.raid_won() and not Journey.raid_back:
+		banner = _person("emir", Lines.BANNER, "dost", [-1.3, 10.7], 20.0, "nobet", [Lines.BANNER_TALK])
+		_short["emir"] = Lines.BANNER_SHORT
+		village._post(banner["root"].position, 0.32, 1.8)
+		carry_banner(banner["root"], banner["body"])
+
+
+func _guard(id: String, called: String, model: String, spot: Array, yaw: float, talk: Array, short: Array) -> Dictionary:
+	var f: Dictionary = _person(id, called, model, spot, yaw, "nobet", [talk])
+	_short[id] = short
+	_arm(f)
+	return f
+
+
+func _arm(f: Dictionary) -> void:
+	var sp := Spear.new()
+	f["root"].add_child(sp)
+	sp.build()
+	_held.append([sp, f])
+	village._post(f["root"].position, 0.32, 1.8)
+
+
+func carry_banner(root: Node3D, body: Folk) -> void:
+	var pole := Tug.new()
+	root.add_child(pole)
+	pole.raise(_tufts())
+	_held.append([pole, {"root": root, "body": body}])
+
+
+## Tuğdaki tutamlar: yenilen her boy bir tutam at kılı bağlar.
+static func _tufts() -> int:
+	var n: int = 0
+	for t: String in ["pecenek", "uygur", "kipcak", "hun", "karluk", "gokturk", "selcuklu"]:
+		if Choices.get_choice(t) != "":
+			n += 1
+	return n
 
 
 func _person(id: String, called: String, model: String, spot: Array, yaw: float, idle: String, talks: Array) -> Dictionary:
@@ -47,7 +89,7 @@ func _person(id: String, called: String, model: String, spot: Array, yaw: float,
 	var b := Folk.new()
 	root.add_child(b)
 	b.build(model, idle)
-	var f := {"def": {"id": id, "name": called, "lines": talks[0]}, "root": root, "body": b, "home": root.position, "goal": root.position, "wait": 1.0, "turn": root.rotation.y,
+	var f := {"def": {"id": id, "name": called, "lines": talks[0], "face": model}, "root": root, "body": b, "home": root.position, "goal": root.position, "wait": 1.0, "turn": root.rotation.y,
 		"talks": talks.duplicate(), "said": 0}
 	village.folk.append(f)
 	return f
@@ -66,14 +108,18 @@ func pick_lines(f: Dictionary) -> bool:
 		if f == serhan:
 			say(serhan["root"], Lines.SHORT[_count % Lines.SHORT.size()])
 			_count += 1
-		else:
+		elif f == keeper:
 			say(keeper["root"], _hint())
+		else:
+			var l: Array = _short[f["def"]["id"]]
+			say(f["root"], l[f["said"] % l.size()])
+			f["said"] += 1
 	return false
 
 
 func spoke(d: Dictionary) -> void:
-	for f: Dictionary in [serhan, keeper]:
-		if f["def"] == d:
+	for f: Dictionary in village.folk:
+		if f.has("said") and f["def"] == d:
 			f["said"] += 1
 
 
@@ -144,12 +190,15 @@ func live(delta: float) -> void:
 	elif to.length() < 3.2 or speaking:
 		_yaw = atan2(to.x, to.z)
 	root.rotation.y = lerp_angle(root.rotation.y, _yaw, 1.0 - exp(-6.0 * delta))
-	_spear.follow(keeper["body"].skeleton(), keeper["root"])
+	for h: Array in _held:
+		h[0].follow(h[1]["body"].skeleton(), h[1]["root"])
 	if speaking:
 		b.talking = village.talk.speaker() == Lines.NAME
 		keeper["body"].talking = village.talk.speaker() == Lines.KEEPER
 	if _once("kapi", village._t > 1.6):
-		say(village.life.people[0], Lines.WELCOME)
+		say(scout["root"], Lines.WELCOME)
+		if Journey.by_road:
+			say(scout["root"], Lines.SCOUT_SEES)
 	if _heard.has("kapi"):
 		_greet("kiz", Lines.CHILD)
 		_greet("nine", Lines.GRANNY)
@@ -165,6 +214,16 @@ func _lantern() -> void:
 		say(serhan["root"], Lines.LANTERN)
 
 
+## Ekrandaki kutuda adı ve yüzü görünsün diye konuşanı tanır.
+func _balloon(who: Node3D) -> Balloon:
+	if who is Villager:
+		return Balloon.make(who.bubble.who)
+	for f: Dictionary in village.folk:
+		if f["root"] == who:
+			return Balloon.make(f["def"]["name"], f["def"].get("face", ""))
+	return Balloon.make("")
+
+
 func _talk(delta: float) -> void:
 	var quiet: bool = village.talk.active or village._leaving
 	if not quiet:
@@ -174,7 +233,7 @@ func _talk(delta: float) -> void:
 			if _gap <= 0.0 and not _queue.is_empty() and Villager.hush <= 0.05:
 				var l: Array = _queue.pop_front()
 				if not _bubbles.has(l[0]):
-					_bubbles[l[0]] = Balloon.make(Lines.NAME, "kervanbasi") if l[0] == serhan["root"] else Balloon.make(Lines.KEEPER, "bekci") if l[0] == keeper["root"] else Balloon.make(l[0].bubble.who, l[0].def.get("face", ""))
+					_bubbles[l[0]] = _balloon(l[0])
 					l[0].add_child(_bubbles[l[0]])
 					_bubbles[l[0]].position.y = 2.1 if not l[0] is Villager else l[0].bubble.position.y
 				_on = _bubbles[l[0]]

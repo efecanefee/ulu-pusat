@@ -35,6 +35,16 @@ func _walk(from: Vector2, dir: Vector2, seconds: float) -> Vector2:
 	return Vector2(p.position.x, -p.position.z)
 
 
+## Arkadaşlar yerinde mi, uzun sözleri var mı? Baskın kazanılmadıysa Emir kapıda olmamalı.
+func _friends() -> void:
+	var names: Array = v.folk.map(func(f: Dictionary) -> String: return f["def"]["name"])
+	_check(names.has("Sadık") and names.has("Yağız") and names.has("Aziz"), "Sadık, Yağız ve Aziz konuşulabiliyor")
+	_check(names.has("Emir") == (v.Journey.raid_won() and not v.Journey.raid_back), "Emir yalnızca baskından sonra kapıda")
+	for f: Dictionary in v.folk:
+		if f.has("talks") and f["def"]["id"] in ["sadik", "yagiz", "aziz", "emir"]:
+			_check(f["talks"][0].size() >= 2, "%s: uzun söz var" % f["def"]["name"])
+
+
 ## Yürüyenlerin yolu duvardan, tezgâhtan ve köprü korkuluğundan geçmemeli; yanlarına gidilince söz söylemeliler.
 func _crowd() -> void:
 	var space: PhysicsDirectSpaceState3D = v.get_world_3d().direct_space_state
@@ -110,7 +120,8 @@ func _run() -> void:
 	while v.talk.active:
 		v.use()
 	_check(v.clues.size() == v.clue_total() and v.clue_total() == 3, "ipuçları: %d / %d" % [v.clues.size(), v.clue_total()])
-	_check(v.life.people.size() >= 21, "köyde %d kişi daha var" % v.life.people.size())
+	_check(v.life.people.size() >= 18, "köyde %d kişi daha var" % v.life.people.size())
+	_friends()
 	await _crowd()
 	for q in 3:
 		v.apply_quality(q)

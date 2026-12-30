@@ -131,9 +131,9 @@ func _cage() -> void:
 		cs.position = d[0]
 		b.add_child(cs)
 	c.add_child(b)
-	captive = Folk.new()                         # tuğcunun kendi modeli gelene kadar geçici gövde
+	captive = Folk.new()                         # tuğcu Emir
 	add_child(captive)
-	captive.build("genc", "otur")
+	captive.build("dost", "otur")
 	captive.position = c.position
 	captive.rotation.y = c.rotation.y
 	_people[Lines.BEARER] = captive

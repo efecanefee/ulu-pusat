@@ -2,6 +2,7 @@ extends SceneTree
 ## Kervan yolu sınaması (penceresiz): iki kararla ve iki yoldan baştan sona gider, fırtınada kovalamacayı dener.
 ## Çalıştırma:  godot --headless --path . --fixed-fps 60 -s res://tests/auto/road_test.gd     Son satır: [YOLTEST] done errors=N
 
+const Choices := preload("res://scripts/progression/tribe_choices.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 var errors: int = 0
 var r: Node
@@ -26,7 +27,7 @@ func _open() -> void:
 
 ## Yolu süren basit oyuncu: kayalardan ve vuruşlardan kaçar. side: ayrımda tutulacak yan. lazy: kaçmaz, yavaş gider.
 func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
-	var out := {"time": 0.0, "asked": false, "branch": 0, "worst": 3, "fell": false, "trips": 0}
+	var out := {"time": 0.0, "asked": false, "branch": 0, "worst": 3, "fell": false, "trips": 0, "raft": false, "held": 0}
 	var was_chased: bool = false
 	while out["time"] < limit and current_scene == r:
 		await physics_frame
@@ -47,6 +48,9 @@ func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
 			if lazy:
 				return out
 		was_chased = r.chased
+		if r.raft and r.raft.beside(r.s):
+			out["raft"] = true
+		out["held"] = maxi(out["held"], r.raiders.filter(func(x: Node) -> bool: return x.rest > 6.0).size())
 		if r.chased:
 			out["worst"] = mini(out["worst"], r.lives)
 		if r._shake > 0.49 and not r.chased:
@@ -98,6 +102,8 @@ func _camp() -> void:
 
 func _run() -> void:
 	root.get_node("Settings").set("fullscreen", false)
+	var old: String = Choices.get_choice("pecenek")
+	Choices.set_choice("pecenek", "")
 	await _open()
 	_check(r.map.shape(r.map.middle(200.0), 200.0).y > 0.9 and r.rocks.size() > 25, "yol ve %d engel kuruldu" % r.rocks.size())
 	var gap: float = 0.0
@@ -105,6 +111,7 @@ func _run() -> void:
 		for b in ([-1, 1] if i > 400 and i < 690 else [0]):
 			gap = maxf(gap, absf(r.map.point(i + 1.0, 0.0, b).y - r.map.point(i, 0.0, b).y))
 	_check(gap < 0.45, "yol düzgün (en dik adım %.2f m)" % gap)
+	_check(r.raft == null, "sal verilmediyse Peçenekler gelmiyor")
 	var a: Dictionary = await _ride(0, -1.0, false, 260.0)
 	_check(a["asked"] and Journey.helped, "kervancıya yardım seçeneği çalışıyor")
 	_check(a["branch"] == -1, "soldan kanyona giriyor")
@@ -115,9 +122,19 @@ func _run() -> void:
 	_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "ateş başından köye geçiliyor")
 	if current_scene and "clues" in current_scene:
 		_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
+	Choices.set_choice("pecenek", "a")
+	await _open()
+	r.s = r.STORM - 20.0
+	r.mate.reset(r.s, 0.0)
+	r.mate.riding = true
+	r.met = true
+	a = await _ride(1, 1.0, false, 60.0)
+	_check(a["raft"] and a["held"] == 2, "salı alan Peçenekler geliyor, iki atlıyı geride bırakıyor (%d)" % a["held"])
+	Choices.set_choice("pecenek", "")
 	await _open()
 	a = await _ride(1, 1.0, true, 260.0)
 	_check(not Journey.helped and a["branch"] == 1, "yardımsız ve kervan yolundan gidiyor")
 	_check(a["fell"] and r.s < r.STORM and r.lives == 3, "kaçmayan yakalanıyor ve fırtınanın başından deniyor (%.0f sn)" % a["time"])
+	Choices.set_choice("pecenek", old)
 	print("[YOLTEST] done errors=", errors)
 	quit(errors)

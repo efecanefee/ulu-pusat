@@ -81,14 +81,15 @@ func _chosen(i: int) -> void:
 		village.company.say(village.company.serhan["root"], Lines.NO)
 
 
-## Kurtarılan tuğcu Serhan'ın yanında durur (kendi modeli gelene kadar geçici gövde).
+## Kurtarılan tuğcu Serhan'ın yanında durur; tuğunun kılları kesiktir.
 func _bearer() -> void:
 	var s: Node3D = village.company.serhan["root"]
 	var f := Folk.new()
 	village.add_child(f)
-	f.build("genc", "dur")
+	f.build("dost", "nobet")
 	f.position = s.position + Vector3(-1.1, 0, 0.5)
 	f.rotation.y = s.rotation.y
+	village.company.carry_banner(f, f)
 	village.talk.toast("Emir kurtuldu. Serhan'la konuş.")
 
 

@@ -32,6 +32,7 @@ var _gap: float = 0.0
 var _mine: Balloon
 var _his: Balloon
 var _on: Balloon
+var guests: Dictionary = {}         # yolda sonradan konuşan kişiler: ad -> balon
 var _turn: float = 0.0
 
 
@@ -75,13 +76,13 @@ func _bubbles(delta: float, quiet: bool) -> void:
 			_gap -= delta
 			if _gap <= 0.0 and not _queue.is_empty():
 				var l: Array = _queue.pop_front()
-				_on = _mine if l[0] == Lines.NAME else _his
+				_on = _mine if l[0] == Lines.NAME else guests.get(l[0], _his)
 				_on.words = tr(l[1])
 				_show = 1.5 + _on.words.length() * 0.062
 				_gap = 0.3
 	if busy():
 		Villager.hush = maxf(Villager.hush, 0.5)          # yoldakiler sözünü kesmesin
-	for b: Balloon in [_mine, _his]:
+	for b: Balloon in [_mine, _his] + guests.values():
 		var a: float = move_toward(b.modulate.a, 1.0 if b == _on and _show > 0.0 and not quiet else 0.0, delta * 5.0)
 		b.modulate.a = a
 		b.outline_modulate.a = a

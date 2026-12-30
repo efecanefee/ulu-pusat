@@ -66,9 +66,25 @@ const KEEPER_NONE := "Kimseye bir şey sormamışsın. Bitig Er sorar ama. Kıl�
 const KEEPER_SOME := "Biraz öğrenmişsin. Biraz daha sorsan fena olmaz."
 const KEEPER_ALL := "Yüzünden belli, hazırsın. Geç."
 const PARTING := [[NAME, "İçeri giremem. Töre böyle."], ["Kayra", "Biliyorum."], [NAME, "Çıkınca buradayım."]]
-const GUARD_1 := ["Serhan yolda konuştu mu? Konuştuysa seni sevmiştir.", "Kapı bizde. Sen uyuyabilirsin."]
-const GUARD_2 := ["Kılıcın kınında kalsın yolcu. Burada pazar kurulur.", "Serhan bize üç şey öğretti: bak, dinle, az konuş. Ben üçüncüsünde kaldım."]
-const GUARD_3 := ["Efehan gülmez. Bir kere güldü, üç gün yağmur yağdı.", "O çan bir gün çalarsa bütün köy duyar."]
+## Üç arkadaş: önce uzun konuşma, bittikçe kısa sözler.
+const SCOUT_SEES := "Atının sol ön nalı gevşek. Dün sabahtan beri."
+const SCOUT_TALK := [["Kayra", "Dün sabah beni nerede gördün?"], [SCOUT, "Seni görmedim. İzini gördüm."]]
+const SCOUT_SHORT := ["Serhan yolda konuştu mu? Konuştuysa seni sevmiştir.", "Kapı bizde. Sen uyuyabilirsin."]
+const RIGHT_TALK := [[RIGHT_HAND, "...ben de dedim ki, o deve benimse bu zırh kimin?"], [RIGHT_HAND, "Serhan bize üç şey öğretti: bak, dinle, az konuş. Ben üçüncüsünde kaldım."],
+	["Kayra", "Belli oluyor."], [RIGHT_HAND, "Kapıda Demirkapı Efehan durur. Surda Sönmez Aziz. İz süren de Kartalgöz Sadık. Hepsinin lakabını ben taktım."],
+	["Kayra", "Seninkini?"], [RIGHT_HAND, "Sözüpek. Onu Serhan taktı. Övdü mü, kızdı mı, hâlâ bilmiyorum."],
+	[RIGHT_HAND, "Olsun. Bak, bu köyde kapı komşusuyla konuşmayan tek kişi yoktur. Kılıç bir kişiyi durdurur. Laf bütün meydanı."]]      # lakaplar
+const RIGHT_SHORT := ["Kılıcın kınında kalsın yolcu. Burada pazar kurulur.", "Efehan gülmez. Bir kere güldü, üç gün yağmur yağdı."]
+const WATCH_TALK := [["Kayra", "Kimi bekliyorsun?"], [WATCHMAN, "Ağabeyimi. Çağan. Serhan'ın kervanındaydı."],
+	[WATCHMAN, "Giderken bana \"Işığı söndürme, yolu bulayım\" dedi. Ben de her gece nöbeti alıyorum. Ötekiler çalışkanım sanıyor."],
+	[WATCHMAN, "Serhan'ın eyerinde bir çan var. O çan bir gün çalarsa bütün köy duyar. Ben herkesten önce duyarım."]]
+const WATCH_SHORT := ["Işık sönmesin yeter.", "O çan bir gün çalarsa bütün köy duyar."]
+## Baskında kurtarılan tuğcu arena kapısının yanında durur.
+const BANNER_TALK := [["Kayra", "O sopa ne?"], [BANNER, "Yedi boyun tuğu. Her boy bir tutam at kılı bağlardı. Reis hepsini kesti."], ["Kayra", "Yapacak bir şey kalmamış."],
+	[BANNER, "Sopa duruyor. Kıllar atlarda yeniden uzar."], [BANNER, "Sen her boyun meydanına çıkacaksın. Ben de kapısına. Kazandığın her yerden bir tutam isteyeceğim."]]
+const BANNER_SHORT := ["Sopa ağırlaşıyor. İyiye işaret.", "Kimse \"neden\" diye sormuyor artık."]
+## Fırtınada, Peçeneklere salı veren Kayra'nın yardımına gelenler.
+const RAFT_KEPT := "Salı unutmamışlar. Getirdim."
 
 # --- Dövüşten sonra (dövüşler bağlanınca kullanılacak) ---
 const WON := [[KEEPER, "Kâtibe haber verin! Sayfanın o yanına bir ad yazılacak!"], [NAME, "Hakket haa!"], [NAME, "Buradayım. Çorban soğudu."]]
