@@ -35,6 +35,17 @@ const ROUND_POINTS := {"oncu": 7, "champion": 10}
 ## Serbest maçta raunt başına puan.
 const FREE_ROUND_POINTS := 10
 
+## Şampiyonların okunabilir dövüş huyu: [huy id, adı, belirtisi, açığı] (enemy_ai.gd habit).
+const HABITS := {
+	"pecenek": ["dive", "Şahin inişi", "Havaya sıçrayıp tepeden iner", "İndiği an bir nefes açık kalır"],
+	"uygur": ["wait", "Bekleyiş", "Yakında savunmada bekler, sen gelmezsen atılır", "Uzun savunur, dengesi erir: üstüne bas"],
+	"kipcak": ["chain", "Üçlü akın", "Üç vuruşu art arda getirir", "Üçüncüden sonra soluklanır: o an vur"],
+	"hun": ["charge", "Dağ vuruşu", "Kılıcı turuncu parlayınca dolu güç gelir", "Altından kaç; sonra ağır toparlanır"],
+	"karluk": ["parry", "Kalkan gözü", "Art arda gelen üçüncü savuruşu savuşturur", "Arka arkaya vurma: sahte hamle yap ya da ara ver"],
+	"gokturk": ["read", "Kurt gözü", "Tekrar ettiğin hamleyi çok çabuk okur", "Hamlelerini değiştir, aynı şeyi tekrarlama"],
+	"selcuklu": ["edge", "Kenar uçuşu", "Kenar trambolinlerinden uçarak gelir", "İndiği an bir nefes açık kalır"],
+}
+
 ## Boy -> şampiyon, tarzı, arena ve öncüler.
 const INFO := {
 	"pecenek": {"champion": "Kangar Alp", "style": "jumper", "style_text": "Sürekli zıplar, havadan saldırır",
@@ -210,6 +221,7 @@ static func match_info(t: int, m: int) -> Dictionary:
 		# Öncüler de boylarının dövüş tarzıyla dövüşür (her boy kendine özgü hissettirsin).
 		"style": info["style"],
 		"style_text": _t(info["style_text"]),
+		"habit": str(HABITS[tribe_id][0]) if champ and HABITS.has(tribe_id) else "",
 		"arena": _t(info["arena"]), "level": level,
 	}
 
