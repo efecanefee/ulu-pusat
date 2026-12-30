@@ -10,8 +10,9 @@ var _beat: float = 1.0
 
 
 func build() -> void:
-	sky(Color(0.16, 0.26, 0.46), Color(0.78, 0.54, 0.42), Color(1.0, 0.66, 0.32), Vector3(-0.80, 0.16, -0.58), Color(1.0, 0.68, 0.38), 2.4, Color(0.66, 0.54, 0.54), 0.45)
-	fog(Color(0.88, 0.58, 0.38), 0.0035)
+	sky(Color(0.055, 0.060, 0.090), Color(0.50, 0.27, 0.13), Color(1.0, 0.56, 0.18), Vector3(-0.80, 0.13, -0.58), Color(1.0, 0.60, 0.28), 1.7, Color(0.46, 0.38, 0.40), 0.36)
+	clouds(Vector3(0.050, 0.042, 0.050), Vector3(1.05, 0.46, 0.13), Vector3(1.0, 0.50, 0.16), Vector3(3.2, 2.0, 0.9), Vector3(0.40, 0.30, 0.30))
+	fog(Color(0.42, 0.24, 0.13), 0.0030)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n: int = 80
@@ -45,7 +46,7 @@ func build() -> void:
 		if i % 2 == 0:
 			smoke(b + Vector3(0, _height(b.x, b.z) + 3.0, -10.0), 1.0, Color(0.55, 0.42, 0.34, 0.16), 1.6, 10)
 	_river()
-	var iron: StandardMaterial3D = plain(Color(0.24, 0.18, 0.165), 0.9)
+	var iron: StandardMaterial3D = plain(Color(0.045, 0.032, 0.032), 0.9)
 	iron.disable_fog = true
 	iron.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var mm := MultiMesh.new()                        # Demir Ordu: ufukta kara sıra
@@ -63,7 +64,7 @@ func build() -> void:
 	army.multimesh = mm
 	add_child(army)
 	for i in 6:                                      # ordunun üstündeki kara gök
-		_clear(smoke(Vector3(30 + i * 34, 30 + 7 * (i % 3), -236), 50.0, Color(0.17, 0.135, 0.15, 0.26), 2.0, 34))
+		_clear(smoke(Vector3(30 + i * 34, 30 + 7 * (i % 3), -236), 50.0, Color(0.115, 0.092, 0.098, 0.28), 2.0, 34))
 	sound("ruzgar", -16.0)
 
 

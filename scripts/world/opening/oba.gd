@@ -60,7 +60,7 @@ func _dress() -> void:
 	var fill := OmniLight3D.new()                        # sabahın içeri vuran yumuşak ışığı
 	fill.position = Vector3(-0.35, 1.75, 2.0)
 	fill.light_color = Color(1.0, 0.90, 0.76)
-	fill.light_energy = 0.45
+	fill.light_energy = 0.28
 	fill.omni_range = 5.0
 	fill.light_specular = 0.2
 	room.add_child(fill)
@@ -68,7 +68,7 @@ func _dress() -> void:
 
 ## Umay kapıdan başını uzatır.
 func _visit(on: bool) -> void:
-	umay.position = room.to_global(Vector3(0.20, -0.05, 3.55)) if on else KNIFE
+	umay.position = room.to_global(Vector3(0.16, -0.05, 3.25)) if on else KNIFE
 	umay.rotation.y = deg_to_rad(28.0 if on else 0.0)
 	umay.look.target = room.to_global(BED + Vector3(0, 0.4, 0)) if on else HOME
 
@@ -84,7 +84,7 @@ func play() -> void:
 			_visit(true)
 			umay.visible = true
 			if umay.face:
-				umay.face.mood("gulus", 0.85)
+				umay.face.mood("gulus", 1.7)
 			umay.gesture("selam")
 		await tell(i)
 	await say(talk[0], talk.size())
@@ -123,11 +123,11 @@ func live(dt: float) -> void:
 		_pitch = clampf(_pitch - j.y * dt * 1.6, -0.5, 1.3)
 	if umay.visible:                                    # Umay gelince doğrulur ve kapıya döner
 		_rise = minf(1.0, _rise + dt * 0.7)
-		_pitch = lerpf(_pitch, 0.06, 1.0 - exp(-2.2 * dt) if _rise < 1.0 else 0.0)
+		_pitch = lerpf(_pitch, 0.035, 1.0 - exp(-2.2 * dt) if _rise < 1.0 else 0.0)
 	var up: float = smoothstep(0.0, 1.0, _rise)
 	var eye: Vector3 = BED + Vector3(0.45 * up, 0.05 + 0.62 * up, 0.55 * up)
 	room.camera.position = eye
 	var roof: float = atan2(BED.x, BED.z)                # önce tündüğe bakar
 	var door: float = atan2(eye.x - 0.12, eye.z - 3.5)
 	room.camera.rotation = Vector3(_pitch, lerp_angle(roof, door, up) + _yaw, 0)
-	room.camera.fov = lerpf(66.0, 46.0, up)
+	room.camera.fov = lerpf(66.0, 34.0, up)
