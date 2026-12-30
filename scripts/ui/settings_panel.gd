@@ -124,6 +124,19 @@ func _build() -> void:
 	gq.item_selected.connect(func(i: int) -> void: _change("graphics", i, false))
 	gr.add_child(gq)
 
+	var op := _row(left, "Açılış")
+	var oq := _option()
+	for n in ["3D", "Resimli"]:
+		oq.add_item(tr(n))
+	oq.select(1 if st and st.opening_pictures else 0)
+	oq.item_selected.connect(func(i: int) -> void: _change("opening_pictures", i == 1, false))
+	op.add_child(oq)
+
+	_section(right, "3D bakış")
+	_slider(right, "Bakış hızı", st.look_speed if st else 0.5, func(v: float) -> void: _change("look_speed", v, false))
+	_check(right, "Dikey bakış ters", st.look_flip if st else false, func(on: bool) -> void: _change("look_flip", on, false))
+	_check(right, "Basılı tutma: bir kez bas", st.hold_once if st else false, func(on: bool) -> void: _change("hold_once", on, false))
+
 	_section(right, "Tuşlar")
 	if st:
 		for a in st.rebindable():

@@ -1,0 +1,229 @@
+extends "res://scripts/world/opening/opening_scene.gd"
+## İçinde yürünen oba. Kayra'nın çadırı güneyde (0, 0, 7), kapısı kuzeye (-Z) bakar; yol yele örülen yerden, kımız
+## tulumlarından ve ok hedefinden geçer. Aynı yer dört hâlde kurulur: "sabah", "aksam", "yanik" (gece), "safak".
+
+const HOME := Vector3(0, 0, 7)
+const MANE := Vector3(-3.6, 0, -5.0)
+const SKINS := Vector3(3.8, 0, -10.0)
+const RANGE := Vector3(0, 0, -19.0)         # okçunun durduğu yer
+const TARGET := Vector3(0.6, 0, -33.0)
+const KNIFE := Vector3(2.6, 0, -22.5)       # baskından sonra kırık bıçağın yeri: Umay'ın sabah beklediği yer
+const INAL := Vector3(-17.0, 0, -36.0)      # İnal'in çadırı: obanın kenarında, ayakta kalır
+## [yer, yarıçap, yanar mı]
+const YURTS := [[HOME, 3.0, true], [Vector3(-11, 0, -3), 3.1, true], [Vector3(11.5, 0, -6), 3.2, true], [Vector3(-12, 0, -15), 3.0, true], [Vector3(12.5, 0, -18), 3.0, true],
+	[Vector3(13, 0, -30), 3.1, true], [INAL, 3.3, false], [Vector3(-24, 0, -24), 2.9, false], [Vector3(24, 0, -40), 3.0, false], [Vector3(-9, 0, -48), 2.9, false]]
+const BANNERS := [[Vector3(-5.5, 0, -11), "kumas_mavi"], [Vector3(6.5, 0, -15), "kumas_kirmizi"], [Vector3(-7, 0, -24), "ipek_cimen"], [Vector3(7.5, 0, -26), "kumas_krem"], [Vector3(-3, 0, -40), "ipek_lacivert"], [Vector3(5, 0, 1), "ipek_al"], [Vector3(-6, 0, 3), "ipek_yesil"]]
+
+var burnt: bool = false
+var _hangs: Array[Node3D] = []
+var _grass: MultiMeshInstance3D
+var _grass_n: int = 0
+
+
+func oba(mode: String, blades: int = 14000, south: float = 24.0) -> void:
+	burnt = mode == "yanik"
+	match mode:
+		"sabah":
+			sky(Color(0.20, 0.42, 0.78), Color(0.62, 0.74, 0.86), Color(1.0, 0.88, 0.68), Vector3(-0.7, 0.42, -0.5), Color(1.0, 0.90, 0.72), 2.6, Color(0.66, 0.72, 0.84), 0.55)
+			fog(Color(0.86, 0.84, 0.78), 0.0022)
+		"aksam":
+			sky(Color(0.20, 0.38, 0.64), Color(0.90, 0.64, 0.46), Color(1.0, 0.70, 0.36), Vector3(0.75, 0.22, -0.55), Color(1.0, 0.74, 0.44), 2.7, Color(0.78, 0.66, 0.62), 0.5)
+			fog(Color(0.95, 0.66, 0.42), 0.0030)
+		"yanik":
+			sky(Color(0.012, 0.012, 0.022), Color(0.10, 0.030, 0.022), Color(0.42, 0.10, 0.04), Vector3(-0.35, 0.40, -0.85), Color(1.0, 0.42, 0.24), 0.5, Color(0.42, 0.22, 0.20), 0.22)
+			fog(Color(0.30, 0.09, 0.05), 0.012)
+		"safak":
+			sky(Color(0.16, 0.20, 0.34), Color(0.46, 0.42, 0.48), Color(0.96, 0.68, 0.34), Vector3(0.85, 0.05, -0.52), Color(1.0, 0.72, 0.46), 0.9, Color(0.50, 0.52, 0.64), 0.5)
+			fog(Color(0.58, 0.50, 0.50), 0.0040)
+	solid_floor()
+	_land(south)
+	_meadow(blades, south)
+	for y in YURTS:
+		if burnt and y[2]:
+			_ruin(y[0], y[1])
+		else:
+			_yurt(y[0], y[1])
+			get_child(-1).rotation.y = PI if y[0] == HOME else atan2(-y[0].x, -18.0 - y[0].z)
+		_round_wall(y[0], y[1])
+	for b in BANNERS:
+		_banner(b[0], b[1])
+	for i in 24:                                 # görünmez sınır
+		var a: float = i * TAU / 24.0
+		if not (south > 30.0 and absf(wrapf(a, -PI, PI)) < 0.3):
+			solid_box(Vector3(13, 4, 1), Vector3(sin(a) * 46.0, 2, -16.0 + cos(a) * 46.0), a)
+
+
+func _round_wall(at: Vector3, r: float) -> void:
+	var b := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var s := CylinderShape3D.new()
+	s.radius = r + 0.1
+	s.height = 3.0
+	c.shape = s
+	b.add_child(c)
+	b.position = at + Vector3.UP * 1.5
+	add_child(b)
+
+
+func _height(x: float, z: float) -> float:
+	var out: float = maxf(absf(x), maxf(-z - 30.0, 0.0))        # güneydeki geliş yolu düz kalır
+	return smoothstep(34.0, 120.0, out) * (2.2 * sin(x * 0.045 + 1.0) * cos(z * 0.036) + 1.4 * sin(x * 0.021 - z * 0.03) + 0.6)
+
+
+func _land(south: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx: int = 60
+	var nz: int = 100
+	for j in nz + 1:
+		for i in nx + 1:
+			var u: float = i / float(nx) * 2.0 - 1.0
+			var x: float = 240.0 * u * absf(u)
+			var z: float = lerpf(-300.0, south + 60.0, j / float(nz))
+			var trail: float = smoothstep(2.6, 0.7, absf(x - 0.8 * sin(z * 0.13))) if z < 6.0 and z > -34.0 or z > 10.0 else 0.0
+			var k: float = 0.86 + 0.14 * sin(x * 0.19 + 2.0 * sin(z * 0.11)) * sin(z * 0.16)
+			st.set_color(Color(k, k, k * 0.82).lerp(Color(1.05, 0.86, 0.70), trail * 0.7) * (0.45 if burnt and z < 14.0 else 1.0))
+			st.set_uv(Vector2(x, z) * 0.16)
+			st.add_vertex(Vector3(x, _height(x, z), z))
+	for j in nz:
+		for i in nx:
+			var a: int = j * (nx + 1) + i
+			for q in [a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	st.generate_tangents()
+	var m: StandardMaterial3D = _mat("toprak", Vector3.ONE, Color(0.92, 1.12, 0.60))
+	m.metallic_specular = 0.0
+	m.vertex_color_use_as_albedo = true
+	_mesh(st.commit(), m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _meadow(count: int, south: float) -> void:
+	var src: Node3D = Kit.make("yol/ot")
+	var mesh: Mesh = (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	src.free()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/world/shaders/ani_ot.gdshader")
+	mat.set_shader_parameter("tex", load(Kit.TEX % "ot"))
+	var spots: Array[Transform3D] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	while spots.size() < count:
+		var p := Vector3(rng.randf_range(-44, 44), 0, rng.randf_range(-62, south))
+		if absf(p.x - 0.8 * sin(p.z * 0.13)) < 1.2 or burnt and p.z < 12.0 and rng.randf() < 0.8:
+			continue
+		var free: bool = true
+		for y in YURTS:
+			free = free and _flat(p, y[0]) > y[1] + 0.3
+		if not free:
+			continue
+		var s: float = rng.randf_range(0.30, 0.72)
+		p.y = _height(p.x, p.z) - 0.03
+		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.25, s, s * 1.25)), p))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = count
+	for i in count:
+		mm.set_instance_transform(i, spots[i])
+		var k: float = rng.randf_range(0.75, 1.15) * (0.4 if burnt and spots[i].origin.z < 14.0 else 1.0)
+		mm.set_instance_color(i, Color(k * 0.9, k, k * 0.7))
+	_grass_n = count
+	_grass = MultiMeshInstance3D.new()
+	_grass.multimesh = mm
+	_grass.material_override = mat
+	_grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_grass)
+
+
+func quality(level: int) -> void:
+	super(level)
+	_grass.multimesh.visible_instance_count = [_grass_n / 4, _grass_n * 2 / 3, _grass_n][level if Quality.advanced() else 0]
+	light.look(Color(1.0, 0.86, 0.68), Color(0.72, 0.72, 0.80), Color(1.0, 0.80, 0.55), Vector3(1.4, 0.8, 1.6), level)
+
+
+## Yanmış çadır: kara kafes, köz ışığı, duman.
+func _ruin(at: Vector3, r: float) -> void:
+	var coal: StandardMaterial3D = plain(Color(0.022, 0.018, 0.016), 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(at.x * 31.0 + at.z * 7.0)
+	for i in 22:
+		var a: float = i * TAU / 22.0
+		var o := Vector3(sin(a), 0, cos(a))
+		var h: float = rng.randf_range(0.4, 1.7)
+		_rod(self, at + o * r, at + o * r * rng.randf_range(0.85, 1.0) + Vector3.UP * h, 0.035, 0.02, coal)
+		if i % 3 == 0:
+			_rod(self, at + o * r * 0.95 + Vector3.UP * h, at + o * r * rng.randf_range(0.1, 0.4) + Vector3.UP * rng.randf_range(0.1, 2.0), 0.03, 0.02, coal)
+	var ash := CylinderMesh.new()
+	ash.top_radius = r * 0.55
+	ash.bottom_radius = r * 1.02
+	ash.height = 0.22
+	_mesh(ash, plain(Color(0.05, 0.045, 0.045), 1.0), at + Vector3.UP * 0.09)
+	for i in 7:
+		var p: Vector3 = at + Vector3(rng.randf_range(-1, 1), 0.0, rng.randf_range(-1, 1)) * r * 0.6
+		box(Vector3(0.35, 0.05, 0.22), p + Vector3.UP * 0.19, _mat("kor"), rng.randf() * TAU)
+	var l := OmniLight3D.new()
+	l.position = at + Vector3.UP * 0.8
+	l.light_color = Color(1.0, 0.34, 0.12)
+	l.light_energy = 1.6
+	l.omni_range = r * 2.4
+	add_child(l)
+	if int(at.x) % 2 != 0 or at == HOME:
+		smoke(at + Vector3.UP * 0.6, 2.6, Color(0.05, 0.035, 0.035, 0.5), 2.2, 34)
+
+
+func _banner(at: Vector3, cloth: String) -> void:
+	var n := Node3D.new()
+	n.position = at
+	add_child(n)
+	var h: float = 4.6
+	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 3, 1), Color(0.7, 0.62, 0.58))
+	if burnt and int(at.z) % 2 == 0:                # bazı sancaklar yerde
+		n.rotation = Vector3(1.45, at.x, 0)
+	_rod(n, Vector3.ZERO, Vector3(0, h, 0), 0.05, 0.03, wood)
+	_rod(n, Vector3(-0.45, h - 0.3, 0), Vector3(0.45, h - 0.3, 0), 0.02, 0.02, wood)
+	var hang := Node3D.new()
+	hang.position = Vector3(0, h - 0.3, 0)
+	n.add_child(hang)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.75, 1.3)
+	q.center_offset = Vector3(0, -0.65, 0)
+	var m: StandardMaterial3D = _mat(cloth)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hang.add_child(_mesh(q, m, Vector3.ZERO, false))
+	_hangs.append(hang)
+
+
+## Kımız tulumları: iki direk arasında asılı; baskından sonra yırtık ve yerde.
+func kumis() -> void:
+	var skin: StandardMaterial3D = _mat("deri", Vector3.ONE, Color(1.5, 1.25, 1.0))
+	var wood: StandardMaterial3D = _mat("ahsap")
+	for x in [-1.1, 1.1]:
+		_rod(self, SKINS + Vector3(x, 0, 0), SKINS + Vector3(x, 1.7, 0), 0.05, 0.04, wood)
+	_rod(self, SKINS + Vector3(-1.2, 1.65, 0), SKINS + Vector3(1.2, 1.65 if not burnt else 0.3, 0), 0.04, 0.04, wood)
+	for i in 4:
+		var s := SphereMesh.new()
+		s.radius = 0.24
+		s.height = 0.72
+		var mi: MeshInstance3D = _mesh(s, skin, SKINS + (Vector3(-0.75 + i * 0.5, 1.22, 0) if not burnt else Vector3(-0.9 + i * 0.6, 0.07, 0.4 * sin(i * 2.0))))
+		if burnt:
+			mi.scale = Vector3(1.2, 0.16, 1.1)
+	solid_box(Vector3(2.6, 1.8, 0.5), SKINS + Vector3.UP * 0.9)
+
+
+## Ok hedefi; baskından sonra yanık. Oyuncunun okları kaldığı yerde durur.
+func range_target() -> void:
+	_target(TARGET, 0.0)
+	var n: Node3D = get_child(-1)
+	if burnt:
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", false, false):
+			mi.material_override = plain(Color(0.03, 0.022, 0.02), 1.0)
+	for a in d.my_arrows:
+		_arrow(self, a[0], a[1])
+	solid_box(Vector3(1.6, 2.2, 0.9), TARGET + Vector3(0, 1.1, -0.4))
+
+
+func live(_dt: float) -> void:
+	for i in _hangs.size():
+		_hangs[i].rotation = Vector3(0.10 * sin(t * 1.7 + i), 0, 0.05 * sin(t * 1.1 + i * 2.0))

@@ -8,6 +8,8 @@ const Kit := preload("res://scripts/world/world_kit.gd")
 
 const HeadLook := preload("res://scripts/world/head_look.gd")
 
+const FaceHands := preload("res://scripts/world/face_hands.gd")
+
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 
 const WALK_SPEED := 1.26        # "yuru" hareketinin ayak kaymadan gittiği hız
@@ -20,6 +22,7 @@ var listening: bool = false
 var idle: String = "dur"
 var walk: String = "yuru"        # yük taşıyanlarda "tasi"
 var look: HeadLook               # başın döndüğü yer (look_at_point)
+var face: FaceHands               # yüz ifadesi ve parmaklar; modeli desteklemiyorsa null
 var _gesture: float = 0.0
 var lean: float = 0.0:            # yana eğilme (radyan), atlının uzanması için
 	set(v):
@@ -40,6 +43,10 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	player = Kit.animations(n)
 	look = HeadLook.new()
 	skeleton().add_child(look)
+	if FaceHands.fits(skeleton()):
+		face = FaceHands.new()
+		skeleton().add_child(face)
+		face.build(n, skeleton())
 	play(idle)
 	player.seek(randf() * player.current_animation_length, true)
 

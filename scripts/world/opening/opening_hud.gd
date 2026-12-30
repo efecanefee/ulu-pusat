@@ -1,0 +1,128 @@
+extends CanvasLayer
+## Açılışın ekran yazıları: anlatıcının alt yazısı, kısa ipucu, kara perde ve beyaz ışık.
+
+const UiStyle := preload("res://scripts/ui/ui_style.gd")
+
+const WIDE := 1300.0
+const LETTERS := 15.0                     # saniyede okunan harf (rahat okuma)
+const HINT_FOR := 6.0
+const HINT_AGAIN := 10.0
+
+var _line: Label
+var _hint: Label
+var _black: ColorRect
+var _tw: Tween
+var _left: float = 0.0
+var _want: String = ""
+var _hint_t: float = 0.0
+
+
+func _init() -> void:
+	layer = 4
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	_black = ColorRect.new()
+	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_black.color = Color(0.008, 0.007, 0.008, 1.0)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_black)
+	_line = _label(root, Rect2((1920.0 - WIDE) * 0.5 - 30.0, 900, WIDE + 60.0, 120), 38, Color(0.98, 0.95, 0.88))
+	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.04, 0.03, 0.025, 0.58)
+	back.set_corner_radius_all(12)
+	back.content_margin_left = 30.0
+	back.content_margin_right = 30.0
+	_line.add_theme_stylebox_override("normal", back)
+	_line.modulate.a = 0.0
+	_hint = _label(root, Rect2(360, 790, 1200, 56), 36, Color(1.0, 0.88, 0.58))
+	_hint.modulate.a = 0.0
+
+
+func _label(root: Control, r: Rect2, font: int, col: Color) -> Label:
+	var l := Label.new()
+	l.position = r.position
+	l.size = r.size
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font)
+	l.add_theme_color_override("font_color", col)
+	UiStyle.outline(l)
+	root.add_child(l)
+	return l
+
+
+func reset() -> void:
+	tell("")
+	_line.modulate.a = 0.0
+	hint("")
+
+
+# --- Anlatıcı ---
+
+## Söz iki satıra sığıyor mu (uzun paragraf cümle sonundan bölünür).
+func fits(t: String) -> bool:
+	var f: Font = _line.get_theme_font("font")
+	return f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, WIDE - 40.0, 38).y <= f.get_height(38) * 2.1
+
+
+## Sözü gösterir; süresi uzunluğuna göredir. "" kapatır.
+func tell(t: String) -> void:
+	_left = 0.0 if t == "" else maxf(2.4, 1.2 + t.length() / LETTERS)
+	if t != "":
+		_line.text = t
+
+
+func telling() -> bool:
+	return _left > 0.0
+
+
+## Oyuncu bastı: söz hemen kapansın.
+func hurry() -> void:
+	_left = minf(_left, 0.01)
+
+
+# --- İpucu: tek ve kısa; oyuncu beklerse yeniden çıkar ---
+
+func hint(t: String) -> void:
+	if t == _want:
+		return
+	_want = t
+	_hint_t = 0.0
+	if t != "":
+		_hint.text = tr(t)
+
+
+func hint_text() -> String:
+	return _want
+
+
+# --- Perde ---
+
+func black(a: float) -> void:
+	if _tw:
+		_tw.kill()
+	_black.color.a = a
+
+
+## Perdeyi açar ya da kapatır; renk verilirse o renkle (kapıdaki sabah ışığı için beyaz).
+func fade(to: float, time: float, col: Color = Color(0.008, 0.007, 0.008)) -> void:
+	if _tw:
+		_tw.kill()
+	_black.color = Color(col, _black.color.a)
+	_tw = create_tween()
+	_tw.tween_property(_black, "color:a", to, time)
+
+
+func dark() -> float:
+	return _black.color.a
+
+
+func _process(delta: float) -> void:
+	_left = maxf(0.0, _left - delta)
+	_line.modulate.a = move_toward(_line.modulate.a, 1.0 if _left > 0.25 else 0.0, delta * 4.0)
+	_hint_t += delta
+	var on: bool = _want != "" and fmod(_hint_t, HINT_FOR + HINT_AGAIN) < HINT_FOR
+	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if on else 0.0, delta * 3.0)
