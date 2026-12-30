@@ -178,6 +178,8 @@ func _ready() -> void:
 	_round_wins = {player: 0, enemy: 0}
 	_match_pts = {player: 0, enemy: 0}
 	_apply_ai()
+	if _campaign:
+		TribeChoices.apply_fighters.call_deferred(player, enemy)  # Dövüş sistemi kaydından sonra. Boy seçimlerinin küçük etkileri (tribe_choices.gd).
 	# Sahte hamle: kılıcın üstünde kısa yazı.
 	for f in [player, enemy]:
 		var sw: Object = f.get("sword")
@@ -860,6 +862,8 @@ func _campaign_over(player_won: bool) -> void:
 			_choice_pending = true
 			var c: Dictionary = TribeChoices.BY_TRIBE[champ]
 			lines.append(tr(str(c["q"])))
+			lines.append("• %s — %s" % [tr(str(c["a"])), tr(TribeChoices.effect_text(champ, "a"))])
+			lines.append("• %s — %s" % [tr(str(c["b"])), tr(TribeChoices.effect_text(champ, "b"))])
 			_result.call("show_result", tr("KAZANDIN!"), true, lines, _score_text(), [
 				[tr(str(c["a"])), func() -> void: _pick_tribe_choice(champ, "a")],
 				[tr(str(c["b"])), func() -> void: _pick_tribe_choice(champ, "b")]])
@@ -1109,6 +1113,7 @@ func _apply_habit() -> void:
 	ai.set("habit", h)
 	if h == "read":
 		ai.set("learn_rate", float(ai.get("learn_rate")) * 1.8)
+	TribeChoices.apply_ai(ai)
 
 
 ## Umay'ın oku (basit çizim).
