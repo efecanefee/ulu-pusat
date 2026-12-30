@@ -40,6 +40,18 @@ func _friends() -> void:
 	var names: Array = v.folk.map(func(f: Dictionary) -> String: return f["def"]["name"])
 	_check(names.has("Sadık") and names.has("Yağız") and names.has("Aziz"), "Sadık, Yağız ve Aziz konuşulabiliyor")
 	_check(names.has("Emir") == (v.Journey.raid_won() and not v.Journey.raid_back), "Emir yalnızca baskından sonra kapıda")
+	var c: Node = v.company
+	var home: Vector3 = c.aziz["root"].position
+	v.player.position = Vector3(6.0, 0.1, 2.0)
+	c._rest = 0.05
+	var far: float = 0.0
+	for i in 1500:
+		await _steps(1)
+		far = maxf(far, home.distance_to(c.aziz["root"].position))
+	_check(far > 8.0, "Aziz nöbet turuna çıkıyor (%.0f m)" % far)
+	v.player.position = c.aziz["root"].position + Vector3(1.2, 0.1, 0)
+	await _steps(240)
+	_check(c._heard.has("tur0") and c.aziz["body"].speed == 0.0, "Kayra yaklaşınca durup söz söylüyor")
 	for f: Dictionary in v.folk:
 		if f.has("talks") and f["def"]["id"] in ["sadik", "yagiz", "aziz", "emir"]:
 			_check(f["talks"][0].size() >= 2, "%s: uzun söz var" % f["def"]["name"])
@@ -121,7 +133,7 @@ func _run() -> void:
 		v.use()
 	_check(v.clues.size() == v.clue_total() and v.clue_total() == 3, "ipuçları: %d / %d" % [v.clues.size(), v.clue_total()])
 	_check(v.life.people.size() >= 18, "köyde %d kişi daha var" % v.life.people.size())
-	_friends()
+	await _friends()
 	await _crowd()
 	for q in 3:
 		v.apply_quality(q)

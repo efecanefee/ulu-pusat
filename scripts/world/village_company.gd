@@ -7,6 +7,8 @@ const Folk := preload("res://scripts/world/folk_body.gd")
 const Villager := preload("res://scripts/world/villager.gd")
 const Balloon := preload("res://scripts/world/balloon.gd")
 const Spear := preload("res://scripts/world/spear.gd")
+const Torch := preload("res://scripts/world/torch.gd")
+const TorchArm := preload("res://scripts/world/torch_arm.gd")
 const Tug := preload("res://scripts/world/tug.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const Choices := preload("res://scripts/progression/tribe_choices.gd")
@@ -15,12 +17,18 @@ const Lines := preload("res://scripts/world/serhan_lines.gd")
 const WAY := [[-0.5, -17.4], [-1.0, -12.0], [-0.95, -2.7]]                      # güney kapısı -> köprü başı
 const TO_GATE := [[-0.9, 2.0], [-0.8, 8.4], [-0.55, 10.5]]                      # köprü başı -> arena kapısı
 const PACE := 1.45
+const ROUND := [[1.55, -20.3], [0.7, -16.0], [-0.5, -9.0], [-2.3, -3.6], [-0.9, -2.2], [-0.4, -9.5], [0.9, -16.0]]      # Aziz'in nöbet turu; ilk nokta kapıdaki yeri
+const ROUND_REST := 9.0           # kapıda bu kadar bekler (sn)
 
 var village: Node3D
 var serhan: Dictionary
 var keeper: Dictionary
 var scout: Dictionary                                                            # Sadık
 var banner: Dictionary                                                           # Emir (kurtarıldıysa)
+var aziz: Dictionary
+var _step: int = 0                                                               # nöbet turunda sıradaki nokta
+var _rest: float = 14.0
+var _rounds: int = 0
 var _held: Array = []                                                            # [mızrak ya da tuğ, kişi]
 var _short: Dictionary = {}                                                      # kimlik -> uzun sözü bitince söyledikleri
 var _path: Array = []
@@ -42,7 +50,13 @@ func build(to: Node3D) -> void:
 	_arm(keeper)
 	scout = _guard("sadik", Lines.SCOUT, "gozcu", [-3.0, -18.7], 60.0, Lines.SCOUT_TALK, Lines.SCOUT_SHORT)
 	_guard("yagiz", Lines.RIGHT_HAND, "muhafiz", [-4.3, -2.6], 70.0, Lines.RIGHT_TALK, Lines.RIGHT_SHORT)
-	_guard("aziz", Lines.WATCHMAN, "nobetci", [3.3, -18.6], 180.0, Lines.WATCH_TALK, Lines.WATCH_SHORT)
+	aziz = _person("aziz", Lines.WATCHMAN, "nobetci", ROUND[0], 8.0, "dur", [Lines.WATCH_TALK])
+	_short["aziz"] = Lines.WATCH_SHORT
+	aziz["body"].skeleton().add_child(TorchArm.new())
+	var light := Torch.new()
+	aziz["root"].add_child(light)
+	light.build()
+	_held.append([light, aziz])
 	if Journey.raid_won() and not Journey.raid_back:
 		banner = _person("emir", Lines.BANNER, "dost", [-1.3, 10.7], 20.0, "nobet", [Lines.BANNER_TALK])
 		_short["emir"] = Lines.BANNER_SHORT
@@ -169,7 +183,44 @@ func _greet(model: String, lines: Array) -> void:
 		say(serhan["root"], lines[1])
 
 
+## Aziz'in nöbet turu: kapıdan köprü başına yürür, döner. Kayra yaklaşınca durur ve bir şey söyler; ışığı hep elindedir.
+func _night_round(delta: float) -> void:
+	var root: Node3D = aziz["root"]
+	var b: Folk = aziz["body"]
+	var to: Vector3 = village.player.global_position - root.global_position
+	to.y = 0.0
+	var near: float = to.length()
+	var turn: float = deg_to_rad(8.0) if _step == 0 else root.rotation.y
+	b.speed = 0.0
+	b.look.target = village.player.global_position + Vector3(0, 1.55, 0) if near < 5.0 else Vector3.INF
+	if village._speaking == aziz or near < 2.3:
+		turn = atan2(to.x, to.z)
+		if _step > 0 and _rounds < Lines.WATCH_ROUND.size() and not busy() and _once("tur%d" % _rounds, not village.talk.active):
+			say(root, Lines.WATCH_ROUND[1] if _step == 4 and not _heard.has("kanal") and _once("kanal", true) else Lines.WATCH_ROUND[2 if _rounds > 0 and Journey.by_road else 0])
+			_rounds += 1
+	elif _rest > 0.0:
+		_rest -= delta
+		if _rest <= 0.0:
+			_step = (_step + 1) % ROUND.size()
+	elif not village.talk.active:
+		var d: Vector3 = Villager.at(ROUND[_step][0], ROUND[_step][1]) - root.position
+		d.y = 0.0
+		if d.length() < 0.15:
+			_rest = ROUND_REST if _step == 0 else 3.5 if _step == 4 else 0.01
+		else:
+			b.speed = 1.15
+			root.position += d.normalized() * minf(b.speed * delta, d.length())
+			turn = atan2(d.x, d.z)
+	aziz["turn"] = turn
+	root.rotation.y = lerp_angle(root.rotation.y, turn, 1.0 - exp(-5.0 * delta))
+
+
+func busy() -> bool:
+	return _show > 0.0 or not _queue.is_empty()
+
+
 func live(delta: float) -> void:
+	_night_round(delta)
 	var root: Node3D = serhan["root"]
 	var b: Folk = serhan["body"]
 	var to: Vector3 = village.player.global_position - root.global_position
@@ -218,7 +269,9 @@ func _lantern() -> void:
 ## Ekrandaki kutuda adı ve yüzü görünsün diye konuşanı tanır.
 func _balloon(who: Node3D) -> Balloon:
 	if who is Villager:
-		return Balloon.make(who.bubble.who)
+		var b: Balloon = Balloon.make(who.bubble.who)
+		b.face = who.bubble.face
+		return b
 	for f: Dictionary in village.folk:
 		if f["root"] == who:
 			return Balloon.make(f["def"]["name"], f["def"].get("face", ""))

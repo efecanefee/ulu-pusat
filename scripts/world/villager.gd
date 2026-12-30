@@ -32,6 +32,12 @@ static func at(x: float, y: float) -> Vector3:
 	return Vector3(x, 0.0, -y)
 
 
+## Portresi olanlar: saçı başka renge boyanan genç kadınlarda resim uymaz, onlarda adının baş harfi görünür.
+static func _portrait(d: Dictionary) -> String:
+	var m: String = d["model"]
+	return "" if m == "kadin" and d.get("swap", {}).has("sac_foto_kadin") else m
+
+
 func build(d: Dictionary) -> void:
 	def = d
 	body = Folk.new()
@@ -49,7 +55,7 @@ func build(d: Dictionary) -> void:
 	rotation.y = _yaw
 	said = randi() % 4
 	_hold(d.get("hold", ""))
-	bubble = Balloon.make(def.get("name", NAMES.get(d["model"], "")), def.get("face", ""))
+	bubble = Balloon.make(def.get("name", NAMES.get(d["model"], "")), def.get("face", _portrait(d)))
 	bubble.position.y = 1.22 if str(def.get("idle", "")).begins_with("otur") else 1.62 if d["model"] in ["cocuk", "kiz"] else 2.05
 	add_child(bubble)
 

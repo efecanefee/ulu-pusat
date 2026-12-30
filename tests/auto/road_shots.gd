@@ -5,7 +5,7 @@ extends SceneTree
 ## ad: [s, yan, kol, hız, fırtına]
 const VIEWS := {
 	"yol": [62.0, 0.4, 0, 6.0, 0.0], "kervan": [205.0, -0.6, 0, 0.0, 0.0], "ayrim": [398.0, -0.8, 0, 6.0, 0.0],
-	"kanyon": [545.0, 0.3, -1, 10.6, 0.0], "kumul": [545.0, 0.0, 1, 10.6, 0.0], "firtina": [800.0, 0.6, 0, 10.6, 1.0], "kapi": [938.0, 0.0, 0, 6.0, 0.25],
+	"kanyon": [545.0, 0.3, -1, 10.6, 0.0], "kumul": [545.0, 0.0, 1, 10.6, 0.0], "firtina": [800.0, 0.6, 0, 10.6, 1.0], "kapi": [1238.0, 0.0, 0, 6.0, 0.25],
 }
 
 
@@ -52,7 +52,7 @@ func _run() -> void:
 				a.body.speed = 9.0
 			r.raiders[0]._mark.visible = true
 			r.raiders[0].body.rider.lean = 0.3
-		r.hud.show_state(0.7, false, 3, n == "firtina", 962.0 - d[0])
+		r.hud.show_state(0.7, false, 3, n == "firtina", r.GATE - d[0])
 		for i in 34:
 			r.place()
 			await process_frame

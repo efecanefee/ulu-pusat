@@ -6,26 +6,21 @@ signal finished
 signal chosen(index: int)
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
+const SpeechBox := preload("res://scripts/world/speech_box.gd")
 
-const TALK_AT := Vector2(290, 838)
-const TALK_SIZE := Vector2(1340, 218)
 const ASK_AT := Vector2(56, 552)         # karar sorulurken kutu solda durur: ortadaki karakteri kapatmaz
 const ASK_SIZE := Vector2(720, 230)
 const FACE := "res://assets/world/portre/%s.webp"        # Efecan'ın görselleri (kaynak/insan/portre.py keser)
 const FACES := {"Kayra": "kayra", "Kutluğ": "kutlug", "Umay": "umay", "Serhan": "kervanbasi", "Efehan": "bekci", "Kervancı": "kervanci",
-	"Demirci": "demirci", "Tüccar": "tuccar", "Kâtip": "katip", "Fener ustası": "fenerci",
+	"Demirci": "demirci", "Tüccar": "tuccar", "Kâtip": "katip", "Fener ustası": "fenerci", "Nine": "nine", "Çoban": "genc",
 	"Sadık": "gozcu", "Yağız": "muhafiz", "Aziz": "nobetci", "Emir": "dost"}
-const FACE_SIZE := 244.0
 
-var _next: Label
+var box: SpeechBox
 var active: bool = false
 var _lines: Array = []
 var _i: int = 0
 var _panel: Panel
-var _name: Label
 var _text: Label
-var _face: TextureRect
-var _frame: Panel
 var _hint: Label
 var _clue: Label
 var _toast: Label
@@ -36,30 +31,12 @@ var _toast_tw: Tween
 
 func _ready() -> void:
 	layer = 5
-	_panel = UiStyle.panel(_root(), TALK_AT, TALK_SIZE, 0.86)
-	_name = _label(_panel, Vector2(44, 16), Vector2(1160, 50), 38, Color(1.0, 0.86, 0.5))
-	_text = _label(_panel, Vector2(44, 68), Vector2(1172, 140), 38, Color(0.96, 0.93, 0.87))
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_next = _label(_panel, Vector2(44, 24), Vector2(1252, 36), 28, Color(0.8, 0.75, 0.65))
-	_next.text = "Devam: E"
-	_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_frame = Panel.new()
-	var rim := StyleBoxFlat.new()
-	rim.bg_color = Color(0.05, 0.04, 0.035)
-	rim.border_color = Color(0.72, 0.54, 0.27)
-	rim.set_border_width_all(4)
-	rim.set_corner_radius_all(10)
-	_frame.add_theme_stylebox_override("panel", rim)
-	_frame.position = Vector2(24, TALK_SIZE.y - FACE_SIZE - 16)
-	_frame.size = Vector2.ONE * FACE_SIZE
-	_panel.add_child(_frame)
-	_face = TextureRect.new()
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.position = Vector2.ONE * 6
-	_face.size = Vector2.ONE * (FACE_SIZE - 12.0)
-	_frame.add_child(_face)
+	box = SpeechBox.new(_root())
+	_panel = box.panel
+	_text = box.text_label
+	box.next_label.text = "Devam: E"
 	_panel.visible = false
-	_hint = _label(_root(), Vector2(460, 846), Vector2(1000, 60), 40, Color(1.0, 0.9, 0.65))
+	_hint = _label(_root(), Vector2(460, SpeechBox.rect().position.y - 76.0), Vector2(1000, 60), 40, Color(1.0, 0.9, 0.65))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiStyle.outline(_hint)
 	_clue = _label(_root(), Vector2(1480, 40), Vector2(400, 48), 36, Color(1.0, 0.86, 0.5))
@@ -123,13 +100,13 @@ func ask(who: String, question: String, options: Array) -> void:
 	_panel.visible = true
 	hint("")
 	_show()
-	_text.visible_ratio = 1.0
-	_next.visible = false
 	var items: Array = []
 	for i in options.size():
 		items.append(["%d. %s" % [i + 1, tr(str(options[i]))], pick.bind(i)])
 	var top := Vector2(ASK_AT.x, ASK_AT.y - 100.0 * maxi(0, options.size() - 2))
-	_place(top, ASK_SIZE)
+	box.fill(tr(who), "", tr(question), Rect2(top, ASK_SIZE), false)
+	_text.visible_ratio = 1.0
+	box.next_label.visible = false
 	_options = UiStyle.button_row(_root(), items, 640.0, 720.0, 40.0, 84.0, 34)
 	for i in _options.size():
 		_options[i].position = top + Vector2(0, ASK_SIZE.y + 18 + i * 100)
@@ -137,24 +114,6 @@ func ask(who: String, question: String, options: Array) -> void:
 	_options[0].grab_focus()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
-
-func _place(pos: Vector2, sz: Vector2) -> void:
-	_panel.position = pos
-	_panel.size = sz
-	_text.size.x = sz.x - 88.0
-	_portrait("")
-
-
-## Konuşanın portresi yazının solunda durur; portresi olmayanlarda yazı bütün kutuyu kullanır.
-func _portrait(who: String) -> void:
-	_frame.visible = FACES.has(who)
-	if _frame.visible:
-		_face.texture = load(FACE % FACES[who])
-	var x: float = 48.0 + FACE_SIZE if _frame.visible else 44.0
-	_name.position.x = x
-	_text.position.x = x
-	_text.size.x = _panel.size.x - x - 44.0
 
 
 ## Konuşanın adı (çevrilmemiş); konuşma yoksa boş.
@@ -179,17 +138,15 @@ func pick(i: int) -> void:
 	for b in _options:
 		b.queue_free()
 	_options.clear()
-	_place(TALK_AT, TALK_SIZE)
-	_next.visible = true
+	box.next_label.visible = true
 	active = false
 	_panel.visible = false
 	chosen.emit(i)
 
 
 func _show() -> void:
-	_name.text = tr(str(_lines[_i][0]))
-	_portrait(str(_lines[_i][0]) if _panel.size == TALK_SIZE else "")
-	_text.text = tr(str(_lines[_i][1]))
+	var who: String = str(_lines[_i][0])
+	box.fill(tr(who), FACE % FACES[who] if FACES.has(who) else "", tr(str(_lines[_i][1])))
 	_text.visible_ratio = 0.0
 	_shown = 0.0
 

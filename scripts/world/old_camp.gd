@@ -11,7 +11,7 @@ const TO := 305.0
 const TARGETS := [[251.0, -7.6], [262.0, 7.4], [273.0, -8.6], [285.0, 7.8], [296.0, -7.0]]
 const BIG := 1.35                  # at üstünden vurulabilsin diye hedefler biraz büyük
 ## Yazıtlar: [yoldaki yeri, yan, kol, sözler]
-const STONES := [[118.0, 4.7, 0, Lines.STONE_1], [512.0, -4.3, -1, Lines.STONE_2], [512.0, 4.5, 1, Lines.STONE_3]]
+const STONES := [[118.0, -4.9, 0, Lines.STONE_1], [512.0, -4.3, -1, Lines.STONE_2], [512.0, -4.5, 1, Lines.STONE_3]]
 
 var map: RoadMap
 var marks: Array = []              # hedef düğümleri
