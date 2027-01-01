@@ -10,4 +10,10 @@ At (assets/world/at/at.glb, assets/world/tex/at_doru.webp, at_toynak.webp)
   Beden, deri, göz ve kaş: MakeHuman temel verileri, http://www.makehumancommunity.org
   Lisans: CC0 1.0. Saç, sakal, kıyafet, başlık ve hareketler bu oyun için yapıldı.
 
+Gerçek insan hareketi (assets/world/insan/hareket/yuruyus.res)
+  CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (BVH hâli: https://github.com/Shriinivas/cmubvh)
+  Koşul: araştırmada ve satılan oyunlarda serbestçe kullanılabilir; yalnızca kayıtların kendisi satılamaz.
+  The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+  Değiştirildi: oyunun iskeletine çevrildi, hatalı kareler temizlendi, ayaklar yere oturtuldu, aynası eklendi.
+
 Diğer bütün 3D modeller, kaplamalar ve yol sesleri bu oyun için üretildi.
