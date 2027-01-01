@@ -55,11 +55,16 @@ var _swing_buffer: float = 0.0
 ## Art arda savurma yorgunluğu (zorluk ayarlar; 0 = yok): her savuruş ısı ekler, ısı yüksekse hazırlık uzar.
 @export var spam_fatigue: float = 0.0
 var _spam_heat: float = 0.0
-@export var swing_windup_min: float = 0.06
-@export var swing_windup_max: float = 0.25
+## 2027-01-01 Efecan "kılıç eskisi gibi vurmuyor, çok yavaş": hazırlık ve vuruş kısaldı, kılıç daha hızlı kalkar.
+@export var swing_windup_min: float = 0.04
+@export var swing_windup_max: float = 0.15
 ## Başlangıç açısına "vardı" sayılma toleransı (derece).
-@export var swing_windup_tolerance_deg: float = 25.0
-@export var swing_strike_time: float = 0.18
+@export var swing_windup_tolerance_deg: float = 40.0
+@export var swing_strike_time: float = 0.13
+## Bütün savuruşun hız çarpanı (1 = yukarıdaki süreler; 1.2 = %20 daha hızlı). Ayar için tek düğme.
+@export_range(0.5, 2.0) var swing_speed: float = 1.0
+## Art arda savurma yorgunluğu bu kadar hızlı savuruştan sonra başlar.
+@export var spam_fatigue_start: float = 2.6
 
 @export_group("Güç biriktirme (Space / sol tık basılı tut)")
 ## Basılı tutuldukça güç birikir; bu sürede tam güce ulaşır (sn).
@@ -72,11 +77,13 @@ var _spam_heat: float = 0.0
 @export var charge_color: Color = Color(1.0, 0.6, 0.15)
 ## Vuruş başlarken rakip bu mesafedeyse karakter ona doğru küçük bir adım atar (px, 0 = kapalı).
 @export var swing_lunge_range: float = 340.0
+## Rakip bundan yakınsa atılma yapılmaz (px).
+@export var swing_lunge_min: float = 125.0
 @export var swing_lunge_speed: float = 320.0
 ## Savuruş sırasında kılıcın gücü: her seferinde aynı yayı izleyebilmesi için yüksek.
-@export var swing_stiffness: float = 520.0
+@export var swing_stiffness: float = 1200.0
 @export var swing_damping: float = 24.0
-@export var swing_max_accel: float = 1900.0
+@export var swing_max_accel: float = 5000.0
 ## Savuruş rakip yönünün bu kadar gerisinden (tepeden) başlar (derece).
 @export var swing_arc_before_deg: float = 125.0
 ## ...ve rakip yönünü bu kadar geçince biter (derece).
@@ -312,6 +319,10 @@ func _physics_process(delta: float) -> void:
 		cancel_swing()
 		_spam_heat = maxf(_spam_heat - 1.0, 0.0)
 		feinted.emit()
+	# Vuruş anında kılıç zaten rakibe değiyorsa (yeni temas olayı gelmez) yine de vuruş sayılır.
+	if _swing_striking and is_swinging():
+		for b in get_colliding_bodies():
+			_on_body_entered(b)
 	if is_swinging():
 		_swing_time += delta
 		if not _swing_striking:
@@ -325,8 +336,8 @@ func _physics_process(delta: float) -> void:
 			var start_err: float = absf(wrapf(_swing_start_angle() - rotation, -PI, PI))
 			var gm: float = _gear_mult()
 			var fd: float = _fatigue_delay()
-			var can_strike: bool = (_swing_time >= swing_windup_min * gm + fd and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
-					or _swing_time >= swing_windup_max * gm + fd
+			var can_strike: bool = (_swing_time >= swing_windup_min * gm / swing_speed + fd and start_err < deg_to_rad(swing_windup_tolerance_deg)) \
+					or _swing_time >= swing_windup_max * gm / swing_speed + fd
 			if _ov_strike > 0.0:
 				can_strike = start_err < deg_to_rad(swing_windup_tolerance_deg) or _swing_time >= SPECIAL_WINDUP
 			# Tuş basılı kaldıkça vuruş yok; yalnızca bırakınca vurur.
@@ -362,9 +373,9 @@ func _physics_process(delta: float) -> void:
 		Stance.ATTACK:
 			if is_swinging():
 				var mult: float = lerpf(1.0, charged_strength_mult, _charge_ratio) if _swing_striking else 1.0
-				k = swing_stiffness * mult
+				k = swing_stiffness * mult * swing_speed * swing_speed
 				d = swing_damping
-				max_a = swing_max_accel * mult
+				max_a = swing_max_accel * mult * swing_speed
 			else:
 				k = attack_stiffness
 				d = attack_damping
@@ -450,14 +461,14 @@ func _swing_target_angle() -> float:
 func _current_strike_time() -> float:
 	if _ov_strike > 0.0:
 		return _ov_strike
-	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio) * _gear_mult()
+	return lerpf(swing_strike_time, charged_strike_time, _charge_ratio) * _gear_mult() / swing_speed
 
 
 ## Hızlı art arda savuruşta hazırlık uzar (üçüncü hızlı savuruştan sonra belirgin; Zor'da en çok ~0.4 sn).
 func _fatigue_delay() -> float:
 	if spam_fatigue <= 0.0:
 		return 0.0
-	return spam_fatigue * clampf(_spam_heat - 1.6, 0.0, 3.0) * 0.12
+	return spam_fatigue * clampf(_spam_heat - spam_fatigue_start, 0.0, 3.0) * 0.08 / swing_speed
 
 
 func _gear_mult() -> float:
@@ -519,8 +530,8 @@ func _lunge() -> void:
 	if enemy == null:
 		return
 	var dx: float = enemy.global_position.x - owner_body.global_position.x
-	if absf(dx) > swing_lunge_range:
-		return
+	if absf(dx) > swing_lunge_range or absf(dx) < swing_lunge_min:
+		return  # Uzaksa atılma yok; çok yakınsa da yok (iç içe girince kılıç rakibin içinde kalıp vuramıyordu).
 	var vx: float = owner_body.linear_velocity.x
 	var want: float = signf(dx) * swing_lunge_speed
 	# Zaten o yöne o hızla gidiyorsa ekleme yapma.

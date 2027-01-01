@@ -17,7 +17,7 @@ const LUNGE_SPEED := [320.0, 240.0, 180.0]
 ## Savuruş hazırlığında rakip yön değiştirirse kılıç da dönsün mü (Kolay'da evet).
 const RETARGET := [true, false, false]
 ## Art arda savurma yorgunluğu: tuşa durmadan basınca hazırlık uzar (rakip görüp savunur). 0 = yok.
-const SPAM_FATIGUE := [0.0, 1.1, 1.5]
+const SPAM_FATIGUE := [0.0, 0.6, 1.0]
 ## Yapay zekânın savunma/karşılık şanslarına eklenen pay.
 const AI_DEFENSE_BONUS := [0.0, 0.11, 0.18]
 ## Rakibin, oyuncunun tekrar ettiği saldırıyı öğrenme hızı (enemy_ai.gd okuma). 0 = öğrenmez.

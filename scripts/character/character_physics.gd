@@ -92,7 +92,10 @@ var _since_guard: float = 99.0
 ## Savunmayı bırakıp hemen yeniden basmak parry vermez: arada en az bu kadar beklenmeli (sn).
 @export var parry_rearm_time: float = 0.35
 ## Normal blokta saldıran bu kadar süre saldıramaz (sn).
-@export var block_lock_time: float = 0.4
+@export var block_lock_time: float = 0.25
+## Kilit (savunulma, sersemleme) sırasında basılan savuruş bu kadar süre hatırlanır (sn).
+@export var swing_press_buffer: float = 0.3
+var _swing_press_buf: float = 0.0
 ## Parry yiyen saldıran bu kadar süre sersem kalır: saldıramaz, savunamaz (sn).
 @export var parry_stun_time: float = 0.8
 ## Dolu güçlü vuruş savunmayı kırar: savunma bu kadar süre kullanılamaz (sn).
@@ -456,8 +459,15 @@ func _update_guard(delta: float) -> void:
 	if guard_cooldown > 0.0 or stun_time > 0.0:
 		guard_held = false
 	if attack_lock > 0.0 or stun_time > 0.0:
+		# Kilitliyken basılan savuruş kaybolmaz: kilit biter bitmez gelir (tuş hafızası).
+		if swing_pressed:
+			_swing_press_buf = swing_press_buffer
 		swing_pressed = false
 		swing_held = false
+	elif _swing_press_buf > 0.0:
+		swing_pressed = true
+		_swing_press_buf = 0.0
+	_swing_press_buf = maxf(_swing_press_buf - delta, 0.0)
 
 
 func reset_combat_state() -> void:
