@@ -220,9 +220,18 @@ func _ruin(at: Vector3, r: float) -> void:
 	ash.bottom_radius = r * 1.02
 	ash.height = 0.22
 	_mesh(ash, plain(Color(0.05, 0.045, 0.045), 1.0), at + Vector3.UP * 0.09)
-	for i in 7:
-		var p: Vector3 = at + Vector3(rng.randf_range(-1, 1), 0.0, rng.randf_range(-1, 1)) * r * 0.6
-		box(Vector3(0.35, 0.05, 0.22), p + Vector3.UP * 0.19, _mat("kor"), rng.randf() * TAU)
+	var ember: StandardMaterial3D = plain(Color(0.10, 0.03, 0.02), 1.0)
+	ember.emission_enabled = true
+	ember.emission = Color(1.0, 0.20, 0.04)
+	ember.emission_energy_multiplier = 1.5
+	for i in 30:                                              # küle serpilmiş ufak korlar
+		var p: Vector3 = at + Vector3(rng.randf_range(-1, 1), 0.0, rng.randf_range(-1, 1)) * r * 0.5
+		var k := SphereMesh.new()
+		k.radius = rng.randf_range(0.025, 0.065)
+		k.height = k.radius * 1.3
+		k.radial_segments = 6
+		k.rings = 3
+		_mesh(k, ember if i % 3 else coal, p + Vector3.UP * 0.20)
 	var l := OmniLight3D.new()
 	l.position = at + Vector3.UP * 0.8
 	l.light_color = Color(1.0, 0.34, 0.12)
@@ -330,16 +339,28 @@ func drum() -> void:
 	if burnt:
 		n.position += Vector3(0, 0.44, 0)
 		n.rotation = Vector3(1.50, -0.55, 0)
-		var hole := CylinderMesh.new()
-		hole.top_radius = 0.20
-		hole.bottom_radius = 0.20
-		hole.height = 0.004
-		hole.radial_segments = 7
-		n.add_child(_mesh(hole, plain(Color(0.012, 0.008, 0.008), 1.0), Vector3(0.06, 0.738, -0.05), false))
+		n.add_child(_mesh(_torn(), plain(Color(0.012, 0.008, 0.008), 1.0), Vector3(0.06, 0.738, -0.05), false))
 	else:
 		for s: float in [-1.0, 1.0]:                          # üstünde duran tokmaklar
 			_rod(n, Vector3(0.05 * s, 0.76, -0.14), Vector3(0.20 * s, 0.76, 0.20), 0.014, 0.018, _mat("ahsap"))
 	solid_box(Vector3(0.9, 0.9, 0.9), DRUM + Vector3.UP * 0.45)
+
+
+## Davul derisindeki yırtık: düzensiz, uzun yarıkları olan delik.
+func _torn() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var rim: Array[Vector3] = []
+	for i in 34:
+		var r: float = rng.randf_range(0.10, 0.15) + (rng.randf_range(0.06, 0.15) if i % 5 == 0 else 0.0)
+		rim.append(Vector3(sin(i * TAU / 34.0) * r, 0, cos(i * TAU / 34.0) * r * 0.8))
+	for i in 34:
+		for v: Vector3 in [Vector3.ZERO, rim[(i + 1) % 34], rim[i]]:
+			st.add_vertex(v)
+	return st.commit()
 
 
 ## Şenlik hazırlığı: ocaklarda kazanlar, çadırların önünde ipe asılı renkli bezler.

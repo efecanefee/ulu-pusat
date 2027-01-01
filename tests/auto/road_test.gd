@@ -135,8 +135,8 @@ func _bow() -> void:
 	_check(r.bow.hits >= 3, "at üstünde ok: %d atış, %d hedef" % [r.bow.shots, r.bow.hits])
 
 
-## Fırtınada kaçarken ok atar; yana basmaz, taşlardan atı kendi dolanır.
-func _shoot() -> void:
+## Fırtınada kaçarken ok atar; yana basmaz, taşlardan atı kendi dolanır. help: Peçenekler de gelmeli.
+func _shoot(help: bool) -> void:
 	await _open()
 	r.met = true
 	r.mate.riding = true
@@ -145,6 +145,10 @@ func _shoot() -> void:
 	var out: int = 0
 	var trips: int = 0
 	var shaken: bool = false
+	var came: bool = false
+	var calm: float = 0.0                 # hiç saldırı olmadan geçen süre
+	var longest: float = 0.0
+	var attacks: int = 0
 	while r.s < r.FLEE - 5.0:
 		r.lives = 3
 		r.test_input = Vector2(0.0, 1.0)
@@ -152,13 +156,22 @@ func _shoot() -> void:
 		out = maxi(out, r.raiders.filter(func(x: Node) -> bool: return x.gone > 0.0).size())
 		await physics_frame
 		await process_frame
+		came = came or r.raft != null and r.raft.beside(r.s)
+		var danger: bool = r.shot != null or r.raiders.any(func(x: Node) -> bool: return x.my_turn or x.warn >= 0.0)
+		if danger and calm > 0.0 and r.s > r.SECOND:
+			attacks += 1
+		calm = 0.0 if danger or r.s < r.SECOND or r.raft != null and r.raft.helping() else calm + 1.0 / 60.0
+		longest = maxf(longest, calm)
 		if r.speed < 2.0 and r.chased and not shaken:
 			trips += 1
 		shaken = r.speed < 2.0
 	r.bow.test_hold = false
 	_check(r.bow.foe_hits >= 4 and out >= 1, "kaçarken ok: %d atış, %d isabet, en çok %d atlı düştü, taşa takılma %d" % [r.bow.shots, r.bow.foe_hits, out, trips])
+	_check(longest < 9.0 and (help or attacks >= 3), "iyi atıcıya ikinci yarıda da saldırı geliyor (%d saldırı, en uzun ara %.1f sn)" % [attacks, longest])
+	if help:
+		_check(came, "iyi ok atılınca da Sadık'la Peçenekler geliyor")
 	_check(trips <= 2, "yay gerilirken at taşlardan dolanıyor")
-	_check(r.raiders.all(func(x: Node) -> bool: return x.gone <= 0.0 or x.gone < 12.0), "düşenin yerine yenisi yetişiyor")
+	_check(r.raiders.all(func(x: Node) -> bool: return x.gone <= 0.0 or x.gone <= 7.0), "düşenin yerine yenisi yetişiyor")
 
 
 func _run() -> void:
@@ -185,8 +198,9 @@ func _run() -> void:
 	if current_scene and "clues" in current_scene:
 		_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
 	await _bow()
-	await _shoot()
+	await _shoot(false)
 	Choices.set_choice("pecenek", "a")
+	await _shoot(true)
 	await _open()
 	r.s = r.STORM - 20.0
 	r.mate.reset(r.s, 0.0)

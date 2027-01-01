@@ -4,6 +4,8 @@ extends "res://scripts/world/opening/oba_set.gd"
 const FROM := 218.0                          # yolun başı (z)
 const STOP := 17.0                           # attan indiği yer
 const FAST := 9.4
+const KNIFE_AT := Vector3(0.02, 0.018, 0.06)  # kırık bıçağın sapı
+const KNIFE_YAW := -0.86
 
 var mount: Horse
 var x: float = 5.0
@@ -14,6 +16,7 @@ var _look: float = 0.0
 var _kneel: float = -1.0
 var _loose: Array = []                       # yanan obadan kaçan atlar: [at, hız]
 var _knife := Node3D.new()
+var _glint: MeshInstance3D                   # çeliğin parıltısı
 var _bow: Lean
 var _take: float = -1.0                      # bıçağı avucuna alışı
 
@@ -50,25 +53,85 @@ func build() -> void:
 
 ## Umay'ın kırık bıçağı ve toprağa çakılmış demir tamga.
 func _knife_and_tamga() -> void:
-	var steel: Material = Kit.material("celik")
 	add_child(_knife)
-	_knife.position = KNIFE + Vector3(-0.17, 0.016, 0.15)
-	_knife.rotation.y = 0.5
-	box(Vector3(0.028, 0.006, 0.13), KNIFE + Vector3(-0.10, 0.012, 0.05), steel, 0.5)
-	get_child(-1).reparent(_knife)
-	box(Vector3(0.026, 0.006, 0.08), KNIFE + Vector3(0.10, 0.012, -0.08), steel, -0.7)
-	box(Vector3(0.034, 0.024, 0.11), KNIFE + Vector3(-0.17, 0.014, 0.15), _mat("deri_kizil"), 0.5)
-	get_child(-1).reparent(_knife)
-	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.30, 0.25, 0.24))
-	var at: Vector3 = KNIFE + Vector3(0.62, 0, -0.30)                   # boynuzlu demir tamga
-	_rod(self, at + Vector3.DOWN * 0.05, at + Vector3(0.01, 0.62, 0), 0.020, 0.026, iron)
-	_rod(self, at + Vector3(-0.13, 0.40, 0), at + Vector3(0.14, 0.40, 0), 0.018, 0.018, iron)
+	_knife.position = KNIFE + KNIFE_AT
+	_knife.rotation.y = KNIFE_YAW
+	var steel: StandardMaterial3D = Kit.material("celik").duplicate()
+	steel.roughness = 0.22
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	steel.emission_enabled = true                        # karanlıkta da çelik olduğu seçilsin
+	steel.emission = Color(0.30, 0.20, 0.16)
+	steel.emission_energy_multiplier = 0.35
+	var brass: StandardMaterial3D = _mat("altin", Vector3.ONE, Color(0.75, 0.62, 0.5))
+	# Yüzün çizgisi: [sırttan uzaklık, sırt x, ağız x]; sap +z yönünde, kırık uç -z yönünde
+	_knife.add_child(_mesh(_blade([[0.0, -0.016, 0.017], [0.06, -0.016, 0.020], [0.12, -0.015, 0.021], [0.150, -0.014, 0.012], [0.163, -0.012, 0.016], [0.176, -0.010, -0.004]]), steel, Vector3.ZERO, false))
+	_rod(_knife, Vector3(0, 0, 0.012), Vector3(0, 0, 0.125), 0.0125, 0.0150, _mat("deri_kizil"))
+	for i in 5:                                           # sapın sargısı
+		_rod(_knife, Vector3(0, 0, 0.024 + i * 0.021), Vector3(0, 0, 0.030 + i * 0.021), 0.0155, 0.0155, _mat("deri_kizil", Vector3.ONE, Color(0.55, 0.45, 0.42)))
+	_rod(_knife, Vector3(-0.034, 0, 0.004), Vector3(0.036, 0, 0.004), 0.008, 0.008, brass)
+	_rod(_knife, Vector3(0, 0, 0.124), Vector3(0, 0, 0.144), 0.0175, 0.0125, brass)
+	var tip: MeshInstance3D = _mesh(_blade([[0.0, -0.006, 0.016], [0.014, -0.015, 0.018], [0.05, -0.014, 0.019], [0.09, -0.011, 0.013], [0.125, -0.004, 0.002]]), steel, KNIFE + Vector3(0.25, 0.012, -0.10))
+	tip.rotation = Vector3(0.0, -1.35, 0.10)
+	_glint = _mesh(QuadMesh.new(), ShaderMaterial.new(), KNIFE + Vector3(0.10, 0.03, -0.01))
+	_glint.material_override.shader = preload("res://assets/world/shaders/parilti.gdshader")
+	_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glint.custom_aabb = AABB(Vector3.ONE * -1.5, Vector3.ONE * 3.0)
+
+	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.42, 0.35, 0.33))
+	var at := Node3D.new()                                # boynuzlu demir tamga; çakılırken biraz yatmış
+	at.position = KNIFE + Vector3(0.62, 0, -0.30)
+	at.rotation = Vector3(0.07, 0.25, -0.09)
+	add_child(at)
+	_rod(at, Vector3.DOWN * 0.15, Vector3(0.01, 0.62, 0), 0.020, 0.026, iron)
+	_rod(at, Vector3(-0.13, 0.40, 0), Vector3(0.14, 0.40, 0), 0.018, 0.018, iron)
 	for s: float in [-1.0, 1.0]:
-		var p: Vector3 = at + Vector3(0.01, 0.60, 0)
-		for k in 5:
-			var q: Vector3 = at + Vector3(0.01 + s * 0.17 * sin((k + 1) * 0.42), 0.60 + 0.20 * (1.0 - cos((k + 1) * 0.46)), 0)
-			_rod(self, p, q, 0.022 - k * 0.003, 0.019 - k * 0.003, iron)
+		var p := Vector3(0.01, 0.60, 0)
+		for k in 9:
+			var q := Vector3(0.01 + s * 0.17 * sin((k + 1) * 0.233), 0.60 + 0.20 * (1.0 - cos((k + 1) * 0.256)), 0)
+			_rod(at, p, q, 0.022 - k * 0.0016, 0.0204 - k * 0.0016, iron)
 			p = q
+	# Çakılınca yarılıp kabaran toprak: demir yere bağlı görünür
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var soil: StandardMaterial3D = _mat("toprak", Vector3.ONE * 2.0, Color(0.50, 0.38, 0.32))
+	for i in 44:
+		var g: float = i * 2.4
+		var far: float = 0.03 + 0.15 * sqrt(i / 44.0)
+		var clod := SphereMesh.new()
+		clod.radius = rng.randf_range(0.014, 0.036) * (1.25 - far * 2.6)
+		clod.height = clod.radius * 1.5
+		clod.radial_segments = 5              # köşeli kesek
+		clod.rings = 2
+		var mi: MeshInstance3D = _mesh(clod, soil, at.position + Vector3(sin(g) * far, 0.018 - far * 0.09, cos(g) * far))
+		mi.rotation = Vector3(rng.randf() * 3.0, rng.randf() * 3.0, 0.0)
+		mi.scale = Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.6, 1.0), 1.0)
+
+
+## Bıçak yüzü: sırtı kalın, ağzı ince. line = [uzaklık, sırt x, ağız x] sırası, -z yönüne uzar.
+func _blade(line: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in line.size() - 1:
+		var a: Array = line[i]
+		var b: Array = line[i + 1]
+		for up: float in [1.0, -1.0]:
+			var s0 := Vector3(a[1], 0.0035 * up, -a[0])
+			var s1 := Vector3(b[1], 0.0035 * up, -b[0])
+			var e0 := Vector3(a[2], 0.0, -a[0])
+			var e1 := Vector3(b[2], 0.0, -b[0])
+			for v: Vector3 in ([s0, s1, e1, s0, e1, e0] if up > 0.0 else [s0, e1, s1, s0, e0, e1]):
+				st.set_uv(Vector2(v.x, v.z) * 8.0)
+				st.add_vertex(v)
+		var t0 := Vector3(a[1], 0.0035, -a[0])
+		var t1 := Vector3(b[1], 0.0035, -b[0])
+		var down := Vector3(0, -0.007, 0)
+		for v: Vector3 in [t0, t0 + down, t1, t1, t0 + down, t1 + down]:
+			st.set_uv(Vector2(v.y, v.z) * 8.0)
+			st.add_vertex(v)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
 
 
 func play() -> void:
@@ -102,7 +165,7 @@ func play() -> void:
 	walker.body.idle = "otur"                            # diz çökme hareketi 3. adımda gelecek
 	walker.body.look.target = KNIFE + Vector3(0, 0.0, 0)
 	var me: Vector3 = walker.global_position
-	_bow = pose(walker.body, me + Vector3(-0.22, 0.24, -0.22), me + Vector3(0.36, 0.20, -0.12), 0.0, 20.0)
+	_bow = pose(walker.body, me + Vector3(-0.22, 0.24, -0.22), me + Vector3(0.16, 0.30, -0.20), 0.0, 20.0)
 	mount.rider.get_parent().visible = true
 	mount.rider.visible = false                          # at arkasında bekler
 	mount.position = KNIFE + Vector3(-1.75, 0, -2.3)
@@ -132,9 +195,9 @@ func play() -> void:
 func _lift_knife(dt: float) -> void:
 	_take += dt
 	var me: Vector3 = walker.global_position
-	var low: Vector3 = KNIFE + Vector3(-0.17, 0.03, 0.15)
+	var low: Vector3 = KNIFE + KNIFE_AT + Vector3(0.05, 0.02, 0.05)
 	if _take < 1.0:
-		_bow.right = (me + Vector3(0.36, 0.20, -0.12)).lerp(low, smoothstep(0.0, 1.0, _take))
+		_bow.right = (me + Vector3(0.16, 0.30, -0.20)).lerp(low, smoothstep(0.0, 1.0, _take))
 		return
 	if not _bow.palm:
 		_bow.palm = true
@@ -146,11 +209,12 @@ func _lift_knife(dt: float) -> void:
 		_knife.add_child(gleam)
 		hand(walker.body, "R", "kavra")
 	var k: float = smoothstep(1.25, 2.9, _take)
+	_glint.visible = false
 	_bow.right = low.lerp(me + Vector3(0.44, 0.60, -0.30), k)
 	_bow.bend = lerpf(20.0, 11.0, k)
 	_bow.rod_right = Vector3(-0.35, 0.75, -0.45) if k > 0.0 else Vector3.ZERO
 	_knife.global_position = _bow.right
-	_knife.quaternion = Quaternion(Vector3.UP, 0.5).slerp(Quaternion(Basis.looking_at(Vector3(-0.35, 0.75, -0.45))), k)
+	_knife.quaternion = Quaternion(Vector3.UP, KNIFE_YAW).slerp(Quaternion(Basis.looking_at(Vector3(-0.35, 0.75, -0.45))), k)
 	walker.body.look.target = _bow.right
 
 
@@ -186,5 +250,6 @@ func _process(dt: float) -> void:
 		if _take >= 0.0:
 			_lift_knife(dt)
 		light.off()
-		shot(KNIFE + Vector3(0.0, 1.0, 2.75 - minf(_kneel, 14.0) * 0.03), KNIFE + Vector3(0.95, 0.66, -1.0), 48.0)
+		var out: float = smoothstep(2.6, 5.6, _kneel)          # önce bıçak ve tamga yakından, sonra geniş
+		shot((KNIFE + Vector3(0.42, 0.62, 1.20)).lerp(KNIFE + Vector3(0.0, 1.0, 2.75 - minf(_kneel, 14.0) * 0.03), out), (KNIFE + Vector3(0.34, 0.16, -0.2)).lerp(KNIFE + Vector3(0.80, 0.34, -1.0), out), 48.0)
 	super(dt)

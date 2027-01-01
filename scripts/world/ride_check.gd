@@ -223,7 +223,7 @@ func _play_road(r: Node) -> void:
 			took["d"] = true
 			await _shot("oyun_donus")
 		r.bow.test_hold = r.bow.on and r.bow.pull < 1.0
-		bow = Vector2i(r.bow.shots, r.bow.hits)
+		bow = Vector2i(r.bow.shots, r.bow.hits + r.bow.foe_hits)
 		if r.bow.pull > 0.9 and not took.has("y"):
 			took["y"] = true
 			await _shot("oyun_yay")
@@ -453,6 +453,7 @@ func _costs(st: Node) -> void:
 		["kenar yumusatma 4x yerine 2x", func(o: bool) -> void: vp.msaa_3d = Viewport.MSAA_4X if o else Viewport.MSAA_2X],
 		["kenar yumusatma", func(o: bool) -> void: vp.msaa_3d = Viewport.MSAA_4X if o else Viewport.MSAA_DISABLED],
 		["ssil", func(o: bool) -> void: env.ssil_enabled = o],
+		["temas golgesi", func(o: bool) -> void: ProjectSettings.set_setting("rendering/lights_and_shadows/contact_shadow/enabled", o)],
 		["ssao", func(o: bool) -> void: env.ssao_enabled = o],
 		["hacimli sis", func(o: bool) -> void: env.volumetric_fog_enabled = o],
 		["ten isik gecirgenligi", func(o: bool) -> void: RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if o else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED)],

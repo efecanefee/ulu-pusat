@@ -538,11 +538,14 @@ func _look_around() -> void:
 		talk.hint("E: Sofraya otur")
 		return
 	_near = {}
-	var best: float = 2.1
-	for f: Dictionary in folk:
+	var best: float = INF
+	var face := -Vector3(sin(player.yaw), 0.0, cos(player.yaw))
+	for f: Dictionary in folk:                 # yanında iki kişi varsa baktığın kişi seçilir: yürüyen biri sözü kapmasın
+		var to: Vector3 = (f["root"].global_position - player.global_position) * Vector3(1, 0, 1)
 		var d: float = f["root"].global_position.distance_to(player.global_position)
-		if d < best:
-			best = d
+		var score: float = d + (1.0 - to.normalized().dot(face)) * 1.1
+		if d < 2.1 and score < best:
+			best = score
 			_near = f
 	var g: Vector3 = player.global_position - at(0.6, 13.0)
 	var there: bool = absf(g.x) < 1.6 and absf(g.z) < 2.6

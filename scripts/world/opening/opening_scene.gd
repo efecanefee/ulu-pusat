@@ -13,6 +13,9 @@ const Campfire := preload("res://scripts/world/campfire.gd")
 const Lean := preload("res://scripts/world/opening/lean_hand.gd")
 const SKY := preload("res://assets/world/shaders/ani_goku.gdshader")
 
+const ART_OUT := 0.55                       # resmin kararması (sn)
+const ART_IN := 0.80                        # 3D sahnenin karanlıktan açılması (sn)
+
 var d: Node                                # opening.gd
 var steps: Array = []                      # bu sayfanın sözleri (story_steps.gd)
 var env: Environment
@@ -97,18 +100,20 @@ func fade(to: float, sec: float, col: Color = Color(0.008, 0.007, 0.008)) -> voi
 	await wait(sec)
 
 
-## Onaylı resim görünür, `hold` saniye durur, sonra aynı kadrajdaki 3D sahneye canlanır. from_black = perde kapalıyken.
+## Onaylı resim görünür, `hold` saniye durur, yumuşakça kararır; karanlıktan aynı kadrajdaki 3D sahne açılır. from_black = perde kapalıyken.
 func painting(file: String, hold: float = 2.4, center: Vector2 = Vector2(0.5, 0.5), zoom: float = 1.0, from_black: bool = false) -> void:
 	d.hud.art(load("res://assets/story/" + file), center, zoom, 0.0 if from_black else 0.45)
 	if from_black:
-		d.hud.fade(0.0, 1.4)
+		d.hud.fade(0.0, 1.0)
 	var t0: float = t
-	var melt: float = 2.0
-	while t - t0 < hold + melt:
+	while t - t0 < hold + ART_OUT:
 		var s: float = t - t0
-		d.hud.alive(smoothstep(0.0, 1.0, (s - hold) / melt), 1.0 + 0.012 * s)
+		d.hud.art_look(1.0 + 0.012 * s, smoothstep(0.0, 1.0, (s - hold) / ART_OUT))
 		await tick
-	d.hud.alive(1.0, 1.0)
+	d.hud.art_off()
+	d.hud.black(1.0)
+	d.hud.fade(0.0, ART_IN)
+	await wait(ART_IN)
 
 
 ## Anlatıcının sözü (sayfadaki sıra numarası). hold: sözün bitmesi beklenir.

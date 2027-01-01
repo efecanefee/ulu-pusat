@@ -14,7 +14,13 @@ uniform vec3 pus = vec3(0.0);                 // dag eteklerinin karıştığı 
 uniform float firtina = 0.0;                  // kara bulutun gücü
 uniform vec3 firtina_yon = vec3(0.57, 0.0, -0.82);
 uniform vec3 firtina_renk = vec3(0.05, 0.042, 0.05);
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) {                                              // tam sayılarla: sin() ekran kartında komşu noktalarda farklı çıkıp göğü yırtıyordu
+	ivec2 i = ivec2(p);
+	uint n = uint(i.x) * 1597334677u ^ uint(i.y) * 3812015801u;
+	n = (n ^ (n >> 16u)) * 2246822519u;
+	n ^= n >> 13u;
+	return float(n & 16777215u) / 16777216.0;
+}
 float vn(vec2 x) {
 	vec2 i = floor(x), f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
