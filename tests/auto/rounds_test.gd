@@ -96,7 +96,7 @@ func _play(t: int, m: int, label: String) -> void:
 	var next_swing := 0.0
 	while game_t < float(OS.get_environment("ROUND_MAX") if OS.get_environment("ROUND_MAX") != "" else "600"):
 		await physics_frame
-		game_t += 1.0 / 60.0 * Engine.time_scale
+		game_t += 1.0 / float(Engine.physics_ticks_per_second) * Engine.time_scale
 		if _spam and float(mm.get("_pretalk_left")) <= 0.0:
 			var dx: float = enemy.global_position.x - player.global_position.x
 			player.set("move_input", signf(dx) if absf(dx) > 110.0 else 0.0)

@@ -114,7 +114,7 @@ func _run() -> void:
 	rng.seed = 7
 	while _gt < _secs:
 		await physics_frame
-		var dt: float = 1.0 / 60.0 * Engine.time_scale
+		var dt: float = 1.0 / float(Engine.physics_ticks_per_second) * Engine.time_scale
 		_gt += dt
 		for i in range(_pending.size() - 1, -1, -1):
 			var pe: Array = _pending[i]
