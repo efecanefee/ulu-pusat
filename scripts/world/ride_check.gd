@@ -3,6 +3,7 @@ extends Node
 ##   UluPusat.exe -- --3d-test
 ##   UluPusat.exe -- --3d-test --maliyet     (yalnızca köyde neyin ne kadar yorduğunu ölçer, bir dakika)
 ##   UluPusat.exe -- --3d-test --acilis      (3D açılışın on sahnesinin akıcılığı, dört dakika)
+##   UluPusat.exe -- --3d-test --koy-baskini (açılıştaki köy baskınını üç kalitede baştan sona oynar, sınırsız ölçer, beş dakika)
 ##   UluPusat.exe -- --3d-test --baskin      (sığınak baskını, iz sürme ve sofra, dört dakika)
 ## Menüdeki düğmeye basar, yolu ve köyü baştan sona oynar, sonra üç kalitede aynı yerleri ölçer ve oyunu kapatır.
 ## Sonuç: user://3d_test/sonuc.txt ve ekran görüntüleri. Ayarları kaydetmez. Bir tuşa ya da fareye basılırsa hemen kapanır.
@@ -152,6 +153,11 @@ func _run() -> void:
 		await _trail(st)
 		await _feast(st)
 		_restore()
+		_say("BITTI hata=%d" % errors)
+		get_tree().quit(errors)
+		return
+	if "--koy-baskini" in OS.get_cmdline_user_args():
+		await _burning_camp(st)
 		_say("BITTI hata=%d" % errors)
 		get_tree().quit(errors)
 		return
@@ -658,8 +664,81 @@ func _feast(st: Node) -> void:
 
 ## Açılışın her sahnesini açıp birkaç saniye ölçer; oyuncunun yarım kalan açılışı yerinde kalır.
 func _opening(st: Node) -> void:
+	await _keep_opening(_opening_all.bind(st))
+
+
+## Açılıştaki köy baskını: film, at sürme, koşu ve bıçak ayrı ayrı ölçülür. Oyuncuyu bot oynatır.
+func _burning_camp(st: Node) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	await _keep_opening(_burning_all.bind(st))
+
+
+func _burning_all(st: Node) -> void:
+	for q in 3:
+		st.graphics = q
+		get_tree().change_scene_to_file("res://scenes/world/opening.tscn")
+		var o: Node = await _scene("res://scenes/world/opening.tscn")
+		_check(o != null, "3D acilis aciliyor")
+		if o == null:
+			return
+		var at: int = o.ORDER.find("baskin")
+		o.go(at)
+		await _wait(1.0)
+		var part: String = ""
+		var t0: int = Time.get_ticks_msec()
+		var shot_at: int = 0
+		var n: int = 0
+		while is_instance_valid(o) and get_tree().current_scene == o and o.index == at and Time.get_ticks_msec() - t0 < 240000:
+			await get_tree().physics_frame
+			if not is_instance_valid(o) or get_tree().current_scene != o or o.index != at:
+				break
+			var s: Node = o.scene
+			var now: String = "film" if o.film else "at" if s.riding else "kosu" if s._kneel < 0.0 else "bicak"
+			if now != part:
+				if part != "":
+					_end("%s / koy baskini %s" % [QUALITY[q], part])
+				part = now
+				n = 0
+				shot_at = Time.get_ticks_msec() + 1500
+				_begin()
+			if Time.get_ticks_msec() > shot_at and n < 20:
+				shot_at = Time.get_ticks_msec() + (2500 if q == 1 else 9000)
+				n += 1
+				await _shot("%s_baskin_%s_%02d" % [QUALITY[q].to_lower(), part, n])
+				continue
+			if o.film:
+				continue
+			if o.talk.active and Engine.get_physics_frames() % 90 == 0:
+				o.use()
+			var w: Node = s.walker
+			if w:
+				w.test_input = Vector2.ZERO
+				if s.goal != Vector3.INF and not w.locked:
+					var v: Vector3 = s.goal - w.global_position
+					w.yaw = atan2(-v.x, -v.z)
+					w.test_input = Vector2(0, 1)
+					if s._flat(w.global_position, s.goal) < 1.0 and Engine.get_physics_frames() % 30 == 0:
+						o.use()
+		_end("%s / koy baskini %s" % [QUALITY[q], part])
+		_check(part == "bicak" and Time.get_ticks_msec() - t0 < 240000, "koy baskini sonuna kadar oynandi (%.0f sn)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+
+
+## Denemeden önceki açılış kaydını korur.
+func _keep_opening(what: Callable) -> void:
 	var had: bool = FileAccess.file_exists(OPENING_SAVE)
 	var keep: PackedByteArray = FileAccess.get_file_as_bytes(OPENING_SAVE) if had else PackedByteArray()
+	await what.call()
+	if had:
+		var f := FileAccess.open(OPENING_SAVE, FileAccess.WRITE)
+		f.store_buffer(keep)
+		f.close()
+	elif FileAccess.file_exists(OPENING_SAVE):
+		DirAccess.remove_absolute(OPENING_SAVE)
+
+
+## Açılışın on sahnesi, ekran hızında.
+func _opening_all(st: Node) -> void:
 	for q in 3:
 		st.graphics = q
 		get_tree().change_scene_to_file("res://scenes/world/opening.tscn")
@@ -675,9 +754,3 @@ func _opening(st: Node) -> void:
 			await _wait(2.5)
 			_end("%s / acilis %d %s" % [QUALITY[q], i + 1, o.ORDER[i]])
 			await _shot("%s_acilis_%02d_%s" % [QUALITY[q].to_lower(), i + 1, o.ORDER[i]])
-	if had:
-		var f := FileAccess.open(OPENING_SAVE, FileAccess.WRITE)
-		f.store_buffer(keep)
-		f.close()
-	elif FileAccess.file_exists(OPENING_SAVE):
-		DirAccess.remove_absolute(OPENING_SAVE)
