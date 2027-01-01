@@ -13,6 +13,7 @@ const HINT_FOR := 6.0
 const HINT_AGAIN := 10.0
 
 var _line: Label
+var _shade: TextureRect                   # sözün altında, alt kenara doğru koyulaşan geçiş
 var _hint: Label
 var _black: ColorRect
 var _art: TextureRect                     # onaylı hikâye resmi
@@ -43,12 +44,30 @@ func _init() -> void:
 	m.shader = preload("res://assets/world/shaders/resim_canlanir.gdshader")
 	_art.material = m
 	root.add_child(_art)
+	_shade = TextureRect.new()
+	var g := Gradient.new()
+	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+	g.set_color(0, Color(0.02, 0.015, 0.012, 0.0))
+	g.set_color(1, Color(0.02, 0.015, 0.012, 0.86))
+	g.add_point(0.45, Color(0.02, 0.015, 0.012, 0.42))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 8
+	gt.height = 256
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	_shade.texture = gt
+	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_shade.offset_top = -330.0
+	_shade.modulate.a = 0.0
+	root.add_child(_shade)
 	_line = _label(root, Rect2(330, 914, 1260, 120), FONT, Color(0.98, 0.95, 0.88))
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.04, 0.03, 0.025, 0.58)
-	back.set_corner_radius_all(12)
+	var back := StyleBoxEmpty.new()
 	back.content_margin_left = 30.0
 	back.content_margin_right = 30.0
 	_line.add_theme_stylebox_override("normal", back)
@@ -72,6 +91,7 @@ func _label(root: Control, r: Rect2, font: int, col: Color) -> Label:
 func reset() -> void:
 	tell("")
 	_line.modulate.a = 0.0
+	_shade.modulate.a = 0.0
 	hint("")
 	if _art_tw:
 		_art_tw.kill()
@@ -131,6 +151,7 @@ func tell(t: String) -> void:
 		_line.add_theme_font_size_override("font_size", _font())
 		_line.position = Vector2(960.0 - _wide() * 0.5 - 30.0, FLOOR - tall)
 		_line.size = Vector2(_wide() + 60.0, tall)
+		_shade.offset_top = -(tall + 210.0)
 		_line.text = t
 
 
@@ -183,6 +204,7 @@ func dark() -> float:
 func _process(delta: float) -> void:
 	_left = maxf(0.0, _left - delta)
 	_line.modulate.a = move_toward(_line.modulate.a, 1.0 if _left > 0.25 else 0.0, delta * 4.0)
+	_shade.modulate.a = _line.modulate.a
 	_hint_t += delta
 	var on: bool = _want != "" and fmod(_hint_t, HINT_FOR + HINT_AGAIN) < HINT_FOR
 	_hint.modulate.a = move_toward(_hint.modulate.a, 1.0 if on else 0.0, delta * 3.0)

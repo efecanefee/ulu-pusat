@@ -80,7 +80,22 @@ static func _split_to_fit(text: String, fits: Callable) -> Array:
 			chunk = test
 	if chunk != "":
 		out.append(chunk)
-	return out
+	return _close_quotes(out)
+
+
+## Tırnak içindeki söz iki parçaya bölündüyse her parça kendi tırnağını açar ve kapatır.
+static func _close_quotes(parts: Array) -> Array:
+	var open: bool = false
+	for i in parts.size():
+		var p: String = parts[i]
+		var odd: bool = p.count("\"") % 2 == 1
+		if open:
+			p = "\"" + p
+		open = open != odd
+		if open:
+			p += "\""
+		parts[i] = p
+	return parts
 
 
 ## Seslendirme dosyası (yoksa "").

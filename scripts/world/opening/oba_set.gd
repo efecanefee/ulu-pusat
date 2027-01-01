@@ -105,11 +105,20 @@ func _land(south: float) -> void:
 				st.add_index(q)
 	st.generate_normals()
 	st.generate_tangents()
-	var m: StandardMaterial3D = _mat("toprak", Vector3.ONE, Color(0.92, 1.12, 0.60))
-	m.metallic_specular = 0.0
-	m.normal_scale = 0.35
-	m.vertex_color_use_as_albedo = true
-	_mesh(st.commit(), m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh(st.commit(), _soil(Color(0.92, 1.12, 0.60), 0.35), Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Tekrarı görünmeyen bozkır toprağı.
+func _soil(col: Color, bump: float) -> ShaderMaterial:
+	var from: StandardMaterial3D = Kit.material("toprak")
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/world/shaders/ova_zemin.gdshader")
+	m.set_shader_parameter("doku", from.albedo_texture)
+	m.set_shader_parameter("kabartma", from.normal_texture)
+	var c: Color = from.albedo_color * col
+	m.set_shader_parameter("renk", Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter("derin", bump)
+	return m
 
 
 func _meadow(count: int, south: float, trail: bool = true) -> void:
@@ -119,6 +128,7 @@ func _meadow(count: int, south: float, trail: bool = true) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://assets/world/shaders/ani_ot.gdshader")
 	mat.set_shader_parameter("tex", load(Kit.TEX % "ot"))
+	mat.set_shader_parameter("uzak", Vector2(28.0, 56.0))
 	var spots: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -240,15 +250,24 @@ func _banner(at: Vector3, cloth: String) -> void:
 	n.add_child(hang)
 	var q := QuadMesh.new()
 	q.size = Vector2(0.86, 1.25)
+	q.subdivide_width = 3
+	q.subdivide_depth = 9
 	q.center_offset = Vector3(0, -0.625, 0)
-	var m: StandardMaterial3D = _mat(cloth)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var from: StandardMaterial3D = _mat(cloth)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/world/shaders/sancak.gdshader")
+	m.set_shader_parameter("doku", from.albedo_texture)
+	m.set_shader_parameter("renk", Vector3(from.albedo_color.r, from.albedo_color.g, from.albedo_color.b))
+	m.set_shader_parameter("olcek", Vector2(from.uv1_scale.x, from.uv1_scale.y))
 	hang.add_child(_mesh(q, m, Vector3.ZERO, false))
 	for k in 3:                                  # alt kenarda sarkan şeritler
 		var s := QuadMesh.new()
 		s.size = Vector2(0.20, 0.75 - 0.25 * (k % 2))
 		s.center_offset = Vector3(0, -s.size.y * 0.5, 0)
-		hang.add_child(_mesh(s, m, Vector3(-0.31 + k * 0.31, -1.24, 0.004 * k), false))
+		s.subdivide_depth = 5
+		var strip: MeshInstance3D = _mesh(s, m, Vector3(-0.31 + k * 0.31, -1.24, 0.004 * k), false)
+		hang.add_child(strip)
+		strip.set_instance_shader_parameter("ust", 1.24)
 	_hangs.append(hang)
 
 
