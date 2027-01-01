@@ -4,7 +4,10 @@ extends "res://scripts/world/opening/tent_things.gd"
 
 const DRUM := 7.2
 
+const Pusat := preload("res://scripts/world/pusat_model.gd")
+
 var lord: Node3D
+var sword: Pusat
 var woman: Node3D
 var _walk: float = 0.0
 
@@ -45,10 +48,14 @@ func build() -> void:
 	lord.scale = Vector3.ONE * 1.32
 	woman = figure(Vector3(0.25, 0, 6.0), Color(0.020, 0.018, 0.028), 1.68, false)
 	woman.rotation.y = PI
-	var hot: StandardMaterial3D = plain(Color(1.0, 0.72, 0.30), 0.4, 7.0)
 	var hand := Vector3(-0.51, 1.95 * 0.845 - 0.76, 0.28)
-	_sheet(func(u: float, v: float) -> Vector3: return hand + Vector3(-0.06 - 0.26 * v + 0.05 * v * v, 0.04 - 0.86 * v, 0.06 + 0.42 * v) + Vector3(0.055, 0.02, 0) * (u - 0.5) * (1.0 - 0.85 * smoothstep(0.75, 1.0, v)), 2, 14, hot, Vector2.ONE, lord)
-	_rod(lord, hand + Vector3(-0.13, 0.03, 0.0), hand + Vector3(0.05, 0.06, 0.03), 0.014, 0.014, _mat("altin"))
+	var down := Vector3(-0.24, -0.86, 0.36).normalized()          # namlu dışa ve öne eğik durur, yüzü kameraya döner
+	var side: Vector3 = (-down).cross(Vector3.BACK).normalized()
+	sword = Pusat.new()
+	sword.transform = Transform3D(Basis(side, -down, side.cross(-down)).scaled(Vector3.ONE * 1.25), hand + down * 0.10)
+	lord.add_child(sword)
+	sword.build()
+	sword.shine(1.7)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(-0.6, 0.7, 0.5)
 	glow.light_color = Color(1.0, 0.70, 0.34)

@@ -6,10 +6,14 @@ const LIE := 2.94                            # kabza Kayra'ya bakar
 const SEAT := Vector3(-0.60, 0, -0.80)
 const KNEE := Vector3(0.62, 0, 0.12)
 const LIFT_TIME := 2.8
+const ROLL := 1.25
+
+const Pusat := preload("res://scripts/world/pusat_model.gd")
 
 var inal: Folk
 var kayra: Folk
 var sword: Node3D
+var old: Pusat
 var lift: float = 0.0
 var give: Lean
 var take: Lean
@@ -44,17 +48,16 @@ func build() -> void:
 	sword.position = REST
 	sword.rotation = Vector3(0, LIE, 0)
 	add_child(sword)
-	var rust: StandardMaterial3D = _mat("demir", Vector3(1, 4, 1), Color(1.05, 0.68, 0.50))
-	var b := BoxMesh.new()
-	b.size = Vector3(0.86, 0.012, 0.055)
-	sword.add_child(_mesh(b, rust, Vector3(0.18, 0, 0), false))
-	var g := BoxMesh.new()
-	g.size = Vector3(0.035, 0.04, 0.22)
-	sword.add_child(_mesh(g, rust, Vector3(-0.27, 0, 0), false))
-	_rod(sword, Vector3(-0.27, 0, 0), Vector3(-0.46, 0, 0), 0.017, 0.017, _mat("deri_koyu"))
-	var e := PrismMesh.new()
-	e.size = Vector3(0.07, 0.06, 0.035)
-	sword.add_child(_mesh(e, rust, Vector3(-0.49, 0, 0), false))
+	old = Pusat.new()                                # aynı kılıç, paslı hâli; tamgası görünmez
+	old.position = Vector3(-0.27, 0, 0)
+	_roll(0.0)
+	sword.add_child(old)
+	old.build(true)
+
+
+## Yatarken yüzü yukarı bakar; kalkarken kendi ekseninde döner ki yüzü görünsün.
+func _roll(k: float) -> void:
+	old.basis = Basis(Vector3.RIGHT, ROLL * k) * Basis(Vector3.FORWARD, Vector3.LEFT, Vector3.UP)
 
 
 ## Resimdeki eşyalar ve tündükten inen ışık huzmesi.
@@ -122,6 +125,7 @@ func play() -> void:
 		await tell(after + 1)
 	_view = "genis"
 	for i in range(after + 2, steps.size()):
+		_view = "kabza" if "tamga" in str(steps[i]["text"]) else "genis"      # silik tamgayı oyuncu görür, Kayra görmez
 		await tell(i)
 	await fade(1.0, 1.8)
 
@@ -148,10 +152,11 @@ func live(dt: float) -> void:
 	var turn: float = 1.05 * smoothstep(0.15, 1.0, lift)             # önce kabza kalkar, sonra namlu doğrulur
 	var hilt: Vector3 = (REST + Basis(Vector3.UP, LIE) * Vector3(-0.39, 0, 0)).lerp(KNEE + Vector3(-0.40, 0.50, -0.24), k)
 	sword.rotation = Vector3(0, LIE, turn)
+	_roll(smoothstep(0.25, 1.0, lift))
 	sword.position = hilt + sword.basis.x * 0.39 + Vector3(0, 0.004 * sin(t * 31.0) * (1.0 - k) * minf(1.0, lift * 6.0), 0)
 	take.amount = move_toward(take.amount, 1.0 if _view != "genis" or lift > 0.0 else 0.0, dt * 1.1)
-	take.right = sword.to_global(Vector3(-0.375, 0, 0))      # iki el kabzada
-	take.left = sword.to_global(Vector3(-0.455, 0, 0))
+	take.right = sword.to_global(Vector3(-0.345, 0, 0))      # iki el kabzada
+	take.left = sword.to_global(Vector3(-0.420, 0, 0))
 	take.rod_right = sword.global_basis.x
 	take.rod_left = sword.global_basis.x
 	give.amount = 1.0 - 0.55 * k
@@ -165,6 +170,11 @@ func live(dt: float) -> void:
 			shot(Vector3(-0.35, 1.05 + 0.15 * k, 1.75), REST + Vector3(0.28, 0.12 + 0.24 * k, 0), 42.0)
 		"inal":
 			close_up(inal, -0.45, 1.35)
+		"kabza":
+			light.off()
+			var mark: Vector3 = old.to_global(Vector3(0, -0.02, 0))
+			var out: Vector3 = old.global_basis.z * signf(old.global_basis.z.z)
+			shot(mark + out * 0.50 + Vector3(-0.10, 0.05, 0), mark, 32.0)
 		_:
 			if d.talk.speaker() == "Bilge İnal":
 				close_up(inal, -0.45, 1.45)
