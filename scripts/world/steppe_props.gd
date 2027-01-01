@@ -3,10 +3,12 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/world_kit.gd")
 const PeopleLight := preload("res://scripts/world/talk_light.gd")
+const Tent3D := preload("res://scripts/world/cadir.gd")
 const BRACE := 0.155                        # yay ile kirişin arası
 
 var _string: Array[MeshInstance3D] = []
 var _mats: Dictionary = {}
+var _tents_made: Dictionary = {}
 
 
 ## Verilen yerdeki zemin yüksekliği.
@@ -155,32 +157,23 @@ func _arrow(parent: Node3D, hit: Vector3, back: Vector3) -> void:
 		parent.add_child(_mesh(st.commit(), m, Vector3.ZERO, false))
 
 
+## Üç ayrı çadır kurulur, ötekiler bunların kopyası: 35 çadırlık oba da hızlı açılır.
 func _yurt(at: Vector3, r: float) -> void:
+	var kind: int = posmod(int(at.x * 3.0 + at.z * 5.0), 3)
 	var n := Node3D.new()
 	n.position = at + Vector3.UP * (_height(at.x, at.z) - 0.05)
 	n.rotation.y = atan2(-at.x, -at.z) - 0.35
 	add_child(n)
-	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(1.45, 1.32, 1.15))
-	var band: StandardMaterial3D = _mat("altin_serit", Vector3(7, 1, 1), Color(0.75, 0.62, 0.55))
-	band.metallic = 0.0
-	for d in [[r, r, 0.0, 1.65, felt], [r * 1.05, r * 0.55, 1.60, 2.45, felt], [r * 0.55, r * 0.17, 2.45, 2.90, felt], [r * 0.17, r * 0.15, 2.88, 3.05, _mat("ahsap")], [r * 1.008, r * 1.008, 1.28, 1.56, band]]:
-		var c := CylinderMesh.new()
-		c.bottom_radius = d[0]
-		c.top_radius = d[1]
-		c.height = d[3] - d[2]
-		c.radial_segments = 40
-		c.rings = 1
-		n.add_child(_mesh(c, d[4], Vector3(0, (d[2] + d[3]) * 0.5, 0), false))
-	var rope: StandardMaterial3D = _mat("deri")
-	for i in 12:
-		var g: float = i * TAU / 12.0
-		var o := Vector3(sin(g), 0, cos(g))
-		_rod(n, o * r * 1.06 + Vector3.UP * 1.60, o * r * 0.56 + Vector3.UP * 2.46, 0.022, 0.022, rope)
-	var q := BoxMesh.new()                       # keçe kapı: halı desenli
-	q.size = Vector3(0.95, 1.42, 0.10)
-	n.add_child(_mesh(q, _mat("hali_kirmizi", Vector3(3, 2, 1)), Vector3(0, 0.74, r), false))
-	for d in [[-0.54, 0.0, -0.54, 1.55], [0.54, 0.0, 0.54, 1.55], [-0.62, 1.50, 0.62, 1.50]]:
-		_rod(n, Vector3(d[0], d[1], r + 0.03), Vector3(d[2], d[3], r + 0.03), 0.055, 0.055, _mat("ahsap"))
+	if not _tents_made.has(kind):
+		var made: Node3D = Tent3D.new()
+		made.outside(3.0, kind)
+		_tents_made[kind] = made.get_children().map(func(c: Node) -> Array: return [(c as MeshInstance3D).mesh, (c as MeshInstance3D).material_override, (c as MeshInstance3D).cast_shadow])
+		made.free()
+	for part: Array in _tents_made[kind]:
+		var mi: MeshInstance3D = _mesh(part[0], part[1], Vector3.ZERO, false)
+		mi.cast_shadow = part[2]
+		n.add_child(mi)
+	n.scale = Vector3(r / 3.0, lerpf(1.0, r / 3.0, 0.5), r / 3.0)
 
 
 # --- Kayra'nın sırtındaki Pusat ---
