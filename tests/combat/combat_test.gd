@@ -67,7 +67,8 @@ func _run() -> void:
 	var guarded: float = before_guard - _b.poise
 	_b.guard_held = false
 	print("Savunmada hasar: %.0f" % guarded)
-	_expect(guarded > 0.0 and guarded < 15.0, "Savunma hasarı azaltmadı (%.0f)" % guarded)
+	# 2027-01-01: savunma vuruşu tamamen durdurur (hasar 0).
+	_expect(guarded < 1.0, "Savunma hasarı durdurmadı (%.0f)" % guarded)
 
 	# 4) Denge çubuğu bitince yığılma ve puan.
 	for i in 6:

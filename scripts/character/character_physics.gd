@@ -92,14 +92,14 @@ var _since_guard: float = 99.0
 ## Savunmayı bırakıp hemen yeniden basmak parry vermez: arada en az bu kadar beklenmeli (sn).
 @export var parry_rearm_time: float = 0.35
 ## Normal blokta saldıran bu kadar süre saldıramaz (sn).
-@export var block_lock_time: float = 0.25
+@export var block_lock_time: float = 0.4
 ## Kilit (savunulma, sersemleme) sırasında basılan savuruş bu kadar süre hatırlanır (sn).
 @export var swing_press_buffer: float = 0.3
 var _swing_press_buf: float = 0.0
 ## Parry yiyen saldıran bu kadar süre sersem kalır: saldıramaz, savunamaz (sn).
 @export var parry_stun_time: float = 0.8
 ## Dolu güçlü vuruş savunmayı kırar: savunma bu kadar süre kullanılamaz (sn).
-@export var guard_break_time: float = 1.5
+@export var guard_break_time: float = 0.6
 ## Savunurken yürüme hızı çarpanı.
 @export var guard_move_mult: float = 0.6
 

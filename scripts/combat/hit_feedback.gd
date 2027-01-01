@@ -16,6 +16,18 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 @export var hitstop_min: float = 0.0
 @export var hitstop_max: float = 0.11
 @export_range(0.0, 1.0) var hitstop_time_scale: float = 0.05
+@export_group("Temiz isabet ağır çekimi")
+## Senin temiz isabetin: oyun gerçek zamanda bu kadar saniye, bu hızda akar (Efecan 2027-01-01: "vurduğumu anlayayım, ağır çekim olsun").
+@export_range(0.02, 1.0) var clean_slowmo_scale: float = 0.15
+@export var clean_slowmo_time: float = 0.9
+## Senin güçlü isabetin (2 puan).
+@export_range(0.02, 1.0) var strong_slowmo_scale: float = 0.08
+@export var strong_slowmo_time: float = 1.3
+## Rakip sana temiz vurduğunda (kısa: dövüş sürekli durmasın).
+@export_range(0.02, 1.0) var taken_slowmo_scale: float = 0.35
+@export var taken_slowmo_time: float = 0.35
+## Ağır çekimin sonunda oyun hızına yumuşak dönüş (gerçek sn).
+@export var slowmo_ease_out: float = 0.3
 @export_group("Sarsıntı")
 @export var shake_max: float = 14.0
 @export var shake_decay: float = 60.0
@@ -35,6 +47,8 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 var _camera: Camera2D
 var _shake: float = 0.0
 var _hitstop_left: float = 0.0
+var _slow_scale: float = 1.0
+var _slow_ramp: bool = false
 var _base_zoom: Vector2 = Vector2.ONE
 var _base_pos: Vector2 = Vector2.ZERO
 var _focus: Vector2 = Vector2.ZERO
@@ -153,9 +167,33 @@ func _float_text(point: Vector2, text: String, col: Color, size: int) -> void:
 
 ## Ağır çekim: oyun gerçek zamanda "duration" saniye boyunca "scale" hızında akar.
 func slowmo(scale: float, duration: float) -> void:
+	if _hitstop_left > 0.0 and _slow_ramp and scale > _slow_scale and _hitstop_left >= duration:
+		return  # Daha güçlü bir ağır çekim sürüyor.
 	_hitstop_left = maxf(_hitstop_left, duration)
+	_slow_scale = scale
+	_slow_ramp = true
 	Engine.time_scale = scale * GameSpeed.SCALE
 	_kick_zoom(zoom_slowmo, duration)
+
+
+## Temiz (puanlık) isabet: vuranın kim olduğuna göre belirgin ağır çekim, kırmızı-beyaz patlama, tok ses.
+## Sürtünme ve savunmaya gelen vuruşta gelmez: yalnızca puan yazan vuruşta.
+func on_clean_hit(point: Vector2, strong: bool, by_player: bool) -> void:
+	if by_player:
+		if strong:
+			slowmo(strong_slowmo_scale, strong_slowmo_time)
+		else:
+			slowmo(clean_slowmo_scale, clean_slowmo_time)
+	else:
+		slowmo(taken_slowmo_scale, taken_slowmo_time)
+	_focus = point
+	_shake = maxf(_shake, shake_max * (1.3 if strong else 1.0))
+	_spawn_sparks(point, 1.0, Color(1.0, 0.35, 0.25))
+	_spawn_impact(point, 1.4 if strong else 1.15, Color(1.0, 0.3, 0.2))
+	_spawn_dust(point, 1.0)
+	_screen_flash(0.35 if strong else 0.25)
+	_sfx("hit", 3.0, randf_range(0.7, 0.78))
+	_sfx("knockdown", -2.0 if strong else -6.0, 0.9 if strong else 1.1)
 
 
 ## Kamerayı "amount" kadar yakınlaştırır, "hold" saniye (gerçek zaman) tutar, sonra yavaşça geri açar.
@@ -173,7 +211,11 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> AudioStreamPlayer:
 
 
 func _start_hitstop(duration: float) -> void:
+	if _hitstop_left > duration and _slow_ramp:
+		return  # Ağır çekim sürüyor; kısa donma onu bozmasın.
 	_hitstop_left = maxf(_hitstop_left, duration)
+	_slow_scale = hitstop_time_scale
+	_slow_ramp = false
 	Engine.time_scale = hitstop_time_scale * GameSpeed.SCALE
 
 
@@ -184,6 +226,10 @@ func _process(delta: float) -> void:
 		_hitstop_left -= real_delta
 		if _hitstop_left <= 0.0:
 			Engine.time_scale = GameSpeed.SCALE
+			_slow_ramp = false
+		elif _slow_ramp and _hitstop_left < slowmo_ease_out:
+			var k: float = _hitstop_left / maxf(slowmo_ease_out, 0.001)
+			Engine.time_scale = lerpf(1.0, _slow_scale, k * k) * GameSpeed.SCALE
 	if _camera:
 		var shake := Vector2.ZERO
 		if _shake > 0.0:
@@ -275,7 +321,7 @@ func _spawn_sparks(point: Vector2, strength: float, color: Color = Color(0, 0, 0
 	p.z_index = 30  # Savaşçıların (z 10) önünde.
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.0, true, false, true).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.0, true, false, false).timeout.connect(p.queue_free)
 
 
 ## Vuruşta yükselen toz bulutu (deri/kumaştan kalkan toz).
@@ -302,7 +348,7 @@ func _spawn_dust(point: Vector2, strength: float) -> void:
 	p.z_index = 29
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.2, true, false, true).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, true, false, false).timeout.connect(p.queue_free)
 
 
 var _flash_rect: ColorRect

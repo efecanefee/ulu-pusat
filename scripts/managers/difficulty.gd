@@ -6,7 +6,7 @@ const NAMES := ["Kolay", "Normal", "Zor"]
 const DEFAULT := 1
 
 ## Destan'da yapay zekâ seviyesine eklenen pay (0 = ilk öncü, 1 = son şampiyon).
-const CAMPAIGN_AI_OFFSET := [-0.15, 0.55, 0.85]
+const CAMPAIGN_AI_OFFSET := [-0.15, 0.7, 0.95]
 ## Serbest maçta yapay zekâ seviyesi.
 const FREE_AI_LEVEL := [0.2, 0.95, 1.3]
 ## Oyuncunun savuruşu rakibe ne kadar yönelir (1 = tam kilit, 0 = yalnızca baktığı yöne).
