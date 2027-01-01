@@ -200,7 +200,7 @@ const DODGE_TIME := 0.28
 const DODGE_COOLDOWN := 1.1
 ## Boy seçimi (Peçenek) kaçış bekleme süresini kısaltabilir.
 var dodge_cooldown_mult: float = 1.0
-const DODGE_WHIFF_LOCK := 0.35
+const DODGE_WHIFF_LOCK := 0.2
 const DODGE_LEAN := 0.62
 const DODGE_SLIDE := 240.0
 var dodge_pressed: bool = false

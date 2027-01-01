@@ -13,8 +13,8 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 @export var full_strength_speed: float = 1200.0
 @export_group("Hit-stop")
 ## Vuruş anında donma: hafif vuruş en az, tam güçlü vuruş en çok bu kadar (gerçek sn).
-@export var hitstop_min: float = 0.045
-@export var hitstop_max: float = 0.075
+@export var hitstop_min: float = 0.0
+@export var hitstop_max: float = 0.11
 @export_range(0.0, 1.0) var hitstop_time_scale: float = 0.05
 @export_group("Sarsıntı")
 @export var shake_max: float = 14.0
@@ -64,8 +64,8 @@ func shake(amount: float) -> void:
 
 func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:
 	var strength: float = clampf(speed / full_strength_speed, 0.15, 1.0)
-	_start_hitstop(lerpf(hitstop_min, hitstop_max, strength))
-	_shake = maxf(_shake, shake_max * maxf(strength, 0.45))
+	_start_hitstop(maxf(hitstop_max * strength, hitstop_min))
+	_shake = maxf(_shake, shake_max * strength)
 	_spawn_sparks(point, strength)
 	_spawn_impact(point, strength, Color(1.0, 0.9, 0.6))
 	_focus = point
@@ -208,6 +208,10 @@ func _update_zoom(real_delta: float) -> Vector2:
 	var box: Rect2 = _fighters_box()
 	var extra: float = _zoom_extra
 	var focus: Vector2 = _focus
+	# Vuruş anındaki küçük yakınlaşma 1.0'daki gibi vuruş noktasına gider; ağır çekimdeki büyük
+	# yakınlaşmada iki dövüşçü de kadrajda kalır.
+	if _zoom_extra <= zoom_hit * 1.2:
+		box = Rect2()
 	if box.size != Vector2.ZERO:
 		focus = box.get_center().lerp(_focus, 0.25)
 		var fit: Vector2 = (view * 2.0) / (box.size + FRAME_MARGIN * 2.0)
