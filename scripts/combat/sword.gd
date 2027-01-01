@@ -108,6 +108,14 @@ var _spam_heat: float = 0.0
 @export var guard_max_accel: float = 600.0
 ## Savunmada kılıcın dikeyden imleç tarafına eğimi (derece).
 @export var guard_lean_deg: float = 20.0
+## Kılıçlar birbirinin içinden geçmesin (değdiği yerde durur, seker).
+@export var blade_block: bool = true
+## Bıçaklar arası bu mesafede (px) temas sayılır (çizilen bıçak kalınlığı kadar).
+@export var blade_touch: float = 6.0
+## Temasta dönüş hızının ne kadarı geri seker (0 = olduğu yerde durur).
+@export var blade_bounce: float = 0.3
+## İç içe kalmış bıçağı dışarı döndürme hızı (rad/sn).
+@export var blade_push_out: float = 7.0
 ## Beden hareketi: kabza elden bu kadar uzaksa hızla çekilmez, yerine konur.
 @export var grip_snap_dist: float = 40.0
 ## Beden hareketiyle savunma: kılıç başın üstünde, yataydan bu kadar yukarı eğik.
@@ -176,6 +184,7 @@ func _ready() -> void:
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
+	add_to_group("blades")
 	_make_charge_particles()
 	queue_redraw()
 
@@ -260,6 +269,134 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 			state.linear_velocity = owner_body.linear_velocity if owner_body is RigidBody2D else Vector2.ZERO
 		else:
 			state.linear_velocity = (want - state.transform.origin) / maxf(state.step, 0.001)
+	if blade_block:
+		_block_blades(state)
+
+
+## Kılıçlar birbirinin içinden geçmez: bu adımdaki dönüş başka bir bıçağa değecekse
+## kılıç değdiği yerde durur ve biraz geri seker; zaten iç içeyse dışarı döndürülür.
+## Temas, eskiden fizik çarpışmasının yaptığı gibi çarpışma/blok olayını da bildirir.
+var _blade_hold: int = 0
+var _blade_dir: float = 0.0
+var _blade_side: Dictionary = {}
+var _free_rot: float = 0.0
+
+
+func _block_blades(state: PhysicsDirectBodyState2D) -> void:
+	var step: float = maxf(state.step, 0.001)
+	var rot: float = state.transform.get_rotation()
+	var o: Vector2 = state.transform.origin
+	var o2: Vector2 = o + state.linear_velocity * step
+	var w: float = state.angular_velocity
+	var touched: bool = false
+	for n in get_tree().get_nodes_in_group("blades"):
+		var other := n as RigidBody2D
+		if other == null or other == self or not is_instance_valid(other):
+			continue
+		if other.get("owner_body") == owner_body:
+			continue
+		# Savrulan kılıç, ne savunan ne savuran bir bıçağa takılmaz: boştaki kılıç yana itilir
+		# (o kılıç kendi adımında geri kaçar). Yalnızca savunma ya da karşı savuruş durdurur.
+		if _yields_to(other):
+			continue
+		var ol: float = float(other.get("length")) if other.get("length") != null else length
+		var b0: Vector2 = other.global_position
+		var bdir: Vector2 = Vector2.from_angle(other.global_rotation)
+		var b1: Vector2 = b0 + bdir * ol
+		var now_d: float = _seg_dist(o, o + Vector2.from_angle(rot) * length, b0, b1)
+		if now_d < blade_touch:
+			# İç içe: kılıcı son serbest açısına doğru, tam değdiği açıya geri koy (konumsal düzeltme).
+			var free_r: float = _free_rot
+			if _seg_dist(o, o + Vector2.from_angle(free_r) * length, b0, b1) >= blade_touch:
+				var lo: float = 0.0
+				var hi: float = 1.0
+				var dr: float = wrapf(rot - free_r, -PI, PI)
+				for _i in 8:
+					var mid: float = (lo + hi) * 0.5
+					if _seg_dist(o, o + Vector2.from_angle(free_r + dr * mid) * length, b0, b1) >= blade_touch:
+						lo = mid
+					else:
+						hi = mid
+				rot = free_r + dr * lo
+				var xf := Transform2D(rot, o)
+				state.transform = xf
+				if signf(state.angular_velocity) == signf(dr):
+					state.angular_velocity = -state.angular_velocity * blade_bounce
+				_blade_dir = signf(dr)
+				_blade_hold = 6
+				touched = true
+				continue
+			# Kabza da karşı bıçağın içinde kaldıysa (savaşçılar iç içe): dışarı döndür.
+			var side: float = float(_blade_side.get(other.get_instance_id(), 0.0))
+			if side == 0.0:
+				side = signf(bdir.cross(o + Vector2.from_angle(rot) * length - b0))
+			var perp: Vector2 = Vector2(-sin(rot), cos(rot))
+			var k: float = signf(bdir.cross(perp))
+			if side != 0.0 and k != 0.0:
+				var out_w: float = side * k * blade_push_out
+				state.angular_velocity = out_w
+				_blade_dir = -signf(out_w)
+				_blade_hold = 3
+			touched = true
+			continue
+		_blade_side[other.get_instance_id()] = signf(bdir.cross(o + Vector2.from_angle(rot) * length - b0))
+		# Bu adımın dönüşünü parça parça tara (hızlı savuruşta uç tek adımda karşıdan geçmesin).
+		var hit_at: float = -1.0
+		for i in range(1, 5):
+			var f: float = float(i) / 4.0
+			var r: float = rot + w * step * f
+			var a0: Vector2 = o.lerp(o2, f)
+			if _seg_dist(a0, a0 + Vector2.from_angle(r) * length, b0, b1) < blade_touch:
+				hit_at = f
+				break
+		if hit_at < 0.0:
+			continue
+		var tip_speed: float = absf(w) * length + state.linear_velocity.length()
+		state.angular_velocity = -w * blade_bounce
+		_blade_dir = signf(w)
+		_blade_hold = 6
+		w = state.angular_velocity
+		# Çarpışma olayını ana akışta bildir (kıvılcım, ses, blok, savuşturma).
+		touched = true
+		if tip_speed > 60.0:
+			call_deferred("_blade_contact", other, tip_speed)
+	if not touched:
+		_free_rot = rot
+
+
+func _is_active_blade(sw: Object) -> bool:
+	if sw == null:
+		return false
+	if sw.has_method("is_striking") and (sw.call("is_striking") or sw.call("is_special_swing")):
+		return true
+	var ob: Variant = sw.get("owner_body")
+	return ob is Object and ob != null and _is_guarding(ob)
+
+
+## Ben savuruyorum, karşıdaki ise boşta: ben durmam, o kenara itilir.
+func _yields_to(other: Object) -> bool:
+	return (is_striking() or is_special_swing()) and not _is_active_blade(other)
+
+
+func _blade_contact(other: Node2D, speed: float) -> void:
+	if not is_instance_valid(other):
+		return
+	if owner_body and owner_body.has_method("is_down") and owner_body.call("is_down"):
+		return
+	var id: int = other.get_instance_id()
+	if _clock - float(_last_hit_time.get(id, -10.0)) < hit_cooldown or speed < min_hit_speed:
+		return
+	_last_hit_time[id] = _clock
+	hit_count += 1
+	last_hit_speed = speed
+	hit.emit(other, speed, _contact_point_on(other))
+
+
+static func _seg_dist(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> float:
+	if Geometry2D.segment_intersects_segment(a0, a1, b0, b1) != null:
+		return 0.0
+	var pts: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a0, a1, b0, b1)
+	return pts[0].distance_to(pts[1])
 
 
 ## Beden hareketi için savuruşun evresi: x = 0 boşta, 1 hazırlık, 2 vuruş, 3 toparlanma; y = evrenin ilerlemesi (0..1).
@@ -442,6 +579,11 @@ func _physics_process(delta: float) -> void:
 	var accel: float = clampf(k * err - d * rel_w, -max_a, max_a)
 	var inertia_c: float = mass * length * length / 12.0
 	var torque: float = accel * inertia_c
+	# Başka bir bıçağa dayanmışsa o yöne itmeyi bırak (içinden geçmesin, değdiği yerde dursun).
+	if _blade_hold > 0:
+		_blade_hold -= 1
+		if signf(torque) == _blade_dir:
+			torque = 0.0
 	apply_torque(torque)
 	# Boştayken kılıcın kendi ağırlığı ucu yere doğru eğmesin (ucu zemine giriyordu): yerçekiminin
 	# kabza etrafındaki torku karşılanır. Yalnızca boşta; savuruş ve savunma aynı kalır.
