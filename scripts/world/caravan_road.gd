@@ -9,6 +9,7 @@ const Folk := preload("res://scripts/world/folk_body.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Hud := preload("res://scripts/world/ride_hud.gd")
 const Raider := preload("res://scripts/world/raider.gd")
+const Balloon := preload("res://scripts/world/balloon.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
 const RoadLife := preload("res://scripts/world/road_life.gd")
 const FarHills := preload("res://scripts/world/far_hills.gd")
@@ -39,6 +40,7 @@ const GATE := RoadMap.LENGTH + 2.0                # köyün kapısı
 const LIVES := 3
 const SECOND := STORM + 235.0      # fırtınanın ikinci yarısı: burayı geçen, yakalanınca buradan dener
 const LIGHT_AT := GATE - 150.0     # Aziz ışığıyla burada bekler
+const LIGHT_LURES := true          # atlılar Aziz'in ışığının peşine takılsın mı? false: kapıya yaklaşınca yalnızca geride kalırlar
 const FLEE := LIGHT_AT - 40.0      # buradan sonra saldıran olmaz; atlılar ışığın peşine takılır
 const RAFT_AT := SECOND + 18.0     # Peçenekler burada yetişir (salı aldılarsa)
 const REVEAL := 2.6                # fırtına başında kamera bu kadar atlılara bakar (sn)
@@ -562,7 +564,7 @@ func _physics_process(delta: float) -> void:
 		"gelir":
 			mate.say(Serhan.LIGHT_HERE, true)
 		"ceker":
-			mate.say(Serhan.LIGHT_PASS, true)
+			mate.say(Serhan.LIGHT_PASS if LIGHT_LURES and not raiders.is_empty() else Serhan.LIGHT_PASS.slice(1), true)
 	_old_camp(delta)
 	life.live(delta, horse.position, s, speed > 4.0, talk.active)
 	storm = move_toward(storm, _storm_goal(), delta * 0.16)
@@ -854,6 +856,11 @@ func _start_chase() -> void:
 		r.speed = 9.0
 		r.flank = [Vector2(-5.2, 2.6), Vector2(5.2, 2.2), Vector2(-7.6, 7.0)][i]
 		raiders.append(r)
+	if not mate.guests.has(Serhan.RAIDER):          # ışığı görünce bağıran atlının sesi
+		var b := Balloon.make(Serhan.RAIDER)
+		b.position.y = 2.95
+		raiders[0].add_child(b)
+		mate.guests[Serhan.RAIDER] = b
 
 
 ## Salın karşılığı: iki saldırı arasında Sadık'la Peçenekler gelir, iki atlıyı üstlerine alır.
@@ -894,7 +901,7 @@ func _next_attack(delta: float) -> void:
 				_sfx("swing_heavy")
 				_pause = 2.0
 				return
-	if _turn % 3 == 0:                          # her üçüncü saldırı okçunun
+	if _turn % 3 == 0 and raiders[-1].can_shoot(s):      # her üçüncü saldırı okçunun; geride kaldıysa başkası saldırır
 		shot = ArrowShot.new()
 		add_child(shot)
 		_sfx("charge")
@@ -915,9 +922,14 @@ func _next_attack(delta: float) -> void:
 
 ## Okçunun oku: halka bir süre Kayra'yı izler, sonra yana uzaklığı kilitlenir.
 func _fly_arrow(delta: float) -> void:
+	var archer: Raider = raiders[-1]
+	if archer.lured > 0.0 or shot.left > ArrowShot.FLY and archer.rest > 2.0:      # ışığa döndü ya da kayaya çarptı: ok atılmaz
+		shot.queue_free()
+		shot = null
+		_pause = 1.0
+		return
 	if shot.left > ArrowShot.WAIT:
 		shot.lat = lat
-	var archer: Raider = raiders[-1]
 	var was: float = shot.left
 	var down: bool = shot.fly(delta, map.point(s, shot.lat), archer.position + Vector3.UP * 2.1)
 	if was >= ArrowShot.FLY and shot.left < ArrowShot.FLY:
@@ -944,8 +956,8 @@ func _chase(delta: float) -> void:
 		if r.warn >= 0.0:
 			busy = true
 	for r in raiders:
-		if r.lured > 0.0 or aziz.state in ["ceker", "doner"]:
-			r.follow_light(delta)
+		if r.lured > 0.0 or LIGHT_LURES and aziz.state in ["ceker", "doner"]:
+			r.follow_light(delta, aziz.body.global_position + Vector3.UP * 2.2, s, aziz.lat)
 			r.position = map.point(r.s, r.lat)
 			r.rotation.y = PI - atan(RoadMap.slope_x(r.s)) - signf(r.lat + 0.1) * PI * smoothstep(0.1, 1.2, r.lured)
 			if r.s < s - 60.0:

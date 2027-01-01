@@ -65,7 +65,8 @@ func _run() -> void:
 	cfg.save(PROGRESS)
 	Journey.reset()
 	var quiet: bool = not "yakalan" in OS.get_cmdline_user_args()
-	if quiet:
+	var scenes: bool = "sahne" in OS.get_cmdline_user_args()
+	if quiet and not scenes:
 		await _village_offer()
 		_check(await _scene(Journey.TRAIL) != null, "önce iz sürme açılıyor")
 		Journey.raid_tracks = 0
@@ -79,7 +80,9 @@ func _run() -> void:
 		_skip(h.talk)
 		await _steps(2)
 		_check(h.stage == 1 and not h.player.locked, "oyuncu serbest")
-		if quiet:
+		if scenes:
+			await _scenes()
+		elif quiet:
 			await _sneak()
 		else:
 			await _get_caught()
@@ -184,9 +187,66 @@ func _aziz() -> void:
 	_check(not h.can_signal(), "işaret bir kez")
 	_check(await _until(func() -> bool: return h.guards[1].out, 1500), "Aziz ateşin başındakini bayıltıyor")
 	_check(await _until(func() -> bool: return h.light_at(fire.position) < 0.05, 900), "ateş sönüyor")
-	_check(await _until(func() -> bool: return h.guards[3].lured(), 2400), "devriye ateşe bakmaya geliyor")
-	_check(await _until(func() -> bool: return h.guards[3]._lure.is_empty(), 2400), "devriye yoluna dönüyor")
+	_check(await _until(func() -> bool: return h.guards[3].distracted(), 2400), "devriye yolunun ucunda durup ateşe bakıyor")
+	_check(await _until(func() -> bool: return not h.guards[3].watching(), 2400), "devriye yoluna dönüyor")
 	_check(not h.caught, "Aziz yakalatmıyor")
+
+
+func _esc() -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_ESCAPE
+	e.pressed = true
+	h._unhandled_input(e)
+
+
+## Nöbetçiler ayaktayken kafes ve reis sahneleri: kimse araya girmez, sahneler bir kez oynar.
+func _scenes() -> void:
+	var g: Node3D = h.guards[3]
+	# şüphelenen devriye gelip bakar, sonra yoluna döner
+	var from: Vector3 = g.position
+	g.doubt = 0.9
+	g._spot = from + Vector3(0, 0, -6.0)
+	g._look = 2.6
+	_check(await _until(func() -> bool: return g.position.distance_to(from) > 0.7, 200), "şüphelenen devriye birkaç adım gelip bakıyor")
+	_check(g.position.distance_to(from) < g.SEEK_FAR, "yolundan fazla uzaklaşmıyor")
+	_check(await _until(func() -> bool: return g._look <= 0.0 and g._post == Vector3.INF, 900), "bulamayınca yoluna dönüyor")
+	# menü: herkes durur
+	await _until(func() -> bool: return g.body.speed > 0.5, 900)
+	_esc()
+	_check(h.talk.asking(), "menü açılıyor")
+	await _steps(3)
+	_check(h.guards.all(func(x: Node) -> bool: return x.body.speed == 0.0), "menüde nöbetçiler yerinde adım atmıyor")
+	_check(not h.can_signal(), "menüde işaret verilemiyor")
+	h.talk.pick(0)
+	# kafes sahnesi: devriye Kayra'nın tam önünde
+	h.player.position = h.captive.position + Vector3(1.6, 0.05, 0)
+	h.player.low = true
+	await process_frame
+	await process_frame
+	h.use()
+	g.position = h.player.position + Vector3(3.0, 0, 0)
+	g.rotation.y = -PI * 0.5
+	g._yaw = -PI * 0.5
+	_check(await _until(func() -> bool: return h.talk.active), "esir konuşuyor")
+	_skip(h.talk)
+	await _steps(30)
+	_esc()
+	_check(not h.talk.active, "sessizlikte menü açılmıyor")
+	_check(await _until(func() -> bool: return h.talk.active), "sessizlikten sonra sürüyor")
+	_skip(h.talk)
+	g.position = h._at(5.8, 11.4)
+	_check(await _until(func() -> bool: return h.stage == 2 and not h.player.locked), "sıradaki hedef reis")
+	_check(not h.caught and g.doubt == 0.0, "ara sahnede nöbetçi araya girmiyor (%.2f)" % g.doubt)
+	h.player.position = h._at(h.TENT[0], h.TENT[1] - 3.4) + Vector3.UP * 0.05
+	await process_frame
+	await process_frame
+	var met: Array = []
+	h.chief.visibility_changed.connect(func() -> void: met.append(1))
+	h.use()
+	await _steps(5)
+	h.use()
+	h.use()
+	_check(h.stage == 3, "reis sahnesi başladı")
 
 
 func _get_caught() -> void:
@@ -201,6 +261,10 @@ func _get_caught() -> void:
 	h.player.test_input = Vector2.ZERO
 	h.player.test_run = false
 	_check(g.doubt > 0.0 or h.guards.any(func(x: Node) -> bool: return x.doubt >= 1.0), "nöbetçi alarmda")
+	var was: Array = h.guards.map(func(x: Node3D) -> float: return x.position.distance_to(h.player.position))
+	await _steps(140)
+	_check(h.guards.any(func(x: Node3D) -> bool: return x.position.distance_to(h.player.position) < was[h.guards.find(x)] - 1.0), "alarmda devriye Kayra'ya koşuyor")
+	_check(h.guards.all(func(x: Node3D) -> bool: return x.facing().dot((h.player.position - x.position).normalized()) > 0.8), "hepsi Kayra'ya dönüyor, ateşe değil")
 
 
 func _duel(quiet: bool) -> void:

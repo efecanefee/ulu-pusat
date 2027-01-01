@@ -113,15 +113,23 @@ func _close_chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
 	return struck
 
 
-## Aziz'in ışığını görünce atını çevirir ve onun peşinden uzaklaşır.
-func follow_light(delta: float) -> void:
+## Okçu olarak ok atabilir mi: ayakta, yakında ve ışığa dönmemiş.
+func can_shoot(ps: float) -> bool:
+	return rest <= 0.0 and lured <= 0.0 and s > ps - 2.0 and s < ps + 14.0
+
+
+## Aziz'in ışığını görünce ona bakar, atını çevirir ve peşinden uzaklaşır. ps: Kayra'nın yeri, to_lat: Aziz'in yanı.
+func follow_light(delta: float, light: Vector3, ps: float, to_lat: float) -> void:
 	lured += delta
+	if body.rider:
+		body.rider.look.target = light
 	_mark.visible = false
 	my_turn = false
 	warn = -1.0
 	speed = move_toward(speed, 3.0 if lured < 0.9 else 9.5, 9.0 * delta)
 	s += speed * delta * lerpf(1.0, -1.0, smoothstep(0.2, 1.3, lured))
-	lat = move_toward(lat, clampf(lat, -3.0, 3.0), 2.0 * delta)
+	if s < ps - 5.0:                       # Kayra'nın gerisine geçince ışığın ardına düşer
+		lat = move_toward(lat, to_lat, 2.0 * delta)
 	body.speed = speed
 
 
@@ -134,6 +142,7 @@ func fresh() -> void:
 	_mark.visible = false
 	if body.rider:
 		body.rider.lean = 0.0
+		body.rider.look.target = Vector3.INF
 
 
 func stumble() -> void:

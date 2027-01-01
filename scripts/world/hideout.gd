@@ -13,7 +13,8 @@ const AZIZ := [
 	{"wait": [7.6, -8.4], "way": [[5.2, -5.4], [3.45, -3.2]], "throw": [2.1, -1.1], "back": [5.4, -4.9]},
 	{"wait": [-5.9, 10.6], "way": [], "throw": [-3.6, 12.6], "back": [-5.6, 11.4]},
 ]
-const LURE := [[0.4, 9.7], [0.3, 1.9, 6.0], [0.4, 9.7]]        # ateş sönünce kuzey devriyesi bakmaya gelir
+const WATCH_STOP := 0              # ateş sönünce kuzey devriyesi yolunun bu ucunda (kafesten uzakta) durur
+const WATCH_TIME := 14.0           # ve bu kadar saniye ateşin yerine bakar
 
 const START := [-0.6, -37.0]
 const SIDE := [-17.5, -13.0]       # yandaki geçit (hideout_ground.gd açar)
@@ -58,6 +59,8 @@ var _near: Guard
 var _use: String = ""
 var _told: Dictionary = {}
 var _chat: float = 6.0
+var _cutscene: bool = false          # ara sahne sürüyor (konuşmaların arasındaki sessizlik ve kararma dâhil)
+var _awake: bool = false             # nöbetçiler şu an serbest
 
 
 func _ready() -> void:
@@ -201,6 +204,11 @@ func _start() -> void:
 	_hide_aziz(0)
 
 
+## Oyuncu serbest mi? Konuşma, menü ve ara sahnede nöbetçiler, Aziz ve tuşlar durur.
+func playing() -> bool:
+	return stage in [1, 2] and not caught and not _cutscene and not talk.active and not _leaving
+
+
 ## 0 karanlık .. 1 ateşin dibi.
 func light_at(p: Vector3) -> float:
 	var best: float = 0.0
@@ -210,9 +218,17 @@ func light_at(p: Vector3) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	var watch: bool = stage in [1, 2] and not caught and not talk.active and not _leaving
-	if not watch:
+	if caught and stage != 3 and not _leaving:             # alarm: hepsi Kayra'ya döner
+		for g: Guard in guards:
+			g.react(delta, player.global_position, guards)
 		return
+	if not playing():
+		if _awake:
+			_awake = false
+			for g: Guard in guards:
+				g.halt()
+		return
+	_awake = true
 	var lit: float = light_at(player.global_position)
 	for g: Guard in guards:
 		g.live(delta, player, lit)
@@ -225,7 +241,7 @@ func _process(delta: float) -> void:
 		_talk_faces()
 		return
 	_fade_whisper(delta)
-	if stage not in [1, 2] or caught:
+	if not playing():
 		return
 	var lit: float = light_at(player.global_position)
 	_shade.text = tr("Işıktasın") if lit > 0.35 else tr("Gölgedesin")
@@ -261,7 +277,7 @@ func _advise() -> void:
 			_whisper_once("ates", Lines.READY, Lines.WATCHMAN)
 		elif stage == 2:
 			_whisper_once("cadir", Lines.READY_TENT, Lines.WATCHMAN)
-	if guards[3].lured():
+	if guards[3].distracted():
 		_whisper_once("bos", Lines.LURED)
 	if not guards[1].out and not guards[1].held and not signals[0] and player.position.z < 11.0:
 		_whisper_once("gec", Lines.PASS)
@@ -275,7 +291,7 @@ func _whisper_once(key: String, text: String, who: String = Lines.SCOUT) -> void
 
 
 func _look_around() -> void:
-	if _busy or _leaving or _menu:
+	if _busy or not playing():
 		return
 	_near = null
 	_use = ""
@@ -295,6 +311,8 @@ func use() -> void:
 		return
 	if talk.active:
 		talk.advance()
+	elif not playing():
+		return
 	elif _use == "bayilt" and _near.open_to(player.global_position):
 		_choke(_near)
 	elif _use == "kafes":
@@ -313,7 +331,7 @@ func _hide_aziz(i: int) -> void:
 
 
 func can_signal() -> bool:
-	return stage in [1, 2] and not caught and not _busy and not signals[stage - 1] and not (stage == 1 and freed)
+	return playing() and not _busy and not signals[stage - 1] and not (stage == 1 and freed)
 
 
 ## Oyuncunun işareti: Aziz ateşin başındaki nöbetçiyi bayıltır, ateşi kumla söndürür; devriye bakmaya gelir.
@@ -331,12 +349,12 @@ func give_signal() -> void:
 	var g: Guard = guards[1]
 	if i == 0 and not g.out and not g.held:
 		for p: Array in plan["way"]:
-			await _creep(p)
-		while _on(i) and g.doubt > 0.1:                    # nöbetçi bir şeyden şüphelendiyse bekler
+			await _creep(p, i)
+		while _on(i) and (g.doubt > 0.1 or not playing()):                    # nöbetçi bir şeyden şüphelendiyse bekler
 			await get_tree().process_frame
 		if _on(i) and not g.out and not g.held:
 			await _aziz_chokes(g)
-	await _creep(plan["throw"])
+	await _creep(plan["throw"], i)
 	if not _on(i):
 		return
 	var f: Campfire = fires[i]
@@ -351,8 +369,8 @@ func give_signal() -> void:
 		return
 	_tell(Lines.WATCHMAN, Lines.DARK if i == 0 else Lines.DARK_TENT)
 	if i == 0:
-		guards[3].lure(LURE)
-	await _creep(plan["back"])
+		guards[3].watch(f.position, WATCH_STOP, WATCH_TIME)
+	await _creep(plan["back"], i)
 
 
 ## Aziz işini sürdürebilir mi?
@@ -365,10 +383,14 @@ func freed_scene() -> bool:
 	return stage == 1 and freed
 
 
-func _creep(to: Array) -> void:
-	var i: int = stage - 1
+## i: hangi ateşin işi; aşama değişince yarıda bırakır.
+func _creep(to: Array, i: int) -> void:
 	var goal: Vector3 = _at(to[0], to[1])
 	while _on(i):
+		if not playing():                                     # menü açık: o da bekler
+			aziz.speed = 0.0
+			await get_tree().process_frame
+			continue
 		var d: Vector3 = goal - aziz.position
 		d.y = 0.0
 		if d.length() < 0.08:
@@ -419,14 +441,13 @@ func _choke(g: Guard) -> void:
 
 func _open_cage() -> void:
 	_busy = true
+	_cutscene = true                                          # aşama 2 başlayana kadar kimse serbest davranmaz
 	talk.hint("")
 	player.locked = true
 	player.face(captive.position - player.position)
 	create_tween().tween_property(gate, "rotation:y", -1.9, 0.9).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(1.0).timeout
 	_busy = false
-	if caught:
-		return
 	freed = true
 	player.low = false
 	captive.idle = "dur"
@@ -460,6 +481,7 @@ func _freed_end() -> void:
 		_end_talk()
 		player.low = true
 		stage = 2
+		_cutscene = false
 		_hide_aziz(1)
 		_objective(Lines.AIM_CHIEF)
 		_shade.visible = true
@@ -488,7 +510,10 @@ func _alarm(g: Guard) -> void:
 
 ## Reis çadırından çıkar; yakalanıldıysa Kayra'nın önünü keser.
 func _meet_chief() -> void:
+	if stage == 3:                                            # E'ye iki kez basılırsa sahne bir kez oynar
+		return
 	stage = 3
+	_cutscene = true
 	talk.hint("")
 	player.locked = true
 	player.low = false
@@ -503,6 +528,12 @@ func _meet_chief() -> void:
 		to = (_at(1.2, 3.0) - player.position).normalized()
 	chief.position = _at(player.position.x + to.x * 1.9, -(player.position.z + to.z * 1.9))
 	chief.rotation.y = atan2(-to.x, -to.z)
+	for g: Guard in guards:                                 # koşup gelenler durur, reise yer açar
+		g.halt()
+		var gap: Vector3 = (g.position - chief.position) * Vector3(1, 0, 1)
+		if not g.out and gap.length() < 1.7:
+			var aside: Vector3 = to.cross(Vector3.UP)
+			g.position += aside * (1.0 if aside.dot(gap) >= 0.0 else -1.0) * 1.7
 	hud.fade(0.0, 0.5)
 	_talk(Lines.CHIEF_CAUGHT if caught else Lines.CHIEF_QUIET, chief, _duel)
 
@@ -535,7 +566,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pad: int = (event as InputEventJoypadButton).button_index if event is InputEventJoypadButton else -1
 	if key == KEY_ESCAPE or pad == JOY_BUTTON_START:
 		get_viewport().set_input_as_handled()
-		if stage in [1, 2] and not talk.active and not _busy and not caught:
+		if playing() and not _busy:
 			_menu = true
 			player.locked = true
 			talk.ask(Lines.SERHAN, "Vazgeçersek kafes kapalı kalır.", ["Devam et", "Köye dön"])

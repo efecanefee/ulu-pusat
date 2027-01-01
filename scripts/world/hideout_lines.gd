@@ -64,10 +64,11 @@ const CAUGHT := "Gördüler. Reis kılıcını aldı."
 const READY := "Ateşin arkasındayım. İşaretini bekliyorum."
 const COMING := "Gördüm. Bende."
 const DARK := "Karanlık senin. Yürü."
-const LURED := "Devriye ateşe bakmaya geldi. Kafes boş."
+const LURED := "Devriye durdu, ateşe bakıyor. Kafes boş."
 const READY_TENT := "Çadırın önündeki ateş kaldı. O da bende."
 const DARK_TENT := "Söndü. Arkanı ben tutarım."
-const FIRE_OUT := "Ateş sönmüş. Rüzgârdandır."
+const FIRE_OUT := "Ateş mi söndü?"
+const FIRE_CALM := "Rüzgârdandır."
 const SIGNAL := "F: Aziz'e işaret ver"
 
 # --- Esir ---

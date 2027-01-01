@@ -551,9 +551,9 @@ func _raid_play(h: Node) -> void:
 			await _shot("oyun_aziz_kum")
 		await get_tree().process_frame
 	_check(h.fires[0].lit < 0.02 and h.guards[1].out and not h.caught, "Aziz atesi sonduruyor")
-	while not h.guards[3].lured() and not h.caught and Time.get_ticks_msec() - t < 50000:
+	while not h.guards[3].distracted() and not h.caught and Time.get_ticks_msec() - t < 50000:
 		await get_tree().process_frame
-	_check(h.guards[3].lured(), "devriye atese bakmaya geliyor")
+	_check(h.guards[3].distracted(), "devriye durup sonen atese bakiyor")
 	await _shot("oyun_aziz_devriye")
 	h.set_physics_process(false)
 	h.player.position = h.captive.position + Vector3(1.9, 0.05, 0.2)

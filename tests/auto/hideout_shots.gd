@@ -104,7 +104,7 @@ func _shot(n: String) -> void:
 			var f: Node3D = h.fires[0]
 			for i in 2400:
 				await physics_frame
-				if (n == "aziz" and h.guards[1].held) or (n == "aziz_kum" and h.aziz._gesture > 0.0) or h.guards[3].lured():
+				if (n == "aziz" and h.guards[1].held) or (n == "aziz_kum" and h.aziz._gesture > 0.0) or h.guards[3].distracted():
 					break
 			await _steps(45 if not n in ["aziz_devriye", "aziz_yerde"] else 60)
 			var c := Camera3D.new()

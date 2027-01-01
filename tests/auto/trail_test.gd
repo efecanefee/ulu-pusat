@@ -89,7 +89,7 @@ func _stops(good: bool) -> void:
 		_check(await _until(func() -> bool: return h.talk.asking()), "soru soruluyor")
 		h.talk.pick(3)
 		_check(h.talk.speaker() == "Aziz", "Aziz ışığı indiriyor")
-		await _until(func() -> bool: return false, 200)
+		await _until(func() -> bool: return false, 200 if i == 0 else 20)      # ikincide ışık daha gezerken geçilir
 		_skip()
 		_check(h.talk.asking() and h.looking == i, "soru yeniden soruluyor")
 		var answer: int = 1 if i == 0 else (0 if h.fresh < 0 else 1)
@@ -97,6 +97,8 @@ func _stops(good: bool) -> void:
 		_check(h.right[i] == good and h.talk.active and h._marks.size() > 0, "cevap ve gösterme")
 		_skip()
 		_check(not h.player.locked and h.looking < 0, "ayağa kalkıyor")
+		await _until(func() -> bool: return false, 60)
+		_check(h.aziz.idle == "dur" and h.arm.lift == 1.0, "Aziz de ayakta, izin başına geri çekilmiyor")
 	_check(await _walk(h.ground.middle(-1.0), -1.0), "yol ayrımına yürünüyor")
 	var side: int = h.cart if good else -h.cart
 	if not good:

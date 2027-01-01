@@ -441,7 +441,7 @@ func _process(delta: float) -> void:
 		if f != company.serhan and f != company.aziz and not errand.busy(f) and not company.staged and not evening.escorting(f):
 			_live(f, delta)
 	company.live(delta)
-	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving)
+	life.live(delta, player.global_position, player.body.speed > 2.6, talk.active or _leaving or evening.busy())
 	_frame_talk()
 	_look_around()
 

@@ -38,6 +38,7 @@ var _use: int = -1
 var _cam: Camera3D
 var _marks: Array = []
 var _told_fork: bool = false
+var _sweeping: Tween
 
 
 func _ready() -> void:
@@ -262,6 +263,7 @@ func _kneel(i: int, k: float) -> void:
 func _sweep(i: int) -> void:
 	player.locked = true
 	var tw := create_tween()
+	_sweeping = tw
 	tw.tween_method(func(k: float) -> void: _kneel(i, k), 1.0, -1.0, 2.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(func(k: float) -> void: _kneel(i, k), -1.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE)
 	var q: Array = Lines.HORSES if i == 0 else Lines.FRESH
@@ -271,6 +273,9 @@ func _sweep(i: int) -> void:
 
 func stand() -> void:
 	looking = -1
+	if _sweeping:                                            # Aziz ışığı gezdirirken kalkıldıysa geri çekilmesin
+		_sweeping.kill()
+		_sweeping = null
 	aziz.idle = "dur"
 	arm.lift = 1.0
 	talk.hint("")
@@ -322,10 +327,12 @@ func _process(delta: float) -> void:
 	if _leaving:
 		return
 	if talk.active:
+		scout.speed = 0.0                                     # konuşurken yerinde yürümesinler
+		aziz.speed = 0.0
 		if looking < 0 and not _menu:
 			_talk_faces()
 		return
-	if open:
+	if open and looking < 0:                                  # ize bakılırken ikisi de yerinde kalır
 		_walk_scout(delta)
 		_walk_aziz(delta)
 	else:

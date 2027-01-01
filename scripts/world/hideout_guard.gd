@@ -21,6 +21,9 @@ const TOUCH := 1.3                 # bu kadar yakında, önündeyse her hâlde g
 const RUN_NOISE := 8.0
 const WALK_NOISE := 3.0
 const DOUBT := 0.35                # bu kadar şüphelenince durup bakar
+const SEEK := 0.55                 # bu kadar şüphelenen devriye sesin geldiği yere birkaç adım gider
+const SEEK_FAR := 3.5              # yolundan en çok bu kadar ayrılır (m)
+const HURRY := 2.3                 # alarmda Kayra'ya koşma hızı
 const COOL := 0.22                 # şüphenin sönme hızı (1/sn)
 
 var def: Dictionary
@@ -35,10 +38,14 @@ var _turn: float = 0.0
 var _side: int = 0
 var _look: float = 0.0             # durup baktığı süre
 var _spot: Vector3
-var _lure: Array = []              # bakmaya gittiği yer: [[x, y, bekleme], ...], bitince yoluna döner
+var _watch: Vector3 = Vector3.INF  # yolunun sonunda durup baktığı yer (sönen ateş)
+var _watch_left: float = 0.0       # orada daha ne kadar durur
+var _watch_stop: int = 0           # yolunun hangi ucunda durur
+var _post: Vector3 = Vector3.INF   # şüpheyle yolundan ayrıldığı yer; önce buraya döner
 var _mark: Label3D
 var _bubble: Balloon
 var _show: float = 0.0
+var _hold: float = 0.0             # alarmda yürümeden önce bekleme (işaret eden önce gösterir)
 var _cone: MeshInstance3D
 var _cone_mat: StandardMaterial3D
 
@@ -132,16 +139,30 @@ func speaking() -> bool:
 	return _show > 0.0
 
 
-## Dolaşan nöbetçi yolunu bırakıp verilen duraklardan geçer; beklediği durakta konuşur.
-func lure(points: Array) -> void:
-	if not out and not held and def.has("path"):
-		_lure = points.duplicate()
-		_wait = 0.0
+## Devriye seslenir, kendi yolunun verilen ucuna yürür ve bir süre oradan `spot`a bakar. Yolundan çıkmaz, oraya gitmez.
+func watch(spot: Vector3, stop: int, time: float) -> void:
+	if out or held or not def.has("path"):
+		return
+	_watch = spot
+	_watch_stop = stop
+	_watch_left = time
+	_next = stop
+	_wait = 0.9                        # önce durup o yana bakar
+	say(Lines.FIRE_OUT)
 
 
-## Bakmaya gittiği yerde duruyor mu?
-func lured() -> bool:
-	return not _lure.is_empty() and _lure[0].size() > 2 and _wait > 0.0
+## Yolunun ucunda durmuş, başka yere bakıyor mu?
+func distracted() -> bool:
+	return watching() and position.distance_to(_stop_at(_watch_stop)) < 0.3
+
+
+func watching() -> bool:
+	return _watch != Vector3.INF and not out and not held
+
+
+func _stop_at(i: int) -> Vector3:
+	var p: Vector3 = Villager.at(def["path"][i][0], def["path"][i][1])
+	return Vector3(p.x, position.y, p.z)
 
 
 ## Şüphe bu adımda ne kadar artar (1/sn). lit: 0 karanlık .. 1 ateşin dibi.
@@ -166,12 +187,53 @@ func notice(who: CharacterBody3D, lit: float) -> float:
 	return maxf(heard, lerpf(2.4, 0.55, clampf(dist / reach, 0.0, 1.0)))
 
 
-func live(delta: float, who: CharacterBody3D, lit: float) -> void:
+func _speech(delta: float) -> void:
 	_show = maxf(0.0, _show - delta)
 	var a: float = move_toward(_bubble.modulate.a, 1.0 if _show > 0.0 else 0.0, delta * 4.0)
 	_bubble.modulate.a = a
 	_bubble.outline_modulate.a = a
 	_bubble.visible = a > 0.01
+
+
+## Konuşma, menü ya da ara sahne: olduğu yerde durur, susar. live() yeniden çağrılınca kaldığı yerden sürer.
+func halt() -> void:
+	body.speed = 0.0
+	_bubble.visible = false
+	_mark.visible = false
+
+
+## Alarm: uyanık olan herkes Kayra'ya döner, dolaşanlar yanına koşar. others: birbirlerinin içine girmesinler.
+func react(delta: float, who: Vector3, others: Array) -> void:
+	_speech(delta)
+	body.speed = 0.0
+	_cone.visible = false
+	if out or held:
+		_mark.visible = false
+		return
+	body.idle = "dur"
+	body.look.target = who + Vector3(0, 1.4, 0)
+	var d: Vector3 = (who - position) * Vector3(1, 0, 1)
+	_yaw = atan2(d.x, d.z)
+	rotation.y = lerp_angle(rotation.y, _yaw, 1.0 - exp(-7.0 * delta))
+	_hold = maxf(0.0, _hold - delta)
+	if _hold > 0.0 or d.length() < 2.3 or others.any(func(g: Node3D) -> bool: return g != self and not g.out and g.position.distance_to(position + d.normalized() * 0.6) < 1.1):
+		return
+	_step(d, HURRY, delta)
+
+
+## Bir adım yürür; önünde taş, sandık ya da çadır varsa yürümez (false).
+func _step(d: Vector3, pace: float, delta: float) -> bool:
+	var from: Vector3 = global_position + Vector3(0, 0.6, 0)
+	if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + d.normalized() * 0.8, 1)):
+		return false
+	body.speed = pace
+	position += d.normalized() * minf(pace * delta, d.length())
+	_yaw = atan2(d.x, d.z)
+	return true
+
+
+func live(delta: float, who: CharacterBody3D, lit: float) -> void:
+	_speech(delta)
 	_cone.visible = not out and not held
 	if out or held:
 		_mark.visible = false
@@ -212,26 +274,37 @@ func _move(delta: float) -> void:
 		else:
 			_yaw = atan2(d.x, d.z)
 			body.look.target = _spot + Vector3(0, 1.2, 0)
+			if def.has("path") and doubt >= SEEK:                  # devriye gelip bakar
+				if _post == Vector3.INF:
+					_post = position
+				d.y = 0.0
+				var next: Vector3 = position + d.normalized() * 0.2
+				if d.length() > 1.6 and next.distance_to(_post) < SEEK_FAR:
+					_step(d, 1.15, delta)
+		return
+	if _post != Vector3.INF:                                       # bir şey bulamadı: ayrıldığı yere döner
+		var home: Vector3 = (_post - position) * Vector3(1, 0, 1)
+		if home.length() < 0.1 or not _step(home, 1.15, delta):
+			_post = Vector3.INF
 		return
 	if def.has("doze"):                                            # başı önüne düşer
 		body.look.target = global_position + global_basis.z * 0.9
 	if def.has("path"):
 		var path: Array = def["path"]
-		var goal: Array = path[_next] if _lure.is_empty() else _lure[0]
-		var d: Vector3 = Villager.at(goal[0], goal[1]) - position
+		var d: Vector3 = Villager.at(path[_next][0], path[_next][1]) - position
 		d.y = 0.0
 		if _wait > 0.0:
 			_wait -= delta
-			if _wait <= 0.0 and not _lure.is_empty():
-				_lure.pop_front()
+			if watching():
+				_face(_watch)
 			return
 		if d.length() < 0.2:
-			if not _lure.is_empty():
-				if goal.size() > 2:
-					_wait = float(goal[2])
-					say(Lines.FIRE_OUT)
-				else:
-					_lure.pop_front()
+			if watching():                                         # yolunun ucunda durur, sönen ateşe bakar, gitmez
+				_watch_left -= delta
+				_face(_watch)
+				if _watch_left <= 0.0:
+					_watch = Vector3.INF
+					say(Lines.FIRE_CALM)
 				return
 			_wait = float(path[_next][2])
 			_next = (_next + 1) % path.size()
@@ -246,6 +319,11 @@ func _move(delta: float) -> void:
 		_turn = 0.0
 		_side = (_side + 1) % yaws.size()
 	_yaw = deg_to_rad(float(yaws[_side]))
+
+
+func _face(spot: Vector3) -> void:
+	_yaw = atan2(spot.x - position.x, spot.z - position.z)
+	body.look.target = spot + Vector3(0, 0.8, 0)
 
 
 ## Bayılma: gövdesi son karede yerde kalır.
@@ -264,5 +342,6 @@ func faint() -> void:
 
 func point() -> void:
 	body.speed = 0.0
+	_hold = 1.1
 	if def.get("idle", "dur") != "otur":
 		body.gesture("sn/goster")

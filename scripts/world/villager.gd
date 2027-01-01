@@ -117,14 +117,19 @@ func live(delta: float, who: Vector3, quiet: bool, hear: float = TALK) -> void:
 	bubble.outline_modulate.a = a
 	bubble.visible = a > 0.01
 	if def.has("path"):
-		_walk(delta, to, dist)
+		_walk(delta, to, dist, quiet)
 	elif def.has("turns") and dist < hear:
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), 1.0 - exp(-4.0 * delta))
 	else:
 		rotation.y = lerp_angle(rotation.y, _yaw, 1.0 - exp(-4.0 * delta))
 
 
-func _walk(delta: float, to: Vector3, dist: float) -> void:
+func _walk(delta: float, to: Vector3, dist: float, still: bool = false) -> void:
+	if still:                                        # konuşma ya da ara sahne sürüyor: olduğu yerde bekler
+		body.speed = move_toward(body.speed, 0.0, 6.0 * delta)
+		position += Vector3(sin(_yaw), 0, cos(_yaw)) * body.speed * delta
+		position.y = _bridge(position.x, -position.z)
+		return
 	var path: Array = def["path"]
 	var goal: Vector3 = at(path[_next][0], path[_next][1])
 	var d: Vector3 = goal - position
