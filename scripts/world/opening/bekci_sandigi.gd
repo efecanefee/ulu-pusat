@@ -72,7 +72,7 @@ func play() -> void:
 	var talk: Array = of_kind("dialogue")
 	await tell(0)
 	walker.locked = false
-	await reach(SPOT, 0.75, "Ocağa yürü: W A S D")
+	await reach(SPOT, 0.75, "Ocağa yürü: W A S D     V: göz hizası")
 	walker.locked = true
 	_view = 1
 	t = 0.0

@@ -1,6 +1,8 @@
 extends "res://scripts/world/opening/tent_things.gd"
 ## Çadırın içi: Bilge İnal'in çadırı (akşam, dağılmış gece, şafak) ve Kayra'nın çadırı (sabah). Kapı +Z yönünde.
 
+const ClosedSpace := preload("res://scripts/world/closed_space.gd")
+
 const R := 3.5                              # duvarın yarıçapı
 const WALL := 1.75
 const HOLE := 0.55                          # tündük
@@ -19,6 +21,7 @@ var door: float = 0.17                       # kapı açıklığının yarısı 
 func tent(mode: String) -> void:
 	solid_floor()
 	_shell(mode)
+	add_child(ClosedSpace.new(R, WALL, HOLE, 2.95))        # kamera çadırın dışına taşmasın
 	_carpets()
 	for i in 20:                                 # duvar: yalnızca kapı açık
 		var a: float = i * TAU / 20.0

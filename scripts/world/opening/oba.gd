@@ -99,7 +99,7 @@ func play() -> void:
 	walker.camera.current = true
 	await wait(0.2)
 	d.hud.fade(0.0, 1.4, Color(1.0, 0.96, 0.86))
-	await reach(KNIFE, 2.6, "Yürü: W A S D     Bak: fare")
+	await reach(KNIFE, 2.6, "Yürü: W A S D     Bak: fare     V: göz hizası")
 	umay.gesture("selam")
 	umay.look.target = walker.body.head_point()
 	await wait(1.6)
