@@ -1,6 +1,6 @@
 extends SceneTree
 ## Gerçek insan hareketi filmi. Kareler <klasör>/k_0000.jpg
-## Çalıştırma: xvfb-run ... godot --path . --fixed-fps 60 -s res://tests/auto/living_shots.gd -- <klasör> eski|yeni [her kaçıncı kare] [en] [boy]
+## Çalıştırma: xvfb-run ... godot --path . --fixed-fps 60 -s res://tests/auto/living_shots.gd -- <klasör> eski|yeni|oyun [her kaçıncı kare] [en] [boy]
 ## Klasör "yok" ise resim almaz, ayak kaymasını ve takibi ölçer.
 
 const Folk := preload("res://scripts/world/folk_body.gd")
@@ -63,9 +63,11 @@ func _run() -> void:
 	cam.environment = env
 	cam.fov = 26
 	w.add_child(cam)
+	var mode: String = args[1] if args.size() > 1 else "yeni"      # oyun: kişiyi oyundaki gibi dışarıdan yürütür
+	Folk.LivingMotion.on = mode != "eski"
 	var f := Folk.new()
 	w.add_child(f)
-	f.build("kervanbasi", "dur")
+	f.build(args[6] if args.size() > 6 else "kervanbasi", "dur")
 	if real:
 		f.live()
 	if dir != "yok":                                      # saç ve kürk gölgelendiricileri hazır olsun
@@ -84,6 +86,8 @@ func _run() -> void:
 	var far: float = 0.0
 	var took: int = 0
 	var took_max: int = 0
+	var took_all: float = 0.0
+	var sums: int = 0
 	var clip: int = -1
 	var last: Array = []
 	var stop: int = int(args[5]) if args.size() > 5 else 0      # yalnızca ilk kareler
@@ -107,8 +111,11 @@ func _run() -> void:
 			f.rotation.y = lerp_angle(f.rotation.y, f.get_meta("yon"), 1.0 - exp(-6.0 / 60.0))
 			f.position += f.basis.z * f.speed / 60.0
 		await process_frame
-		if real:
+		if mode != "eski":
 			took = f.real.took
+			f.real.took = 0
+			took_all += took
+			sums += 1 if took > 0 else 0
 			took_max = maxi(took_max, took) if i > 5 else 0
 			var flag: int = f.real._db.flags[int(f.real.frame)]
 			for s: String in ["L", "R"]:
@@ -136,5 +143,5 @@ func _run() -> void:
 			root.get_texture().get_image().save_jpg("%s/k_%04d.jpg" % [dir, n], 0.93)
 			n += 1
 		i += 1
-	print("[HAREKET] kare %d, ayak kayması %.3f (en çok %.1f) m/sn, model uzaklığı en çok %.2f m, arama en çok %.1f ms" % [n, slide / maxf(downs, 1), worst, far, took_max / 1000.0])
+	print("[HAREKET] kare %d, ayak kayması %.3f (en çok %.1f) m/sn, model uzaklığı en çok %.2f m, arama en çok %.1f, ortalama %.2f ms" % [n, slide / maxf(downs, 1), worst, far, took_max / 1000.0, took_all / maxf(sums, 1) / 1000.0])
 	quit()

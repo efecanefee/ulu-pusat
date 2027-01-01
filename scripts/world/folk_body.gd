@@ -30,7 +30,7 @@ var walk: String = "yuru"        # yük taşıyanlarda "tasi"
 var look: HeadLook               # başın döndüğü yer (look_at_point)
 var face: FaceHands               # yüz ifadesi ve parmaklar; modeli desteklemiyorsa null
 var soft: SoftMotion              # yumuşak hareket, ayak basma, konuşma jestleri
-var real: LivingMotion           # gerçek insan kayıtlarıyla hareket (live() açar); yoksa null
+var real: LivingMotion           # gerçek insan kayıtlarıyla yürüme, koşma, dönme
 var _gesture: float = 0.0
 var lean: float = 0.0:            # yana eğilme (radyan), atlının uzanması için
 	set(v):
@@ -51,6 +51,13 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	player = Kit.animations(n)
 	soft = SoftMotion.new()            # sıra önemli: önce gövde, sonra bakış, sonra parmaklar ve tutulan eşya
 	soft.body = self
+	if LivingMotion.fits(skeleton()):
+		real = LivingMotion.new()
+		real.body = self
+		real.model = _model
+		real._home = _model.transform
+		LivingMotion.db()
+		skeleton().add_child(real)
 	skeleton().add_child(soft)
 	var feet := FootGround.new()
 	feet.player = player
@@ -74,16 +81,9 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	player.seek(randf() * player.current_animation_length, true)
 
 
-## Hazır döngüler yerine gerçek insan kayıtları. Bundan sonra kişi `real.going` ve `real.facing` ile yönetilir.
+## Kişi bundan sonra `real.going` ve `real.facing` ile yönetilir (film ve deneme için); kendi yerini hareket belirler.
 func live() -> void:
-	real = LivingMotion.new()
-	real.body = self
-	real.model = _model
-	skeleton().add_child(real)
-	skeleton().move_child(real, soft.get_index())
-	skeleton().remove_child(soft)
-	soft.queue_free()
-	soft = null
+	real.auto = false
 	real.start(global_transform)
 
 
@@ -115,9 +115,12 @@ func play(anim: String, rate: float = 1.0) -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	_choose(delta)
 	if real:
 		real.step(delta)
-		return
+
+
+func _choose(delta: float) -> void:
 	if _gesture > 0.0:
 		_gesture -= delta
 		if speed < 0.15:

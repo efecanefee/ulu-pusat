@@ -31,6 +31,8 @@ func _run() -> void:
 	var feet: Dictionary = {}
 	var slip: float = 0.0
 	var steps: int = 0
+	var downs: int = 0
+	var tips: Dictionary = {}
 	var bad: int = 0
 	var high: float = 0.0
 	var low: float = 9.0
@@ -56,16 +58,21 @@ func _run() -> void:
 			if i > 260 and feet.has(f):
 				for k in 2:
 					var moved: Vector3 = (now[k] - feet[f][k]) * Vector3(1, 0, 1)
-					if f.soft._swing["LR"[k]] < 0.0:
-						slip = maxf(slip, moved.length())
-					elif i > 640:
+					var side: String = "LR"[k]
+					if f.real._db.flags[int(f.real.frame)] & (k + 1):                 # kayıtta bu ayak basıyor: ucu yerinde durmalı
+						var tip: Vector3 = (f.real.sole[side] - tips.get([f, k], f.real.sole[side])) * Vector3(1, 0, 1)
+						slip += tip.length()
+						downs += 1
+					elif i > 640 and moved.length() > 0.004:
 						steps += 1
+					tips[[f, k]] = f.real.sole[side]
 				if f.talking and f != folk[2] and f != folk[13]:
 					high = maxf(high, now[2].y / f.head_point().y)
 					low = minf(low, now[2].y / f.head_point().y)
 			feet[f] = now
 	_check(bad == 0, "kemik yerleri sağlam")
-	_check(slip < 0.006, "basan ayak kaymıyor (en çok %.1f mm/kare)" % (slip * 1000.0))
+	slip /= maxf(downs, 1)
+	_check(slip < 0.0012, "basan ayak kaymıyor (ortalama %.2f mm/kare)" % (slip * 1000.0))
 	_check(steps > 200, "dönünce adım atılıyor (%d)" % steps)
 	_check(high < 0.92 and high > 0.68, "el, konuşurken göğüs hizasına kalkıyor (en yüksek %.2f, en alçak %.2f)" % [high, low])
 	print("[HAREKET] done errors=", errors)

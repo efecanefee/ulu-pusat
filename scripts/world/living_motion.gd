@@ -3,7 +3,9 @@ extends SkeletonModifier3D
 ## ne hızla gideceğine bakar, binlerce kayıt karesi içinden duruşu ve gidişi en çok uyan yere geçer (hareket eşleme).
 ## Geçişte eski duruşla yenisinin farkı yumuşakça söner; basan ayak yere kilitlenir.
 ## Kullanımı (folk_body.gd): her karede `step()`; kişinin kendisi oyunun verdiği yerde kalır, modeli ona ayak uydurur.
+## Oturma, ata binme, iş görme gibi hareketlerde çekilir (`weight` 0 olur), hazır hareket oynar.
 
+const InView := preload("res://scripts/world/in_view.gd")
 const Db := preload("res://scripts/world/motion_db.gd")
 const FILE := "res://assets/world/insan/hareket/yuruyus.res"
 const FPS := 30.0
@@ -16,8 +18,33 @@ const TURN := 0.16                    # yönün istenen yöne yarılanma süresi
 const SOLE_TOE := 0.12                # bilekten ayak ucuna
 const CROUCH_DROP := 0.17
 
-static var _db: Db
+const CLIPS := ["dur", "konus", "dinle", "yuru", "kos", "sn/comel", "sn/comel_yuru"]      # bunların yerine kayıt oynar
+const BLOCK := 16                     # arama önce 16 karelik kutulara bakar, uymayan kutu atlanır
+const LAG := 0.14                     # model kişinin bu kadar yumuşakça ardından gelir (yarılanma, sn)
+const TRAIL := 0.30                   # düz giderken modelin geride kalacağı en çok yol (m)
+const FAR_OFF := 0.55
+const PER_FRAME := 2                  # bir karede en çok bu kadar kişi arama yapar
+const THIGH := 0.8385                 # kayıtların çevrildiği kişinin (Serhan) bacak boyu
+const ANKLE := 0.0814
 
+static var on: bool = true             # kapatılınca herkes eski hazır hareketlerle yürür
+static var _db: Db
+static var _low_box: PackedFloat32Array
+static var _top_box: PackedFloat32Array
+static var _box: PackedInt32Array      # kutu başına: ilk kare, son kare, tür
+static var _tick: int = -1
+static var _used: int = 0
+
+var weight: float = 0.0               # kayıtların duruştaki payı
+var auto: bool = true                 # kişiyi oyun yürütür, model izler; false: `going` ve `facing` ile yönetilir
+var size: float = 1.0                 # bacak boyu, Serhan'a göre
+var _ankle: float = ANKLE
+var _home: Transform3D
+var _big: float = 1.0
+var _spot := Vector3.ZERO             # kişinin yumuşatılmış yeri
+var _was_at := Vector3.ZERO
+var _drift := Vector3.ZERO
+var _live: bool = false
 var body: Node3D
 var model: Node3D
 var going := Vector3.ZERO             # istenen hız (dünya, m/sn)
@@ -55,7 +82,34 @@ var _slip: Dictionary = {"L": Vector3.ZERO, "R": Vector3.ZERO}
 static func db() -> Db:
 	if _db == null:
 		_db = load(FILE)
+		for c in _db.clip_start.size():
+			var k: int = _db.clip_start[c]
+			var end: int = k + _db.clip_size[c] - 10
+			while k < end:
+				var stop: int = mini(k + BLOCK, end)
+				_box.append_array([k, stop, _db.clip_kind[c]])
+				for i in 12:
+					var lo: float = INF
+					var hi: float = -INF
+					for f in range(k, stop, STRIDE):
+						var v: float = _db.feature[f * 27 + i]
+						lo = minf(lo, v)
+						hi = maxf(hi, v)
+					_low_box.append(lo)
+					_top_box.append(hi)
+				k = stop
 	return _db
+
+
+static func fits(sk: Skeleton3D) -> bool:
+	return sk.find_bone("foot_L") >= 0 and sk.find_bone("clavicle_L") >= 0
+
+
+func measure(sk: Skeleton3D) -> void:
+	var at := func(n: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(n)).origin
+	var long: float = at.call("upperleg01_L").distance_to(at.call("lowerleg01_L")) + at.call("lowerleg01_L").distance_to(at.call("foot_L"))
+	size = long / THIGH
+	_ankle = at.call("foot_L").y
 
 
 func start(at: Transform3D) -> void:
@@ -77,6 +131,16 @@ func start(at: Transform3D) -> void:
 		_out.append(_rot(frame, i))
 		_out_v.append(Vector3.ZERO)
 	_hip_out = _vec(d.hip, frame)
+	_hip_off = [Vector3.ZERO, Vector3.ZERO]
+	_spot = _pos
+	_was_at = _pos
+	_vel = Vector3.ZERO
+	_acc = Vector3.ZERO
+	_drift = Vector3.ZERO
+	going = Vector3.ZERO
+	_yaw_v = 0.0
+	_lock = {"L": null, "R": null}
+	_slip = {"L": Vector3.ZERO, "R": Vector3.ZERO}
 
 
 # ---------------------------------------------------------------- kayıttan okuma
@@ -126,22 +190,31 @@ static func _melt(p: Array, half: float, dt: float) -> void:
 
 ## Kişi `want` hızıyla `yaw` yönüne gitmek istiyor. Yeni yerini döndürür (kişi oraya konur).
 func step(dt: float) -> void:
-	if dt <= 0.0 or _off.is_empty():
+	if dt <= 0.0:
 		return
+	if auto:
+		if not _follow(dt):
+			return
+	elif _off.is_empty():
+		return
+	else:
+		weight = 1.0
 	var d: Db = _db
 	# kişinin kendisi: hız ve yön yumuşakça istenene gider
-	var half: float = 0.20 if going.length() > 0.1 else 0.17
-	var p: Array = _ahead(dt, half)
-	body.global_position += p[0]
-	_vel = p[1]
-	_acc = p[2]
+	if not auto:
+		var p: Array = _ahead(dt, 0.20 if going.length() > 0.1 else 0.17)
+		body.global_position += p[0]
+		_vel = p[1]
+		_acc = p[2]
+		_spot = body.global_position
 	var yy: float = 2.0 * 0.6931 / TURN
 	var e0: float = wrapf(_yaw - facing, -PI, PI)
 	var j: float = _yaw_v + e0 * yy
 	var ee: float = exp(-yy * dt)
 	_yaw = facing + ee * (e0 + j * dt)
 	_yaw_v = ee * (_yaw_v - j * yy * dt)
-	body.global_rotation.y = _yaw
+	if not auto:
+		body.global_rotation.y = _yaw
 	_low_v = _low_v * exp(-9.0 * dt) + ((1.0 if crouch else 0.0) - _low) * 40.0 * dt
 	_low += _low_v * dt
 	# kayıtta ilerle
@@ -161,21 +234,27 @@ func step(dt: float) -> void:
 		_search(false)
 	# model kaydın kendi adımıyla gider, kişiden uzaklaşırsa yavaşça ona yanaşır
 	var g: Vector3 = _vec(d.going, frame)
+	g.x *= size * _big
+	g.y *= size * _big
 	_dir += g.z * dt
 	_pos += Basis(Vector3.UP, _dir) * Vector3(g.x, 0, g.y) * dt
 	var pace: float = Vector2(g.x, g.y).length()
-	var gap: Vector3 = (body.global_position - _pos) * Vector3(1, 0, 1)
-	if _action:
+	var gap: Vector3 = (_spot - _pos) * Vector3(1, 0, 1)
+	if _action and not auto:
 		body.global_position = Vector3(_pos.x, body.global_position.y, _pos.z)
 	else:
-		_pos += (gap * (1.0 - exp(-dt * 3.5))).limit_length(0.22 * pace * dt + 0.004 * dt)
-		gap = (body.global_position - _pos) * Vector3(1, 0, 1)
-		if gap.length() > 0.45:
-			_pos += gap.normalized() * (gap.length() - 0.45)
+		_pos += (gap * (1.0 - exp(-dt * 3.5))).limit_length(0.22 * pace * dt + 0.03 * dt)
+		gap = (_spot - _pos) * Vector3(1, 0, 1)
+		if gap.length() > FAR_OFF:
+			_pos += gap.normalized() * (gap.length() - FAR_OFF)
 	_pos.y = body.global_position.y
 	var turn: float = wrapf(_yaw - _dir, -PI, PI)
-	_dir += clampf(turn * (1.0 - exp(-dt * 4.0)), -dt, dt) * clampf(0.25 * absf(g.z) + 0.5 * pace, 0.02, 1.2)
-	model.global_transform = Transform3D(Basis(Vector3.UP, _dir), _pos)
+	_dir += clampf(turn * (1.0 - exp(-dt * 4.0)), -dt, dt) * clampf(0.25 * absf(g.z) + 0.5 * pace, 0.08, 1.2)
+	var own: Transform3D = Transform3D(Basis(Vector3.UP, _dir).scaled(Vector3.ONE * _big), _pos)
+	if weight < 1.0:
+		var base: Transform3D = body.global_transform * _home
+		own = Transform3D(Basis(Vector3.UP, lerp_angle(base.basis.get_euler().y, _dir, weight)).scaled(Vector3.ONE * _big), base.origin.lerp(_pos, weight))
+	model.global_transform = own
 	# duruş
 	for i in _out.size():
 		_melt(_off[i], MELT, dt)
@@ -186,6 +265,75 @@ func step(dt: float) -> void:
 	var h: Vector3 = _vec(d.hip, frame) + _hip_off[0]
 	_hip_out_v = (h - _hip_out) / dt
 	_hip_out = h
+
+
+## Oyunun yürüttüğü kişiyi izler. false: şimdilik kayıt oynamıyor.
+func _follow(dt: float) -> bool:
+	var clip: String = body.player.current_animation
+	var mine: bool = on and clip in CLIPS
+	if not mine and weight <= 0.0:
+		return false
+	var sk: Skeleton3D = get_skeleton()
+	if not on or not InView.sees(body, InView.reach):
+		rest()
+		return false
+	var at: Vector3 = body.global_position
+	if not _live or at.distance_to(_was_at) > 0.9:
+		if not mine:
+			rest()
+			return false
+		if _b.is_empty():
+			measure(sk)
+		_big = body.global_transform.basis.get_scale().y
+		start(body.global_transform)
+		weight = 1.0 if not _live else weight
+		_live = true
+	# ne yöne, ne hızla gidiyor
+	_drift = _drift.lerp((at - _was_at) * Vector3(1, 0, 1) / dt, 1.0 - exp(-dt * 14.0))
+	_was_at = at
+	var real: float = _drift.length()
+	going = _drift / real * minf(body.speed, real * 1.6) if body.speed > 0.15 and real > 0.08 else Vector3.ZERO
+	var yaw: float = body.global_rotation.y
+	facing = yaw
+	if going.length() > 0.3 and absf(wrapf(atan2(going.x, going.z) - yaw, -PI, PI)) < 1.8:
+		facing = atan2(going.x, going.z)
+	crouch = clip.begins_with("sn/")
+	var y: float = 2.0 * 0.6931 / LAG
+	var to: Vector3 = at + going * _lead()
+	var x: Vector3 = (_spot - to) * Vector3(1, 0, 1)
+	var j: Vector3 = _vel + x * y
+	var e: float = exp(-y * dt)
+	_spot = to + e * (x + j * dt)
+	_vel = e * (_vel - j * y * dt)
+	var stay: bool = mine or _vel.length() > 0.3
+	weight = move_toward(weight, 1.0 if stay else 0.0, dt * 3.5)
+	if weight <= 0.0:
+		rest()
+		return false
+	return true
+
+
+## Kayıt çekilir; model kişinin tam yerine döner.
+func rest() -> void:
+	if _live:
+		model.transform = _home
+	_live = false
+	weight = 0.0
+
+
+func _lead() -> float:
+	return maxf(0.0, 2.0 * LAG / (2.0 * 0.6931) - TRAIL / maxf(going.length(), 0.1))
+
+
+## Modelin t saniye sonra olması gereken yer (dünya).
+func _later(t: float) -> Vector3:
+	if not auto:
+		return _spot + _ahead(t, 0.20 if going.length() > 0.1 else 0.17)[0]
+	var y: float = 2.0 * 0.6931 / LAG
+	var to: Vector3 = body.global_position + going * (_lead() - 2.0 / y)
+	var u: Vector3 = (_spot - to) * Vector3(1, 0, 1)
+	var v: Vector3 = _vel - going
+	return to + going * t + (u + (v + u * y) * t) * exp(-y * t)
 
 
 ## t saniye sonra: [yer farkı, hız, ivme]
@@ -219,7 +367,14 @@ func _jump(to: int) -> void:
 
 
 func _search(must: bool) -> void:
-	_next = SEARCH
+	if Engine.get_process_frames() != _tick:
+		_tick = Engine.get_process_frames()
+		_used = 0
+	if _used >= PER_FRAME and not must:                     # sıra gelecek karede
+		_next = 0.0
+		return
+	_used += 1
+	_next = SEARCH * randf_range(0.9, 1.1)
 	var clock: int = Time.get_ticks_usec()
 	_was_going = going
 	_was_facing = facing
@@ -229,11 +384,9 @@ func _search(must: bool) -> void:
 	var back := Basis(Vector3.UP, -_dir)
 	var yy: float = 2.0 * 0.6931 / TURN
 	var e0: float = wrapf(_yaw - facing, -PI, PI)
-	var gap: Vector3 = (body.global_position - _pos) * Vector3(1, 0, 1)
-	var half: float = 0.20 if going.length() > 0.1 else 0.17
 	for i in 3:
 		var t: float = AHEAD[i]
-		var at: Vector3 = back * (_ahead(t, half)[0] + gap)
+		var at: Vector3 = back * (_later(t) - _pos) / (size * _big)
 		var y: float = facing + exp(-yy * t) * (e0 + (_yaw_v + e0 * yy) * t) - _dir
 		q[i * 2] = at.x
 		q[i * 2 + 1] = at.z
@@ -248,16 +401,29 @@ func _search(must: bool) -> void:
 	if not must and (d.clip_kind[_clip] & mask):
 		best = int(frame)
 		low = _cost(ft, best * 27, q, INF) - STAY
-	for c in d.clip_start.size():
-		if not (d.clip_kind[c] & mask):
+	for b in _box.size() / 3:
+		var kind: int = _box[b * 3 + 2]
+		if not (kind & mask):
 			continue
-		var extra: float = -0.4 if still and d.clip_kind[c] == Db.IDLE else 0.0
-		var k: int = d.clip_start[c]
-		var end: int = k + d.clip_size[c] - 10
-		while k < end:
+		var extra: float = -0.4 if still and kind == Db.IDLE else 0.0
+		var m: int = b * 12
+		var s: float = extra
+		for i in 12:                                        # kutuya en yakın nokta bile uymuyorsa geç
+			var v: float = q[i]
+			var z: float = _low_box[m + i] - v
+			if z > 0.0:
+				s += z * z
+			else:
+				z = v - _top_box[m + i]
+				if z > 0.0:
+					s += z * z
+			if s > low:
+				break
+		if s > low:
+			continue
+		for k in range(_box[b * 3], _box[b * 3 + 1], STRIDE):
 			var n: int = k * 27
-			# önce gidilecek yol: uymayan karelerin kalanına bakılmaz
-			var s: float = extra
+			s = extra
 			for i in 12:
 				var z: float = ft[n + i] - q[i]
 				s += z * z
@@ -268,7 +434,6 @@ func _search(must: bool) -> void:
 				if s < low:
 					low = s
 					best = k
-			k += STRIDE
 	took = Time.get_ticks_usec() - clock
 	if best >= 0 and (must or absi(best - int(frame)) > 6):
 		_jump(best)
@@ -296,8 +461,9 @@ func _pose_cost(ft: PackedFloat32Array, n: int, q: PackedFloat32Array, top: floa
 
 func _process_modification_with_delta(delta: float) -> void:
 	var sk: Skeleton3D = get_skeleton()
-	if sk == null or _out.is_empty():
+	if sk == null or _out.is_empty() or weight <= 0.0:
 		return
+	var w: float = smoothstep(0.0, 1.0, weight)
 	if _b.is_empty():
 		for n in _db.bones:
 			_b.append(sk.find_bone(n))
@@ -305,17 +471,24 @@ func _process_modification_with_delta(delta: float) -> void:
 			_rest.append(sk.find_bone(n))
 		for i in sk.get_bone_count():
 			_id[sk.get_bone_name(i)] = i
+	var busy: Array = ["L", "R"].filter(func(x: String) -> bool: return sk.has_meta("dolu_" + x))      # dolu el hazır harekette kalır
 	for i in _rest:
-		sk.set_bone_pose_rotation(i, Quaternion.IDENTITY)
+		if busy.is_empty() or not sk.get_bone_name(i).right(1) in busy:
+			sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(Quaternion.IDENTITY, w))
 	for i in _b.size():
-		sk.set_bone_pose_rotation(_b[i], _out[i])
-	sk.set_bone_pose_position(_b[0], _hip_out)
+		if not busy.is_empty() and _db.bones[i].right(1) in busy and (i == 6 or i == 7 or i == 8 or i == 9 or i == 13 or i == 14 or i == 15 or i == 16):
+			continue
+		sk.set_bone_pose_rotation(_b[i], _out[i] if w >= 1.0 else sk.get_bone_pose_rotation(_b[i]).slerp(_out[i], w))
+	var hip := Vector3(_hip_out.x * size, (_hip_out.y - ANKLE) * size + _ankle, _hip_out.z * size)
+	sk.set_bone_pose_position(_b[0], sk.get_bone_pose_position(_b[0]).lerp(hip, w))
+	if w < 1.0:
+		return
 	var feet: Dictionary = {}
 	for s: String in ["L", "R"]:
 		feet[s] = sk.get_bone_global_pose(_id["foot_" + s])
 	if _low > 0.01:                                         # çömelme: kalça iner, gövde biraz öne eğilir
 		var r: Transform3D = sk.get_bone_global_pose(_b[0])
-		r.origin += Vector3(0, -CROUCH_DROP, -0.05) * _low
+		r.origin += Vector3(0, -CROUCH_DROP, -0.05) * _low * size
 		r.basis = Basis(Vector3.RIGHT, 0.20 * _low) * r.basis
 		sk.set_bone_global_pose(_b[0], r)
 	var flag: int = _db.flags[int(frame)]
