@@ -53,6 +53,7 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 @export var follow_max_zoom: float = 2.3
 ## Çerçevede dövüşçülerin çevresinde bırakılan pay (px, dünya).
 @export var follow_margin: Vector2 = Vector2(240.0, 130.0)
+@export var side_trim: float = 160.0
 ## Takibin yumuşaklığı (büyük = daha çabuk).
 @export var follow_speed: float = 2.5
 @export var zoom_out_speed: float = 3.0
@@ -316,7 +317,9 @@ func _update_zoom(real_delta: float) -> Vector2:
 	var frac: float = clampf(_zoom_extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
 	var center: Vector2 = base_c.lerp(_focus, zoom_follow * frac)
 	var room: Vector2 = view / _base_zoom - view / z  # Yakınlaşınca açılan pay (arena dışı görünmez).
-	center.x = clampf(center.x, _base_pos.x - room.x, _base_pos.x + room.x)
+	# Arenanın iki yanındaki karanlık duvar şeridi (ArenaBackdrop 160 px) yakın çekimde görünmesin.
+	var trim: float = minf(side_trim, room.x)
+	center.x = clampf(center.x, _base_pos.x - room.x + trim, _base_pos.x + room.x - trim)
 	center.y = clampf(center.y, _base_pos.y - room.y, _base_pos.y + room.y)
 	return center - _base_pos
 
