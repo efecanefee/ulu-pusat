@@ -66,7 +66,7 @@ func _pages() -> void:
 			if parts != all:
 				_bad(false, "sayfalar bozuk: %s ara_%d" % [own, i])
 		for i in order.size() - 1:
-			if RoadTrip.days(order[i], order[i + 1]) < 5 or RoadTrip.road(order[i], order[i + 1]).size() < 2:
+			if RoadTrip.days(order[i], order[i + 1]) < 4 or RoadTrip.road(order[i], order[i + 1]).size() < 2:
 				_bad(false, "yol yok %s>%s" % [order[i], order[i + 1]])
 		RoadTrip.t = order.size() - 1
 		var whole: int = RoadTrip.first_day()
@@ -108,6 +108,8 @@ func _trip(ride: bool) -> void:
 			seen.append(str(map.phase))
 		if map.clock < last:
 			_bad(false, "saat geri gitti")
+		if last > 0.0 and map.clock - last > 0.03 and map.phase == "yol":
+			_bad(false, "saat sıçradı: %.3f" % (map.clock - last))
 		last = map.clock
 		await process_frame
 	_bad(seen == ["inis", "yol", "bekle", "kamp"], "evreler %s, gün %.2f" % [seen, last])

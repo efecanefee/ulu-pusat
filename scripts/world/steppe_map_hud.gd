@@ -62,6 +62,8 @@ func live(dt: float) -> void:
 	for s: Array in RoadTrip.leg()["yer"]:
 		if k >= s[0] - 0.001:
 			name = str(s[1])
+	if map.phase == "inis":
+		name = ""
 	if map.phase in ["kamp", "bekle"]:
 		name = _spot
 	if name != _spot:

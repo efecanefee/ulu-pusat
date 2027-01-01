@@ -288,7 +288,7 @@ func _gear(big: Font, f: Font) -> void:
 	var a: float = _in(GEAR_AT, 0.45)
 	if a <= 0.0:
 		return
-	var box := Rect2(850, 392, 900, 548)
+	var box := Rect2(850, 384, 900, 566)
 	_paint.draw_set_transform(Vector2(40.0 * (1.0 - a), 0))
 	UiStyle.draw_leather(_paint, box.grow(-8), 0.93 * a)
 	_paint.draw_style_box(UiStyle.frame_box("frame_panel", 64.0), box)
@@ -319,9 +319,9 @@ func _gear(big: Font, f: Font) -> void:
 	var pick: String = TribeChoices.get_choice(RoadTrip.from_id)
 	if pick != "":
 		var c: float = _in(TEXT_AT + 0.7, 0.4)
-		_paint.draw_line(Vector2(900, 844), Vector2(1700, 844), Color(GOLD, 0.35 * c), 1.5)
-		_text(f, tr("Seçimin: %s") % tr(str(TribeChoices.BY_TRIBE[RoadTrip.from_id][pick])), Vector2(904, 878), 22, Color(PAPER, 0.8 * c), 5)
-		_text(f, tr(TribeChoices.effect_text(RoadTrip.from_id, pick)), Vector2(904, 910), 24, Color(1.0, 0.88, 0.58, c), 5)
+		_paint.draw_line(Vector2(900, 832), Vector2(1700, 832), Color(GOLD, 0.35 * c), 1.5)
+		_text(f, tr("Seçimin: %s") % tr(str(TribeChoices.BY_TRIBE[RoadTrip.from_id][pick])), Vector2(904, 864), 22, Color(PAPER, 0.8 * c), 5)
+		_text(f, tr(TribeChoices.effect_text(RoadTrip.from_id, pick)), Vector2(904, 896), 24, Color(1.0, 0.88, 0.58, c), 5)
 	_paint.draw_set_transform(Vector2.ZERO)
 
 

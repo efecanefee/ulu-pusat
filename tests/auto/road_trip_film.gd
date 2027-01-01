@@ -57,6 +57,9 @@ func _story(next: String, hold: float) -> void:
 func _setup() -> void:
 	var st: Node = root.get_node("Settings")
 	st.set("graphics", 2)
+	st.set("fullscreen", false)
+	root.mode = Window.MODE_WINDOWED
+	root.size = Vector2i(1920, 1080)
 	Campaign.start_new("gokturk")
 	for i in 40:
 		var r: Dictionary = Campaign.record_win()

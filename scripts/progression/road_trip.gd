@@ -24,7 +24,7 @@ const SEASONS := ["Bahar sonu", "Yaz başı", "Yaz ortası", "Yaz sonu", "Güz",
 ## Bir toy (turnuva) ve ardındaki dinlenme kaç gün sürer: toplam gün sayısına katılır.
 const TOY_DAYS := 5
 ## Haritada dönen her gece ve gündüz kaç güne sayılır: bütün yolculuk bahardan kışa birkaç ay eder.
-const STRETCH := 3
+const STRETCH := 5
 ## Yol, hikâye sayfaları için kaçta kaçında bölünür.
 const HALF := 0.45
 ## Yolun adı geçen yerleri [yolun kaçta kaçında, ad] ve havası [tür, başı, sonu].
@@ -192,7 +192,7 @@ static func days(a: String, b: String) -> int:
 	var long: float = 0.0
 	for i in line.size() - 1:
 		long += line[i].distance_to(line[i + 1])
-	return clampi(roundi(5.0 + (long - 45.0) / 14.0), 5, 12)
+	return clampi(roundi(4.0 + (long - 60.0) / 40.0), 4, 6)
 
 
 ## Bu yola çıkıldığı sabah, ilk obadan beri kaçıncı gün.

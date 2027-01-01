@@ -15,7 +15,7 @@ const Hud := preload("res://scripts/world/steppe_map_hud.gd")
 const DIR := "res://assets/world/harita/"
 const WATER_Y := -0.55
 const CRANE := 4.6                 # yüksekten obaya iniş (sn)
-const DAY_TIME := 4.0              # bir günün ekranda sürdüğü süre (sn)
+const DAY_TIME := 7.0              # bir günün ekranda sürdüğü süre (sn)
 const CAMP_TIME := 4.2
 const DAWN := 1.4
 const ARRIVE := 4.0
@@ -45,6 +45,7 @@ var _heights: Image
 var _curve := Curve3D.new()
 var _long: float = 1.0
 var _from_s: float = 0.0
+var _clock_s: float = 0.0          # saatin işlemeye başladığı yer
 var _half_s: float = 0.0
 var _to_s: float = 0.0
 var _ground: ShaderMaterial
@@ -60,6 +61,7 @@ var _camp_lamps: Array[OmniLight3D] = []
 var _clouds: Array[MeshInstance3D] = []
 var _wind: AudioStreamPlayer
 var _trees: MultiMesh
+var _lantern: OmniLight3D
 var _cam_at: Vector3
 var _cam_to: Vector3
 var _wet: float = 0.0
@@ -70,6 +72,7 @@ var _speed: float = 0.0
 func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
+	RenderingServer.set_default_clear_color(Color.BLACK)     # sahne değişirken gri kare çakmasın
 	if RoadTrip.from_id == "":                  # sahne tek başına açıldı: örnek yol
 		RoadTrip.from_id = "pecenek"
 		RoadTrip.to_id = "uygur"
@@ -137,6 +140,7 @@ func _route() -> void:
 		_curve.add_point(Vector3(p.x, 0, p.y), Vector3(-d.x, 0, -d.y), Vector3(d.x, 0, d.y))
 	_long = _curve.get_baked_length()
 	_from_s = START_AFTER
+	_clock_s = _from_s
 	_to_s = _long - STOP_BEFORE
 	_half_s = lerpf(_from_s, _to_s, RoadTrip.HALF)
 
@@ -179,8 +183,8 @@ func _light() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.3
-	sun.light_angular_distance = 0.5
+	sun.shadow_blur = 1.0
+	sun.shadow_normal_bias = 2.0
 	add_child(sun)
 
 
@@ -491,6 +495,11 @@ func _party() -> void:
 		h.scale = Vector3.ONE * SCALE
 		h.hoof_db = -15.0
 		horses.append(h)
+	_lantern = OmniLight3D.new()                 # gece yolunda Serhan'ın feneri
+	_lantern.light_color = Color(1.0, 0.66, 0.34)
+	_lantern.omni_range = 5.5
+	_lantern.omni_attenuation = 1.3
+	add_child(_lantern)
 	_camp = Node3D.new()
 	add_child(_camp)
 	var at: Vector3 = _camp_place()
@@ -682,10 +691,9 @@ func _enter(p: String) -> void:
 
 ## Yolun s uzaklığında saat kaç (gün).
 func _clock_at(s: float) -> float:
-	var k: float = clampf((s - _from_s) / (_to_s - _from_s), 0.0, 1.0)
-	if k <= RoadTrip.HALF:
-		return lerpf(0.32, _half_clock(), k / RoadTrip.HALF)
-	return lerpf(floorf(_half_clock()) + 1.28, float(total_days) - 1.0 + 0.69, (k - RoadTrip.HALF) / (1.0 - RoadTrip.HALF))
+	if s <= _half_s and RoadTrip.half == 0:
+		return lerpf(0.32, _half_clock(), clampf((s - _clock_s) / (_half_s - _clock_s), 0.0, 1.0))
+	return lerpf(floorf(_half_clock()) + 1.28, float(total_days) - 1.0 + 0.69, clampf((s - _half_s) / (_to_s - _half_s), 0.0, 1.0))
 
 
 ## Kamp akşamı: yolun ortasındaki günün güneş batımı.
@@ -693,10 +701,10 @@ func _half_clock() -> float:
 	return floorf(total_days * RoadTrip.HALF) + 0.80
 
 
-## Gece çabuk geçsin: saat gece üç kat hızlı akar.
+## Gece çabuk geçsin: saat gece biraz daha hızlı akar.
 func _pace(c: float) -> float:
 	var f: float = fposmod(c, 1.0)
-	return 2.6 if f < 0.22 or f > 0.80 else 1.0
+	return 1.5 if f < 0.20 or f > 0.82 else 1.0
 
 
 func day() -> int:
@@ -723,6 +731,7 @@ func _step(dt: float) -> void:
 			_speed = 3.4 * smoothstep(CRANE - 1.2, CRANE, t)
 			along += _speed * dt
 			if t >= CRANE:
+				_clock_s = along
 				_enter("yol")
 		"yol":
 			var end: float = _half_s if RoadTrip.half == 0 else _to_s
@@ -780,6 +789,8 @@ func _place(_dt: float) -> void:
 		h.visible = not camping
 	_road_mat.set_shader_parameter("varilan", along)
 	_dust.position = road_at(along - 1.2) + Vector3.UP * 0.15
+	_lantern.position = road_at(along + 1.3, 0.1) + Vector3.UP * 1.9
+	_lantern.visible = not camping
 	_dust.emitting = _speed > 1.5 and not camping and _wet < 0.3
 
 
@@ -797,10 +808,10 @@ func _hour() -> void:
 	var edge: float = smoothstep(0.0, 0.09, absf(high))
 	var cloudy: float = maxf(_wet, _dry * 0.6)
 	sun.light_color = Color(0.56, 0.68, 1.0) if high < 0.0 else Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.66, 0.38), gold)
-	sun.light_energy = (0.55 if high < 0.0 else lerpf(1.75, 2.6, gold)) * edge * (1.0 - 0.72 * cloudy)
+	sun.light_energy = (0.95 if high < 0.0 else lerpf(1.75, 2.6, gold)) * edge * (1.0 - 0.72 * cloudy)
 	var amb: Color = Color(0.20, 0.27, 0.44).lerp(Color(0.62, 0.70, 0.84), day_k).lerp(Color(0.72, 0.52, 0.50), gold * 0.55)
 	env.ambient_light_color = amb.lerp(Color(0.60, 0.62, 0.66), _wet * 0.5 * day_k).lerp(Color(0.86, 0.66, 0.44), _dry * 0.7 * day_k)
-	env.ambient_light_energy = lerpf(0.34, 0.62, day_k) + 0.18 * cloudy * day_k
+	env.ambient_light_energy = lerpf(0.55, 0.62, day_k) + 0.18 * cloudy * day_k
 	var haze: Color = Color(0.050, 0.075, 0.14).lerp(Color(0.58, 0.68, 0.79), day_k).lerp(Color(0.90, 0.64, 0.46), gold * 0.8)
 	haze = haze.lerp(Color(0.50, 0.54, 0.58) * lerpf(0.25, 1.0, day_k), _wet * 0.8).lerp(Color(0.80, 0.58, 0.36) * lerpf(0.22, 1.0, day_k), _dry * 0.9)
 	env.fog_light_color = haze
@@ -815,6 +826,7 @@ func _hour() -> void:
 	var top: Color = Color(0.012, 0.022, 0.06).lerp(Color(0.22, 0.42, 0.74), day_k).lerp(haze, maxf(cloudy, gold * 0.25)).srgb_to_linear()
 	_dome.set_shader_parameter("ufuk", Vector3(lin.r, lin.g, lin.b))
 	_dome.set_shader_parameter("tepe", Vector3(top.r, top.g, top.b))
+	_lantern.light_energy = 1.5 * (1.0 - day_k)
 	_ground.set_shader_parameter("pus", haze)
 	_ground.set_shader_parameter("saat", clock * 4.0)
 	_ground.set_shader_parameter("bulut", lerpf(0.10, 0.42, day_k) * (1.0 - 0.6 * cloudy))
