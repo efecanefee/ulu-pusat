@@ -14,6 +14,7 @@ const SEARCH := 0.10                  # bu kadar saniyede bir yeniden bakar
 const STRIDE := 2                     # aramada kayıtların her ikinci karesine bakar
 const STAY := 0.35                    # oynayan kaydı bırakmak için yenisi bu kadar daha iyi olmalı
 const MELT := 0.11                    # geçiş farkının yarıya inme süresi
+const MELT_CALM := 0.32               # beklerken duruş değiştirme: ağır ağır
 const TURN := 0.16                    # yönün istenen yöne yarılanma süresi
 const SOLE_TOE := 0.12                # bilekten ayak ucuna
 const CROUCH_DROP := 0.17
@@ -45,6 +46,7 @@ var _spot := Vector3.ZERO             # kişinin yumuşatılmış yeri
 var _was_at := Vector3.ZERO
 var _drift := Vector3.ZERO
 var _live: bool = false
+var _calm: bool = false
 var body: Node3D
 var model: Node3D
 var going := Vector3.ZERO             # istenen hız (dünya, m/sn)
@@ -118,11 +120,9 @@ func start(at: Transform3D) -> void:
 	_yaw = at.basis.get_euler().y
 	_dir = _yaw
 	facing = _yaw
-	for c in d.clip_names.size():
-		if d.clip_kind[c] == Db.IDLE:
-			_clip = c
-			break
-	frame = d.clip_start[_clip] + 4
+	var calm: Array = range(d.clip_names.size()).filter(func(c: int) -> bool: return d.clip_kind[c] == Db.IDLE)
+	_clip = calm.pick_random()                          # herkes başka yerden başlar, aynı anda aynı şeyi yapmaz
+	frame = d.clip_start[_clip] + randi() % (d.clip_size[_clip] - 30)
 	_off.clear()
 	_out.clear()
 	_out_v.clear()
@@ -226,6 +226,9 @@ func step(dt: float) -> void:
 		if frame >= last - 8:
 			_action = false
 			_search(true)
+	elif frame >= last - 1 and quiet and d.clip_kind[_clip] == Db.IDLE:
+		var calm: Array = range(d.clip_names.size()).filter(func(c: int) -> bool: return d.clip_kind[c] == Db.IDLE and c != _clip)
+		_jump(d.clip_start[calm.pick_random()])
 	elif frame >= last - 1:
 		_search(true)
 	elif (going - _was_going).length() > 0.3 or absf(wrapf(facing - _was_facing, -PI, PI)) > 0.5:
@@ -256,12 +259,13 @@ func step(dt: float) -> void:
 		own = Transform3D(Basis(Vector3.UP, lerp_angle(base.basis.get_euler().y, _dir, weight)).scaled(Vector3.ONE * _big), base.origin.lerp(_pos, weight))
 	model.global_transform = own
 	# duruş
+	var soft: float = MELT_CALM if _calm else MELT
 	for i in _out.size():
-		_melt(_off[i], MELT, dt)
+		_melt(_off[i], soft, dt)
 		var q: Quaternion = (_quat(_off[i][0]) * _rot(frame, i)).normalized()
 		_out_v[i] = _axis(q * _out[i].inverse()) / dt
 		_out[i] = q
-	_melt(_hip_off, MELT, dt)
+	_melt(_hip_off, soft, dt)
 	var h: Vector3 = _vec(d.hip, frame) + _hip_off[0]
 	_hip_out_v = (h - _hip_out) / dt
 	_hip_out = h
@@ -354,6 +358,7 @@ func act(clip: String) -> void:
 func _jump(to: int) -> void:
 	var d: Db = _db
 	var c: int = d.clip_of(to)
+	_calm = d.clip_kind[_clip] == Db.IDLE and d.clip_kind[c] == Db.IDLE
 	_clip = c
 	var v0: float = 1.0 / FPS
 	for i in _out.size():
