@@ -10,6 +10,8 @@ const FLIGHT := 46.0               # okun hızı (m/sn)
 const FALL := 3.5
 const ASSIST := 0.055              # nişan bu kadar yakınsa (radyan) ok hedefe gider
 
+const FOE_DRAW := 0.9              # kaçarken yayın gerilme süresi: sallanan atta biraz uzun
+const FOE_RANGE := 15.0            # nişan yardımı bu uzaklığa kadar; daha uzağı oyuncunun elinde
 const FOE_ASSIST := 0.13           # koşan atlıya nişan yardımı (radyan)
 
 var on: bool = false
@@ -21,6 +23,7 @@ var test_hold: bool = false        # sınama için
 var struck: Callable               # hedef vurulunca
 var foes: Callable                 # koşan hedefler: [[atlı, göğsünün yeri, hızı], ...]
 var foe_struck: Callable           # atlı vurulunca: (atlı)
+var chase: bool = false            # fırtınada kaçarken mi
 var foe_hits: int = 0
 var carry: Vector3 = Vector3.ZERO  # Kayra'nın atının hızı: ok onu da taşır
 var _rider: Folk
@@ -65,7 +68,7 @@ func live(delta: float, open: bool, camera: Camera3D) -> void:
 	_wait = maxf(0.0, _wait - delta)
 	var hold: bool = on and _holding() and _wait <= 0.0
 	if hold:
-		pull = minf(1.0, pull + delta / DRAW)
+		pull = minf(1.0, pull + delta / (FOE_DRAW if chase else DRAW))
 	elif pull > 0.0:
 		if on and pull > 0.55 and aim > 0.6:
 			_loose(camera)
@@ -111,7 +114,7 @@ func _loose(camera: Camera3D) -> void:
 		run = carry
 	for e: Array in live_foes:
 		var off: float = way.angle_to(e[1] - eye)
-		if off < best and eye.distance_to(e[1]) < 40.0:
+		if off < best and eye.distance_to(e[1]) < FOE_RANGE:
 			best = off
 			to = e[1]
 			run = e[2]

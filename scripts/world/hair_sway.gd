@@ -2,6 +2,7 @@ extends SkeletonModifier3D
 ## Sarkan parçaların fiziği (konum tabanlı): örgüler, omuza dökülen saç, at kuyruğu. Zincirin noktaları ağırlık ve ataletle sallanır,
 ## boyları değişmez, gövdenin içine girmez. Uzaktakilerde çalışmaz.
 
+const InView := preload("res://scripts/world/in_view.gd")
 const FAR := 16.0
 const STEP := 1.0 / 60.0
 
@@ -54,8 +55,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or not on:
 		return
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam and cam.global_position.distance_to(sk.global_position) > FAR:
+	if not InView.sees(sk, FAR):
 		_awake = false
 		return
 	var world: Transform3D = sk.global_transform

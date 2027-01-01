@@ -6,6 +6,7 @@ extends "res://scripts/world/arm_reach.gd"
 ##  - konuşurken her seferinde başka el hareketi yapılır, söz vurgusunda el ve baş birlikte iner.
 ## Kemiklerin duruş eksenleri dünya eksenleridir: x sol, y yukarı, z ileri.
 
+const InView := preload("res://scripts/world/in_view.gd")
 const FAR := 24.0                     # bundan uzakta yalnızca hazır hareket oynar
 const STANDING := ["dur", "konus", "dinle", "nobet", "tasi_dur", "selam", "el_salla"]
 const WALKING := ["yuru", "kos", "tasi"]
@@ -64,8 +65,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or body == null or not on:
 		return
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam and cam.global_position.distance_to(sk.global_position) > FAR:
+	if not InView.sees(sk, minf(FAR, InView.reach)):
 		_awake = false
 		return
 	if _b.is_empty():

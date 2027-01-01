@@ -20,6 +20,7 @@ const GRIPS := {
 	"ince": [66.0, 60.0, 30.0, 0.05, Vector3(0.55, 0.45, -0.70), Vector3(0.25, 0.72, -0.65)],
 }
 const HOLDING := ["bin", "bin_dortnal", "tasi", "tasi_dur", "supur", "otur_is", "uzan"]     # eli dolu hazır hareketler
+const InView := preload("res://scripts/world/in_view.gd")
 const FAR := 26.0                # bundan uzakta parmaklar oynatılmaz
 
 var body: Node3D
@@ -135,8 +136,7 @@ func _shape(mi: MeshInstance3D, key: String, v: float) -> void:
 
 func _process_modification_with_delta(_delta: float) -> void:
 	var sk: Skeleton3D = get_skeleton()
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam and cam.global_position.distance_to(sk.global_position) > FAR:
+	if not InView.sees(sk, FAR):
 		return
 	for s: String in _bones:
 		var g: Array = _grip[s]

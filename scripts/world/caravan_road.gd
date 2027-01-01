@@ -712,6 +712,7 @@ func _old_camp(delta: float) -> void:
 	var fight: bool = SHOOT_BACK and chased and not done and _reveal <= 0.0 and s < FLEE
 	if _once("ok_kacarken", fight and s > STORM + 48.0 and bow.foe_hits == 0):
 		talk.toast("Kaçarken ok atabilirsin: sol fareyi basılı tut, bırak. Yay gerilirken atın taşlardan kendi dolanır.")
+	bow.chase = fight
 	bow.carry = (map.point(s + 1.0, lat, branch) - map.point(s, lat, branch)) * speed
 	bow.live(delta, (near or fight) and not locked and not talk.active, camera)
 	for i in oba.stones.size():
@@ -913,12 +914,20 @@ func _start_chase() -> void:
 		mate.guests[Serhan.RAIDER] = b
 
 
+## Yeni atlı bu kadar geride belirir: kamera öne bakarken yakında, arkaya nişan alınırken uzakta.
+func _out_of_sight() -> float:
+	return 17.0 if bow.aim <= 0.0 else 32.0
+
+
 ## Salın karşılığı: iki saldırı arasında Sadık'la Peçenekler gelir, iki atlıyı üstlerine alır.
 func _raft_help(delta: float) -> void:
 	if raft == null:
 		return
 	if raft.ready_to_come() and s > RAFT_AT and s < FLEE - 90.0 and shot == null and mate.duel == null \
-			and not raiders.any(func(r: Raider) -> bool: return r.my_turn or r.warn >= 0.0 or r.gone > 0.0):
+			and not raiders.any(func(r: Raider) -> bool: return r.my_turn or r.warn >= 0.0):
+		for r: Raider in raiders.slice(0, 2):          # Kayra okla düşürdüyse yerine yenisi yetişir: dövüşecek atlı olsun
+			if r.gone > 0.0:
+				r.join(s - _out_of_sight())
 		raft.come(s, raiders.slice(0, 2))
 	if raft.helping():
 		_pause = maxf(_pause, 0.8)
@@ -1007,7 +1016,7 @@ func _chase(delta: float) -> void:
 			busy = true
 	for r in raiders:
 		if r.gone > 0.0:
-			r.leave(delta, s, s < FLEE)
+			r.leave(delta, s, _out_of_sight() if s < FLEE else 0.0)
 			r.position = map.point(r.s, r.lat)
 			r.rotation.y = PI - atan(RoadMap.slope_x(r.s)) - signf(r.lat) * 0.25
 			continue
@@ -1145,7 +1154,7 @@ func _turned(x: float) -> float:
 
 ## Yay gerilirken bakışı bir atlıya döndürür: önce saldırana, yoksa en yakına. Fare her an düzeltebilir.
 func _seek(delta: float, road: float) -> void:
-	var all: Array = _foes()
+	var all: Array = _foes().filter(func(e: Array) -> bool: return horse.position.distance_to(e[1]) < Archery.FOE_RANGE)
 	if all.is_empty():
 		_foe = null
 		return

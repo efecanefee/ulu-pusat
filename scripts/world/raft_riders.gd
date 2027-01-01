@@ -73,6 +73,9 @@ func live(delta: float, p: Vector3, free_side: float, blocks: Array) -> Raider:
 	for i in riders.size():
 		var e: Array = riders[i]
 		var foe: Raider = e[4]
+		if foe and foe.gone > 0.0:                 # Kayra okla düşürdü: dövüşecek kimse kalmadı
+			foe = null
+			e[4] = null
 		var goal := Vector2(p.y + free_side * 2.6, p.x + 0.9)
 		if foe:
 			goal = Vector2(foe.lat + signf(foe.lat - p.y) * -1.3, foe.s)

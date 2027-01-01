@@ -223,7 +223,7 @@ func _play_road(r: Node) -> void:
 			took["d"] = true
 			await _shot("oyun_donus")
 		r.bow.test_hold = r.bow.on and r.bow.pull < 1.0
-		bow = Vector2i(r.bow.shots, r.bow.hits)
+		bow = Vector2i(r.bow.shots, r.bow.hits + r.bow.foe_hits)
 		if r.bow.pull > 0.9 and not took.has("y"):
 			took["y"] = true
 			await _shot("oyun_yay")

@@ -3,6 +3,8 @@ extends RefCounted
 ## Düşük: basit mesafe sisi, yalnızca ay/güneş gölgesi, tende ışık geçirgenliği yok. Orta: hacimli sis, temas gölgesi, suda düzlem yansıması,
 ## yumuşak gölge, tende ışık geçirgenliği. Yüksek: hepsinin daha incesi, bütün fenerlerin gölgesi ve dolaylı ışık.
 
+const InView := preload("res://scripts/world/in_view.gd")
+
 const NAMES := ["Düşük", "Orta", "Yüksek"]
 const DEFAULT := 1
 ## Temas gölgesi (Godot 4.8): ot, çakıl, ayak ve kumaş kıvrımı gibi küçük şeylerin dibine güneş/ay gölgesi düşürür.
@@ -26,6 +28,7 @@ static func apply(level: int, env: Environment, moon: DirectionalLight3D, lamps:
 	env.ssil_enabled = q >= 2
 	env.ssr_enabled = q >= 2
 	env.glow_enabled = true
+	InView.reach = [13.0, 24.0, 24.0][q]
 	ProjectSettings.set_setting(CONTACT_KEY + "shadow_length", CONTACT_LENGTH[q])
 	ProjectSettings.set_setting(CONTACT_KEY + "surface_thickness", CONTACT_THICKNESS[q])
 	ProjectSettings.set_setting(CONTACT_KEY + "enabled", CONTACT[q])      # proje ayarı kapalı durur: 2D ekranlara maliyeti olmasın

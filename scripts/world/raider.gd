@@ -8,6 +8,7 @@ const Horse := preload("res://scripts/world/horse_body.gd")
 const CLOSE_CHASE := true
 const FAST := 10.4                 # yakın kovalamacada en yüksek hız: dörtnal bundan biraz hızlı
 const CATCH_UP := 13.0             # geride kalınca yetişme hızı
+const SPRINT := 15.5               # çok geride kalınca (12 metreden fazla)
 
 const PACE := 8.6                  # rahat kovalama hızı (m/sn); dörtnaldan yavaş, eşkinden hızlı
 const WARN := 0.75                 # vuruştan önceki uyarı süresi
@@ -15,7 +16,7 @@ const WARN := 0.75                 # vuruştan önceki uyarı süresi
 const ARROWS_TO_FALL := 2          # kaçıncı isabette atlı kovalamacadan düşer
 const ARROW_REST := 3.0            # ilk isabette bu kadar saniye geride kalır
 const ARROW_BRAKE := 0.55          # isabet anında hızının bu kadarı kalır
-const AWAY_TIME := 12.0            # düşenin yerine bu kadar saniye sonra yeni atlı yetişir
+const AWAY_TIME := 7.0             # düşenin yerine bu kadar saniye sonra yeni atlı yetişir
 
 const REACH := 1.75                # yana vuruş menzili
 
@@ -99,7 +100,7 @@ func chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
 func _close_chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
 	var slot: Vector2 = Vector2(plat + side * 1.35, 0.7) if my_turn else flank
 	var off: float = ps + slot.y - s                       # artı: yerinin gerisinde
-	var want: float = clampf(pspeed + off * 1.1, 0.0, CATCH_UP if off > 6.0 else FAST)
+	var want: float = clampf(pspeed + off * 1.1, 0.0, SPRINT if off > 12.0 else CATCH_UP if off > 6.0 else FAST)
 	if rest > 0.0:
 		rest -= delta
 		want = minf(want, pspeed * 0.75)
@@ -169,8 +170,8 @@ func arrow() -> bool:
 	return true
 
 
-## Vurulan atlı eyerine yığılır, atı yoldan çıkıp geride kalır. back: yerine yenisi gelebilir mi.
-func leave(delta: float, ps: float, back: bool) -> void:
+## Vurulan atlı eyerine yığılır, atı yoldan çıkıp geride kalır. back: yenisi gelebilir mi, kaç metre geriden (0 = gelmesin).
+func leave(delta: float, ps: float, back: float) -> void:
 	gone = maxf(0.01, gone - delta)
 	rest = 5.0
 	speed = move_toward(speed, 3.5, 5.0 * delta)
@@ -179,14 +180,19 @@ func leave(delta: float, ps: float, back: bool) -> void:
 	body.speed = speed
 	if body.rider:
 		body.rider.lean = lerpf(body.rider.lean, signf(lat) * 0.8, 1.0 - exp(-5.0 * delta))
-	if ps - s > 45.0:
+	if ps - s > 36.0:
 		visible = false
-	if back and gone <= 0.01 and not visible:
-		fresh()
-		visible = true
-		s = ps - 26.0
-		lat = side * 3.0
-		speed = CATCH_UP
+	if back > 0.0 and gone <= 0.01 and not visible:
+		join(ps - back)
+
+
+## Düşenin yerine yeni atlı: at_s'te belirir, dörtnala yetişir.
+func join(at_s: float) -> void:
+	fresh()
+	visible = true
+	s = at_s
+	lat = side * 3.5
+	speed = CATCH_UP
 
 
 func stumble() -> void:
