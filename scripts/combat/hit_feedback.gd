@@ -16,6 +16,10 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 @export var hitstop_min: float = 0.0
 @export var hitstop_max: float = 0.11
 @export_range(0.0, 1.0) var hitstop_time_scale: float = 0.05
+## Temiz isabette ağır çekimden önceki donma (gerçek sn).
+@export var clean_freeze: float = 0.075
+## Blokta donma (gerçek sn).
+@export var block_freeze: float = 0.05
 @export_group("Temiz isabet ağır çekimi")
 ## Senin temiz isabetin: oyun gerçek zamanda bu kadar saniye, bu hızda akar (Efecan 2027-01-01: "vurduğumu anlayayım, ağır çekim olsun").
 @export_range(0.02, 1.0) var clean_slowmo_scale: float = 0.15
@@ -31,7 +35,7 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 ## Ağır çekimin sonunda oyun hızına yumuşak dönüş (gerçek sn).
 @export var slowmo_ease_out: float = 0.3
 @export_group("Sarsıntı")
-@export var shake_max: float = 14.0
+@export var shake_max: float = 7.0
 @export var shake_decay: float = 60.0
 @export_group("Kıvılcım")
 @export var spark_max: int = 40
@@ -58,6 +62,8 @@ var _shake: float = 0.0
 var _hitstop_left: float = 0.0
 var _slow_scale: float = 1.0
 var _slow_ramp: bool = false
+## Donmadan sonra başlayacak ağır çekim [ölçek, süre] (önce donma, sonra ağır çekim).
+var _pending_slow: Array = []
 var _last_clean_ms: int = -100000
 var _quiet_until_ms: int = 0
 var _base_zoom: Vector2 = Vector2.ONE
@@ -100,7 +106,8 @@ func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:
 	_spawn_dust(point, strength)
 	if strength > 0.75:
 		_screen_flash(0.22 * strength)
-	_sfx("hit", -7.0 + 7.0 * strength, randf_range(0.94, 1.06) - 0.1 * strength)
+	_sfx("hit", -7.0 + 7.0 * strength, randf_range(0.88, 1.12) - 0.1 * strength)
+	_sfx("body_fall", -12.0 + 8.0 * strength, randf_range(0.6, 0.75))
 
 
 ## Kılıç kılıca çarptı (savunma): daha kısa duraklama, mavi-beyaz kıvılcım.
@@ -110,7 +117,7 @@ func on_clash(point: Vector2, speed: float) -> void:
 	_shake = maxf(_shake, shake_max * strength)
 	_spawn_sparks(point, strength, Color(0.75, 0.85, 1.0))
 	_spawn_impact(point, strength * 0.7, Color(0.75, 0.85, 1.0))
-	_clash_player = _sfx("clash", -6.0 + 6.0 * strength, randf_range(0.93, 1.07))
+	_clash_player = _sfx("clash", -6.0 + 6.0 * strength, randf_range(0.88, 1.12))
 	_clash_frame = Engine.get_physics_frames()
 
 
@@ -153,7 +160,8 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_spawn_sparks(point, 0.5, Color(0.85, 0.8, 0.6))
 			_sfx("block", -2.0, randf_range(0.8, 0.9))
 		_:
-			_sfx("block", -3.0, randf_range(0.92, 1.08))
+			_start_hitstop(block_freeze)
+			_sfx("block", -3.0, randf_range(0.88, 1.12))
 			_float_text(point, tr("BLOK"), Color(0.75, 0.88, 1.0), 34)
 
 
@@ -201,24 +209,36 @@ func on_clean_hit(point: Vector2, strong: bool, by_player: bool) -> void:
 		var soon: bool = now - _last_clean_ms < int(slowmo_rest * 1000.0)
 		var k: float = 0.5 if soon else 1.0
 		if strong:
-			slowmo(strong_slowmo_scale, strong_slowmo_time * k)
+			_freeze_then_slow(strong_slowmo_scale, strong_slowmo_time * k)
 		else:
-			slowmo(clean_slowmo_scale, clean_slowmo_time * k)
+			_freeze_then_slow(clean_slowmo_scale, clean_slowmo_time * k)
 		_last_clean_ms = now
 		_quiet_until_ms = now + int(clean_slowmo_time * 1000.0)
 	else:
-		slowmo(taken_slowmo_scale, taken_slowmo_time)
+		_freeze_then_slow(taken_slowmo_scale, taken_slowmo_time)
 	_focus = point
 	_shake = maxf(_shake, shake_max * (1.3 if strong else 1.0))
 	_spawn_sparks(point, 1.0, Color(1.0, 0.35, 0.25))
 	_spawn_impact(point, 1.4 if strong else 1.15, Color(1.0, 0.3, 0.2))
 	_spawn_dust(point, 1.0)
 	_screen_flash(0.35 if strong else 0.25)
-	_sfx("hit", 3.0, randf_range(0.7, 0.78))
-	_sfx("knockdown", -2.0 if strong else -6.0, 0.9 if strong else 1.1)
+	_sfx("hit", 3.0, randf_range(0.66, 0.8))
+	# Altta kalın, tok bir gümleme katmanı (vuruş "etli" duyulsun).
+	_sfx("body_fall", 0.0 if strong else -3.0, randf_range(0.55, 0.68))
+	_sfx("knockdown", -2.0 if strong else -6.0, (0.9 if strong else 1.1) * randf_range(0.94, 1.06))
 
 
 ## Kamerayı "amount" kadar yakınlaştırır, "hold" saniye (gerçek zaman) tutar, sonra yavaşça geri açar.
+## Önce kısa donma (vuruşun ağırlığı), ardından ağır çekim (vurduğunu anla). İkisi birbirini bozmaz.
+func _freeze_then_slow(scale: float, duration: float) -> void:
+	_hitstop_left = clean_freeze
+	_slow_scale = hitstop_time_scale
+	_slow_ramp = false
+	Engine.time_scale = hitstop_time_scale * GameSpeed.SCALE
+	_pending_slow = [scale, duration]
+	_kick_zoom(zoom_slowmo, duration + clean_freeze)
+
+
 func _kick_zoom(amount: float, hold: float) -> void:
 	if _zoom_hold <= 0.0 or amount >= _zoom_target:
 		_zoom_target = amount
@@ -233,6 +253,8 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> AudioStreamPlayer:
 
 
 func _start_hitstop(duration: float) -> void:
+	if not _pending_slow.is_empty():
+		return  # Temiz isabet donması sürüyor; ardından ağır çekim gelecek.
 	if _hitstop_left > duration and _slow_ramp:
 		return  # Ağır çekim sürüyor; kısa donma onu bozmasın.
 	_hitstop_left = maxf(_hitstop_left, duration)
@@ -249,6 +271,10 @@ func _process(delta: float) -> void:
 		if _hitstop_left <= 0.0:
 			Engine.time_scale = GameSpeed.SCALE
 			_slow_ramp = false
+			if not _pending_slow.is_empty():
+				var ps: Array = _pending_slow
+				_pending_slow = []
+				slowmo(ps[0], ps[1])
 		elif _slow_ramp and _hitstop_left < slowmo_ease_out:
 			var k: float = _hitstop_left / maxf(slowmo_ease_out, 0.001)
 			Engine.time_scale = lerpf(1.0, _slow_scale, k * k) * GameSpeed.SCALE

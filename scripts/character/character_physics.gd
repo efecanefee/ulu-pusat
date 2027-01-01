@@ -1020,15 +1020,17 @@ func _update_pose(delta: float) -> void:
 			lean = lean_windup_deg * k
 		2:
 			# Tepeden öne: hazırlık → omzun üstü → öne uzanmış kol (ikinci dereceden eğri).
-			var t: float = ph.y
+			var t: float = ph.y * ph.y * (2.2 - 1.2 * ph.y)  # kılıçla aynı ağırlık eğrisi
 			var a: Vector2 = hand_windup.lerp(hand_over, t)
 			var b: Vector2 = hand_over.lerp(hand_strike, t)
 			hand = a.lerp(b, t)
 			lean = lerpf(lean_windup_deg, lean_strike_deg, smoothstep(0.0, 1.0, t))
 			fast = true
 		3:
-			hand = hand_strike.lerp(hand_rest, ph.y)
-			lean = lean_strike_deg * (1.0 - ph.y)
+			# Takip: kol önce vuruş yönünde kalır, sonra yavaşça toparlanır.
+			var r: float = smoothstep(0.5, 1.0, ph.y)
+			hand = hand_strike.lerp(hand_rest, r)
+			lean = lean_strike_deg * (1.0 - r)
 			fast = true
 	if is_guarding():
 		hand = hand_guard

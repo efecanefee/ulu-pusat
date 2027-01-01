@@ -6,6 +6,37 @@ extends SceneTree
 
 var _p: Node2D
 var _e: Node2D
+## Titreme ölçümü: her bölümde kılıç açısının yön değiştirme sayısı (gidip gelme).
+var _seg := "-"
+var _last := {}
+var _flips := {}
+
+
+func _probe() -> void:
+	if _p == null or _e == null:
+		return
+	for f in [_p, _e]:
+		var sw = f.get("sword")
+		if sw == null:
+			continue
+		var r: float = sw.global_rotation
+		var k: int = sw.get_instance_id()
+		if _last.has(k):
+			var d: float = wrapf(r - _last[k][0], -PI, PI)
+			if absf(d) > 0.035 and absf(d) < 1.0 and _last[k][1] != 0.0 and signf(d) != _last[k][1]:
+				_flips[_seg] = int(_flips.get(_seg, 0)) + 1
+				if OS.has_environment("MOVES_DBG"):
+					print("  flip ", _seg, " ", "P" if f == _p else "E", " f", Engine.get_physics_frames(), " d=", snappedf(rad_to_deg(d), 0.1), " st=", sw.get("stance"), " ph=", sw.call("get_swing_phase"), " hold=", sw.get("_blade_hold"))
+			_last[k] = [r, signf(d) if absf(d) > 0.02 else _last[k][1]]
+		else:
+			_last[k] = [r, 0.0]
+
+
+func _mark(n: String) -> void:
+	if _seg != "-":
+		print("[MOVES] titreme ", _seg, " = ", int(_flips.get(_seg, 0)))
+	_seg = n
+	print("[MOVES] ", n)
 
 
 func _initialize() -> void:
@@ -32,6 +63,7 @@ func _aim() -> void:
 
 
 func _run() -> void:
+	physics_frame.connect(_probe)
 	change_scene_to_file("res://scenes/main/match.tscn")
 	for i in 5:
 		await physics_frame
@@ -41,6 +73,10 @@ func _run() -> void:
 		n.queue_free()
 	_p = mm.get("player")
 	_e = mm.get("enemy")
+	for kv in OS.get_environment("MOVES_SET").split(",", false):
+		var pr := kv.split("=")
+		for f in [_p, _e]:
+			f.get("sword").set(pr[0], str_to_var(pr[1]))
 	var ai: Node = mm.get("ai")
 	if ai:
 		ai.set("enabled", false)
@@ -58,7 +94,7 @@ func _run() -> void:
 		n += 1
 	_place(330.0)
 	await _wait(1.2)
-	print("[MOVES] durus")
+	_mark("durus")
 	# Yürüyüş: oyuncu rakibe doğru yürür.
 	for i in 30:
 		_aim()
@@ -66,13 +102,13 @@ func _run() -> void:
 		await physics_frame
 	_p.set("move_input", 0.0)
 	await _wait(0.4)
-	print("[MOVES] temiz vurus 1")
+	_mark("temiz vurus 1")
 	_place(190.0)
 	await _wait(0.5)
 	_aim()
 	_p.set("swing_pressed", true)
 	await _wait(2.2)
-	print("[MOVES] blok")
+	_mark("blok")
 	_place(190.0)
 	await _wait(0.5)
 	for i in 80:
@@ -83,13 +119,13 @@ func _run() -> void:
 		await physics_frame
 	_e.set("guard_held", false)
 	await _wait(1.0)
-	print("[MOVES] darbe yeme")
+	_mark("darbe yeme")
 	_place(190.0)
 	await _wait(0.5)
 	_aim()
 	_e.set("swing_pressed", true)
 	await _wait(2.2)
-	print("[MOVES] savunma")
+	_mark("savunma")
 	_place(190.0)
 	await _wait(0.5)
 	for i in 80:
@@ -100,11 +136,11 @@ func _run() -> void:
 		await physics_frame
 	_p.set("guard_held", false)
 	await _wait(1.0)
-	print("[MOVES] temiz vurus 2")
+	_mark("temiz vurus 2")
 	_place(200.0)
 	await _wait(0.5)
 	_aim()
 	_p.set("swing_pressed", true)
 	await _wait(2.2)
-	print("[MOVES] done")
+	_mark("done")
 	quit()
