@@ -29,7 +29,7 @@ func _walk(from: Vector2, dir: Vector2, seconds: float) -> Vector2:
 	p.yaw = 0.0
 	await _steps(15)
 	p.test_input = dir
-	await _steps(int(seconds * 60.0))
+	await _steps(int(seconds * Engine.physics_ticks_per_second))
 	p.test_input = Vector2.ZERO
 	await _steps(20)
 	return Vector2(p.position.x, -p.position.z)
@@ -45,7 +45,7 @@ func _friends() -> void:
 	v.player.position = Vector3(6.0, 0.1, 2.0)
 	c._rest = 0.05
 	var far: float = 0.0
-	for i in 1500:
+	for i in int(1500 * Engine.physics_ticks_per_second / 60.0):
 		await _steps(1)
 		far = maxf(far, home.distance_to(c.aziz["root"].position))
 	_check(far > 8.0, "Aziz nöbet turuna çıkıyor (%.0f m)" % far)
@@ -76,7 +76,7 @@ func _crowd() -> void:
 	_check(bad == 0, "halkın yolları açık (%d engel)" % bad)
 	v.player.position = Vector3(-2.2, 0.1, 7.6)
 	var heard: bool = false                       # yürüyenler o an uzakta olabilir: geçmelerini bekle
-	for i in 600:
+	for i in int(600 * Engine.physics_ticks_per_second / 60.0):
 		await _steps(1)
 		heard = heard or v.life.people.any(func(m: Node) -> bool: return m.bubble.modulate.a > 0.5)
 		if heard and i >= 150:

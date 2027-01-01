@@ -33,7 +33,7 @@ func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
 		await physics_frame
 		if current_scene != r:
 			break
-		out["time"] += 1.0 / 60.0
+		out["time"] += 1.0 / float(Engine.physics_ticks_per_second)
 		if r.talk.active:
 			if r.talk.asking():
 				out["asked"] = true
@@ -50,7 +50,7 @@ func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
 		was_chased = r.chased
 		if r.aziz.back(r.s):
 			out["light"] = true
-		out["storm"] = out.get("storm", 0.0) + (1.0 / 60.0 if r.chased and r.s < r.FLEE else 0.0)
+		out["storm"] = out.get("storm", 0.0) + (1.0 / float(Engine.physics_ticks_per_second) if r.chased and r.s < r.FLEE else 0.0)
 		if r.raft and r.raft.beside(r.s):
 			out["raft"] = true
 		out["held"] = maxi(out["held"], r.raiders.filter(func(x: Node) -> bool: return x.rest > 6.0).size())
@@ -91,7 +91,7 @@ func _camp() -> void:
 		await physics_frame
 		if current_scene != c:
 			break
-		t += 1.0 / 60.0
+		t += 1.0 / float(Engine.physics_ticks_per_second)
 		shown = shown or c.talk.speaker() == "Ses"
 		count = c.asked.size()
 		if c.talk.asking():
@@ -110,7 +110,7 @@ func _bow() -> void:
 	r.mate.riding = true
 	r.s = 92.0
 	r.mate.reset(r.s, 0.0)
-	for i in 1500:
+	for i in int(1500 * Engine.physics_ticks_per_second / 60.0):
 		r.test_input = Vector2(0.01, 0.01 if r.s < 104.0 else -1.0)
 		await physics_frame
 		if r._said.has("yazit0"):
@@ -160,7 +160,7 @@ func _shoot(help: bool) -> void:
 		var danger: bool = r.shot != null or r.raiders.any(func(x: Node) -> bool: return x.my_turn or x.warn >= 0.0)
 		if danger and calm > 0.0 and r.s > r.SECOND:
 			attacks += 1
-		calm = 0.0 if danger or r.s < r.SECOND or r.raft != null and r.raft.helping() else calm + 1.0 / 60.0
+		calm = 0.0 if danger or r.s < r.SECOND or r.raft != null and r.raft.helping() else calm + 1.0 / float(Engine.physics_ticks_per_second)
 		longest = maxf(longest, calm)
 		if r.speed < 2.0 and r.chased and not shaken:
 			trips += 1
