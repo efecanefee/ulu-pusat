@@ -33,7 +33,7 @@ func _run() -> void:
 	p.set("jump_pressed", true)
 	for i in _frames(2.5):
 		await physics_frame
-		if i == 2:
+		if i == _frames(0.04):
 			p.set("jump_pressed", false)
 		top = minf(top, p.global_position.y)
 	print("[TICK] ticks=", Engine.physics_ticks_per_second, " jump=", int(y0 - top))
@@ -48,13 +48,28 @@ func _run() -> void:
 	p.set("swing_pressed", true)
 	var t0 := Time.get_ticks_usec()
 	var steps := 0
-	var hit_steps := -1
-	sw.connect("hit", func(t, sp, pt): if hit_steps < 0: hit_steps = steps)
+	var hits: Array = []
+	var st := [0]
+	sw.connect("hit", func(t, sp, pt): hits.append([snappedf(st[0] / float(Engine.physics_ticks_per_second), 0.01), t.name, int(sp)]))
 	while steps < _frames(2.0):
 		await physics_frame
 		steps += 1
-		if steps == 2:
+		st[0] = steps
+		if steps == _frames(0.04):
 			p.set("swing_pressed", false)
 	var dt: float = 1.0 / Engine.physics_ticks_per_second
-	print("[TICK] hit_at=", snappedf(hit_steps * dt, 0.01), "s push=", int(e.global_position.x - ex0), " hits=", sw.get("hit_count"))
+	# 3) Bilinen itiş: duran rakibe 400 px/sn yatay itiş, 1.5 sn sonra kayma.
+	e.request_teleport(Transform2D(0.0, Vector2(960, p.global_position.y)))
+	p.request_teleport(Transform2D(0.0, Vector2(500, p.global_position.y)))
+	for i in _frames(1.5):
+		await physics_frame
+	var x1: float = e.global_position.x
+	e.apply_central_impulse(Vector2(400, -100) * e.mass)
+	var trace := []
+	for i in _frames(1.5):
+		await physics_frame
+		if i % _frames(0.25) == 0:
+			trace.append([int(e.global_position.x - x1), int(e.linear_velocity.x), e.get("is_grounded"), int(e.global_position.y)])
+	print("[TICK] impulse_slide=", trace, " final=", int(e.global_position.x - x1))
+	print("[TICK] hits=", hits, " push=", int(e.global_position.x - ex0))
 	quit()

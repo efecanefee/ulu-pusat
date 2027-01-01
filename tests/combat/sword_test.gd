@@ -58,7 +58,7 @@ func _run() -> void:
 	_fighter.attack_held = true
 	_fighter.aim_point = _hand() + Vector2(150, 0)
 	var reached_after: float = -1.0
-	for i in 30:
+	for i in int((30) * Engine.physics_ticks_per_second / 60.0):
 		await _step()
 		_fighter.aim_point = _hand() + Vector2(150, 0)
 		if absf(wrapf(_sword.rotation, -PI, PI)) < deg_to_rad(20.0):
@@ -87,7 +87,7 @@ func _run() -> void:
 	await _wait(1.0)
 	_hits.clear()
 	_fighter.attack_held = true
-	for i in 30:
+	for i in int((30) * Engine.physics_ticks_per_second / 60.0):
 		_fighter.aim_point = _hand() + Vector2(150, 60)
 		await _step()
 	_fighter.attack_held = false

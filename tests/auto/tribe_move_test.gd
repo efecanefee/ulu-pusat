@@ -53,7 +53,7 @@ var _foe_swing_contacts := 0
 func _run() -> void:
 	seed(int(OS.get_environment("MOVE_SEED")) if OS.get_environment("MOVE_SEED") != "" else 7)
 	change_scene_to_file("res://scenes/main/match.tscn")
-	for i in 240:
+	for i in int(240 * Engine.physics_ticks_per_second / 60.0):
 		await process_frame
 	var m: Node = current_scene
 	var p: RigidBody2D = m.get("player")
@@ -74,7 +74,7 @@ func _run() -> void:
 		if lay:
 			lay.queue_free()
 		combat.set("rule", "")
-		for i in 30:
+		for i in int(30 * Engine.physics_ticks_per_second / 60.0):
 			await physics_frame
 	print("[MOVE] arena foe tribe=%s" % str(e.get("tribe_id")))
 	combat.connect("hit_landed", func(a, _t, _d, _p, sp): if a == p: _hits += 1; print("    hit speed %.0f" % sp))
@@ -89,7 +89,7 @@ func _run() -> void:
 		var mv: Node = _give(p, tribe)
 		combat.call("restart_match")
 		_place(p, e, float(gaps[tribe]))
-		for i in 40:
+		for i in int(40 * Engine.physics_ticks_per_second / 60.0):
 			await physics_frame
 		var x0: float = p.global_position.x
 		var ex0: float = e.global_position.x
@@ -117,7 +117,7 @@ func _run() -> void:
 		var was_active := false
 		var stunned := false
 		var foe_grounded_quake := false
-		for i in 70:
+		for i in int(70 * Engine.physics_ticks_per_second / 60.0):
 			await physics_frame
 			if i == 8:
 				_grab(p)
@@ -169,7 +169,7 @@ func _run() -> void:
 				if base > 0.0 and absf(float(sw.get("length")) - base * float(sw.get("length")) / float(sw.get("length"))) > 0.01:
 					pass
 		# Bekleme süresi: hemen tekrar kullanılamaz.
-		for i in 240:
+		for i in int(240 * Engine.physics_ticks_per_second / 60.0):
 			if not bool(mv.call("is_active")):
 				break
 			await physics_frame
@@ -178,7 +178,7 @@ func _run() -> void:
 		await physics_frame
 		if bool(mv.call("is_active")):
 			_fail(tribe + " usable again during cooldown")
-		for i in 50:
+		for i in int(50 * Engine.physics_ticks_per_second / 60.0):
 			await physics_frame
 	# Yapay zekâ: iki taraf da bot, rakip hareketini kullanmalı.
 	var emv: Node = _give(e, "kipcak")

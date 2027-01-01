@@ -38,6 +38,8 @@ theme/custom="res://assets/ui/ulu_theme.tres"
 
 [physics]
 
+common/physics_ticks_per_second=120
+
 3d/physics_engine="Jolt Physics"
 
 [rendering]

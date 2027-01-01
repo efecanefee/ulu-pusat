@@ -294,6 +294,9 @@ var _blade_dir: float = 0.0
 var _blade_side: Dictionary = {}
 var _free_rot: float = 0.0
 var _calm: int = 0
+var _apart_time: Dictionary = {}
+## Başka bir bıçağa yaslanırken hedef açı: içine doğru değil, değdiği yerde dur.
+var _hold_angle: float = 0.0
 
 
 func _block_blades(state: PhysicsDirectBodyState2D) -> void:
@@ -324,6 +327,8 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 		var bdir: Vector2 = Vector2.from_angle(other.global_rotation)
 		var b1: Vector2 = b0 + bdir * ol
 		var now_d: float = _seg_dist(o, o + Vector2.from_angle(rot) * length, b0, b1)
+		if now_d > blade_touch * 4.0:
+			_apart_time[other.get_instance_id()] = _clock
 		if now_d < blade_touch:
 			# İç içe: kılıcı son serbest açısına doğru, tam değdiği açıya geri koy (konumsal düzeltme).
 			var free_r: float = _free_rot
@@ -346,6 +351,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 					state.angular_velocity = -state.angular_velocity * blade_bounce if fast else 0.0
 				_blade_dir = signf(dr)
 				_blade_hold = _ft(6)
+				_hold_angle = rot
 				touched = true
 				continue
 			# Kabza da karşı bıçağın içinde kaldıysa (savaşçılar iç içe): dışarı döndür.
@@ -359,9 +365,15 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 				state.angular_velocity = out_w
 				_blade_dir = -signf(out_w)
 				_blade_hold = _ft(3)
+				_hold_angle = rot + out_w * step * 3.0
 			touched = true
 			continue
 		_blade_side[other.get_instance_id()] = signf(bdir.cross(o + Vector2.from_angle(rot) * length - b0))
+		# Hâlâ yaslanıyorsa bekleme sürsün (süre dolup yay yeniden içeri çekmesin).
+		if _blade_hold > 0 and now_d < blade_touch * 3.0:
+			_blade_hold = maxi(_blade_hold, _ft(4))
+			touched = true
+			continue
 		# Yavaşça dayanıyorsa (boşta iki kılıç yaslanmış): değmeden hemen önce yumuşakça dur,
 		# yay kuvvetini o yöne kapat. Her adım çarpıp geri itilme (titreme) olmaz.
 		if blade_rest_stop and now_d < blade_touch * 3.0 and absf(w) * length < blade_bounce_speed:
@@ -370,6 +382,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 				state.angular_velocity = owner_body.angular_velocity if owner_body is RigidBody2D else 0.0
 				_blade_dir = signf(w)
 				_blade_hold = _ft(8)
+				_hold_angle = rot
 				w = state.angular_velocity
 				touched = true
 				continue
@@ -388,6 +401,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 		state.angular_velocity = -w * blade_bounce if absf(w) * length > blade_bounce_speed else 0.0
 		_blade_dir = signf(w)
 		_blade_hold = _ft(6)
+		_hold_angle = rot
 		w = state.angular_velocity
 		# Çarpışma olayını ana akışta bildir (kıvılcım, ses, blok, savuşturma).
 		touched = true
@@ -427,6 +441,9 @@ func _blade_contact(other: Node2D, speed: float) -> void:
 		return
 	var id: int = other.get_instance_id()
 	if _clock - float(_last_hit_time.get(id, -10.0)) < hit_cooldown or speed < min_hit_speed:
+		return
+	# Bıçaklar uzun süredir birbirine yaslanıyorsa yeni çarpışma sayılmaz (kıvılcım/ses tekrar tekrar çıkmasın).
+	if _clock - float(_apart_time.get(id, _clock)) > 0.3:
 		return
 	_last_hit_time[id] = _clock
 	hit_count += 1
@@ -626,6 +643,12 @@ func _physics_process(delta: float) -> void:
 			d = guard_damping
 			max_a = guard_max_accel
 
+	# Yaslanmışken hedef, karşı bıçağın içi değil, değdiği açıdır (iki yay birbirini itip titretmez).
+	# Hedef bıçaktan uzaklaşıyorsa (ör. savuruş başladı) serbest bırakılır.
+	if _blade_hold > 0 and not (is_swinging() and _swing_striking):
+		var away: float = wrapf(target - _hold_angle, -PI, PI)
+		if signf(away) == _blade_dir or _blade_dir == 0.0:
+			target = _hold_angle
 	var err: float = wrapf(target - rotation, -PI, PI)
 	# Sönüm, karakterin dönüşüne göre ölçülür: karakter takla atarken kılıç onunla birlikte döner.
 	var rel_w: float = angular_velocity - owner_body.angular_velocity

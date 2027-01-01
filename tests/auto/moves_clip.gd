@@ -45,7 +45,7 @@ func _initialize() -> void:
 
 
 func _wait(sec: float) -> void:
-	var n: int = int(sec * 60.0)
+	var n: int = int(sec * Engine.physics_ticks_per_second)
 	for i in n:
 		await physics_frame
 
@@ -70,6 +70,10 @@ func _run() -> void:
 	for i in 5:
 		await physics_frame
 	var mm: Node = current_scene
+	var cs: Node = mm.get_node("CombatSystem")
+	cs.connect("guard_event", func(k, a, d, pt): print("[MOVES] olay ", _seg, " ", k))
+	cs.connect("clash", func(pt, sp): print("[MOVES] olay ", _seg, " clash ", int(sp)))
+	cs.connect("clean_hit", func(a, t, pt, st): print("[MOVES] olay ", _seg, " temiz"))
 	# Aynı koşul için arena engelleri (balbal, platform) kaldırılır.
 	for n in mm.find_children("ArenaLayout", "", true, false):
 		n.queue_free()
@@ -98,7 +102,7 @@ func _run() -> void:
 	await _wait(1.2)
 	_mark("durus")
 	# Yürüyüş: oyuncu rakibe doğru yürür.
-	for i in 30:
+	for i in int(30 * Engine.physics_ticks_per_second / 60.0):
 		_aim()
 		_p.set("move_input", 1.0)
 		await physics_frame
@@ -113,10 +117,10 @@ func _run() -> void:
 	_mark("blok")
 	_place(190.0)
 	await _wait(0.5)
-	for i in 80:
+	for i in int(80 * Engine.physics_ticks_per_second / 60.0):
 		_aim()
 		_e.set("guard_held", true)
-		if i == 12:
+		if i == int(12 * Engine.physics_ticks_per_second / 60.0):
 			_p.set("swing_pressed", true)
 		await physics_frame
 	_e.set("guard_held", false)
@@ -130,16 +134,16 @@ func _run() -> void:
 	_mark("savunma")
 	_place(190.0)
 	await _wait(0.5)
-	for i in 80:
+	for i in int(80 * Engine.physics_ticks_per_second / 60.0):
 		_aim()
 		_p.set("guard_held", true)
-		if i == 12:
+		if i == int(12 * Engine.physics_ticks_per_second / 60.0):
 			_e.set("swing_pressed", true)
 		await physics_frame
 	_p.set("guard_held", false)
 	await _wait(1.0)
 	_mark("temiz vurus 2")
-	_place(200.0)
+	_place(185.0)
 	await _wait(0.5)
 	_aim()
 	_p.set("swing_pressed", true)
