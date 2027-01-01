@@ -97,4 +97,4 @@ const BACK_AZIZ := [[WATCHMAN, "Hepsinin adını bağırmışsın. Çağan'ınki
 # --- Yazılar ---
 const AIM_CAPTIVE := "Kafesteki esire ulaş."
 const AIM_CHIEF := "Reisin çadırına git."
-const KEYS := "C: çömel · Shift: koş (ses çıkarır)"
+const KEYS := "C: çömel · Shift: koş (ses çıkarır) · V: göz hizası"
