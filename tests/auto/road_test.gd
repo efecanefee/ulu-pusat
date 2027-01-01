@@ -135,6 +135,32 @@ func _bow() -> void:
 	_check(r.bow.hits >= 3, "at üstünde ok: %d atış, %d hedef" % [r.bow.shots, r.bow.hits])
 
 
+## Fırtınada kaçarken ok atar; yana basmaz, taşlardan atı kendi dolanır.
+func _shoot() -> void:
+	await _open()
+	r.met = true
+	r.mate.riding = true
+	r.s = r.STORM - 5.0
+	r.mate.reset(r.s, 0.0)
+	var out: int = 0
+	var trips: int = 0
+	var shaken: bool = false
+	while r.s < r.FLEE - 5.0:
+		r.lives = 3
+		r.test_input = Vector2(0.0, 1.0)
+		r.bow.test_hold = r.bow.on and r.bow.pull < 1.0
+		out = maxi(out, r.raiders.filter(func(x: Node) -> bool: return x.gone > 0.0).size())
+		await physics_frame
+		await process_frame
+		if r.speed < 2.0 and r.chased and not shaken:
+			trips += 1
+		shaken = r.speed < 2.0
+	r.bow.test_hold = false
+	_check(r.bow.foe_hits >= 4 and out >= 1, "kaçarken ok: %d atış, %d isabet, en çok %d atlı düştü, taşa takılma %d" % [r.bow.shots, r.bow.foe_hits, out, trips])
+	_check(trips <= 2, "yay gerilirken at taşlardan dolanıyor")
+	_check(r.raiders.all(func(x: Node) -> bool: return x.gone <= 0.0 or x.gone < 12.0), "düşenin yerine yenisi yetişiyor")
+
+
 func _run() -> void:
 	root.get_node("Settings").set("fullscreen", false)
 	var old: String = Choices.get_choice("pecenek")
@@ -159,6 +185,7 @@ func _run() -> void:
 	if current_scene and "clues" in current_scene:
 		_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
 	await _bow()
+	await _shoot()
 	Choices.set_choice("pecenek", "a")
 	await _open()
 	r.s = r.STORM - 20.0

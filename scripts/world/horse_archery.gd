@@ -1,6 +1,6 @@
 extends "res://scripts/world/steppe_props.gd"
 ## At üstünde ok atma (küçük deneme): basılı tutunca Kayra yayı gerer ve kamera omzuna yaklaşır, bırakınca ok gider.
-## Yalnızca terk edilmiş obanın hedeflerinde açıktır (old_camp.gd). Hikâyeyi etkilemez, isteğe bağlıdır.
+## Terk edilmiş obanın hedeflerinde (old_camp.gd) ve fırtınada atlılardan kaçarken açıktır.
 
 const Folk := preload("res://scripts/world/folk_body.gd")
 const OldCamp := preload("res://scripts/world/old_camp.gd")
@@ -10,6 +10,8 @@ const FLIGHT := 46.0               # okun hızı (m/sn)
 const FALL := 3.5
 const ASSIST := 0.055              # nişan bu kadar yakınsa (radyan) ok hedefe gider
 
+const FOE_ASSIST := 0.13           # koşan atlıya nişan yardımı (radyan)
+
 var on: bool = false
 var aim: float = 0.0               # 0 = yay inik, 1 = omuz kamerası
 var pull: float = 0.0              # kirişin gerginliği
@@ -17,6 +19,10 @@ var hits: int = 0
 var shots: int = 0
 var test_hold: bool = false        # sınama için
 var struck: Callable               # hedef vurulunca
+var foes: Callable                 # koşan hedefler: [[atlı, göğsünün yeri, hızı], ...]
+var foe_struck: Callable           # atlı vurulunca: (atlı)
+var foe_hits: int = 0
+var carry: Vector3 = Vector3.ZERO  # Kayra'nın atının hızı: ok onu da taşır
 var _rider: Folk
 var _camp: OldCamp
 var _pose := ArcherPose.new()
@@ -98,12 +104,23 @@ func _loose(camera: Camera3D) -> void:
 		if off < best and not _hit.has(m) and eye.distance_to(h) < 48.0:
 			best = off
 			to = h + (eye + way * eye.distance_to(h) - h).limit_length(0.45)
+	var run: Vector3 = Vector3.ZERO
+	var live_foes: Array = foes.call() if foes.is_valid() else []
+	if not live_foes.is_empty():
+		best = FOE_ASSIST
+		run = carry
+	for e: Array in live_foes:
+		var off: float = way.angle_to(e[1] - eye)
+		if off < best and eye.distance_to(e[1]) < 40.0:
+			best = off
+			to = e[1]
+			run = e[2]
 	var n := Node3D.new()
 	add_child(n)
 	_arrow(n, Vector3.ZERO, Vector3.BACK)
 	n.global_position = from
 	var t: float = from.distance_to(to) / FLIGHT
-	var v: Vector3 = (to - from) / t + Vector3.UP * FALL * t * 0.5
+	var v: Vector3 = (to - from) / t + Vector3.UP * FALL * t * 0.5 + run
 	n.look_at(from + v)
 	_flying.append([n, v, 3.0])
 	var sfx: Node = get_node_or_null("/root/Sfx")
@@ -112,6 +129,7 @@ func _loose(camera: Camera3D) -> void:
 
 
 func _fly(delta: float) -> void:
+	var live_foes: Array = foes.call() if foes.is_valid() and not _flying.is_empty() else []
 	for f: Array in _flying.duplicate():
 		var n: Node3D = f[0]
 		var a: Vector3 = n.global_position
@@ -119,6 +137,13 @@ func _fly(delta: float) -> void:
 		var b: Vector3 = a + f[1] * delta
 		f[2] -= delta
 		var stuck: bool = false
+		var took: Node3D = null
+		for e: Array in live_foes:
+			var near: Vector3 = Geometry3D.get_closest_point_to_segment(e[1], a, b)
+			if near.distance_to(e[1]) < 0.85:
+				took = e[0]
+				b = e[1] + (near - e[1]).limit_length(0.18)
+				break
 		for m: Node3D in _camp.marks:
 			var inv: Transform3D = m.global_transform.affine_inverse()
 			var p: Vector3 = inv * a
@@ -134,12 +159,19 @@ func _fly(delta: float) -> void:
 					hits += 1
 					if struck.is_valid():
 						struck.call()
-		if not stuck and b.y <= _camp.map.ground(b.x, -b.z)[0]:
+		if took == null and not stuck and b.y <= _camp.map.ground(b.x, -b.z)[0]:
 			stuck = true
 		n.global_position = b
 		if not b.is_equal_approx(a):
 			n.look_at(b + (b - a))
-		if stuck or f[2] <= 0.0:
+		if took:                                  # ok atlının üstünde kalır, biraz sonra silinir
+			_flying.erase(f)
+			n.reparent(took)
+			n.create_tween().tween_callback(n.queue_free).set_delay(5.0)
+			foe_hits += 1
+			if foe_struck.is_valid():
+				foe_struck.call(took)
+		elif stuck or f[2] <= 0.0:
 			_flying.erase(f)
 			if not stuck:
 				n.queue_free()
@@ -165,7 +197,7 @@ class ArcherPose extends "res://scripts/world/arm_reach.gd":
 			return
 		var d: Vector3 = (sk.global_basis.inverse() * dir).normalized()
 		var yaw: float = atan2(d.x, d.z)
-		var twist: float = clampf(yaw - 0.85, -1.25, 1.0) * lift
+		var twist: float = clampf(yaw - 0.85, -1.7, 1.7) * lift       # arkaya atarken bel iyice döner
 		for n: String in ["spine04", "spine03", "spine02"]:
 			_spin(sk, n, twist / 3.0)
 		_spin(sk, "head", clampf(yaw - twist, -1.2, 1.2) * lift * 0.9)
