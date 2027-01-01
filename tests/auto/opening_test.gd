@@ -51,6 +51,8 @@ func _seen(_id: String, _said: int, _since: int) -> void:
 ## Bir sahneyi oyuncu gibi oynar; ekrana gelen sözleri toplar.
 func _play(i: int) -> void:
 	var c: Node = await _open(i)
+	while c.film:                                         # önce sözsüz film oynar
+		await physics_frame
 	var s: Node = c.scene
 	var id: String = c.ORDER[i]
 	var want: Array = []
@@ -119,6 +121,9 @@ func _skips(o: GDScript) -> void:
 		c.pause.open()
 		await process_frame
 		_check(paused, "duraklatma oyunu durdurur")
+		if c.film:                                         # filmi atlayınca aynı sahnenin oynanan yeri gelir
+			c.skip_scene()
+			_check(c.index == i and not c.film, "film ayrı atlanır")
 		c.skip_scene()
 		await process_frame
 	_check(not paused and c.index == 9, "son sahneye atlanarak gelindi")

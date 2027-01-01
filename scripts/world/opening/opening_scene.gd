@@ -402,6 +402,15 @@ func smoke(at: Vector3, size: float, col: Color, rise: float = 1.4, amount: int 
 	p.process_material = m
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * size
+	if size > 0.4:                                    # kıvrımlı duman; ufak zerreler noktadır
+		q.material = puff_material()
+		m.scale_min = 0.8
+		m.scale_max = 1.5
+		m.angular_velocity_min = -9.0
+		m.angular_velocity_max = 9.0
+		p.draw_pass_1 = q
+		parent.add_child(p)
+		return p
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -412,6 +421,14 @@ func smoke(at: Vector3, size: float, col: Color, rise: float = 1.4, amount: int 
 	p.draw_pass_1 = q
 	parent.add_child(p)
 	return p
+
+
+func puff_material(under: Color = Color.BLACK) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/world/shaders/duman.gdshader")
+	m.set_shader_parameter("doku", load(Kit.TEX % "bulut_kume"))
+	m.set_shader_parameter("alt_isik", under)
+	return m
 
 
 func sound(what: String, db: float) -> void:

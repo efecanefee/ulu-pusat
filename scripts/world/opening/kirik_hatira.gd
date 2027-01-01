@@ -216,14 +216,8 @@ func _wisps(at: Vector3, parent: Node3D) -> void:
 	smoke(at + Vector3(0, 0, -0.25), 1.25, Color(0.016, 0.014, 0.026, 0.42), 0.8, 44, parent)
 	for k: Array in [[1.7, 1.2, 40, 0.90], [2.7, 0.8, 24, 0.75]]:
 		var p: GPUParticles3D = smoke(at + Vector3(0, 0.1, 0.05), k[0], Color(0.012, 0.010, 0.020, k[3]), k[1], k[2], parent)
-		var mat: StandardMaterial3D = (p.draw_pass_1 as QuadMesh).material
-		mat.albedo_texture = load("res://assets/world/tex/duman_kivrim.webp")
-		mat.particles_anim_h_frames = 2
-		mat.particles_anim_v_frames = 2
-		mat.particles_anim_loop = false
+		((p.draw_pass_1 as QuadMesh).material as ShaderMaterial).set_shader_parameter("doku", load("res://assets/world/tex/duman_kivrim.webp"))
 		var pm: ParticleProcessMaterial = p.process_material
-		pm.anim_offset_min = 0.0
-		pm.anim_offset_max = 1.0
 		pm.angular_velocity_min = -14.0
 		pm.angular_velocity_max = 14.0
 		pm.spread = 55.0
