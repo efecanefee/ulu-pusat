@@ -15,6 +15,7 @@ var rod_left: Vector3 = Vector3.ZERO         # avuçtaki nesnenin dünyadaki yö
 var rod_right: Vector3 = Vector3.ZERO
 var wrap: bool = false                       # true: bilek de bükülür, avuç nesneye enlemesine oturur
 var deep: float = 0.025                      # sarılan nesnenin ortasının avuç derisinden yüksekliği
+var seat: float = 0.82                       # nesnenin avuç boyunca oturduğu yer (1 = parmak dipleri)
 var elbow_left := Vector3(0.7, 0.1, -0.7)    # dirseklerin baktığı yön (kişiye göre)
 var elbow_right := Vector3(-0.8, 0.0, -0.5)
 var _time: float = 0.0
@@ -82,7 +83,7 @@ func _clasp(sk: Skeleton3D, s: String, w: int, now: Vector3, goal: Vector3, elbo
 		if far > WRIST:
 			turn = Quaternion().slerp(turn, WRIST / far)
 		hand = Basis(turn) * arm
-		to = goal - hand * _palm(sk, s, 0.82, deep)
+		to = goal - hand * _palm(sk, s, seat, deep)
 	var free: Basis = sk.get_bone_global_pose(w).basis.orthonormalized()
 	_reach(sk, s, now.lerp(to, k), elbow, rod)
 	sk.set_bone_global_pose(w, Transform3D(free.slerp(hand, k), sk.get_bone_global_pose(w).origin))

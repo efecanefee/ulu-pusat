@@ -4,7 +4,7 @@ extends "res://scripts/world/opening/baskin.gd"
 
 const Armor := preload("res://scripts/world/opening/demir_atli.gd")
 const Beast := preload("res://scripts/world/beast.gd")
-const Archer := preload("res://scripts/world/horse_archery.gd").ArcherPose
+const Archer := preload("res://scripts/world/opening/okcu.gd")
 
 const RIDGE := -96.0                         # atlıların belirdiği tepe
 const COATS := [Color(0.16, 0.14, 0.14), Color(0.55, 0.42, 0.36), Color(0.26, 0.20, 0.18), Color(0.80, 0.62, 0.52), Color(0.20, 0.17, 0.17), Color(0.42, 0.33, 0.30), Color(0.62, 0.50, 0.44), Color(0.18, 0.15, 0.15), Color(0.34, 0.26, 0.23)]
@@ -19,7 +19,6 @@ var _haze: Array[GPUParticles3D] = []
 var _umay: Folk
 var _aim: Archer
 var _nock := Node3D.new()                   # kirişteki ok
-var _pull_k: float = 0.0
 var _torch_fire: MeshInstance3D
 var _spot := OmniLight3D.new()              # o çekimin ateş ışığı
 
@@ -81,13 +80,18 @@ func _people() -> void:
 		_crowd.append(person(a[0], a[1], a[2], "", a[3]))
 	_umay = person("umay", Vector3(1.4, 0, -20.0), 180.0, "", "dinle")
 	_aim = Archer.new()
-	_aim.dir = Vector3(-0.15, 0.05, -1.0).normalized()
 	_umay.skeleton().add_child(_aim)
 	var bow: Node3D = _make_bow()
-	_umay.hold(bow, "wrist_L", _aim.grip(_umay.skeleton()))
+	add_child(bow)
+	_aim.placed = func(at: Transform3D, drawn: float) -> void:
+		bow.global_transform = at
+		bow.visible = _umay.visible
+		_pull(Vector3(-drawn, 0, 0))
+		_nock.position.x = -drawn
 	_arrow(_nock, Vector3(0.62, 0, 0), Vector3.LEFT)
 	bow.add_child(_nock)
 	hand(_umay, "L", "yay")
+	hand(_umay, "R", "kanca")
 	_umay.visible = false
 	for i in 9:
 		var b := Beast.new()
@@ -253,6 +257,12 @@ func _shake(s: float, k: float) -> Vector3:
 	return Vector3(sin(s * 31.0) + 0.6 * sin(s * 47.0), sin(s * 37.0 + 1.0) + 0.5 * sin(s * 59.0), 0) * k
 
 
+## Kamera hiçbir çekimde toprağın altına giremez.
+func shot(from: Vector3, to: Vector3, fov: float = 46.0) -> void:
+	from.y = maxf(from.y, _height(from.x, from.z) + 0.28)
+	super(from, to, fov)
+
+
 func _flee(f: Folk, to: Vector3, v: float) -> void:
 	var w: Vector3 = (to - f.position) * Vector3(1, 0, 1)
 	f.speed = v
@@ -326,7 +336,9 @@ func _charge() -> void:
 		_riders[0][3] = Vector3(-0.40, lerpf(1.1, 1.72, smoothstep(0.5, 1.2, s)), 0.10)
 		_riders[0][4] = Vector3(-0.15, 0.8, lerpf(-0.2, 0.75, smoothstep(0.5, 1.4, s)))
 		var h: Vector3 = (_riders[0][0] as Horse).position
-		shot(h + Vector3(1.3, 2.9, -6.6) + _shake(s, 0.016), h + Vector3(-0.6, 1.2, 14.0), 50.0))
+		var eye: Vector3 = h + Vector3(1.3, 0, -6.6)            # kamera yamacı izler, hep toprağın üstünde kalır
+		eye.y = maxf(h.y, _height(eye.x, eye.z)) + 2.7
+		shot(eye + _shake(s, 0.016), Vector3(h.x - 0.6, lerpf(h.y, _height(h.x, h.z + 14.0), 0.6) + 1.7, h.z + 14.0), 50.0))
 	await _mask(2.0, Vector3(0.62, 0.04, 2.6), 10.0)          # 5. demir maske
 
 
@@ -444,25 +456,22 @@ func _smoke_and_bow() -> void:
 		b.visible = false
 	_umay.visible = true                                                     # 10. Umay yayını gerer
 	_umay.position = Vector3(1.4, 0, -20.0)
-	_umay.rotation.y = PI + 0.15
 	var to: Vector3 = Vector3(-0.6, 2.2, -34.0)
-	_umay.look.target = to
-	_aim.dir = (to - _umay.position - Vector3(0, 1.45, 0)).normalized()
-	_aim.lift = 1.0
-	_spot.position = Vector3(-1.2, 1.9, -22.4)
+	_aim.aim = (to - _umay.position - Vector3(0, 1.45, 0)).normalized()
+	_umay.rotation.y = Archer.stance(_aim.aim)
+	_spot.position = Vector3(3.3, 1.9, -22.0)
 	_spot.light_energy = 3.4
 	_spot.omni_range = 7.0
 	if _umay.face:
 		_umay.face.mood("cat", 0.9)
 	await _cut(3.0, func(s: float, k: float) -> void:
-		_pull_k = smoothstep(0.1, 1.5, s) if s < 2.25 else 0.0
-		_aim.pull = _pull_k
-		_pull(Vector3(-BRACE - 0.37 * _pull_k, 0, 0))
-		_nock.position.x = -BRACE - 0.37 * _pull_k
+		_aim.pull = smoothstep(0.1, 1.6, s) if s < 2.25 else 0.0
+		_aim.gone = smoothstep(2.25, 2.40, s)
 		if s >= 2.25 and _nock.visible:
 			_nock.visible = false
+			hand(_umay, "R", "acik")
 			sfx("ok", -2.0)
-		shot(Vector3(0.05 + 0.10 * k, 1.50, -22.0), Vector3(1.34, 1.43, -20.05), 27.0 - 2.0 * k))
+		shot(Vector3(3.05 - 0.10 * k, 1.47, -21.95), Vector3(1.36, 1.44, -20.25), 27.0 - 2.0 * k))
 	_umay.visible = false
 
 
