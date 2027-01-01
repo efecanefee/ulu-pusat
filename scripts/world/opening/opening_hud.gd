@@ -145,8 +145,9 @@ func fits(t: String) -> bool:
 
 
 ## Sözü gösterir; süresi uzunluğuna göredir. "" kapatır.
-func tell(t: String) -> void:
-	_left = 0.0 if t == "" else maxf(2.4, 1.2 + t.length() / LETTERS)
+## least: söz en az bu kadar durur (okunan sesin süresi).
+func tell(t: String, least: float = 0.0) -> void:
+	_left = 0.0 if t == "" else maxf(least, maxf(2.4, 1.2 + t.length() / LETTERS))
 	if t != "":
 		_line.text = ""                       # önce yer, sonra söz: kutu eski ölçüyle büyümesin
 		var tall: float = 120.0 * SpeechBox.scale_now()

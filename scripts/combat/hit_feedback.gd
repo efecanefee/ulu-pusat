@@ -16,8 +16,26 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 @export var hitstop_min: float = 0.0
 @export var hitstop_max: float = 0.11
 @export_range(0.0, 1.0) var hitstop_time_scale: float = 0.05
+## Temiz isabette ağır çekimden önceki donma (gerçek sn).
+@export var clean_freeze: float = 0.075
+## Blokta donma (gerçek sn).
+@export var block_freeze: float = 0.05
+@export_group("Temiz isabet ağır çekimi")
+## Senin temiz isabetin: oyun gerçek zamanda bu kadar saniye, bu hızda akar (Efecan 2027-01-01: "vurduğumu anlayayım, ağır çekim olsun").
+@export_range(0.02, 1.0) var clean_slowmo_scale: float = 0.15
+@export var clean_slowmo_time: float = 0.9
+## Senin güçlü isabetin (2 puan).
+@export_range(0.02, 1.0) var strong_slowmo_scale: float = 0.08
+@export var strong_slowmo_time: float = 1.3
+## Rakip sana temiz vurduğunda (kısa: dövüş sürekli durmasın).
+@export_range(0.02, 1.0) var taken_slowmo_scale: float = 0.35
+@export var taken_slowmo_time: float = 0.35
+## Bir ağır çekimden sonra bu kadar süre (gerçek sn) içinde gelen isabetin ağır çekimi yarıya iner.
+@export var slowmo_rest: float = 2.0
+## Ağır çekimin sonunda oyun hızına yumuşak dönüş (gerçek sn).
+@export var slowmo_ease_out: float = 0.3
 @export_group("Sarsıntı")
-@export var shake_max: float = 14.0
+@export var shake_max: float = 7.0
 @export var shake_decay: float = 60.0
 @export_group("Kıvılcım")
 @export var spark_max: int = 40
@@ -26,21 +44,37 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 ## Her vuruşta kamera bu kadar yakınlaşır (0.06 = %6, vuruş gücüyle ölçeklenir).
 @export var zoom_hit: float = 0.06
 ## Ağır çekimde (güçlü vuruş, düşürme) yakınlaşma.
-@export var zoom_slowmo: float = 0.2
+@export var zoom_slowmo: float = 0.35
 ## Kamera vuruş noktasına ne kadar kayar (0 = hiç, 1 = tam ortalar).
 @export var zoom_follow: float = 0.6
 @export var zoom_in_speed: float = 12.0
+## Takip kamerası: dövüşçüleri çerçeveler, yakınken en fazla bu kadar yaklaşır (1 = arenanın tamamı).
+@export var follow_enabled: bool = true
+@export var follow_max_zoom: float = 2.3
+## Çerçevede dövüşçülerin çevresinde bırakılan pay (px, dünya).
+@export var follow_margin: Vector2 = Vector2(240.0, 130.0)
+@export var side_trim: float = 160.0
+## Takibin yumuşaklığı (büyük = daha çabuk).
+@export var follow_speed: float = 2.5
 @export var zoom_out_speed: float = 3.0
 
 var _camera: Camera2D
 var _shake: float = 0.0
 var _hitstop_left: float = 0.0
+var _slow_scale: float = 1.0
+var _slow_ramp: bool = false
+## Donmadan sonra başlayacak ağır çekim [ölçek, süre] (önce donma, sonra ağır çekim).
+var _pending_slow: Array = []
+var _last_clean_ms: int = -100000
+var _quiet_until_ms: int = 0
 var _base_zoom: Vector2 = Vector2.ONE
 var _base_pos: Vector2 = Vector2.ZERO
 var _focus: Vector2 = Vector2.ZERO
 var _zoom_extra: float = 0.0
 var _zoom_target: float = 0.0
 var _zoom_hold: float = 0.0
+var _follow_z: float = 1.0
+var _follow_c: Vector2 = Vector2.INF
 ## Son kılıç çarpışma sesi (savunma olayı aynı karede gelirse susturulur).
 var _clash_player: AudioStreamPlayer
 var _clash_frame: int = -10
@@ -73,7 +107,8 @@ func on_hit(_target: Node2D, speed: float, point: Vector2) -> void:
 	_spawn_dust(point, strength)
 	if strength > 0.75:
 		_screen_flash(0.22 * strength)
-	_sfx("hit", -7.0 + 7.0 * strength, randf_range(0.94, 1.06) - 0.1 * strength)
+	_sfx("hit", -7.0 + 7.0 * strength, randf_range(0.88, 1.12) - 0.1 * strength)
+	_sfx("body_fall", -12.0 + 8.0 * strength, randf_range(0.6, 0.75))
 
 
 ## Kılıç kılıca çarptı (savunma): daha kısa duraklama, mavi-beyaz kıvılcım.
@@ -83,7 +118,7 @@ func on_clash(point: Vector2, speed: float) -> void:
 	_shake = maxf(_shake, shake_max * strength)
 	_spawn_sparks(point, strength, Color(0.75, 0.85, 1.0))
 	_spawn_impact(point, strength * 0.7, Color(0.75, 0.85, 1.0))
-	_clash_player = _sfx("clash", -6.0 + 6.0 * strength, randf_range(0.93, 1.07))
+	_clash_player = _sfx("clash", -6.0 + 6.0 * strength, randf_range(0.88, 1.12))
 	_clash_frame = Engine.get_physics_frames()
 
 
@@ -91,7 +126,7 @@ func on_clash(point: Vector2, speed: float) -> void:
 func on_guard_event(kind: String, point: Vector2) -> void:
 	# Aynı anda çalan kılıç çarpışma sesinin yerini savunma sesi alır.
 	if _clash_player != null and is_instance_valid(_clash_player) \
-			and Engine.get_physics_frames() - _clash_frame <= 1:
+			and Engine.get_physics_frames() - _clash_frame <= maxi(1, Engine.physics_ticks_per_second / 60):
 		_clash_player.stop()
 	_clash_player = null
 	match kind:
@@ -126,11 +161,15 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 			_spawn_sparks(point, 0.5, Color(0.85, 0.8, 0.6))
 			_sfx("block", -2.0, randf_range(0.8, 0.9))
 		_:
-			_sfx("block", -3.0, randf_range(0.92, 1.08))
+			_start_hitstop(block_freeze)
+			_sfx("block", -3.0, randf_range(0.88, 1.12))
 			_float_text(point, tr("BLOK"), Color(0.75, 0.88, 1.0), 34)
 
 
 func _float_text(point: Vector2, text: String, col: Color, size: int) -> void:
+	# Temiz isabetin ağır çekiminde yalnızca vuruş öne çıksın: başka yüzen yazı çıkmaz.
+	if Time.get_ticks_msec() < _quiet_until_ms:
+		return
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
@@ -153,12 +192,54 @@ func _float_text(point: Vector2, text: String, col: Color, size: int) -> void:
 
 ## Ağır çekim: oyun gerçek zamanda "duration" saniye boyunca "scale" hızında akar.
 func slowmo(scale: float, duration: float) -> void:
+	if _hitstop_left > 0.0 and _slow_ramp and scale > _slow_scale and _hitstop_left >= duration:
+		return  # Daha güçlü bir ağır çekim sürüyor.
 	_hitstop_left = maxf(_hitstop_left, duration)
+	_slow_scale = scale
+	_slow_ramp = true
 	Engine.time_scale = scale * GameSpeed.SCALE
 	_kick_zoom(zoom_slowmo, duration)
 
 
+## Temiz (puanlık) isabet: vuranın kim olduğuna göre belirgin ağır çekim, kırmızı-beyaz patlama, tok ses.
+## Sürtünme ve savunmaya gelen vuruşta gelmez: yalnızca puan yazan vuruşta.
+func on_clean_hit(point: Vector2, strong: bool, by_player: bool) -> void:
+	var now: int = Time.get_ticks_msec()
+	if by_player:
+		# Üst üste binmesin: bir öncekinden hemen sonra gelen isabetin ağır çekimi kısalır.
+		var soon: bool = now - _last_clean_ms < int(slowmo_rest * 1000.0)
+		var k: float = 0.5 if soon else 1.0
+		if strong:
+			_freeze_then_slow(strong_slowmo_scale, strong_slowmo_time * k)
+		else:
+			_freeze_then_slow(clean_slowmo_scale, clean_slowmo_time * k)
+		_last_clean_ms = now
+		_quiet_until_ms = now + int(clean_slowmo_time * 1000.0)
+	else:
+		_freeze_then_slow(taken_slowmo_scale, taken_slowmo_time)
+	_focus = point
+	_shake = maxf(_shake, shake_max * (1.3 if strong else 1.0))
+	_spawn_sparks(point, 1.0, Color(1.0, 0.35, 0.25))
+	_spawn_impact(point, 1.4 if strong else 1.15, Color(1.0, 0.3, 0.2))
+	_spawn_dust(point, 1.0)
+	_screen_flash(0.35 if strong else 0.25)
+	_sfx("hit", 3.0, randf_range(0.66, 0.8))
+	# Altta kalın, tok bir gümleme katmanı (vuruş "etli" duyulsun).
+	_sfx("body_fall", 0.0 if strong else -3.0, randf_range(0.55, 0.68))
+	_sfx("knockdown", -2.0 if strong else -6.0, (0.9 if strong else 1.1) * randf_range(0.94, 1.06))
+
+
 ## Kamerayı "amount" kadar yakınlaştırır, "hold" saniye (gerçek zaman) tutar, sonra yavaşça geri açar.
+## Önce kısa donma (vuruşun ağırlığı), ardından ağır çekim (vurduğunu anla). İkisi birbirini bozmaz.
+func _freeze_then_slow(scale: float, duration: float) -> void:
+	_hitstop_left = clean_freeze
+	_slow_scale = hitstop_time_scale
+	_slow_ramp = false
+	Engine.time_scale = hitstop_time_scale * GameSpeed.SCALE
+	_pending_slow = [scale, duration]
+	_kick_zoom(zoom_slowmo, duration + clean_freeze)
+
+
 func _kick_zoom(amount: float, hold: float) -> void:
 	if _zoom_hold <= 0.0 or amount >= _zoom_target:
 		_zoom_target = amount
@@ -173,7 +254,13 @@ func _sfx(sound: String, volume_db: float, pitch: float) -> AudioStreamPlayer:
 
 
 func _start_hitstop(duration: float) -> void:
+	if not _pending_slow.is_empty():
+		return  # Temiz isabet donması sürüyor; ardından ağır çekim gelecek.
+	if _hitstop_left > duration and _slow_ramp:
+		return  # Ağır çekim sürüyor; kısa donma onu bozmasın.
 	_hitstop_left = maxf(_hitstop_left, duration)
+	_slow_scale = hitstop_time_scale
+	_slow_ramp = false
 	Engine.time_scale = hitstop_time_scale * GameSpeed.SCALE
 
 
@@ -184,6 +271,14 @@ func _process(delta: float) -> void:
 		_hitstop_left -= real_delta
 		if _hitstop_left <= 0.0:
 			Engine.time_scale = GameSpeed.SCALE
+			_slow_ramp = false
+			if not _pending_slow.is_empty():
+				var ps: Array = _pending_slow
+				_pending_slow = []
+				slowmo(ps[0], ps[1])
+		elif _slow_ramp and _hitstop_left < slowmo_ease_out:
+			var k: float = _hitstop_left / maxf(slowmo_ease_out, 0.001)
+			Engine.time_scale = lerpf(1.0, _slow_scale, k * k) * GameSpeed.SCALE
 	if _camera:
 		var shake := Vector2.ZERO
 		if _shake > 0.0:
@@ -203,26 +298,28 @@ func _update_zoom(real_delta: float) -> Vector2:
 	if _zoom_extra < 0.001 and _zoom_target == 0.0:
 		_zoom_extra = 0.0
 	var view: Vector2 = get_viewport().get_visible_rect().size * 0.5
-	# Takip (Efecan 2026-12-29: "iyi takip edemedi"): yakınlaşma iki dövüşçüyü birden kadrajda tutar.
-	# Odak donmuş vuruş noktası değil, dövüşçülerin canlı orta noktasıdır; ikisi uzaksa yakınlaşma kısılır.
+	# Takip kamerası (2027-01-01): iki dövüşçüyü çerçeveler. Yakınken belirgin yaklaşır, uzaklaşınca
+	# yumuşakça açılır. Vuruştaki yakınlaşma bunun üstüne gelir; ağır çekimde vuruş noktasına kayar.
 	var box: Rect2 = _fighters_box()
-	var extra: float = _zoom_extra
-	var focus: Vector2 = _focus
-	# Vuruş anındaki küçük yakınlaşma 1.0'daki gibi vuruş noktasına gider; ağır çekimdeki büyük
-	# yakınlaşmada iki dövüşçü de kadrajda kalır.
-	if _zoom_extra <= zoom_hit * 1.2:
-		box = Rect2()
-	if box.size != Vector2.ZERO:
-		focus = box.get_center().lerp(_focus, 0.25)
-		var fit: Vector2 = (view * 2.0) / (box.size + FRAME_MARGIN * 2.0)
-		var max_extra: float = maxf(minf(fit.x, fit.y) / maxf(_base_zoom.x, 0.001) - 1.0, 0.0)
-		extra = minf(extra, max_extra)
-	var z: Vector2 = _base_zoom * (1.0 + extra)
+	if follow_enabled and box.size != Vector2.ZERO:
+		var fit: Vector2 = (view * 2.0) / (box.size + follow_margin * 2.0)
+		var want: float = clampf(minf(fit.x, fit.y) / maxf(_base_zoom.x, 0.001), 1.0, follow_max_zoom)
+		var k: float = 1.0 - exp(-follow_speed * real_delta)
+		if _follow_c == Vector2.INF:
+			_follow_c = box.get_center()
+			_follow_z = want
+		_follow_z = lerpf(_follow_z, want, k)
+		_follow_c = _follow_c.lerp(box.get_center(), 1.0 - exp(-follow_speed * 2.0 * real_delta))
+	var base_c: Vector2 = _follow_c if (follow_enabled and _follow_c != Vector2.INF) else _base_pos
+	var fz: float = _follow_z if follow_enabled else 1.0
+	var z: Vector2 = _base_zoom * fz * (1.0 + _zoom_extra)
 	_camera.zoom = z
-	var frac: float = clampf(extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
-	var center: Vector2 = _base_pos.lerp(focus, zoom_follow * frac) if box.size == Vector2.ZERO else focus
-	var room: Vector2 = view / _base_zoom - view / z  # Yakınlaşınca açılan pay.
-	center.x = clampf(center.x, _base_pos.x - room.x, _base_pos.x + room.x)
+	var frac: float = clampf(_zoom_extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
+	var center: Vector2 = base_c.lerp(_focus, zoom_follow * frac)
+	var room: Vector2 = view / _base_zoom - view / z  # Yakınlaşınca açılan pay (arena dışı görünmez).
+	# Arenanın iki yanındaki karanlık duvar şeridi (ArenaBackdrop 160 px) yakın çekimde görünmesin.
+	var trim: float = minf(side_trim, room.x)
+	center.x = clampf(center.x, _base_pos.x - room.x + trim, _base_pos.x + room.x - trim)
 	center.y = clampf(center.y, _base_pos.y - room.y, _base_pos.y + room.y)
 	return center - _base_pos
 
@@ -275,7 +372,7 @@ func _spawn_sparks(point: Vector2, strength: float, color: Color = Color(0, 0, 0
 	p.z_index = 30  # Savaşçıların (z 10) önünde.
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.0, true, false, true).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.0, true, false, false).timeout.connect(p.queue_free)
 
 
 ## Vuruşta yükselen toz bulutu (deri/kumaştan kalkan toz).
@@ -302,7 +399,7 @@ func _spawn_dust(point: Vector2, strength: float) -> void:
 	p.z_index = 29
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(1.2, true, false, true).timeout.connect(p.queue_free)
+	get_tree().create_timer(1.2, true, false, false).timeout.connect(p.queue_free)
 
 
 var _flash_rect: ColorRect

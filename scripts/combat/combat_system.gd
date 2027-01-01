@@ -18,6 +18,8 @@ signal point_scored(attacker: Node2D, target: Node2D, points: int, strong: bool)
 signal match_over(winner: Node2D)
 ## Savunma olayı: kind = "block" (saldıran kısa süre saldıramaz), "parry" (saldıran sersemler),
 ## "break" (dolu güçlü vuruş savunmayı kırdı, savunma bekleme süresine girdi).
+## Puan yazan temiz isabet (vuruş noktasıyla): belirgin geri bildirim bunu dinler.
+signal clean_hit(attacker: Node2D, target: Node2D, point: Vector2, strong: bool)
 signal guard_event(kind: String, attacker: Node2D, defender: Node2D, point: Vector2)
 ## Boy töresi fazladan puan verdi (duyuru için).
 signal rule_bonus(fighter: Node2D, text: String)
@@ -48,6 +50,11 @@ enum ScoreMode { CLEAN_HITS, KNOCKDOWNS }
 @export var pair_cooldown: float = 0.3
 ## Savunmayı kırmak için gereken güç (0..1; 1 = tam dolu güçlü vuruş).
 @export_range(0.0, 1.0) var guard_break_charge: float = 0.95
+## Temiz isabet yiyen savaşçının hamlesi kesilir ve bu kadar saldıramaz (oyun sn).
+## Önce vuran kazanır: aynı anda karşılıklı vuruşma olmaz.
+@export var hitstun_time: float = 0.4
+## Temiz isabet yiyen bu kadar süre yeni puan vermez (oyun sn): sendelerken üst üste vurulmaz.
+@export var hit_protect_time: float = 0.75
 
 ## Boy töresi (tribe_rules.gd): "" = töre yok.
 var rule: String = ""
@@ -59,6 +66,7 @@ var winner: Node2D = null
 var _fighters: Array[Node2D] = []
 var _last_pair_hit: Dictionary = {}  # "a_id:b_id" -> zaman
 var _last_point: Dictionary = {}  # saldıran id -> son puan zamanı
+var _last_taken: Dictionary = {}  # vurulan id -> son temiz isabet yediği zaman
 var _last_guard_event: Dictionary = {}  # "a_id:b_id" -> zaman
 var _clock: float = 0.0  # oyun zamanı (sn); hit-stop ve hızlı testlerde de doğru çalışır
 
@@ -69,10 +77,12 @@ func _ready() -> void:
 
 ## Savunma dengesi (yalnız puanlı maçta): denge çubuğu savunmada erir, bitince savunma kırılır.
 ## Tam zamanında savuşturma, saldıranın dengesini bozar. Hepsi buradan ayarlanır.
-const GUARD_DRAIN := 12.0          # savunmada saniyede (100'lük çubuk: ~8 sn kesintisiz savunma)
+# 2027-01-01: savunma kendi kendine erimez, sıradan blok dengeyi yemez ("savunurken de vuruyor").
+# Savunmayı yalnızca dolu güçlü vuruş ve birkaç güçlü blok kırar.
+const GUARD_DRAIN := 0.0           # savunmada saniyede
 const GUARD_REGEN := 30.0          # savunma bırakılınca saniyede
-const GUARD_BLOCK_COST := 14.0     # karşılanan her vuruş
-const GUARD_BLOCK_COST_CHARGED := 30.0
+const GUARD_BLOCK_COST := 0.0      # karşılanan her vuruş
+const GUARD_BLOCK_COST_CHARGED := 0.0
 const PARRY_POISE_DAMAGE := 40.0   # savuşturulan saldırganın dengesinden
 const PARRY_BROKEN_STUN := 1.6     # dengesi biten saldırgan bu kadar sersem kalır
 @export var guard_drain_enabled: bool = true
@@ -166,6 +176,9 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		return
 	if is_match_over():
 		return
+	# Geri sayımda / konuşmada (girdi kilitliyken) vuruş sayılmaz.
+	if attacker.get("input_locked") == true or target.get("input_locked") == true:
+		return
 	if target.has_method("is_down") and target.call("is_down"):
 		return  # Yerdekine vurmak puan getirmez.
 	# Şampiyon gücü: kalkan küresi vuruşu yutar, karşı duruş saldıranı sersemletir.
@@ -211,9 +224,12 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 	var guarded: bool = _is_guarding(target)
 	if guarded:
 		_on_guarded(attacker, target, point, speed)
-	var damage: float = damage_for_speed(speed)
 	if guarded:
-		damage *= guard_damage_factor
+		return  # Savunma vuruşu tamamen durdurur; geri bildirimi "blok" olayı verir.
+	# Sersemken / hamlesi kesilmişken sallanan kılıç vurmaz (önce vuran kazanır).
+	if attacker.has_method("can_attack") and not attacker.call("can_attack"):
+		return
+	var damage: float = damage_for_speed(speed)
 	if damage <= 0.0:
 		return
 	hit_landed.emit(attacker, target, damage, point, speed)
@@ -234,6 +250,8 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		if target.has_meta("ulu_zirh") and not _pierces_armor(attacker, target, speed):
 			guard_event.emit("armor", attacker, target, point)
 			return
+		if _clock - float(_last_taken.get(target.get_instance_id(), -10.0)) < hit_protect_time:
+			return
 		var aid: int = attacker.get_instance_id()
 		var atm: Object = _tm(attacker)
 		if _clock - float(_last_point.get(aid, -10.0)) < point_cooldown and not (atm and atm.call("combo_active")):
@@ -251,6 +269,11 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		if ag:
 			pts += int(ag.call("bonus_points"))
 		pts += _rule_hit_bonus(attacker, target, strong)
+		_last_taken[target.get_instance_id()] = _clock
+		# Temiz isabet rakibin hamlesini keser.
+		if target.has_method("lock_attack"):
+			target.call("lock_attack", hitstun_time)
+		clean_hit.emit(attacker, target, point, strong)
 		_add_points(attacker, target, pts, strong)
 		return
 
@@ -349,11 +372,9 @@ func _is_striking(attacker: Object) -> bool:
 		return true
 	if not (sw as Object).has_method("is_swinging_or_just_struck"):
 		return true
-	if bool((sw as Object).call("is_swinging_or_just_struck", 8)):
-		return true
-	# 1.0'daki gibi: hızla dönen kılıç da vurur. Yalnızca savunmada tutulan kılıç puan almaz
-	# ("sadece sağ tıkla kazanma" açığı kapalı kalır).
-	return not _is_guarding(attacker)
+	# Yalnızca savrulan (ya da az önce vuran) kılıç puan alır: duran ya da savunmada tutulan kılıca
+	# koşan rakip itilir ama puan vermez.
+	return bool((sw as Object).call("is_swinging_or_just_struck", 12))
 
 
 func uses_poise() -> bool:

@@ -65,8 +65,9 @@ const EFFECTS := {
 		"b": ["speed", 1.07, "Yolun kısaldı: biraz daha hızlı koşarsın"]},
 	"uygur": {"a": ["ai_learn", 0.8, "Öfkeni biliyorsun: rakipler seni daha geç okur"],
 		"b": ["charge", 0.88, "Zafer hırsı: güçlü vuruşun daha çabuk dolar"]},
-	"kipcak": {"a": ["my_drain", 0.85, "Balbalın gölgesi: savunman daha geç erir"],
-		"b": ["foe_drain", 1.15, "Maskenin korkusu: rakiplerin savunması daha çabuk erir"]},
+	# 2027-01-01: savunma artık erimiyor; Kıpçak seçimleri başka bir şeye bağlandı.
+	"kipcak": {"a": ["ai_learn", 0.85, "Balbalın gölgesi: rakipler seni daha geç okur"],
+		"b": ["ai_cool", 1.06, "Maskenin korkusu: rakipler biraz daha çekingen saldırır"]},
 	"hun": {"a": ["ai_cool", 1.08, "Dağbars'ın saygısı: rakipler biraz daha temkinli saldırır"],
 		"b": ["strength", 1.08, "Hun atlıları arkanda: güçlü vuruşun biraz daha sert"]},
 	"karluk": {"a": ["parry", 1.25, "Zincirsiz asker: savuşturma anın daha geniş"],

@@ -28,6 +28,34 @@ signal balance_recovered
 @export var sword_scene: PackedScene
 ## Elin gövde merkezine göre konumu (yerel, piksel). Kılıç buraya PinJoint2D ile bağlanır.
 @export var hand_offset: Vector2 = Vector2(0.0, -10.0)
+@export_group("Beden hareketi (2027-01-01)")
+## Kılıcı tutan el bir yol izler: hazırlıkta omzun gerisine kalkar, vuruşta öne uzanır. Kılıç elden sürülür.
+@export var pose_enabled: bool = true
+## El konumları (gövdeye göre, x yüz yönüne doğru).
+@export var hand_rest: Vector2 = Vector2(9.0, -12.0)
+@export var hand_windup: Vector2 = Vector2(-13.0, -31.0)
+@export var hand_over: Vector2 = Vector2(8.0, -36.0)
+@export var hand_strike: Vector2 = Vector2(27.0, -4.0)
+@export var hand_guard: Vector2 = Vector2(2.0, -40.0)
+@export var hand_hurt: Vector2 = Vector2(-4.0, -8.0)
+## Gövdenin eğilmesi (derece, + öne): hazırlıkta geri, vuruşta öne, darbe yiyince geri sarsılır.
+@export var lean_windup_deg: float = -11.0
+@export var lean_strike_deg: float = 20.0
+@export var lean_guard_deg: float = -4.0
+@export var lean_hurt_deg: float = -22.0
+## Düşerken yerçekimi çarpanı (zıplama yüksekliği değişmez, iniş hızlanır: süzülme azalır).
+@export var fall_gravity_mult: float = 1.35
+## Dürtüş (boy hareketi, dar yay): geri çekilen ve öne uzanan el, gövde eğilmesi.
+@export var hand_thrust_back: Vector2 = Vector2(-8.0, -16.0)
+@export var hand_thrust: Vector2 = Vector2(36.0, -14.0)
+@export var lean_thrust_deg: float = 16.0
+## Havadan vuruş: el öne-aşağı iner, gövde üstüne kapanır.
+@export var hand_air_strike: Vector2 = Vector2(24.0, 10.0)
+@export var lean_air_deg: float = 30.0
+## Yerden kalkış: el aşağıda, gövde öne eğik; bu kadar sürede duruşa döner.
+@export var hand_getup: Vector2 = Vector2(14.0, 8.0)
+@export var lean_getup_deg: float = 26.0
+@export var getup_time: float = 0.45
 
 @export_group("Yerde hareket")
 ## Yerdeyken A/D ile verilen yatay ivme (px/s²).
@@ -92,14 +120,14 @@ var _since_guard: float = 99.0
 ## Savunmayı bırakıp hemen yeniden basmak parry vermez: arada en az bu kadar beklenmeli (sn).
 @export var parry_rearm_time: float = 0.35
 ## Normal blokta saldıran bu kadar süre saldıramaz (sn).
-@export var block_lock_time: float = 0.25
+@export var block_lock_time: float = 0.4
 ## Kilit (savunulma, sersemleme) sırasında basılan savuruş bu kadar süre hatırlanır (sn).
 @export var swing_press_buffer: float = 0.3
 var _swing_press_buf: float = 0.0
 ## Parry yiyen saldıran bu kadar süre sersem kalır: saldıramaz, savunamaz (sn).
 @export var parry_stun_time: float = 0.8
 ## Dolu güçlü vuruş savunmayı kırar: savunma bu kadar süre kullanılamaz (sn).
-@export var guard_break_time: float = 1.5
+@export var guard_break_time: float = 0.6
 ## Savunurken yürüme hızı çarpanı.
 @export var guard_move_mult: float = 0.6
 
@@ -236,6 +264,12 @@ var facing: float = 1.0
 ## Karakterin kılıcı (yoksa null) ve el bağlantısı.
 var sword: RigidBody2D
 var sword_joint: PinJoint2D
+var hand_body: Node2D
+var _hand_pos: Vector2 = Vector2.INF
+var _last_thrust: bool = false
+var _last_air: bool = false
+var _getup_t: float = 0.0
+var _pose_lean: float = 0.0
 var hand_anchor: Node2D
 
 # --- Durum (okunur) ---
@@ -314,11 +348,23 @@ func _attach_sword() -> void:
 
 	sword_joint = PinJoint2D.new()
 	sword_joint.name = "SwordJoint"
-	sword_joint.position = hand_offset
 	sword_joint.disable_collision = true
-	add_child(sword_joint)
-	sword_joint.node_a = sword_joint.get_path_to(self)
-	sword_joint.node_b = sword_joint.get_path_to(sword)
+	if pose_enabled:
+		# Kılıç gövdeye eklemle bağlanmaz: kabzası her fizik adımında hareket eden ele çekilir
+		# (sword.gd _integrate_forces). El bir yol izler, kılıç ondan sürülür; dönüşü yine kuvvetle.
+		hand_body = Node2D.new()
+		hand_body.name = "HandPoint"
+		hand_body.top_level = true
+		add_child(hand_body)
+		_hand_pos = hand_offset
+		hand_body.global_position = global_transform * hand_offset
+		sword_joint.free()
+		sword_joint = null
+	else:
+		sword_joint.position = hand_offset
+		add_child(sword_joint)
+		sword_joint.node_a = sword_joint.get_path_to(self)
+		sword_joint.node_b = sword_joint.get_path_to(sword)
 
 
 ## Karakter ışınlanırken kılıç da aynı adımda ele ışınlanır (eklem onu savurmasın).
@@ -327,7 +373,10 @@ func request_teleport(xf: Transform2D, linear: Vector2 = Vector2.ZERO, angular: 
 	if ragdoll:
 		ragdoll.call("snap", xf, linear)
 	if sword:
-		sword.call("request_snap", Transform2D(xf.get_rotation(), xf * hand_offset), linear)
+		var hp: Vector2 = _hand_pos if (hand_body and _hand_pos != Vector2.INF) else hand_offset
+		if hand_body:
+			hand_body.global_position = xf * hp
+		sword.call("request_snap", Transform2D(xf.get_rotation(), xf * hp), linear)
 
 
 func _keep_inside_arena() -> void:
@@ -508,7 +557,7 @@ func get_moment_of_inertia() -> float:
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_keep_inside_arena()
-	var touching_pad: bool = Engine.get_physics_frames() - _contact_frame <= 2
+	var touching_pad: bool = Engine.get_physics_frames() - _contact_frame <= 2 * maxi(1, Engine.physics_ticks_per_second / 60)
 	var was_grounded: bool = is_grounded
 	is_grounded = touching_pad or get_bottom_y() >= surface_y - ground_tolerance
 	if is_grounded and not was_grounded and _dust_fall_speed >= landing_dust_speed:
@@ -543,6 +592,7 @@ func _physics_process(delta: float) -> void:
 			swing_pressed = false
 			move_pressed = false
 			_move_buffer = 0.0
+			_update_pose(delta)  # el (ve kılıç) yığılmış bedenle birlikte gider
 			return
 	elif guard_drain_enabled:
 		if is_guarding():
@@ -576,8 +626,10 @@ func _physics_process(delta: float) -> void:
 			# Yerde, dengedeyken karakter kendini dik tutmaya çalışır (kas gücü gibi).
 			# Alçak kaçışta hedef dik değil, rakipten geriye eğik duruştur.
 			var lean: float = -_dodge_dir * DODGE_LEAN if _dodge_t > 0.0 else 0.0
+			# Beden hareketi: vuruşta öne, hazırlıkta geri eğilir (bel ve omuz vuruşa katılır).
+			var pl: float = _look_face * _pose_lean
 			apply_torque(inertia_now * (-upright_stiffness * 1.6 * (tilt - lean) - upright_damping * angular_velocity) if _dodge_t > 0.0 \
-				else inertia_now * (-upright_stiffness * tilt - upright_damping * angular_velocity))
+				else inertia_now * (-upright_stiffness * 1.5 * (tilt - pl) - upright_damping * angular_velocity))
 	elif _landing_assist_active(tilt):
 		# Yere çok yaklaştı ve ters: kedi gibi dönüp ayaklarının üstüne in (oyuncu dönüşünü geçersiz kılar).
 		apply_torque(inertia_now * (-landing_assist_stiffness * tilt - landing_assist_damping * angular_velocity))
@@ -598,6 +650,11 @@ func _physics_process(delta: float) -> void:
 		if get_meta("gear").call("try_air_jump"):
 			_jump_buffer = 0.0
 	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
+	# Düşerken biraz daha çabuk in (zıplama yüksekliği aynı; havada süzülme azalır).
+	if not is_grounded and linear_velocity.y > 0.0 and fall_gravity_mult > 1.0 and not is_down():
+		var g: float = float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0))
+		apply_central_force(Vector2(0.0, g * gravity_scale * mass * (fall_gravity_mult - 1.0)))
+	_update_pose(delta)
 
 	# Kafa yere değdiyse hemen ayağa çevir.
 	if head_flip_enabled and is_grounded and absf(tilt) > deg_to_rad(head_flip_angle_deg):
@@ -908,6 +965,28 @@ func _update_limb_pose(delta: float) -> void:
 	var lift_b: float = maxf(0.0, -cos(_walk_phase)) * 8.0 * speed_k
 	var g_back := Vector2(-face * (6.0 + 5.0 * idle_k) + sin(_walk_phase) * stride + shift, foot_y - lift_a)
 	var g_front := Vector2(face * (7.0 + 4.0 * idle_k) - sin(_walk_phase) * stride + shift, foot_y - lift_b)
+	# Beden hareketi: vuruşta ön ayak ileri adım atar, arka ayak iter; savunmada duruş genişler.
+	var ph: Vector2 = sword.call("get_swing_phase") if (pose_enabled and sword and sword.has_method("get_swing_phase")) else Vector2.ZERO
+	var step: float = 0.0
+	match int(ph.x):
+		1:
+			step = -3.0 * smoothstep(0.0, 1.0, clampf(ph.y * 2.2, 0.0, 1.0))
+		2:
+			step = lerpf(-3.0, 10.0, smoothstep(0.0, 1.0, ph.y))
+		3:
+			step = 10.0 * (1.0 - ph.y)
+	if pose_enabled and is_guarding():
+		step = -2.0
+		g_back.x -= face * 4.0
+	g_front.x += face * maxf(step, 0.0) + face * minf(step, 0.0) * 0.5
+	g_back.x -= face * maxf(step, 0.0) * 0.45
+	if _getup_t > 0.0:
+		# Kalkarken ayaklar açık basar (dizler kırık, ağırlık öne).
+		var gk: float = _getup_t / maxf(getup_time, 0.001)
+		g_back.x -= face * 7.0 * gk
+		g_front.x += face * 6.0 * gk
+		g_back.y -= 3.0 * gk
+		g_front.y -= 5.0 * gk
 	# Havada: dizler öne toplanır.
 	var a_back := Vector2(face * 2.0, foot_y - 12.0)
 	var a_front := Vector2(face * 9.0, foot_y - 15.0)
@@ -926,6 +1005,14 @@ func _update_limb_pose(delta: float) -> void:
 		-1.0 - FighterArt.BODY_LIFT + sin(_breath_t * 2.3 + 0.8) * 1.2 * idle_k)
 	var a_free := Vector2(face * 13.0, -8.0 - FighterArt.BODY_LIFT)
 	var free: Vector2 = g_free.lerp(a_free, _air_blend)
+	# Boştaki kol vuruşa karşı denge verir: hazırlıkta öne uzanır, vuruşta kalçaya çekilir.
+	match int(ph.x):
+		1:
+			free = free.lerp(Vector2(face * 21.0, -16.0 - FighterArt.BODY_LIFT), smoothstep(0.0, 1.0, clampf(ph.y * 2.2, 0.0, 1.0)))
+		2:
+			free = Vector2(face * 21.0, -16.0 - FighterArt.BODY_LIFT).lerp(Vector2(-face * 9.0, 4.0 - FighterArt.BODY_LIFT), ph.y)
+		3:
+			free = Vector2(-face * 9.0, 4.0 - FighterArt.BODY_LIFT).lerp(free, ph.y)
 	if guard_held:
 		free = _hand_main + Vector2(-face * 4.0, 5.0)
 	_hand_free = _hand_free.lerp(free, clampf(delta * 14.0, 0.0, 1.0))
@@ -936,6 +1023,76 @@ func _update_limb_pose(delta: float) -> void:
 		_foot_back = Vector2(-16.0, foot_y - 2.0 + heave * 0.3)
 		_foot_front = Vector2(17.0, foot_y - 6.0)
 		_hand_free = Vector2(-face * 22.0, 10.0 - FighterArt.BODY_LIFT + heave)
+
+
+## Beden hareketi: kılıç elinin yolu ve gövdenin eğilmesi savuruşun evresinden gelir.
+func _update_pose(delta: float) -> void:
+	if not pose_enabled or hand_body == null or sword == null:
+		return
+	var face: float = _look_face
+	var ph: Vector2 = sword.call("get_swing_phase") if sword.has_method("get_swing_phase") else Vector2.ZERO
+	var hand: Vector2 = hand_rest
+	var lean: float = 0.0
+	var fast: bool = false
+	var hurt: bool = _hurt > 0.0 and attack_lock > 0.0
+	# Savuruşun biçimi: dürtüş (boy hareketinde dar yay), havadan iniş ya da olağan tepeden vuruş.
+	var thrust: bool = false
+	if sword.has_method("is_special_swing") and sword.call("is_special_swing") or int(ph.x) == 3 and _last_thrust:
+		var ob: float = float(sword.get("_ov_before"))
+		var oa: float = float(sword.get("_ov_after"))
+		thrust = ob >= 0.0 and ob + maxf(oa, 0.0) < 70.0 or (int(ph.x) == 3 and _last_thrust)
+	if int(ph.x) == 1 or int(ph.x) == 2:
+		_last_thrust = thrust
+		_last_air = not is_grounded
+	var w_pos: Vector2 = hand_thrust_back if thrust else hand_windup
+	var s_pos: Vector2 = hand_thrust if thrust else (hand_air_strike if _last_air else hand_strike)
+	var s_lean: float = lean_thrust_deg if thrust else (lean_air_deg if _last_air else lean_strike_deg)
+	match int(ph.x):
+		1:
+			var k: float = smoothstep(0.0, 1.0, clampf(ph.y * 2.2, 0.0, 1.0))
+			hand = hand_rest.lerp(w_pos, k)
+			lean = lean_windup_deg * k
+		2:
+			var t: float = ph.y * ph.y * (2.2 - 1.2 * ph.y)  # kılıçla aynı ağırlık eğrisi
+			if thrust:
+				# Dürtüş: kol geriden düz öne uzanır, gövde arkasından gelir.
+				hand = w_pos.lerp(s_pos, t)
+			else:
+				# Tepeden öne: hazırlık → omzun üstü → öne (havadan: aşağı) uzanmış kol.
+				var a: Vector2 = w_pos.lerp(hand_over, t)
+				var b: Vector2 = hand_over.lerp(s_pos, t)
+				hand = a.lerp(b, t)
+			lean = lerpf(lean_windup_deg, s_lean, smoothstep(0.0, 1.0, t))
+			fast = true
+		3:
+			# Takip: kol önce vuruş yönünde kalır, sonra yavaşça toparlanır.
+			var r: float = smoothstep(0.5, 1.0, ph.y)
+			hand = s_pos.lerp(hand_rest, r)
+			lean = s_lean * (1.0 - r)
+			fast = true
+	if is_guarding():
+		hand = hand_guard
+		lean = lean_guard_deg
+	if hurt:
+		hand = hand_hurt
+		lean = lean_hurt_deg
+	if is_down():
+		hand = hand_hurt
+		lean = 0.0
+		_getup_t = getup_time
+	elif _getup_t > 0.0:
+		# Kalkış: önce öne eğilip el aşağıda dengelenir, sonra duruşa döner.
+		_getup_t = maxf(_getup_t - delta, 0.0)
+		var g: float = _getup_t / maxf(getup_time, 0.001)
+		hand = hand.lerp(hand_getup, g)
+		lean = lerpf(lean, lean_getup_deg, g)
+	hand.x *= face
+	hand.y -= FighterArt.BODY_LIFT * 0.0
+	if _hand_pos == Vector2.INF:
+		_hand_pos = hand
+	_hand_pos = hand if fast else _hand_pos.lerp(hand, clampf(delta * 16.0, 0.0, 1.0))
+	hand_body.global_position = global_transform * _hand_pos
+	_pose_lean = move_toward(_pose_lean, deg_to_rad(lean), delta * (9.0 if fast or hurt else 4.0))
 
 
 func _show_body_name() -> bool:

@@ -202,6 +202,8 @@ func _ready() -> void:
 	combat.hit_landed.connect(func(_a: Node2D, t: Node2D, _d: float, p: Vector2, s: float) -> void:
 		feedback.call("on_hit", t, s, p))
 	combat.clash.connect(func(p: Vector2, s: float) -> void: feedback.call("on_clash", p, s))
+	combat.clean_hit.connect(func(a: Node2D, _t: Node2D, p: Vector2, strong: bool) -> void:
+		feedback.call("on_clean_hit", p, strong, a == player))
 	combat.guard_event.connect(func(kind: String, _a: Node2D, _d: Node2D, p: Vector2) -> void:
 		feedback.call("on_guard_event", kind, p))
 	combat.knockdown_scored.connect(_on_knockdown)
@@ -344,8 +346,7 @@ func _on_point(attacker: Node2D, _target: Node2D, points: int, strong: bool) -> 
 	var who: String = str(attacker.get("display_name"))
 	if strong:
 		_announce = tr("GÜÇLÜ VURUŞ! %s +%d") % [who, points]
-		_sfx("knockdown", -4.0, 1.15)
-		feedback.call("slowmo", knockdown_slowmo_scale, knockdown_slowmo_time * 0.6)
+		# Ağır çekim hit_feedback.on_clean_hit'te (vuranın kim olduğuna göre).
 		_pop(score_label, 1.6, Color(1.0, 0.6, 0.2))
 	else:
 		_announce = tr("Temiz vuruş: %s +%d") % [who, points]

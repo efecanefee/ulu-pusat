@@ -15,3 +15,9 @@ NASIL:
   - İngilizce sesler: aynı adlarla assets/audio/voice/en klasörüne.
   - Eski yöntem (sayfa başına tek dosya, assets/voice/<sahne>_<sayfa>) hâlâ çalışır:
     adımın kendi sesi yoksa sayfanın ilk adımında o çalar ve sayfa bitene kadar sürer.
+
+ANLATICI (371 kayıt):
+  - Anlatıcının sesi yapay zekâyla üretildi: Chatterbox (MIT), örnek ses Piper "fahrettin" (CC0), yaşlandırıldı.
+  - İçinde oyuncunun boyu geçen sözler her boy için ayrı okunur: after_tribe_01__hun.ogg, after_tribe_01__uygur.ogg gibi.
+  - Karanlık Son (ending_b) sessizdir; onu ihtiyar Umay anlatır, sesi sonra seçilecek.
+  - Ses eklenir ya da metin değişirse deneme: tests/auto/voice_test.gd (yanlış adlı ve eksik kayıtları yazar).
