@@ -17,6 +17,8 @@ const YURTS := [[HOME, 3.0, true], [Vector3(-11, 0, -3), 3.1, true], [Vector3(11
 const BANNERS := [[Vector3(-5.5, 0, -11), "kumas_mavi"], [Vector3(6.5, 0, -15), "kumas_kirmizi"], [Vector3(-7, 0, -24), "ipek_cimen"], [Vector3(7.5, 0, -26), "kumas_krem"], [Vector3(-3, 0, -40), "ipek_lacivert"], [Vector3(5, 0, 1), "ipek_al"], [Vector3(-6, 0, 3), "ipek_yesil"],
 	[Vector3(3.4, 0, -4.5), "kumas_mavi"], [Vector3(-3.2, 0, -8.5), "ipek_al"], [Vector3(4.6, 0, -21.4), "ipek_yesil"], [Vector3(-4.4, 0, -18.0), "kumas_kirmizi"]]
 
+const Burnt := preload("res://scripts/world/opening/yanik_cadir.gd")
+
 var home: Node3D                            # Kayra'nın çadırının dışı
 var inside: Vector3 = Vector3.INF
 var burnt: bool = false
@@ -35,9 +37,9 @@ func oba(mode: String, blades: int = 30000, south: float = 24.0) -> void:
 			sky(Color(0.20, 0.38, 0.64), Color(0.90, 0.64, 0.46), Color(1.0, 0.70, 0.36), Vector3(0.75, 0.22, -0.55), Color(1.0, 0.74, 0.44), 2.7, Color(0.78, 0.66, 0.62), 0.5)
 			fog(Color(0.95, 0.66, 0.42), 0.0030)
 		"yanik":
-			sky(Color(0.050, 0.010, 0.012), Color(0.24, 0.030, 0.018), Color(0.72, 0.13, 0.04), Vector3(-0.06, 0.17, -0.85), Color(1.0, 0.52, 0.34), 1.1, Color(0.46, 0.32, 0.30), 0.44)
-			fog(Color(0.22, 0.060, 0.035), 0.009)
-			clouds(Vector3(0.05, 0.010, 0.010), Vector3(0.62, 0.085, 0.030), Vector3(0.55, 0.09, 0.03), Vector3(2.6, 0.50, 0.16), Vector3(0.24, 0.07, 0.06))
+			sky(Color(0.050, 0.020, 0.024), Color(0.24, 0.062, 0.038), Color(0.74, 0.20, 0.07), Vector3(-0.06, 0.17, -0.85), Color(1.0, 0.64, 0.44), 1.7, Color(0.56, 0.45, 0.42), 0.66)
+			fog(Color(0.27, 0.105, 0.065), 0.011)
+			clouds(Vector3(0.048, 0.016, 0.016), Vector3(0.50, 0.110, 0.050), Vector3(0.55, 0.09, 0.03), Vector3(2.6, 0.50, 0.16), Vector3(0.24, 0.07, 0.06))
 		"mehtap":
 			sky(Color(0.018, 0.030, 0.065), Color(0.07, 0.11, 0.19), Color(0.13, 0.17, 0.25), Vector3(0.64, 0.085, 0.76), Color(0.60, 0.72, 1.0), 2.2, Color(0.34, 0.42, 0.62), 0.34)
 			fog(Color(0.08, 0.11, 0.17), 0.012)
@@ -97,7 +99,7 @@ func _land(south: float) -> void:
 			var z: float = lerpf(-300.0, south + 60.0, j / float(nz))
 			var trail: float = smoothstep(2.6, 0.7, absf(x - 0.8 * sin(z * 0.13))) if z < 6.0 and z > -34.0 or z > 10.0 else 0.0
 			var k: float = 0.86 + 0.14 * sin(x * 0.19 + 2.0 * sin(z * 0.11)) * sin(z * 0.16)
-			st.set_color(Color(k, k, k * 0.82).lerp(Color(1.05, 0.86, 0.70), trail * 0.7) * (0.45 if burnt and z < 14.0 else 1.0))
+			st.set_color(Color(k, k, k * 0.82).lerp(Color(1.05, 0.86, 0.70), trail * 0.7) * (0.66 if burnt and z < 14.0 else 1.0))
 			st.set_uv(Vector2(x, z) * 0.16)
 			st.add_vertex(Vector3(x, _height(x, z), z))
 	for j in nz:
@@ -107,7 +109,7 @@ func _land(south: float) -> void:
 				st.add_index(q)
 	st.generate_normals()
 	st.generate_tangents()
-	_mesh(st.commit(), _soil(Color(0.92, 1.12, 0.60), 0.35), Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh(st.commit(), _soil(Color(1.55, 1.62, 1.15), 0.8), Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Tekrarı görünmeyen bozkır toprağı.
@@ -115,28 +117,45 @@ func _soil(col: Color, bump: float) -> ShaderMaterial:
 	var from: StandardMaterial3D = Kit.material("toprak")
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/world/shaders/ova_zemin.gdshader")
-	m.set_shader_parameter("doku", from.albedo_texture)
-	m.set_shader_parameter("kabartma", from.normal_texture)
+	m.set_shader_parameter("doku", load(Kit.TEX % "bozkir_yer"))
+	m.set_shader_parameter("kabartma", load(Kit.TEX % "bozkir_yer_n"))
+	m.set_shader_parameter("olcek", 0.42)
 	var c: Color = from.albedo_color * col
 	m.set_shader_parameter("renk", Vector3(c.r, c.g, c.b))
 	m.set_shader_parameter("derin", bump)
 	return m
 
 
+## Çapraz üç kartlık ot öbeği; hangi öbeğin çizileceğini INSTANCE_CUSTOM.x söyler.
+static func _tuft_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 3:
+		var a: float = i * PI / 3.0 + 0.2
+		var side := Vector3(cos(a), 0, sin(a)) * 0.62
+		var lean := Vector3(-sin(a), 0, cos(a)) * (0.10 if i % 2 == 0 else -0.10)
+		for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(q.x, 1.0 - q.y))
+			st.add_vertex(side * (q.x * 2.0 - 1.0) + lean * (q.y - 0.3) + Vector3(0, q.y * 0.62, 0))
+	return st.commit()
+
+
 func _meadow(count: int, south: float, trail: bool = true) -> void:
-	var src: Node3D = Kit.make("yol/ot")
-	var mesh: Mesh = (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
-	src.free()
+	var mesh: Mesh = _tuft_mesh()
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://assets/world/shaders/ani_ot.gdshader")
-	mat.set_shader_parameter("tex", load(Kit.TEX % "ot"))
-	mat.set_shader_parameter("uzak", Vector2(28.0, 56.0))
+	mat.shader = preload("res://assets/world/shaders/ot_obek.gdshader")
+	mat.set_shader_parameter("tint", Vector3.ONE * (0.95 if burnt else 0.88))
+	mat.set_shader_parameter("tex", load(Kit.TEX % "ot_obek"))
+	mat.set_shader_parameter("uzak", Vector2(36.0, 64.0))
 	var spots: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	while spots.size() < count:
-		var p := Vector3(rng.randf_range(-44, 44), 0, rng.randf_range(-62, south))
+		var p := Vector3(rng.randf_range(-44, 44) if spots.size() % 5 < 2 else rng.randf_range(-15, 15), 0, rng.randf_range(-62, south))      # yolun çevresi sık
 		if trail and absf(p.x - 0.8 * sin(p.z * 0.13)) < 1.2 or burnt and p.z < 12.0 and rng.randf() < 0.8:
+			continue
+		if _flat(p, KNIFE + Vector3(0.3, 0, 0.3)) < 1.9 and trail:            # kırık bıçak otun içinde kaybolmasın
 			continue
 		var free: bool = true
 		for y in YURTS if trail else []:
@@ -149,12 +168,19 @@ func _meadow(count: int, south: float, trail: bool = true) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	mm.use_custom_data = true
 	mm.mesh = mesh
 	mm.instance_count = count
 	for i in count:
 		mm.set_instance_transform(i, spots[i])
-		var k: float = rng.randf_range(0.75, 1.15) * (0.4 if burnt and spots[i].origin.z < 14.0 else 1.0)
-		mm.set_instance_color(i, Color(k * 0.9, k, k * 0.7))
+		var k: float = rng.randf_range(0.75, 1.15) * (0.6 if burnt and spots[i].origin.z < 14.0 else 1.0)
+		mm.set_instance_color(i, Color(k, k * rng.randf_range(0.93, 1.03), k * 0.95))
+		var o: Vector3 = spots[i].origin
+		var patch: float = sin(o.x * 0.31 + 1.7 * sin(o.z * 0.17)) + sin(o.z * 0.27 - o.x * 0.11) + rng.randf_range(-0.5, 0.5)      # türler öbek öbek
+		var kind: int = 1 if patch > 1.25 else 2 if patch > 0.75 else 3 if patch < -1.35 else 0
+		if kind == 0:
+			mm.set_instance_transform(i, spots[i].scaled_local(Vector3(1.25, 0.80, 1.25)))
+		mm.set_instance_custom_data(i, Color(kind, rng.randf(), 0, 0))
 	_grass_n = count
 	_grass = MultiMeshInstance3D.new()
 	_grass.multimesh = mm
@@ -208,18 +234,19 @@ func _ruin(at: Vector3, r: float) -> void:
 	var coal: StandardMaterial3D = plain(Color(0.022, 0.018, 0.016), 1.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(at.x * 31.0 + at.z * 7.0)
-	for i in 22:
-		var a: float = i * TAU / 22.0
-		var o := Vector3(sin(a), 0, cos(a))
-		var h: float = rng.randf_range(0.4, 1.7)
-		_rod(self, at + o * r, at + o * r * rng.randf_range(0.85, 1.0) + Vector3.UP * h, 0.035, 0.02, coal)
-		if i % 3 == 0:
-			_rod(self, at + o * r * 0.95 + Vector3.UP * h, at + o * r * rng.randf_range(0.1, 0.4) + Vector3.UP * rng.randf_range(0.1, 2.0), 0.03, 0.02, coal)
+	var bones := Burnt.new()                                  # çökmüş kafes ve uyluk ağaçları
+	bones.skeleton(r, rng.seed % 97, rng.randf_range(0.35, 0.7), 5)
+	for f: MeshInstance3D in bones.flames:                   # küçülmüş son alevler
+		f.scale = Vector3.ONE * 0.5
+		f.position.y *= 0.5
+	bones.position = at
+	bones.rotation.y = atan2(-at.x, -18.0 - at.z)
+	add_child(bones)
 	var ash := CylinderMesh.new()
 	ash.top_radius = r * 0.55
 	ash.bottom_radius = r * 1.02
 	ash.height = 0.22
-	_mesh(ash, plain(Color(0.05, 0.045, 0.045), 1.0), at + Vector3.UP * 0.09)
+	_mesh(ash, plain(Color(0.022, 0.019, 0.019), 1.0), at + Vector3.UP * 0.09)
 	var ember: StandardMaterial3D = plain(Color(0.10, 0.03, 0.02), 1.0)
 	ember.emission_enabled = true
 	ember.emission = Color(1.0, 0.20, 0.04)

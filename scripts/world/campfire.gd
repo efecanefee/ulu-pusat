@@ -12,20 +12,24 @@ var _t: float = randf() * 50.0
 var _sh: ShaderMaterial
 var _haunt: float = 0.0
 var _flames: Array[MeshInstance3D] = []
+var _coals: Array[ShaderMaterial] = []
 
 
 func build(strength: float = 3.2, reach: float = 9.0, sound_db: float = -8.0) -> void:
 	power = strength
-	add_child(Kit.make("yol/kamp_atesi"))
+	var bed: Node3D = Kit.make("yol/kamp_atesi")
+	add_child(bed)
+	_bed(bed)
 	var sh := ShaderMaterial.new()
 	sh.shader = preload("res://assets/world/shaders/alev.gdshader")
+	sh.set_shader_parameter("kareler", load(Kit.TEX % "alev_kare"))
 	_sh = sh
 	for i in 3:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(0.72, 1.05) * [1.0, 0.72, 0.6][i]
+		q.size = Vector2(1.10, 1.22) * [1.0, 0.70, 0.58][i]
 		mi.mesh = q
-		mi.position = [Vector3(0, 0.55, 0), Vector3(0.15, 0.42, 0.10), Vector3(-0.16, 0.38, 0.06)][i]
+		mi.position = [Vector3(0, 0.63, 0), Vector3(0.15, 0.46, 0.10), Vector3(-0.16, 0.39, 0.06)][i]
 		mi.material_override = sh
 		mi.set_instance_shader_parameter("sira", float(i) * 3.7)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -56,6 +60,27 @@ func build(strength: float = 3.2, reach: float = 9.0, sound_db: float = -8.0) ->
 	_sound = a
 
 
+## Taş, odun, kor ve külün her biri ateşe uzaklığına göre islenir, kömürleşir, parlar.
+func _bed(n: Node3D) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var was: BaseMaterial3D = mi.get_active_material(i) as BaseMaterial3D
+			if not was:
+				continue
+			var kind: int = ["kaya", "ahsap", "kor", "kul"].find(mi.mesh.surface_get_material(i).resource_name)
+			if kind < 0:
+				kind = mini(i, 3)
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://assets/world/shaders/ates_yatagi.gdshader")
+			m.set_shader_parameter("doku", was.albedo_texture)
+			m.set_shader_parameter("kabartma", was.normal_texture)
+			m.set_shader_parameter("renk", Vector3(was.albedo_color.r, was.albedo_color.g, was.albedo_color.b))
+			m.set_shader_parameter("olcek", was.uv1_scale.x)
+			m.set_shader_parameter("tur", float(kind))
+			mi.set_surface_override_material(i, m)
+			_coals.append(m)
+
+
 ## Üstüne kum atılınca söner; geriye kor ve duman kalır.
 func douse(time: float = 0.9) -> void:
 	_spark.emitting = false
@@ -66,16 +91,8 @@ func douse(time: float = 0.9) -> void:
 	tw.tween_property(_sound, "volume_db", -60.0, time)
 	for f: MeshInstance3D in _flames:
 		tw.tween_property(f, "scale", Vector3(0.3, 0.02, 0.3), time)
-	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):       # korun parlaklığı yalnız bu ateşte düşer
-		for i in (mi.mesh.get_surface_count() if mi.mesh else 0):
-			var m: BaseMaterial3D = mi.get_active_material(i) as BaseMaterial3D
-			if m and m.emission_enabled:
-				m = m.duplicate()
-				if mi.material_override:
-					mi.material_override = m
-				else:
-					mi.set_surface_override_material(i, m)
-				tw.tween_property(m, "emission_energy_multiplier", 0.35, time)
+	for m: ShaderMaterial in _coals:
+		tw.tween_property(m, "shader_parameter/sicak", 0.14, time)
 	tw.chain().tween_callback(func() -> void:
 		_sound.stop()
 		for f: MeshInstance3D in _flames:
@@ -174,6 +191,8 @@ func haunt(k: float) -> void:
 	_sh.set_shader_parameter("dip", Color(1.0, 0.35, 0.05).lerp(Color(0.05, 0.22, 1.0), k))
 	_sh.set_shader_parameter("oz", Color(1.0, 0.82, 0.42).lerp(Color(0.45, 0.80, 1.0), k))
 	light.light_color = Color(1.0, 0.55, 0.24).lerp(Color(0.30, 0.52, 1.0), k)
+	for m: ShaderMaterial in _coals:
+		m.set_shader_parameter("kor_rengi", Color(1.0, 0.28, 0.05).lerp(Color(0.08, 0.30, 1.0), k))
 
 
 func _process(delta: float) -> void:
