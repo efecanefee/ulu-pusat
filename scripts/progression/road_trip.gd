@@ -24,7 +24,7 @@ const SEASONS := ["Bahar sonu", "Yaz başı", "Yaz ortası", "Yaz sonu", "Güz",
 ## Bir toy (turnuva) kaç gün sürer: toplam gün sayısına katılır.
 const TOY_DAYS := 3
 ## Yol, hikâye sayfaları için kaçta kaçında bölünür.
-const HALF := 0.55
+const HALF := 0.45
 ## Yolun adı geçen yerleri [yolun kaçta kaçında, ad] ve havası [tür, başı, sonu].
 const LEGS := {
 	"pecenek>uygur": {
