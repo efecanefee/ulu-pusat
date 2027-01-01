@@ -46,6 +46,7 @@ void sky() {
 	vec2 q = EYEDIR.xz / (h + 0.13) * vec2(0.95, 2.1);
 	q += 0.9 * vec2(fbm(q * 0.7 + 5.0), fbm(q * 0.7 + 31.0));
 	float d = fbm(q + 3.0);
+	d += (fbm(q * 3.6 + 8.0) - 0.5) * 0.17 + (fbm(q * 10.0 + 2.0) - 0.5) * 0.06;      // bulutun kenarı tel tel dağılır
 	float cl = smoothstep(0.42, 0.60, d) * smoothstep(0.05, 0.22, h);
 	vec3 lit = mix(bulut_koyu, bulut_isik, clamp(pow(m, 3.0) * 0.55 + 2.6 * (0.60 - d) + 0.10, 0.0, 1.0));
 	c = mix(c, lit, cl * 0.85);
@@ -57,7 +58,6 @@ void sky() {
 		c = mix(c, dark, firtina * s * (0.72 + 0.28 * smoothstep(0.02, 0.16, h)));
 	}
 	c += hale * (pow(m, 10.0) * 0.30 + pow(m, 260.0) * 0.8);
-	if (!AT_CUBEMAP_PASS) c += kurs * smoothstep(0.99962, 0.9998, m);
 	float a = atan(EYEDIR.x, -EYEDIR.z);
 	float swell = exp(-pow((a - 0.04) / 0.42, 2.0));                    // en yüksek tepe ortada
 	float far = 0.030 + ridge(a * 5.0, 4.0) * (0.055 + 0.085 * swell);
@@ -69,11 +69,15 @@ void sky() {
 		far = mix(far, 0.030 + r1 * 0.2 * (0.055 + 0.085 * swell) + fine, dogal);
 		near = mix(near, 0.012 + r2 * 0.2 * 0.045 + fine * 0.5, dogal);
 	}
+	float ek = 1.0 - 0.80 * smoothstep(2.60, 3.14, abs(a));             // güneyde sırtlar alçalır: yönün başa sardığı yerde kopma görünmez
+	far *= ek;
+	near *= ek;
 	far = mix(-1.0, far, dag_boy);
 	near = mix(-1.0, near, dag_boy);
 	float y = EYEDIR.y;
 	float soft = 0.0015 + 0.0012 * dogal;
 	float k = smoothstep(far + soft, far - soft, y);
+	if (!AT_CUBEMAP_PASS) c += kurs * smoothstep(0.99962, 0.9998, m) * (1.0 - k) * smoothstep(near - soft, near + soft, y);      // güneş dağın arkasında
 	float side = ridge(a * 5.0 + 0.03, 4.0) - ridge(a * 5.0 - 0.03, 4.0);      // güneşe bakan yamaç
 	float cut = fbm(vec2(a * 46.0 + y * 60.0, y * 70.0));
 	float face = clamp(0.5 - side * 2.2 + (cut - 0.5) * 1.6, 0.0, 1.0);

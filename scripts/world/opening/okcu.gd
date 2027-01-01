@@ -31,7 +31,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var right_of: Vector3 = d.cross(Vector3.UP).normalized()
 	var up: Vector3 = (right_of.cross(d) + right_of * 0.13).normalized()      # yay hafif sağa yatık
 	up = (up - d * up.dot(d)).normalized()
-	var chin: Vector3 = sk.get_bone_global_pose(sk.find_bone("head")).origin + d * 0.065 + right_of * 0.040 + Vector3.UP * 0.005
+	var chin: Vector3 = sk.get_bone_global_pose(sk.find_bone("head")).origin + d * 0.045 + right_of * 0.050 - Vector3.UP * 0.085
 	var should: Vector3 = sk.get_bone_global_pose(sk.find_bone("upperarm01_L")).origin
 	var w: Vector3 = should - chin                                        # kabza: çeneden hedefe giden çizgide, kol boyunda
 	var run: float = w.dot(d)

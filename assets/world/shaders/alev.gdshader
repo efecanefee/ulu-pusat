@@ -39,7 +39,8 @@ void fragment() {
 	float a = smoothstep(0.03, 0.42, t) * yumusak * smoothstep(0.0, 0.11, y);
 	vec3 c = mix(dip * vec3(0.62, 0.34, 0.25), dip, smoothstep(0.10, 0.42, t));
 	c = mix(c, oz, smoothstep(0.42, 0.95, t));
-	c *= mix(0.8, 1.75, smoothstep(0.10, 0.85, t));
+	c = mix(c, c * vec3(1.0, 0.70, 0.42), 0.55 * (1.0 - smoothstep(0.55, 0.95, t)));      // kenarlar kızıl kalır, orta bembeyaz patlamaz
+	c *= mix(0.60, 1.42, smoothstep(0.10, 0.90, t));
 	ALBEDO = c * a;
 	ALPHA = a * 0.42;
 }

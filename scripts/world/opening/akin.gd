@@ -6,6 +6,10 @@ const Armor := preload("res://scripts/world/opening/demir_atli.gd")
 const Beast := preload("res://scripts/world/beast.gd")
 const Archer := preload("res://scripts/world/opening/okcu.gd")
 
+const Blur := preload("res://scripts/world/opening/hareket_izi.gd")
+
+const HILL_W := 960
+const HILL_H := 496
 const RIDGE := -96.0                         # atlıların belirdiği tepe
 const COATS := [Color(0.16, 0.14, 0.14), Color(0.55, 0.42, 0.36), Color(0.26, 0.20, 0.18), Color(0.80, 0.62, 0.52), Color(0.20, 0.17, 0.17), Color(0.42, 0.33, 0.30), Color(0.62, 0.50, 0.44), Color(0.18, 0.15, 0.15), Color(0.34, 0.26, 0.23)]
 
@@ -20,12 +24,18 @@ var _umay: Folk
 var _aim: Archer
 var _nock := Node3D.new()                   # kirişteki ok
 var _torch_fire: MeshInstance3D
+var _fleece: Dictionary = {}
+var _fill := DirectionalLight3D.new()
+var _hill := PackedFloat32Array()
+var _sunk: bool = false
+var _hill_grass: ShaderMaterial
 var _spot := OmniLight3D.new()              # o çekimin ateş ışığı
 
 
 func build() -> void:
 	oba("aksam", 26000)
 	_dusk()
+	_hillside()
 	kumis()
 	drum()
 	_people()
@@ -46,8 +56,95 @@ func build() -> void:
 	sound("ruzgar", -12.0)
 
 
+## Sırtın yüksekliği hazır haritadan gelir (arazi.py): yağmurun oyduğu yarıntılar, akmış yamaç toprağı.
 func _height(x: float, z: float) -> float:
-	return super(x, z) + 9.5 * exp(-pow((z - RIDGE) / 17.0, 2.0)) * smoothstep(-60.0, -68.0, z)
+	if z > -58.0:
+		return super(x, z)
+	if _sunk:                                                                # kaba zemin ince yamacın altında kalır
+		return super(x, z) - 4.0 * smoothstep(-58.0, -62.0, z)
+	if _hill.is_empty():
+		var im: Image = (load(Kit.TEX.replace("webp", "png") % "sirt_yukselti") as Texture2D).get_image()
+		im.convert(Image.FORMAT_RGB8)
+		var b: PackedByteArray = im.get_data()
+		_hill.resize(HILL_W * HILL_H)
+		for i in _hill.size():
+			_hill[i] = (b[i * 3] * 256 + b[i * 3 + 1]) / 65535.0 * 40.0 - 4.0
+	var u: float = clampf((x + 240.0) / 480.0 * (HILL_W - 1), 0.0, HILL_W - 1.001)
+	var v: float = clampf((z + 300.0) / 248.0 * (HILL_H - 1), 0.0, HILL_H - 1.001)
+	var q: int = int(v) * HILL_W + int(u)
+	var h: float = lerpf(lerpf(_hill[q], _hill[q + 1], fposmod(u, 1.0)), lerpf(_hill[q + HILL_W], _hill[q + HILL_W + 1], fposmod(u, 1.0)), fposmod(v, 1.0))
+	return super(x, z) * 0.35 + h
+
+
+func _land(south: float) -> void:
+	_sunk = true
+	super(south)
+	_sunk = false
+	var st := SurfaceTool.new()                                               # ince yamaç: atların geldiği yerde sık örgü
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx: int = 300
+	var nz: int = 170
+	for j in nz + 1:
+		var z: float = -57.0 - 62.0 * (j / float(nz)) - 165.0 * pow(j / float(nz), 4.0)
+		for i in nx + 1:
+			var u: float = i / float(nx) * 2.0 - 1.0
+			var x: float = 62.0 * u + 176.0 * pow(absf(u), 4.0) * signf(u)
+			var h: float = _height(x, z)
+			var steep: float = Vector2(_height(x + 0.5, z) - h, _height(x, z + 0.5) - h).length() * 2.0
+			var k: float = 0.90 + 0.10 * sin(x * 0.19 + 2.0 * sin(z * 0.11))
+			st.set_color(Color(k, k, k * 0.82).lerp(Color(1.08, 0.80, 0.62) * 0.80, smoothstep(0.42, 0.85, steep)))      # dik yerde ot tutunmaz, toprak açılır
+			st.set_uv(Vector2(x, z) * 0.16)
+			st.add_vertex(Vector3(x, h, z))
+	for j in nz:
+		for i in nx:
+			var a: int = j * (nx + 1) + i
+			for q: int in [a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2]:
+				st.add_index(q)
+	st.generate_normals()
+	st.generate_tangents()
+	_mesh(st.commit(), _soil(Color(1.55, 1.62, 1.15), 0.8), Vector3.ZERO)
+
+
+## Sırtta ve yamaçta uzaktan da seçilen ot öbekleri ve kayalar.
+func _hillside() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 29
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = _tuft_mesh()
+	mm.instance_count = 15000
+	for i in mm.instance_count:
+		var x: float = rng.randfn(0.0, 30.0) if i % 3 > 0 else rng.randf_range(-130.0, 130.0)
+		var z: float = rng.randf_range(-104.0, -56.0)
+		var s: float = rng.randf_range(0.45, 1.05)
+		if absf(_height(x + 0.5, z) - _height(x - 0.5, z)) + absf(_height(x, z + 0.5) - _height(x, z - 0.5)) > 0.75:      # dik yarıntıda ot seyrek ve ufak
+			s *= 0.35
+		var k: float = rng.randf_range(0.70, 1.15)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.4, s, s * 1.4)), Vector3(x, _height(x, z) - 0.04, z)))
+		mm.set_instance_color(i, Color(k, k * 0.97, k * 0.92))
+		mm.set_instance_custom_data(i, Color([0, 0, 2, 3, 1][rng.randi() % 5], rng.randf(), 0, 0))
+	var g := MultiMeshInstance3D.new()
+	g.multimesh = mm
+	var mat: ShaderMaterial = _grass.material_override.duplicate()
+	mat.set_shader_parameter("uzak", Vector2(150.0, 190.0))
+	g.material_override = mat
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
+	_hill_grass = mat
+	for i in 26:
+		var x: float = rng.randf_range(-70.0, 70.0)
+		var z: float = rng.randf_range(-98.0, -66.0)
+		if absf(x) < 9.0 or absf(x + 28.0) < 6.0:                            # atların yolu açık
+			continue
+		var rock: Node3D = (load("res://assets/world/yol/kaya_%d.glb" % (1 + i % 3)) as PackedScene).instantiate()
+		rock.position = Vector3(x, _height(x, z) - 0.25, z)
+		rock.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, 0)
+		rock.scale = Vector3.ONE * rng.randf_range(0.6, 1.7)
+		for mi: MeshInstance3D in rock.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = Kit.material("kaya")
+		add_child(rock)
 
 
 func _yurt(at: Vector3, r: float) -> void:
@@ -57,13 +154,25 @@ func _yurt(at: Vector3, r: float) -> void:
 
 ## Güneş kuzeydeki tepenin ardında batar: atlılar gölge olarak belirir.
 func _dusk() -> void:
-	sky(Color(0.10, 0.15, 0.30), Color(0.80, 0.44, 0.27), Color(1.0, 0.62, 0.26), Vector3(0.10, 0.13, -0.98), Color(1.0, 0.68, 0.38), 2.4, Color(0.62, 0.55, 0.58), 0.50)
-	fog(Color(0.90, 0.52, 0.30), 0.0042)
+	sky(Color(0.10, 0.15, 0.30), Color(0.80, 0.44, 0.27), Color(1.0, 0.62, 0.26), Vector3(0.10, 0.13, -0.98), Color(1.0, 0.68, 0.38), 2.4, Color(0.62, 0.57, 0.62), 0.78)
+	fog(Color(0.74, 0.50, 0.38), 0.0017)
+	_grade(0.45)
+	_fill.light_color = Color(0.80, 0.76, 0.86)                              # güneş arkadayken bize bakan yüzlere göğün yumuşak ışığı
+	_fill.light_energy = 0.42
+	_fill.light_specular = 0.25
+	_fill.basis = Basis.looking_at(Vector3(0.25, -0.55, -1.0))
+	add_child(_fill)
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_256                            # demirde göğün yansıması
+	env.sky.sky_material.set_shader_parameter("dogal", 1.0)
+	env.sky.sky_material.set_shader_parameter("pus", Vector3(0.78, 0.50, 0.34))
+	clouds(Vector3(0.42, 0.33, 0.38), Vector3(1.75, 0.98, 0.46), Vector3(1.0, 0.58, 0.22), Vector3(5.0, 3.6, 2.0), Vector3(0.72, 0.62, 0.66))
 
 
 func _night() -> void:
 	sky(Color(0.045, 0.026, 0.030), Color(0.21, 0.085, 0.055), Color(0.70, 0.28, 0.11), Vector3(-0.06, 0.20, -0.85), Color(1.0, 0.66, 0.46), 0.9, Color(0.52, 0.45, 0.44), 0.44)
-	fog(Color(0.30, 0.155, 0.095), 0.013)
+	fog(Color(0.24, 0.125, 0.085), 0.009)
+	_grade(0.25)
+	_fill.visible = false
 	clouds(Vector3(0.045, 0.022, 0.022), Vector3(0.42, 0.130, 0.070), Vector3(0.45, 0.14, 0.06), Vector3(1.1, 0.24, 0.08), Vector3(0.24, 0.07, 0.06))
 	for i in range(1, 6):
 		(_tents[YURTS[i][0]] as Node3D).visible = false
@@ -73,6 +182,7 @@ func _night() -> void:
 		p.visible = true
 	_spot.visible = true
 	(_grass.material_override as ShaderMaterial).set_shader_parameter("tint", Vector3.ONE * 0.5)
+	_hill_grass.set_shader_parameter("tint", Vector3.ONE * 0.4)
 
 
 func _people() -> void:
@@ -99,6 +209,60 @@ func _people() -> void:
 		b.build("koyun_kara" if i % 4 == 1 else "koyun", Vector3(-1.6 + 1.25 * (i % 4) + 0.4 * sin(i * 2.0), 0, -8.6 - 1.2 * int(i / 4.0)), 1.0)
 		b.voice.volume_db = -16.0
 		_sheep.append(b)
+		_wool(b, i % 4 == 1)
+
+
+## Koyunun yünü: gövde yüzeyinden çıkan kısa, kıvırcık tutamlar. Aynı renkteki koyunlar tek ağı paylaşır.
+func _wool(b: Beast, dark: bool) -> void:
+	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		if not (mi.mesh and mi.mesh.get_aabb().size.length() > 0.7):          # yalnızca gövde
+			continue
+		if not _fleece.has(dark):
+			var v := PackedVector3Array()
+			for s in mi.mesh.get_surface_count():
+				var arr: Array = mi.mesh.surface_get_arrays(s)
+				for q: int in arr[Mesh.ARRAY_INDEX]:
+					v.append(arr[Mesh.ARRAY_VERTEX][q])
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 4
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var sum := PackedFloat32Array()                                  # eşit sıklık için alan toplamı
+			var all: float = 0.0
+			for k in v.size() / 3:
+				all += (v[k * 3 + 1] - v[k * 3]).cross(v[k * 3 + 2] - v[k * 3]).length()
+				sum.append(all)
+			for k in 5200:
+				var q: int = mini(sum.bsearch(rng.randf() * all), sum.size() - 1) * 3
+				var a: float = sqrt(rng.randf())
+				var c: float = rng.randf() * a
+				var at: Vector3 = v[q] * (1.0 - a) + v[q + 1] * (a - c) + v[q + 2] * c
+				var up: Vector3 = (v[q + 2] - v[q]).cross(v[q + 1] - v[q]).normalized()
+				var lay: Vector3 = (Vector3.DOWN * 0.7 + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))).normalized()
+				var side: Vector3 = up.cross(lay).normalized()
+				var l: float = rng.randf_range(0.035, 0.070)
+				var col: float = float(rng.randi() % 8)
+				for j: Array in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
+					st.set_uv(Vector2((col + 0.04 + 0.92 * j[0]) / 8.0, j[1] * 0.95))
+					st.set_normal((up + side * (j[0] - 0.5) * 0.8).normalized())
+					st.set_tangent(Plane(side, 1.0))
+					st.add_vertex(at - up * 0.006 + side * (j[0] - 0.5) * 0.045 + (up * 0.75 + lay * 0.75) * l * j[1])
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = load(Kit.TEX % "yun_tutam")
+			m.albedo_color = Color(0.13, 0.11, 0.10) if dark else Color(0.94, 0.88, 0.80)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			m.alpha_scissor_threshold = 0.35
+			m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.roughness = 1.0
+			m.metallic_specular = 0.1
+			m.backlight_enabled = true                                          # güneş yünün kenarını parlatır
+			m.backlight = Color(0.05, 0.04, 0.03) if dark else Color(0.42, 0.34, 0.26)
+			_fleece[dark] = [st.commit(), m]
+		var f := MeshInstance3D.new()
+		f.mesh = _fleece[dark][0]
+		f.material_override = _fleece[dark][1]
+		mi.add_child(f)
 
 
 ## Maske, göğüslük ve silah bir kez kurulur, öteki atlılar aynı ağları paylaşır.
@@ -178,8 +342,10 @@ func _fires() -> void:
 		s.draw_pass_1.material = puff_material(Color(0.55, 0.15, 0.035))
 		s.visible = false
 		_haze.append(s)
-		var e: GPUParticles3D = smoke(YURTS[i][0] + Vector3.UP * 1.2, 0.07, Color(4.0, 1.5, 0.35, 1.0), 3.0, 50)
+		var e: GPUParticles3D = smoke(YURTS[i][0] + Vector3.UP * 1.2, 0.07, Color(1.0, 1.0, 1.0, 1.0), 3.0, 50)
 		(e.process_material as ParticleProcessMaterial).emission_sphere_radius = 2.2
+		((e.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_color = Color(5.0, 1.5, 0.25)
+		((e.draw_pass_1 as QuadMesh).material as StandardMaterial3D).vertex_color_use_as_albedo = true
 		e.visible = false
 		_haze.append(e)
 	for a: Array in [[Vector3(-3, 0.9, -23), 5.0], [Vector3(4, 0.8, -27), 5.5], [Vector3(-5, 1.0, -32), 6.0], [Vector3(3, 0.9, -37), 6.5]]:      # yola çöken duman
@@ -200,6 +366,50 @@ func _fires() -> void:
 		for k in 5:
 			b.flame(Vector3(-s * 2.95 + 0.3 * sin(k * 2.0), 0.0, (k - 2) * 0.9), Vector2(1.3, 2.4), k * 3.0 + s)
 	_gate.visible = false
+
+
+## Sinema rengi: gölgeler soğur, ışıklar sıcak kalır, karşıtlık artar. Uzak yerler gök renginden pus alır.
+func _grade(air: float) -> void:
+	env.fog_aerial_perspective = air
+	env.fog_sun_scatter = 0.08
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.16
+	env.adjustment_saturation = 1.06
+	var g := Gradient.new()
+	g.set_color(0, Color(0.0, 0.004, 0.014))
+	g.set_color(1, Color(1.0, 0.985, 0.955))
+	g.add_point(0.25, Color(0.228, 0.248, 0.278))
+	g.add_point(0.60, Color(0.612, 0.600, 0.585))
+	var tex := GradientTexture1D.new()
+	tex.gradient = g
+	tex.width = 256
+	env.adjustment_color_correction = tex
+
+
+## Filme özel ağır ayarlar: dolaylı ışık, güneş huzmeli hava, hareket izi, yumuşak arka plan.
+func quality(level: int) -> void:
+	super(level)
+	if not Quality.advanced() or level == 0:
+		return
+	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH if level == 2 else RenderingServer.DOF_BLUR_QUALITY_MEDIUM, true)
+	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
+	env.ssao_intensity = 2.2
+	if camera.compositor == null:
+		var c := Compositor.new()
+		c.compositor_effects = [Blur.new()] as Array[CompositorEffect]
+		camera.compositor = c
+
+
+## Odak: near..far metre arası keskin (0 = kapalı).
+func _focus(near: float, far: float, soft: float = 0.06) -> void:
+	var a: CameraAttributesPractical = camera.attributes
+	a.dof_blur_near_enabled = near > 0.0
+	a.dof_blur_near_distance = near
+	a.dof_blur_near_transition = near * 0.6
+	a.dof_blur_far_enabled = far > 0.0
+	a.dof_blur_far_distance = far
+	a.dof_blur_far_transition = far * 1.2
+	a.dof_blur_amount = soft
 
 
 ## Tepedeki sıra.
@@ -345,6 +555,7 @@ func _charge() -> void:
 ## Önderin maskesine yakın plan; at v hızıyla koşar.
 func _mask(sec: float, from: Vector3, v: float) -> void:
 	_only([0, 1, 2] if v > 3.0 else [0])
+	_focus(0.0, 3.6, 0.14)
 	var rim := SpotLight3D.new()                         # demirin kabartmasını yandan yalayan ışık
 	rim.light_color = Color(1.0, 0.66, 0.40)
 	rim.light_energy = 5.0
@@ -360,6 +571,7 @@ func _mask(sec: float, from: Vector3, v: float) -> void:
 		rim.look_at_from_position(head + h.global_basis * Vector3(-1.5 * signf(from.x), 0.35, 1.3), head)
 		shot(head + h.global_basis * (from * (1.0 - 0.10 * k)) + _shake(s, 0.002 * v * 0.2), head + Vector3(0, 0.03, 0), 15.0))
 	rim.queue_free()
+	_focus(0.0, 0.0)
 
 
 func _inside() -> void:
@@ -459,11 +671,12 @@ func _smoke_and_bow() -> void:
 	var to: Vector3 = Vector3(-0.6, 2.2, -34.0)
 	_aim.aim = (to - _umay.position - Vector3(0, 1.45, 0)).normalized()
 	_umay.rotation.y = Archer.stance(_aim.aim)
-	_spot.position = Vector3(3.3, 1.9, -22.0)
+	_spot.position = Vector3(2.1, 1.9, -23.6)
 	_spot.light_energy = 3.4
 	_spot.omni_range = 7.0
 	if _umay.face:
 		_umay.face.mood("cat", 0.9)
+	_focus(0.0, 3.4, 0.11)
 	await _cut(3.0, func(s: float, k: float) -> void:
 		_aim.pull = smoothstep(0.1, 1.6, s) if s < 2.25 else 0.0
 		_aim.gone = smoothstep(2.25, 2.40, s)
@@ -471,8 +684,9 @@ func _smoke_and_bow() -> void:
 			_nock.visible = false
 			hand(_umay, "R", "acik")
 			sfx("ok", -2.0)
-		shot(Vector3(3.05 - 0.10 * k, 1.47, -21.95), Vector3(1.36, 1.44, -20.25), 27.0 - 2.0 * k))
+		shot(Vector3(2.62 - 0.10 * k, 1.50, -22.75), Vector3(1.30, 1.46, -20.50), 22.0 - 2.0 * k))
 	_umay.visible = false
+	_focus(0.0, 0.0)
 
 
 func _leader() -> void:                                 # 11. yanan kafeslerin arasından ağır ağır gelen önder
@@ -503,6 +717,7 @@ func _leader() -> void:                                 # 11. yanan kafeslerin a
 func _sign() -> void:                                   # 12. bıçak düşer, kırılır; demir tamga toprağa çakılır
 	_only([])
 	_knife.visible = true
+	_focus(0.0, 2.2, 0.08)
 	_spot.position = KNIFE + Vector3(1.6, 1.1, 0.8)
 	_spot.light_energy = 2.4
 	_spot.omni_range = 5.0

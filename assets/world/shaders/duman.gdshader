@@ -27,7 +27,11 @@ void fragment() {
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, ham, 1.0);
 	float far = -VERTEX.z;
 	float yum = clamp((VERTEX.z - v.z / v.w) / 1.2, 0.0, 1.0) * smoothstep(0.5, 2.4, far);
-	vec2 k = smoothstep(vec2(0.0), vec2(0.16), UV) * smoothstep(vec2(1.0), vec2(0.84), UV);
-	ALBEDO = COLOR.rgb * (0.50 + 0.85 * c.r) + alt_isik * smoothstep(0.75, 0.1, yuk) * (0.35 + c.g);
-	ALPHA = c.a * COLOR.a * yum * k.x * k.y;
+	float k = smoothstep(1.0, 0.30, length(UV - 0.5) * 2.0);      // küme kartın kenarına varmadan erir
+	vec3 renk = COLOR.rgb;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	renk = pow(renk, vec3(2.0));                            // parçacık rengi ekran rengi olarak verilir
+#endif
+	ALBEDO = renk * (0.50 + 0.85 * c.r) + alt_isik * smoothstep(0.75, 0.1, yuk) * (0.35 + c.g);
+	ALPHA = c.a * COLOR.a * yum * k;
 }

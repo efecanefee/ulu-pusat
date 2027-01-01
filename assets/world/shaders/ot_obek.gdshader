@@ -13,7 +13,7 @@ void vertex() {
 	up = 1.0 - UV.y;
 	kare = (UV + vec2(mod(INSTANCE_CUSTOM.x, 2.0), floor(INSTANCE_CUSTOM.x * 0.5))) * 0.5;
 	float d = distance(o, CAMERA_POSITION_WORLD);
-	VERTEX.y *= 1.0 - smoothstep(uzak.x, uzak.y, d);
+	VERTEX *= 1.0 - smoothstep(uzak.x, uzak.y, d);             // bütünüyle küçülür: yere yatmış kartlar yıldız gibi kalmaz
 	float a = sin(TIME * 1.15 - w.x * 0.30 - w.z * 0.21) * 0.5 + 0.5;
 	a = a * a * 0.8 + 0.22 * sin(TIME * 3.3 + w.x * 1.9 + INSTANCE_CUSTOM.y * 6.0);
 	dalga = a;
@@ -24,9 +24,10 @@ void fragment() {
 	vec4 c = texture(tex, kare);
 	float uz = length(VERTEX);
 	ALPHA = c.a * (1.0 + smoothstep(4.0, 30.0, uz) * 1.6);     // küçülünce seyrelip yok olmasın
+	ALPHA *= 1.0 - smoothstep(0.16, 0.40, abs(UV.x - 0.5)) * (1.0 - smoothstep(0.02, 0.24, up));      // kartın dip çizgisi yerde görünmesin
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
 	float dip = smoothstep(0.0, 0.42, up);
-	ALBEDO = c.rgb * tint * COLOR.rgb * mix(0.42, 1.0 + 0.22 * dalga, dip);
+	ALBEDO = c.rgb * tint * COLOR.rgb * mix(0.50, 1.0 + 0.22 * dalga, dip);
 	AO = mix(0.35, 1.0, dip);
 	AO_LIGHT_AFFECT = 0.6;
 	ROUGHNESS = 0.85;

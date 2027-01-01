@@ -110,6 +110,7 @@ func _fall_beams(dt: float) -> void:
 				var mid: Vector3 = ((b[1] as Vector3) + b[2]) * 0.5
 				var v: Vector3 = (b[2] as Vector3) - b[1]
 				solid_box(Vector3(v.length(), 1.6, 0.5), mid + Vector3.UP * 0.8, atan2(-v.z, v.x))
+				_splinters(mid, v)
 				for k: Array in [[0.06, Color(4.0, 1.6, 0.4, 1.0), 60, 3.5], [1.6, Color(0.30, 0.18, 0.13, 0.5), 16, 1.2]]:
 					var p: GPUParticles3D = smoke(mid + Vector3.UP * 0.25, k[0], k[1], k[3], k[2])
 					p.preprocess = 0.0
@@ -127,6 +128,45 @@ func _fall_beams(dt: float) -> void:
 		for k in n.flames.size():
 			var f: MeshInstance3D = n.flames[k]
 			f.global_position = n.global_transform * Vector3(0.05, (b[1] as Vector3).distance_to(b[2]) * (0.18 + 0.155 * k), 0) + Vector3.UP * (f.mesh as QuadMesh).size.y * 0.42
+
+
+## Çarpan direk parçalanır: köşeli, kenarları kırık odun parçaları sıçrar, yuvarlanır, közlenir.
+func _splinters(mid: Vector3, v: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(mid.z * 10.0)
+	var wood := ShaderMaterial.new()
+	wood.shader = Burnt.WOOD
+	for i in 16:
+		var big: float = rng.randf_range(0.05, 0.13)
+		var long: float = big * rng.randf_range(1.6, 4.2)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n: int = rng.randi_range(4, 6)
+		var p: Array = [[], []]
+		for e in 2:
+			for k in n:
+				var a: float = (k + rng.randf_range(-0.25, 0.25)) * TAU / n
+				p[e].append(Vector3(cos(a) * big * rng.randf_range(0.55, 1.0), (e - 0.5) * long + rng.randf_range(-0.35, 0.35) * big * 2.0, sin(a) * big * rng.randf_range(0.55, 1.0)))
+		for k in n:
+			var q: int = (k + 1) % n
+			for c: Vector3 in [p[0][k], p[1][k], p[0][q], p[0][q], p[1][k], p[1][q], p[1][k], Vector3.UP * long * 0.4, p[1][q], p[0][q], Vector3.DOWN * long * 0.4, p[0][k]]:
+				st.set_uv(Vector2(c.x + c.z, c.y))
+				st.add_vertex(c)
+		st.generate_normals()
+		var b := RigidBody3D.new()
+		b.collision_layer = 0                             # Kayra takılmaz, yalnız yere çarpar
+		b.mass = 0.5
+		b.add_child(_mesh(st.commit(), wood, Vector3.ZERO, false))
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(big, long, big)
+		cs.shape = box
+		b.add_child(cs)
+		b.position = mid + v * rng.randf_range(-0.45, 0.45) + Vector3.UP * rng.randf_range(0.25, 0.5)
+		b.rotation = Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU
+		add_child(b)
+		b.linear_velocity = Vector3(rng.randf_range(-2.4, 2.4), rng.randf_range(1.5, 4.5), rng.randf_range(-2.0, 2.8))
+		b.angular_velocity = Vector3(rng.randf_range(-9, 9), rng.randf_range(-9, 9), rng.randf_range(-9, 9))
 
 
 ## Koşu: direklerin arasından geçilir; hangi yandan geçildiği oyuncuya kalır. Takılıp kalınmaz.
