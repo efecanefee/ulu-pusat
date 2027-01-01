@@ -2,6 +2,7 @@ extends Node3D
 ## Uygur köyüne giden kervan yolu (3D yolculuk). At yolu kendisi izler; oyuncu hızlanır, yavaşlar, yana kaçar, yol seçer.
 ## Sıra: açık yol → tekeri kırık kervan (karar) → yol ayrımı (kanyon / kervan yolu) → kum fırtınası ve kovalamaca → köy kapısı.
 
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 const Kit := preload("res://scripts/world/world_kit.gd")
 const Quality := preload("res://scripts/world/world_quality.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
@@ -114,6 +115,7 @@ var _grass: SteppeGrass
 
 
 func _ready() -> void:
+	FootGround.surface = func(x: float, z: float) -> Array: return map.ground(x, -z)
 	Journey.reset()
 	_sky_and_light()
 	map.build_ground(self, _ground_material())
@@ -1238,6 +1240,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	FootGround.surface = Callable()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Quality.restore(get_viewport())
 	Kit.clear()

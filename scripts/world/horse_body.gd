@@ -4,6 +4,7 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/world_kit.gd")
 const HairSway := preload("res://scripts/world/hair_sway.gd")
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 
 ## [en düşük hız, hareket, hareketin doğal hızı]
@@ -34,6 +35,9 @@ func build(rider_model: String = "", coat: Color = Color.WHITE, swap: Dictionary
 					mi.set_surface_override_material(i, dark)
 	_coat = n.find_children("*", "MeshInstance3D", true, false)[0]
 	var bones: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
+	var legs := FootGround.new()                    # nallar engebeye basar
+	legs.horse = true
+	bones.add_child(legs)
 	var tail := HairSway.new()                      # kuyruk rüzgârda ve dörtnalda savrulur
 	bones.add_child(tail)
 	tail.pull = 45.0

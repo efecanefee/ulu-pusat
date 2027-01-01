@@ -33,6 +33,7 @@ var _w: Dictionary = {}               # yayların açısal hızı
 var _t: float = randf() * 100.0
 var _own: float = randf_range(0.85, 1.15)          # herkesin temposu biraz ayrıdır
 var _awake: bool = false
+var _loose: bool = false
 var _last: Transform3D
 var _pace: float = 0.0
 var _push: float = 0.0
@@ -77,6 +78,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	var dt: float = clampf(delta, 0.0, 0.05)
 	_t += dt * _own
 	var clip: String = body.player.current_animation
+	if body.real and body.real.weight > 0.02:            # yürüyüş ve duruş gerçek kayıttan geliyor: yalnızca konuşan eller eklenir
+		_speech(sk, dt, clip == "konus", false)
+		_plant = 0.0
+		_last = now
+		_loose = true
+		return
+	if _loose:
+		_loose = false
+		_start(sk, now)
 	var stand: bool = clip in STANDING
 	var walk: bool = clip in WALKING
 	var sit: bool = clip.begins_with("otur")

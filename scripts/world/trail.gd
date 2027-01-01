@@ -2,6 +2,7 @@ extends "res://scripts/world/night_canyon.gd"
 ## İz sürme: baskından önce Sadık'la kısa gece yürüyüşü. Üç durakta iz okunur, doğru sayısı Journey.raid_tracks ile baskına taşınır:
 ## 3 = yandan giriş ve nöbetçi işareti, 2 = yalnız işaret, 0-1 = baskının bugünkü hâli. Yanlış okumak hiçbir şeyi zorlaştırmaz.
 
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 const TrailGround := preload("res://scripts/world/trail_ground.gd")
 const Patch := preload("res://scripts/world/track_patch.gd")
 
@@ -42,6 +43,8 @@ var _sweeping: Tween
 
 
 func _ready() -> void:
+	FootGround.surface = FootGround.from_height(func(x: float, z: float) -> float: return ground.shape(x, -z).x)
+	tree_exiting.connect(func() -> void: FootGround.surface = Callable())
 	ground = TrailGround.new()
 	randomize()
 	fresh = 1 if randf() < 0.5 else -1

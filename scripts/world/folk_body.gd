@@ -15,6 +15,9 @@ const FaceHands := preload("res://scripts/world/face_hands.gd")
 const HairSway := preload("res://scripts/world/hair_sway.gd")
 const SoftMotion := preload("res://scripts/world/soft_motion.gd")
 
+const FootGround := preload("res://scripts/world/foot_ground.gd")
+const LivingMotion := preload("res://scripts/world/living_motion.gd")
+
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 
 const WALK_SPEED := 1.26        # "yuru" hareketinin ayak kaymadan gittiği hız
@@ -29,6 +32,7 @@ var walk: String = "yuru"        # yük taşıyanlarda "tasi"
 var look: HeadLook               # başın döndüğü yer (look_at_point)
 var face: FaceHands               # yüz ifadesi ve parmaklar; modeli desteklemiyorsa null
 var soft: SoftMotion              # yumuşak hareket, ayak basma, konuşma jestleri
+var real: LivingMotion           # gerçek insan kayıtlarıyla yürüme, koşma, dönme
 var _gesture: float = 0.0
 var lean: float = 0.0:            # yana eğilme (radyan), atlının uzanması için
 	set(v):
@@ -49,7 +53,17 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	player = Kit.animations(n)
 	soft = SoftMotion.new()            # sıra önemli: önce gövde, sonra bakış, sonra parmaklar ve tutulan eşya
 	soft.body = self
+	if LivingMotion.fits(skeleton()):
+		real = LivingMotion.new()
+		real.body = self
+		real.model = _model
+		real._home = _model.transform
+		LivingMotion.db()
+		skeleton().add_child(real)
 	skeleton().add_child(soft)
+	var feet := FootGround.new()
+	feet.player = player
+	skeleton().add_child(feet)
 	look = HeadLook.new()
 	skeleton().add_child(look)
 	if FaceHands.fits(skeleton()):
@@ -69,6 +83,12 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 		Props.arm.call_deferred(self)          # kılıçsız sahneler (unarm) aynı karede haber verir
 	play(idle)
 	player.seek(randf() * player.current_animation_length, true)
+
+
+## Kişi bundan sonra `real.going` ve `real.facing` ile yönetilir (film ve deneme için); kendi yerini hareket belirler.
+func live() -> void:
+	real.auto = false
+	real.start(global_transform)
 
 
 func head_point() -> Vector3:
@@ -99,6 +119,12 @@ func play(anim: String, rate: float = 1.0) -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	_choose(delta)
+	if real:
+		real.step(delta)
+
+
+func _choose(delta: float) -> void:
 	if _gesture > 0.0:
 		_gesture -= delta
 		if speed < 0.15:
