@@ -1,0 +1,36 @@
+shader_type spatial;
+// Açılışın bozkır zemini: aynı doku iki ölçek ve iki açıyla karışır, uzakta düz renge döner; tekrar çizgisi görünmez.
+uniform sampler2D doku : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D kabartma : hint_normal, filter_linear_mipmap_anisotropic;
+uniform vec3 renk = vec3(1.0);
+uniform float olcek = 0.15;
+uniform float derin = 0.35;
+varying vec3 yer;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 x) {
+	vec2 i = floor(x), f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float a = 0.5, s = 0.0;
+	for (int i = 0; i < 4; i++) { s += a * vn(p); p = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 2.07 + vec2(11.3, 7.9); a *= 0.5; }
+	return s;
+}
+void vertex() { yer = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 a = yer.xz * olcek;
+	vec2 b = mat2(vec2(0.57, 0.82), vec2(-0.82, 0.57)) * yer.xz * olcek * 0.43 + 3.7;
+	float m = smoothstep(0.38, 0.62, fbm(yer.xz * 0.21));
+	float far = length(yer - CAMERA_POSITION_WORLD);
+	vec3 c = mix(texture(doku, a).rgb, texture(doku, b).rgb, m);
+	c = mix(c, textureLod(doku, vec2(0.5), 9.0).rgb, smoothstep(14.0, 75.0, far));
+	float g = fbm(yer.xz * 0.045 + 20.0);                     // geniş kuru ve otlu alanlar
+	float s = fbm(yer.xz * vec2(0.16, 0.42) + 50.0);
+	c *= mix(vec3(0.66, 0.74, 0.58), vec3(1.26, 1.14, 1.0), smoothstep(0.28, 0.66, g)) * (0.78 + 0.44 * s);
+	ALBEDO = c * renk * COLOR.rgb;
+	NORMAL_MAP = mix(texture(kabartma, a).rgb, texture(kabartma, b).rgb, m);
+	NORMAL_MAP_DEPTH = derin * (1.0 - smoothstep(10.0, 45.0, far));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
