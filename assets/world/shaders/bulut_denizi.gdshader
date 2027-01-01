@@ -4,7 +4,13 @@ render_mode unshaded, depth_draw_opaque, cull_disabled, shadows_disabled;
 uniform vec3 koyu : source_color = vec3(0.10, 0.10, 0.20);
 uniform vec3 acik : source_color = vec3(0.62, 0.62, 0.84);
 varying vec3 w;
-float r(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float r(vec2 p) {                                              // tam sayılarla: sin() ekran kartında komşu noktalarda farklı çıkıp göğü yırtıyordu
+	ivec2 i = ivec2(p);
+	uint n = uint(i.x) * 1597334677u ^ uint(i.y) * 3812015801u;
+	n = (n ^ (n >> 16u)) * 2246822519u;
+	n ^= n >> 13u;
+	return float(n & 16777215u) / 16777216.0;
+}
 float g(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);

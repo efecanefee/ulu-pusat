@@ -107,7 +107,6 @@ func art(tex: Texture2D, center: Vector2 = Vector2(0.5, 0.5), zoom: float = 1.0,
 	var part: Vector2 = Vector2(1.0 / maxf(wide, 1.0), minf(wide, 1.0)) / zoom
 	m.set_shader_parameter("oran", part)
 	m.set_shader_parameter("orta", center.clamp(part * 0.5, Vector2.ONE - part * 0.5))
-	m.set_shader_parameter("erime", 0.0)
 	m.set_shader_parameter("yakin", 1.0)
 	_art.texture = tex
 	_art.modulate.a = 1.0
@@ -118,12 +117,15 @@ func art(tex: Texture2D, center: Vector2 = Vector2(0.5, 0.5), zoom: float = 1.0,
 		_art_tw.tween_property(_art, "modulate:a", 1.0, fade_in)
 
 
-## Resim durur, sonra fırça lekeleri hâlinde 3D sahneye erir. push = bu sırada ne kadar yaklaşır.
-func alive(k: float, push: float) -> void:
-	var m: ShaderMaterial = _art.material
-	m.set_shader_parameter("erime", k)
-	m.set_shader_parameter("yakin", push)
-	_art.visible = k < 1.0
+## Resim dururken ne kadar yaklaşmış ve ne kadar kararmış (dark 1 = bütünüyle karanlık).
+func art_look(push: float, dark_now: float) -> void:
+	(_art.material as ShaderMaterial).set_shader_parameter("yakin", push)
+	_art.self_modulate = Color(1.0 - dark_now, 1.0 - dark_now, 1.0 - dark_now)
+
+
+func art_off() -> void:
+	_art.visible = false
+	_art.self_modulate = Color.WHITE
 
 
 # --- Anlatıcı ---

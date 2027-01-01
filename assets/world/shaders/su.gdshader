@@ -7,7 +7,13 @@ uniform sampler2D ayna : filter_linear, repeat_disable;
 uniform bool ayna_var = false;
 varying vec3 wpos;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) {                                              // tam sayılarla: sin() ekran kartında komşu noktalarda farklı çıkıp göğü yırtıyordu
+	ivec2 i = ivec2(p);
+	uint n = uint(i.x) * 1597334677u ^ uint(i.y) * 3812015801u;
+	n = (n ^ (n >> 16u)) * 2246822519u;
+	n ^= n >> 13u;
+	return float(n & 16777215u) / 16777216.0;
+}
 float vn(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);

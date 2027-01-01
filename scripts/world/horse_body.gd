@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 		return
 	var g: int = 0
 	for i in GAITS.size():
-		if speed >= GAITS[i][0] - (0.25 if i <= _gait else 0.0):      # sınırda titremesin
+		if speed >= GAITS[i][0] - (minf(0.25, GAITS[i][0] * 0.4) if i <= _gait else 0.0):      # sınırda titremesin
 			g = i
 	_pick(g)
 	_air = lerpf(_air, speed, 1.0 - exp(-3.0 * delta))              # yele koşunun rüzgârında geriye yatar, her sıçrayışta kalkar
