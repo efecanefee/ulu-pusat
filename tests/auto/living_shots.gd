@@ -68,6 +68,11 @@ func _run() -> void:
 	f.build("kervanbasi", "dur")
 	if real:
 		f.live()
+	if dir != "yok":                                      # saç ve kürk gölgelendiricileri hazır olsun
+		cam.look_at_from_position(Vector3(2.3, 1.55, 5.2), Vector3(0, 0.95, 0))
+		for k in 40:
+			RenderingServer.force_draw(false)
+			OS.delay_msec(700)
 	var step: int = 0
 	var focus := Vector3.ZERO
 	var n: int = 0
@@ -81,7 +86,8 @@ func _run() -> void:
 	var took_max: int = 0
 	var clip: int = -1
 	var last: Array = []
-	while true:
+	var stop: int = int(args[5]) if args.size() > 5 else 0      # yalnızca ilk kareler
+	while stop == 0 or n < stop:
 		var t: float = i / 60.0
 		if step < PLAN.size() and t >= PLAN[step][0]:
 			var p: Array = PLAN[step]

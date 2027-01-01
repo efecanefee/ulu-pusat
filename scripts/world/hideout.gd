@@ -5,6 +5,7 @@ extends "res://scripts/world/night_canyon.gd"
 
 signal duel_ready(caught: bool)
 
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
 const Guard := preload("res://scripts/world/hideout_guard.gd")
 
@@ -64,6 +65,8 @@ var _awake: bool = false             # nöbetçiler şu an serbest
 
 
 func _ready() -> void:
+	FootGround.surface = FootGround.from_height(func(x: float, z: float) -> float: return ground.shape(x, -z).x)
+	tree_exiting.connect(func() -> void: FootGround.surface = Callable())
 	_sky_and_light()
 	_ground()
 	_props()

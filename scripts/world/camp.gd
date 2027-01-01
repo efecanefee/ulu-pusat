@@ -2,6 +2,7 @@ extends Node3D
 ## Köy kapısının önünde, fırtına dindikten sonra: Ak Sakal Kutluğ ile ateş başı.
 ## Oyuncu ne soracağını seçer; her konu bir kez konuşulur. Ana hikâyeyi değiştirmez, sırları açık etmez.
 
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 const Kit := preload("res://scripts/world/world_kit.gd")
 const Quality := preload("res://scripts/world/world_quality.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
@@ -58,6 +59,7 @@ var _wide: SceneTreeTimer
 
 
 func _ready() -> void:
+	FootGround.surface = FootGround.from_height(func(x: float, z: float) -> float: return map.shape(x, -z).x)
 	_center = map.center()
 	_sky_and_light()
 	_ground()
@@ -507,6 +509,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	FootGround.surface = Callable()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Quality.restore(get_viewport())
 	Kit.clear()

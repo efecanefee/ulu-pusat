@@ -13,6 +13,7 @@ const FaceHands := preload("res://scripts/world/face_hands.gd")
 const HairSway := preload("res://scripts/world/hair_sway.gd")
 const SoftMotion := preload("res://scripts/world/soft_motion.gd")
 
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 const LivingMotion := preload("res://scripts/world/living_motion.gd")
 
 const TalkLight := preload("res://scripts/world/talk_light.gd")
@@ -51,6 +52,9 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 	soft = SoftMotion.new()            # sıra önemli: önce gövde, sonra bakış, sonra parmaklar ve tutulan eşya
 	soft.body = self
 	skeleton().add_child(soft)
+	var feet := FootGround.new()
+	feet.player = player
+	skeleton().add_child(feet)
 	look = HeadLook.new()
 	skeleton().add_child(look)
 	if FaceHands.fits(skeleton()):
