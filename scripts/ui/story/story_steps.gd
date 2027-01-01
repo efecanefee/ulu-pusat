@@ -7,7 +7,8 @@ extends RefCounted
 ## gerisi anlatıcıdır. Kutuya sığmayacak kadar uzun paragraflar cümle sınırından bölünür.
 ##
 ## Seslendirme (isteğe bağlı): res://assets/audio/voice/<sahne>_<adım no, 2 hane>.ogg|mp3|wav
-## (İngilizcede önce assets/audio/voice/en/). Adım numaraları: data/story/ses_listesi.txt
+## (İngilizcede yalnızca assets/audio/voice/en/). Adım numaraları: assets/audio/voice/SES_LISTESI.txt
+## {boy} geçen paragraf her boy için ayrı okunur: <sahne>_<no>__<boy kimliği>.ogg; yoksa <sahne>_<no>.ogg aranır.
 
 const VOICE_DIR := "res://assets/audio/voice/"
 const ART_MARK := "[resim:"
@@ -16,8 +17,9 @@ const VOICE_EXT: Array[String] = ["ogg", "mp3", "wav"]
 
 ## pages: [[başlık, metin, görsel, sayfa_ses_anahtarı, sahne, paragraf_başı], ...]
 ##   sahne / paragraf_başı: seslendirme numarası için (sayfa başka sahneden gelmiş olabilir: intro_gizli).
+## boy: metne yazılan ad ("Göktürkler"); tribe: ses dosyasındaki kimlik ("gokturk").
 ## fits: Callable(text: String) -> bool — metin kutuya sığıyor mu (bölme için).
-static func build(scene: String, pages: Array, boy: String, fits: Callable) -> Array:
+static func build(scene: String, pages: Array, boy: String, fits: Callable, tribe: String = "") -> Array:
 	var steps: Array = []
 	for p in pages:
 		var art: String = str(p[2]) if p.size() > 2 else ""
@@ -35,18 +37,36 @@ static func build(scene: String, pages: Array, boy: String, fits: Callable) -> A
 			para_no += 1
 			var step: Dictionary = parse_line(t)
 			step["art"] = art
+			var key: String = "%s_%02d" % [src, para_no]
+			var voice: String = voice_path(key + "__" + tribe) if tribe != "" and para.contains("{boy}") else ""
+			if voice == "":
+				voice = voice_path(key)
+			var whole: float = maxf(1.0, str(step["text"]).length())
+			var before: float = 0.0
 			var first_piece: bool = true
 			for piece in _split_to_fit(str(step["text"]), fits):
 				var s: Dictionary = step.duplicate()
 				s["text"] = piece
 				s["page_voice"] = page_voice if first_in_page else ""
 				# Bölünen paragrafın sesi ilk parçada başlar, sonrakilerde sürer.
-				s["audio_path"] = voice_path("%s_%02d" % [src, para_no]) if first_piece else ""
+				s["audio_path"] = voice if first_piece else ""
+				s["voice_from"] = before / whole        # bu parça paragrafın neresinde başlar, ne kadarıdır (0-1)
+				s["voice_share"] = minf(str(piece).length() / whole, 1.0 - before / whole)
+				before = minf(before + str(piece).length() + 1.0, whole)
 				s["continues"] = not first_piece
 				first_in_page = false
 				first_piece = false
 				steps.append(s)
 	return steps
+
+
+## Metindeki söz sayısı (resim satırları sayılmaz): sonraki sayfanın ses numarası bununla başlar.
+static func count_paras(text: String) -> int:
+	var n: int = 0
+	for para in text.split("\n"):
+		if para.strip_edges() != "" and not para.strip_edges().begins_with(ART_MARK):
+			n += 1
+	return n
 
 
 ## "Ad: söz" → diyalog; değilse anlatıcı.
@@ -106,8 +126,9 @@ static func _close_quotes(parts: Array) -> Array:
 static func voice_path(key: String, dir: String = VOICE_DIR) -> String:
 	var dirs: Array[String] = []
 	if TranslationServer.get_locale().begins_with("en"):
-		dirs.append(dir + "en/")
-	dirs.append(dir)
+		dirs.append(dir + "en/")       # Türkçe okuma İngilizce yazının üstünde çalmaz
+	else:
+		dirs.append(dir)
 	for d in dirs:
 		for ext in VOICE_EXT:
 			var path: String = "%s%s.%s" % [d, key, ext]

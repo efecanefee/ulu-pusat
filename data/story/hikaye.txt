@@ -160,6 +160,10 @@ Bey: Son seçtiğimiz adamı hâlâ hatırlıyorum.
 
 Kim olduğunu söylemedi.
 
+Kayra: Kimdi?
+
+Bey: Adını anmamaya ant içtik. Yedi bey, aynı gece.
+
 >>> Eğitim | egitim
 Ak Sakal Kutluğ, Kayra'yı Pusat'la eğitmeye başladı. Her sabah aynı duruş, aynı adımlar, aynı tekrarlar. Kutluğ, Kayra'nın kılıçtan çok kendi öfkesini kontrol etmesini istiyordu.
 
@@ -354,6 +358,10 @@ Kayra: Kara Tolun'u tanıyor musun?
 
 Kutluğ: Bozkırda kim tanımaz.
 
+Kayra: Boyun beyi de bir adı söylemedi bana.
+
+Kutluğ: Söyleyemez. Ant içtik.
+
 Kalkarken yalnızca bir şey söyledi:
 
 Kutluğ: Zırha dokunma.
@@ -472,6 +480,10 @@ Kutluğ: Kara Tolun'u ben yetiştirdim. O da senin gibi bir oba çocuğuydu. Yed
 
 Kayra'nın eli Pusat'ın kabzasına gitti.
 
+Kayra: Bunu kim biliyor?
+
+Kutluğ: Yaşlıların hepsi. Onu biz seçtik, omzumuzda taşıdık. Sonra utandık. Size kuzeyden gelmiş bir düşman anlattık.
+
 Kutluğ: Boylar birbirine kılıç çekmek üzereydi. Kara Tolun, Pusat'la zırhı birleştirip herkesi tek iradede toplamayı düşündü. Zırhı giyerken bana ne dedi, biliyor musun?
 
 Kutluğ'un sesi kısıldı.
@@ -481,7 +493,9 @@ Kutluğ: "Bu kez farklı olacak."
 >>> Neden şimdi | itiraf
 Kayra: Madem ne olacağını biliyordun, neden daha önce anlatmadın?
 
-Kutluğ: Çünkü ona da anlattım. Her şeyi. "Ben farklıyım, usta," dedi. Sonra zırhı giydi.
+Kutluğ: Ant içmiştim. Gençleri koruyoruz sandık. Kendimizi koruyormuşuz.
+
+Kutluğ: Hem ona da anlattım. Her şeyi. "Ben farklıyım, usta," dedi. Sonra zırhı giydi.
 
 Kutluğ ayağa kalktı.
 

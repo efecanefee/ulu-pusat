@@ -38,6 +38,7 @@ var bot_back: bool = false                # otomatik deneme: S basılı
 var film: bool = false                    # şu an oynayan, sahnenin önündeki film
 var _pages: Array = []
 var _leaving: bool = false
+var _voice := AudioStreamPlayer.new()       # anlatıcının sesi
 var _kept: bool = false
 var _was_down: bool = false
 
@@ -85,9 +86,11 @@ func _ready() -> void:
 	var st: Node = get_node_or_null("/root/Settings")
 	level = int(st.get("graphics")) if st else 1
 	secret = Campaign.secret_unlocked()
-	_pages = StoryData.get_scene("intro").duplicate()
+	_voice.finished.connect(_duck.bind(false))
+	add_child(_voice)
+	_pages = _numbered(StoryData.get_scene("intro"), "intro")
 	if secret:
-		var s: Array = StoryData.get_scene(StoryData.SECRET_INTRO)
+		var s: Array = _numbered(StoryData.get_scene(StoryData.SECRET_INTRO), StoryData.SECRET_INTRO)
 		if not s.is_empty():
 			_pages = s + _pages.slice(StoryData.SECRET_INTRO_REPLACES)
 	if _pages.size() != ORDER.size():
@@ -107,6 +110,7 @@ func go(i: int, with_film: bool = true) -> void:
 	index = i
 	_save(i)
 	hud.reset()
+	hush_voice()
 	_hush()
 	_kept = false
 	if scene:
@@ -129,6 +133,54 @@ func _hush() -> void:
 	talk.active = false
 	talk._panel.visible = false
 	talk.hint("")
+
+
+## Sayfalara ses numarası için sahne adını ve kendinden önceki söz sayısını ekler.
+static func _numbered(pages: Array, from: String) -> Array:
+	var out: Array = []
+	var paras: int = 0
+	for p: Array in pages:
+		var q: Array = p.duplicate()
+		q.resize(6)
+		q[3] = ""
+		q[4] = from
+		q[5] = paras
+		paras += StorySteps.count_paras(str(q[1]))
+		out.append(q)
+	return out
+
+
+## Anlatıcının sözünü okutur; ekranda kalacağı süreyi döndürür (ses yoksa 0).
+func read_aloud(s: Dictionary) -> float:
+	var path: String = str(s.get("audio_path", ""))
+	if path == "" and not bool(s.get("continues", false)) or path == "" and _voice.stream == null:
+		hush_voice()
+		return 0.0
+	if path != "":
+		_voice.stream = load(path)
+		_voice.play()
+		_duck(true)
+	else:                                            # uzun sözün devamı: oyuncu ilk parçayı kestiyse buradan sürer
+		var at: float = float(s["voice_from"]) * _voice.stream.get_length()
+		if not _voice.playing or _voice.get_playback_position() < at - 0.8:
+			_voice.play(at)
+			_duck(true)
+	return _voice.stream.get_length() * float(s["voice_share"]) + 0.5
+
+
+## keep: söz sürüyor, yalnızca ses kesildi (devamı okunabilir).
+func hush_voice(keep: bool = false) -> void:
+	_voice.stop()
+	if not keep:
+		_voice.stream = null
+	_duck(false)
+
+
+## Anlatıcı konuşurken müzik kısılır.
+func _duck(on: bool) -> void:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx and sfx.has_method("duck_music"):
+		sfx.call("duck_music", on)
 
 
 func _steps(i: int) -> Array:
@@ -154,6 +206,7 @@ func finish() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	hush_voice()
 	clear_save()
 	get_tree().paused = false
 	Campaign.choosing_tribe = true
@@ -219,6 +272,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	_duck(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Quality.restore(get_viewport())
 	Kit.clear()

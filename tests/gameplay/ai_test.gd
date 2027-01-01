@@ -45,7 +45,7 @@ func _run() -> void:
 	# 1) Yaklaşma ve vurma.
 	var start_dist: float = absf(bot.global_position.x - dummy.global_position.x)
 	var min_dist: float = start_dist
-	for i in 8 * 60:
+	for i in int((8 * 60) * Engine.physics_ticks_per_second / 60.0):
 		await _step(bot, dummy)
 		min_dist = minf(min_dist, absf(bot.global_position.x - dummy.global_position.x))
 		if hits[0] > 0 and i > 120:
@@ -57,7 +57,7 @@ func _run() -> void:
 	# 2) Savunma: kukla art arda savurur, yapay zekâ en az bir kez savunmalı.
 	ai.block_chance = 1.0
 	var guarded: bool = false
-	for i in 6 * 60:
+	for i in int((6 * 60) * Engine.physics_ticks_per_second / 60.0):
 		if i % 50 == 0:
 			dummy.swing_pressed = true
 		await _step(bot, dummy)

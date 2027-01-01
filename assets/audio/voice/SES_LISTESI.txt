@@ -68,13 +68,15 @@ yeniden üretmesini iste.  {boy} = oyuncunun boyu.
   after_tribe_04   Anlatıcı: Bir an durdu.
   after_tribe_05   Bey: Son seçtiğimiz adamı hâlâ hatırlıyorum.
   after_tribe_06   Anlatıcı: Kim olduğunu söylemedi.
-  after_tribe_07   Anlatıcı: Ak Sakal Kutluğ, Kayra'yı Pusat'la eğitmeye başladı. Her sabah aynı duruş, aynı adımlar, aynı tekrarlar. Kutluğ, Kayra'nın kılıçtan çok kendi öfkesini kontrol etmesini istiyordu.
-  after_tribe_08   Anlatıcı: Bir akşam, Kayra kılıcı tam istediği gibi savurduğunda, yaşlı adam gülümsedi:
-  after_tribe_09   Kutluğ: Güzel, To—
-  after_tribe_10   Anlatıcı: Sözünü yarıda kesti. Boğazını temizledi; bakışlarını kılıçtan kaçırdı.
-  after_tribe_11   Kutluğ: Güzel, Kayra. Ama bir daha dene. Güçlü vurmakla doğru vurmak aynı şey değil.
-  after_tribe_12   Anlatıcı: O günden sonra Kutluğ, Pusat'a uzun uzun bakmamaya başladı. Kayra bunu fark etti; nedenini soracak zamanı olmadığını düşündü.
-  after_tribe_13   Anlatıcı: (İpucu: Turnuva haritasından istediğin zaman Antrenman'a girebilirsin.)
+  after_tribe_07   Kayra: Kimdi?
+  after_tribe_08   Bey: Adını anmamaya ant içtik. Yedi bey, aynı gece.
+  after_tribe_09   Anlatıcı: Ak Sakal Kutluğ, Kayra'yı Pusat'la eğitmeye başladı. Her sabah aynı duruş, aynı adımlar, aynı tekrarlar. Kutluğ, Kayra'nın kılıçtan çok kendi öfkesini kontrol etmesini istiyordu.
+  after_tribe_10   Anlatıcı: Bir akşam, Kayra kılıcı tam istediği gibi savurduğunda, yaşlı adam gülümsedi:
+  after_tribe_11   Kutluğ: Güzel, To—
+  after_tribe_12   Anlatıcı: Sözünü yarıda kesti. Boğazını temizledi; bakışlarını kılıçtan kaçırdı.
+  after_tribe_13   Kutluğ: Güzel, Kayra. Ama bir daha dene. Güçlü vurmakla doğru vurmak aynı şey değil.
+  after_tribe_14   Anlatıcı: O günden sonra Kutluğ, Pusat'a uzun uzun bakmamaya başladı. Kayra bunu fark etti; nedenini soracak zamanı olmadığını düşündü.
+  after_tribe_15   Anlatıcı: (İpucu: Turnuva haritasından istediğin zaman Antrenman'a girebilirsin.)
 
 [ara_1]
   ara_1_01   Anlatıcı: {boy} beyi Kayra'yı obanın çıkışına kadar geçirdi. Vedalaşmak için birkaç kez duracak gibi oldu, ama her seferinde yürümeyi sürdürdü.
@@ -160,22 +162,24 @@ yeniden üretmesini iste.  {boy} = oyuncunun boyu.
   ara_4_17   Kutluğ: Çünkü bazı kapılar, açılmasın diye değil; bir gün doğru kişi tarafından kapatılsın diye bekletilir.
   ara_4_18   Kayra: Kara Tolun'u tanıyor musun?
   ara_4_19   Kutluğ: Bozkırda kim tanımaz.
-  ara_4_20   Anlatıcı: Kalkarken yalnızca bir şey söyledi:
-  ara_4_21   Kutluğ: Zırha dokunma.
-  ara_4_22   Anlatıcı: O gece Kayra rüya görmedi. Haftalardır ilk kez zihni sessizdi.
-  ara_4_23   Anlatıcı: Sabah, sessizliğin içinde uzun süre oturdu. Dinlendiğini hissetmesi gerekiyordu. Hissetmedi.
-  ara_4_24   Anlatıcı: Bir şeyi özlediğini fark etti; ne olduğunu kendine söylemedi.
-  ara_4_25   Anlatıcı: Kara Tolun her gece kafesin önüne yemek bırakır, giderdi. O gece gitmedi. Ateşin öbür yanına oturdu.
-  ara_4_26   Kara Tolun: Kılıcı ona sen verdirdin.
-  ara_4_27   Anlatıcı: Umay cevap vermedi.
-  ara_4_28   Kara Tolun: Onu korumak için.
-  ara_4_29   Umay: Bunu sana kim söyledi?
-  ara_4_30   Anlatıcı: Zırhın göğsündeki mühür bir parladı, bir söndü. Uyuyan birinin soluğu gibi.
-  ara_4_31   Kara Tolun: Künay da böyle susardı.
-  ara_4_32   Umay: Künay kim?
-  ara_4_33   Anlatıcı: Ateş çıtırdadı. Kara Tolun ayağa kalktı.
-  ara_4_34   Kara Tolun: Ye. Soğuyor.
-  ara_4_35   Anlatıcı: O gidince Umay yerdeki taslara baktı. Her gece iki tas getiriyordu.
+  ara_4_20   Kayra: Boyun beyi de bir adı söylemedi bana.
+  ara_4_21   Kutluğ: Söyleyemez. Ant içtik.
+  ara_4_22   Anlatıcı: Kalkarken yalnızca bir şey söyledi:
+  ara_4_23   Kutluğ: Zırha dokunma.
+  ara_4_24   Anlatıcı: O gece Kayra rüya görmedi. Haftalardır ilk kez zihni sessizdi.
+  ara_4_25   Anlatıcı: Sabah, sessizliğin içinde uzun süre oturdu. Dinlendiğini hissetmesi gerekiyordu. Hissetmedi.
+  ara_4_26   Anlatıcı: Bir şeyi özlediğini fark etti; ne olduğunu kendine söylemedi.
+  ara_4_27   Anlatıcı: Kara Tolun her gece kafesin önüne yemek bırakır, giderdi. O gece gitmedi. Ateşin öbür yanına oturdu.
+  ara_4_28   Kara Tolun: Kılıcı ona sen verdirdin.
+  ara_4_29   Anlatıcı: Umay cevap vermedi.
+  ara_4_30   Kara Tolun: Onu korumak için.
+  ara_4_31   Umay: Bunu sana kim söyledi?
+  ara_4_32   Anlatıcı: Zırhın göğsündeki mühür bir parladı, bir söndü. Uyuyan birinin soluğu gibi.
+  ara_4_33   Kara Tolun: Künay da böyle susardı.
+  ara_4_34   Umay: Künay kim?
+  ara_4_35   Anlatıcı: Ateş çıtırdadı. Kara Tolun ayağa kalktı.
+  ara_4_36   Kara Tolun: Ye. Soğuyor.
+  ara_4_37   Anlatıcı: O gidince Umay yerdeki taslara baktı. Her gece iki tas getiriyordu.
 
 [ara_5]
   ara_5_01   Anlatıcı: Zincir bir kıl kadar incelmişti. Umay çekse kopardı. Çekmedi.
@@ -215,19 +219,22 @@ yeniden üretmesini iste.  {boy} = oyuncunun boyu.
   ara_6_08   Anlatıcı: O gece Kutluğ, Kayra'nın çadırına geldi. Yere oturdu; uzun süre ellerine baktı.
   ara_6_09   Kutluğ: Kara Tolun'u ben yetiştirdim. O da senin gibi bir oba çocuğuydu. Yedi boyun turnuvasını kazandı ve senden önceki son Ulu Başbuğ oldu.
   ara_6_10   Anlatıcı: Kayra'nın eli Pusat'ın kabzasına gitti.
-  ara_6_11   Kutluğ: Boylar birbirine kılıç çekmek üzereydi. Kara Tolun, Pusat'la zırhı birleştirip herkesi tek iradede toplamayı düşündü. Zırhı giyerken bana ne dedi, biliyor musun?
-  ara_6_12   Anlatıcı: Kutluğ'un sesi kısıldı.
-  ara_6_13   Kutluğ: "Bu kez farklı olacak."
-  ara_6_14   Kayra: Madem ne olacağını biliyordun, neden daha önce anlatmadın?
-  ara_6_15   Kutluğ: Çünkü ona da anlattım. Her şeyi. "Ben farklıyım, usta," dedi. Sonra zırhı giydi.
-  ara_6_16   Anlatıcı: Kutluğ ayağa kalktı.
-  ara_6_17   Kutluğ: Sonra savaş çıktı. Ben kılıcı ondan söktüm. Zırhı sökemedim.
-  ara_6_18   Anlatıcı: Kapıda durdu, dönmeden konuştu:
-  ara_6_19   Kutluğ: Bilmek kimseyi durdurmaz, Kayra. Ben yalnızca sen de bilesin istedim.
-  ara_6_20   Anlatıcı: O gece ses, Kayra'nın rüyasında ilk kez hiç uzaklaşmadı.
-  ara_6_21   Anlatıcı: "Kutluğ bizi ayırdı. Bu yüzden savaş bitmedi."
-  ara_6_22   Anlatıcı: "Yarım kalan işi tamamla. Bir daha kimse sevdiklerini kaybetmesin."
-  ara_6_23   Anlatıcı: Kayra sabah uyandığında bunun kimin düşüncesi olduğunu artık bilmiyordu.
+  ara_6_11   Kayra: Bunu kim biliyor?
+  ara_6_12   Kutluğ: Yaşlıların hepsi. Onu biz seçtik, omzumuzda taşıdık. Sonra utandık. Size kuzeyden gelmiş bir düşman anlattık.
+  ara_6_13   Kutluğ: Boylar birbirine kılıç çekmek üzereydi. Kara Tolun, Pusat'la zırhı birleştirip herkesi tek iradede toplamayı düşündü. Zırhı giyerken bana ne dedi, biliyor musun?
+  ara_6_14   Anlatıcı: Kutluğ'un sesi kısıldı.
+  ara_6_15   Kutluğ: "Bu kez farklı olacak."
+  ara_6_16   Kayra: Madem ne olacağını biliyordun, neden daha önce anlatmadın?
+  ara_6_17   Kutluğ: Ant içmiştim. Gençleri koruyoruz sandık. Kendimizi koruyormuşuz.
+  ara_6_18   Kutluğ: Hem ona da anlattım. Her şeyi. "Ben farklıyım, usta," dedi. Sonra zırhı giydi.
+  ara_6_19   Anlatıcı: Kutluğ ayağa kalktı.
+  ara_6_20   Kutluğ: Sonra savaş çıktı. Ben kılıcı ondan söktüm. Zırhı sökemedim.
+  ara_6_21   Anlatıcı: Kapıda durdu, dönmeden konuştu:
+  ara_6_22   Kutluğ: Bilmek kimseyi durdurmaz, Kayra. Ben yalnızca sen de bilesin istedim.
+  ara_6_23   Anlatıcı: O gece ses, Kayra'nın rüyasında ilk kez hiç uzaklaşmadı.
+  ara_6_24   Anlatıcı: "Kutluğ bizi ayırdı. Bu yüzden savaş bitmedi."
+  ara_6_25   Anlatıcı: "Yarım kalan işi tamamla. Bir daha kimse sevdiklerini kaybetmesin."
+  ara_6_26   Anlatıcı: Kayra sabah uyandığında bunun kimin düşüncesi olduğunu artık bilmiyordu.
 
 [before_final]
   before_final_01   Anlatıcı: Kayra bulutların üstünde asılı duran dev kam davuluna, Kut Arenası'na çıktı. Kara Tolun merkezde bekliyordu.

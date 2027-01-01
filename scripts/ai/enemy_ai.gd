@@ -87,11 +87,16 @@ var _dodge_punish: float = 0.0
 var _want_dodge: float = 0.0
 ## Huy: açık verdiği soluklanma süresi, üçlü akın sayacı, bekleyiş süresi, rakibin art arda savuruşları.
 signal habit_opening()
+var _target_swing_t: float = 0.0
+var _recover_guard_rolled: bool = false
+var _recover_guard: bool = false
 var _rest: float = 0.0
 var _chain_n: int = 0
 var _wait_t: float = 0.0
 var _foe_streak: int = 0
 var _foe_streak_t: float = 0.0
+var _rhythm_think: float = 0.0
+var _pre_guard: float = 0.0
 var _last_charged: bool = false
 var _was_jump: bool = false
 var _charge_left: float = 0.0
@@ -220,6 +225,15 @@ func _think(delta: float) -> void:
 	# Toparlanma her şeyden önce gelir.
 	if _me.is_down() or not _me.is_balanced:
 		_set_state(State.RECOVER)
+		# Sendelerken de kılıcını kaldırabilir: yakında savuran rakibe karşı savunur (üst üste vurulmasın).
+		if not _me.is_down() and _target_is_attacking() \
+				and absf(target.global_position.x - _me.global_position.x) < attack_range + 120.0:
+			if not _recover_guard_rolled:
+				_recover_guard_rolled = true
+				_recover_guard = _rng.randf() < clampf(block_chance + 0.3 + _spam_read(), 0.0, 0.9)
+			_me.guard_held = _recover_guard
+		else:
+			_recover_guard_rolled = false
 		return
 
 	var to_target: Vector2 = target.global_position - _me.global_position
@@ -228,6 +242,7 @@ func _think(delta: float) -> void:
 
 	# Okuma: rakibin her yeni savuruşunu türüne göre say.
 	var attacking: bool = _target_is_attacking()
+	_target_swing_t = _target_swing_t + delta if attacking else 0.0
 	if attacking and not _saw_swing:
 		_note_attack(_attack_kind())
 	_saw_swing = attacking
@@ -254,6 +269,18 @@ func _think(delta: float) -> void:
 			_decided_block = true
 			_set_state(State.DEFEND)
 
+	# Ritim okuma: rakip art arda savuruyorsa (seri), bir sonrakini beklemeden gardı önceden alır;
+	# gelen vuruş bloklanınca saldıran 0,4 sn açık kalır ve cezalandırılır. Uyarı ya da işaret yok.
+	_rhythm_think = maxf(_rhythm_think - delta, 0.0)
+	if not attacking and _foe_streak >= 2 and _foe_streak_t < 0.7 and dist_x < attack_range + 100.0 \
+			and state != State.ATTACK and state != State.DEFEND and _rhythm_think <= 0.0:
+		_rhythm_think = 0.25
+		if _rng.randf() < clampf(_spam_read() * 1.6, 0.0, 0.85) * _poise_ok():
+			_decided_block = true
+			_pre_guard = 0.6
+			_set_state(State.DEFEND)
+	_pre_guard = maxf(_pre_guard - delta, 0.0)
+
 	# Savunma: rakip yakında savuruyorsa (tepki süresinden sonra, olasılıkla).
 	var feint_wary: bool = attacking and _rng.randf() < 0.9 and _read_factor("feint") > 0.3 \
 			and not (target.sword and target.sword.has_method("is_striking") and target.sword.call("is_striking"))
@@ -261,7 +288,8 @@ func _think(delta: float) -> void:
 		pass  # Sahte hamleye alışık: hazırlığa değil, vuruşa tepki verir.
 	elif attacking and to_target.length() < attack_range + 120.0 and state != State.ATTACK:
 		_threat_time += delta
-		if _threat_time >= reaction_time * (1.0 - 0.45 * rd):
+		# 1.0 hızındaki savuruş ~0.2 sn'de vurur: savunma kararı tam tepki süresini bekleyemez.
+		if _threat_time >= reaction_time * 0.55 * (1.0 - 0.45 * rd):
 			if not _decided_block:
 				_decided_block = true
 				var tm: Object = _me.get_meta("tribe_move") if _me.has_meta("tribe_move") else null
@@ -272,19 +300,32 @@ func _think(delta: float) -> void:
 				elif _me.is_grounded and _me.has_method("get_dodge_ready") and float(_me.call("get_dodge_ready")) >= 1.0 \
 						and _rng.randf() < dodge_chance * (1.0 + 1.2 * (1.0 - _poise_ok())):
 					_want_dodge = 0.7  # Vuruş anını bekle, o an altından geç.
-				elif _rng.randf() < (block_chance + 0.4 * rd) * (_poise_ok()):
+				elif _rng.randf() < (block_chance + 0.4 * rd + _spam_read()) * (_poise_ok()):
 					_set_state(State.DEFEND)
 				elif state != State.COUNTER and _rng.randf() < counter_chance:
 					_set_state(State.COUNTER)
 	else:
 		_threat_time = 0.0
 		_decided_block = false
-		if state == State.DEFEND and _state_time > 0.15:
+		if state == State.DEFEND and _state_time > 0.15 and _pre_guard <= 0.0:
 			# Savuruşu karşıladı: çoğu zaman hemen karşı vurur.
-			if dist_x < attack_range + 40.0 and _rng.randf() < punish_chance + 0.3 * _read_factor(_cur_kind):
+			if dist_x < attack_range + 40.0 and _rng.randf() < punish_chance + 0.3 * _read_factor(_cur_kind) + _spam_read():
 				_start_attack(true)
 			else:
 				_set_state(State.OBSERVE)
+
+	# Kendi hazırlığı sürerken rakip de savuruyor: temiz isabet hamleyi kestiği için önce vuran kazanır.
+	# Rakip önde ise çoğu zaman vazgeçip savunur (karar, tepki süresinden sonra bir kez).
+	if state == State.ATTACK and attacking and not _decided_block and _me_swinging() and not _me_striking() \
+			and dist_x < attack_range + 80.0 and _swing_age() > reaction_time * 0.6:
+		_decided_block = true
+		if _rng.randf() < clampf(block_chance + 0.25 + 0.3 * rd + _spam_read(), 0.0, 0.9):
+			var sw: Object = _me.sword
+			if sw and sw.has_method("cancel_swing"):
+				sw.call("cancel_swing")
+			_charge_left = 0.0
+			_will_feint = false
+			_set_state(State.DEFEND)
 
 	match state:
 		State.IDLE, State.RECOVER:
@@ -460,6 +501,11 @@ func _target_is_attacking() -> bool:
 	return s != null and s.has_method("is_swinging") and s.call("is_swinging")
 
 
+## Rakibin şu anki savuruşu ne kadar süredir sürüyor (oyun sn).
+func _swing_age() -> float:
+	return _target_swing_t
+
+
 func _me_striking() -> bool:
 	var s: Object = _me.sword
 	return s != null and s.has_method("is_striking") and s.call("is_striking")
@@ -531,6 +577,12 @@ func _note_attack(kind: String) -> void:
 
 
 ## 0..1: bu tür ne kadar okundu. 2 tekrardan sonra başlar, ~5 tekrarda tam.
+## Art arda savuran rakibi okur: her ek savuruşta savunma ve karşı vuruş olasılığı artar
+## (durmadan tıklamak kazandırmasın; zorluk rakibin kararından gelsin).
+func _spam_read() -> float:
+	return 0.12 * clampf(float(_foe_streak - 1), 0.0, 4.0) * clampf(learn_rate, 0.0, 1.5)
+
+
 func _read_factor(kind: String) -> float:
 	if kind == "":
 		return 0.0

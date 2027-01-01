@@ -85,6 +85,7 @@ func _process(dt: float) -> void:
 func use() -> void:
 	if d.hud.telling() and not _prompted:
 		d.hud.hurry()
+		d.hush_voice(true)
 	else:
 		_used = true
 
@@ -121,7 +122,7 @@ func tell(i: int, hold: bool = true) -> void:
 	if i >= steps.size():
 		push_error("Eksik söz: %s %d" % [name, i])
 		return
-	d.hud.tell(steps[i]["text"])
+	d.hud.tell(steps[i]["text"], d.read_aloud(steps[i]))
 	while hold and d.hud.telling():
 		await tick
 

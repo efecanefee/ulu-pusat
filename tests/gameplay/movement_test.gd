@@ -61,7 +61,7 @@ func _run() -> void:
 	var stand_y: float = _fighter.get_bottom_y()
 	_fighter.jump_pressed = true
 	var apex: float = 0.0
-	for i in 90:
+	for i in int((90) * Engine.physics_ticks_per_second / 60.0):
 		await get_tree().physics_frame
 		if i == 2:
 			_fighter.jump_pressed = false
@@ -88,7 +88,7 @@ func _run() -> void:
 	_expect(not _fighter.is_balanced, "Devrilme: yan yatan karakter devrik sayılmadı")
 	var still_down: bool = not _fighter.is_balanced
 	var recovered_after: float = -1.0
-	for i in 240:
+	for i in int((240) * Engine.physics_ticks_per_second / 60.0):
 		await get_tree().physics_frame
 		_check_finite()
 		if _fighter.is_balanced:
@@ -109,7 +109,7 @@ func _run() -> void:
 	await _wait(0.1)
 	var worst_on_ground: float = 0.0
 	var landed_ground_frames: int = 0
-	for i in 120:
+	for i in int((120) * Engine.physics_ticks_per_second / 60.0):
 		await get_tree().physics_frame
 		_check_finite()
 		if _fighter.is_grounded:
@@ -138,7 +138,7 @@ func _drop_apex(dive: bool) -> float:
 	_fighter.dive_held = dive
 	var bounced: bool = false
 	var apex: float = 0.0
-	for i in 150:
+	for i in int((150) * Engine.physics_ticks_per_second / 60.0):
 		await get_tree().physics_frame
 		_check_finite()
 		var h: float = _surface_y - _fighter.get_bottom_y()

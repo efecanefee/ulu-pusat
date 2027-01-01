@@ -232,7 +232,7 @@ func _wool(b: Beast, dark: bool) -> void:
 			for k in v.size() / 3:
 				all += (v[k * 3 + 1] - v[k * 3]).cross(v[k * 3 + 2] - v[k * 3]).length()
 				sum.append(all)
-			for k in 5200:
+			for k in 8000:
 				var q: int = mini(sum.bsearch(rng.randf() * all), sum.size() - 1) * 3
 				var a: float = sqrt(rng.randf())
 				var c: float = rng.randf() * a
@@ -240,13 +240,13 @@ func _wool(b: Beast, dark: bool) -> void:
 				var up: Vector3 = (v[q + 2] - v[q]).cross(v[q + 1] - v[q]).normalized()
 				var lay: Vector3 = (Vector3.DOWN * 0.7 + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))).normalized()
 				var side: Vector3 = up.cross(lay).normalized()
-				var l: float = rng.randf_range(0.035, 0.070)
+				var l: float = rng.randf_range(0.028, 0.052)
 				var col: float = float(rng.randi() % 8)
 				for j: Array in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 					st.set_uv(Vector2((col + 0.04 + 0.92 * j[0]) / 8.0, j[1] * 0.95))
 					st.set_normal((up + side * (j[0] - 0.5) * 0.8).normalized())
 					st.set_tangent(Plane(side, 1.0))
-					st.add_vertex(at - up * 0.006 + side * (j[0] - 0.5) * 0.045 + (up * 0.75 + lay * 0.75) * l * j[1])
+					st.add_vertex(at - up * 0.006 + side * (j[0] - 0.5) * 0.036 + (up * 0.75 + lay * 0.75) * l * j[1])
 			var m := StandardMaterial3D.new()
 			m.albedo_texture = load(Kit.TEX % "yun_tutam")
 			m.albedo_color = Color(0.13, 0.11, 0.10) if dark else Color(0.94, 0.88, 0.80)

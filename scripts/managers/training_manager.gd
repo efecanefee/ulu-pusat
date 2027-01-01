@@ -96,8 +96,13 @@ func _ready() -> void:
 
 	combat.hit_landed.connect(_on_hit)
 	combat.clash.connect(_on_clash)
-	combat.guard_event.connect(func(kind: String, _a: Node2D, _d: Node2D, p: Vector2) -> void:
-		feedback.call("on_guard_event", kind, p))
+	combat.clean_hit.connect(func(a: Node2D, _t: Node2D, p: Vector2, strong: bool) -> void:
+		feedback.call("on_clean_hit", p, strong, a == player))
+	combat.guard_event.connect(func(kind: String, _a: Node2D, d: Node2D, p: Vector2) -> void:
+		feedback.call("on_guard_event", kind, p)
+		# Savunmaya gelen vuruş artık hit_landed vermez: savunma dersi buradan sayar.
+		if d == player and (kind == "block" or kind == "parry"):
+			_count_block())
 	combat.knockdown_scored.connect(_on_knockdown)
 	combat.point_scored.connect(_on_point)
 
