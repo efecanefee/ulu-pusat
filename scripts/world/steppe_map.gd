@@ -59,6 +59,7 @@ var _camp: Node3D
 var _camp_lamps: Array[OmniLight3D] = []
 var _clouds: Array[MeshInstance3D] = []
 var _wind: AudioStreamPlayer
+var _trees: MultiMesh
 var _cam_at: Vector3
 var _cam_to: Vector3
 var _wet: float = 0.0
@@ -219,6 +220,7 @@ func _land() -> void:
 	var mm: MultiMesh = load(DIR + "agaclar.res").duplicate()
 	mm.mesh = _pine(SNOW[se])
 	woods.multimesh = mm
+	_trees = mm
 	var bark := StandardMaterial3D.new()
 	bark.vertex_color_use_as_albedo = true
 	bark.vertex_color_is_srgb = true
@@ -491,7 +493,9 @@ func _party() -> void:
 		horses.append(h)
 	_camp = Node3D.new()
 	add_child(_camp)
-	var at: Vector3 = road_at(_half_s, 4.5)
+	var at: Vector3 = _camp_place()
+	_fell(at, 3.4)
+	_fell(at + Vector3(0.8, 0, 4.5), 2.6)       # kameranın durduğu yer
 	_camp.position = at
 	fire = Campfire.new()
 	_camp.add_child(fire)
@@ -512,6 +516,35 @@ func _party() -> void:
 		g.position = Vector3(q.x, _height(at.x + q.x, at.z + q.z) - at.y, q.z)
 		g.rotation.y = 1.2 + i * 0.5
 	_camp.visible = false
+
+
+## Kamp için yola yakın en düz yer; kameranın geleceği güney yanı da hesaba katılır.
+func _camp_place() -> Vector3:
+	var best := road_at(_half_s, 4.0)
+	var least: float = INF
+	for i in 21:
+		for side: float in [-6.0, -4.8, -3.6, 3.6, 4.8, 6.0]:
+			var c: Vector3 = road_at(_half_s + (i - 10) * 0.6, side)
+			if c.y < WATER_Y + 0.5:
+				continue
+			var bump: float = absf(i - 10) * 0.03
+			for k in 12:
+				var a: float = TAU * k / 12.0
+				bump += absf(_height(c.x + sin(a) * 2.6, c.z + cos(a) * 2.6) - c.y)
+			for z: float in [4.0, 5.5, 7.0]:
+				bump += maxf(0.0, _height(c.x + 1.0, c.z + z) - c.y) * 3.0
+			if bump < least:
+				least = bump
+				best = c
+	return best
+
+
+## Verilen yerin ağaçlarını kaldırır.
+func _fell(at: Vector3, reach: float) -> void:
+	for i in _trees.instance_count:
+		var x: Transform3D = _trees.get_instance_transform(i)
+		if Vector2(x.origin.x - at.x, x.origin.z - at.z).length() < reach:
+			_trees.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), x.origin))
 
 
 func _puff(size: float, tint: Color) -> QuadMesh:
@@ -667,6 +700,11 @@ func day() -> int:
 	return int(floorf(clock)) + 1
 
 
+## Yolculuğun başından beri kaçıncı gün: ekranda yazan sayı.
+func trip_day() -> int:
+	return RoadTrip.first_day() + int(maxf(clock - 0.3, 0.0) * RoadTrip.STRETCH)
+
+
 func _process(delta: float) -> void:
 	if done:
 		return
@@ -755,12 +793,12 @@ func _hour() -> void:
 	sun.look_at_from_position(dir * 10.0, Vector3.ZERO, Vector3.UP)
 	var edge: float = smoothstep(0.0, 0.09, absf(high))
 	var cloudy: float = maxf(_wet, _dry * 0.6)
-	sun.light_color = Color(0.56, 0.68, 1.0) if high < 0.0 else Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.58, 0.28), gold)
+	sun.light_color = Color(0.56, 0.68, 1.0) if high < 0.0 else Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.66, 0.38), gold)
 	sun.light_energy = (0.55 if high < 0.0 else lerpf(1.75, 2.6, gold)) * edge * (1.0 - 0.72 * cloudy)
 	var amb: Color = Color(0.20, 0.27, 0.44).lerp(Color(0.62, 0.70, 0.84), day_k).lerp(Color(0.72, 0.52, 0.50), gold * 0.55)
 	env.ambient_light_color = amb.lerp(Color(0.60, 0.62, 0.66), _wet * 0.5 * day_k).lerp(Color(0.86, 0.66, 0.44), _dry * 0.7 * day_k)
 	env.ambient_light_energy = lerpf(0.34, 0.62, day_k) + 0.18 * cloudy * day_k
-	var haze: Color = Color(0.050, 0.075, 0.14).lerp(Color(0.58, 0.68, 0.79), day_k).lerp(Color(0.94, 0.60, 0.38), gold * 0.8)
+	var haze: Color = Color(0.050, 0.075, 0.14).lerp(Color(0.58, 0.68, 0.79), day_k).lerp(Color(0.90, 0.64, 0.46), gold * 0.8)
 	haze = haze.lerp(Color(0.50, 0.54, 0.58) * lerpf(0.25, 1.0, day_k), _wet * 0.8).lerp(Color(0.80, 0.58, 0.36) * lerpf(0.22, 1.0, day_k), _dry * 0.9)
 	env.fog_light_color = haze
 	env.fog_light_energy = 1.0

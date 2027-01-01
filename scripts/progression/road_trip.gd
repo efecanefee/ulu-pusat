@@ -21,8 +21,10 @@ const OPEN := ["uygur"]
 const VILLAGES := {"uygur": ROAD_SCENE}
 ## Kaçıncı turnuvadan sonra hangi mevsimde yola çıkılır.
 const SEASONS := ["Bahar sonu", "Yaz başı", "Yaz ortası", "Yaz sonu", "Güz", "Güz sonu", "Kış başı"]
-## Bir toy (turnuva) kaç gün sürer: toplam gün sayısına katılır.
-const TOY_DAYS := 3
+## Bir toy (turnuva) ve ardındaki dinlenme kaç gün sürer: toplam gün sayısına katılır.
+const TOY_DAYS := 5
+## Haritada dönen her gece ve gündüz kaç güne sayılır: bütün yolculuk bahardan kışa birkaç ay eder.
+const STRETCH := 3
 ## Yol, hikâye sayfaları için kaçta kaçında bölünür.
 const HALF := 0.45
 ## Yolun adı geçen yerleri [yolun kaçta kaçında, ad] ve havası [tür, başı, sonu].
@@ -184,6 +186,7 @@ static func road(a: String, b: String) -> PackedVector2Array:
 	return out
 
 
+## Yolun haritada kaç kez gün dönümü gördüğü (gerçek gün sayısı: STRETCH katı).
 static func days(a: String, b: String) -> int:
 	var line := road(a, b)
 	var long: float = 0.0
@@ -197,7 +200,7 @@ static func first_day() -> int:
 	var order: Array = Campaign.tournament_order()
 	var n: int = 1 + TOY_DAYS
 	for i in t:
-		n += days(order[i], order[i + 1]) + TOY_DAYS
+		n += days(order[i], order[i + 1]) * STRETCH + TOY_DAYS
 	return n
 
 

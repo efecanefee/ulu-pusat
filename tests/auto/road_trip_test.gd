@@ -68,6 +68,11 @@ func _pages() -> void:
 		for i in order.size() - 1:
 			if RoadTrip.days(order[i], order[i + 1]) < 5 or RoadTrip.road(order[i], order[i + 1]).size() < 2:
 				_bad(false, "yol yok %s>%s" % [order[i], order[i + 1]])
+		RoadTrip.t = order.size() - 1
+		var whole: int = RoadTrip.first_day()
+		if whole < 120 or whole > 215:
+			_bad(false, "yolculuk birkaç ay değil: %s, %d gün" % [own, whole])
+		print("[GECIS] ", own, " son toydan çıkış günü ", whole)
 	_bad(true, "hikâye sayfaları ve yollar tarandı")
 
 

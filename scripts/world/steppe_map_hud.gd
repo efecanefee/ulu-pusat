@@ -52,7 +52,7 @@ func dip(do: Callable) -> void:
 func live(dt: float) -> void:
 	_time += dt
 	_show = move_toward(_show, 0.0 if map.phase == "varis" else 1.0, dt * 1.4)
-	var d: int = map.day()
+	var d: int = map.trip_day()
 	if d != _day:
 		_day = d
 		_pop = 1.0
@@ -113,7 +113,7 @@ func _draw_all() -> void:
 		_paint.draw_circle(o + Vector2(5, -3), 9.0, Color(0.07, 0.08, 0.13, a))
 	# Gün: kadranın içinde, değişince büyüyüp oturur.
 	var size: int = int(50.0 + 12.0 * _pop * _pop)
-	_centered(big, str(RoadTrip.first_day() + _day - 1), 960, 100, size, Color(1.0, 0.90, 0.62, a), 9)
+	_centered(big, str(_day), 960, 100, size, Color(1.0, 0.90, 0.62, a), 9)
 	_centered(small, tr("YOLCULUĞUN GÜNÜ"), 960, 128, 17, Color(PAPER, 0.85 * a), 5)
 	_centered(small, tr(RoadTrip.SEASONS[RoadTrip.season()]), 960, 156, 22, Color(GOLD, a), 6)
 	# Altta nereden nereye ve geçilen yer.
@@ -198,7 +198,7 @@ func arrive() -> void:
 		shade.draw_polygon(PackedVector2Array([Vector2(0, 640), Vector2(1920, 640), Vector2(1920, 1080), Vector2(0, 1080)]), PackedColorArray([Color(dk, 0), Color(dk, 0), dk, dk])))
 	_card.add_child(shade)
 	var info: Dictionary = Campaign.INFO.get(RoadTrip.to_id, {})
-	_line(tr("Yolculuğun %d. günü  ·  %s") % [RoadTrip.first_day() + map.day() - 1, tr(RoadTrip.SEASONS[RoadTrip.season()])], 738, 25, Color(PAPER, 0.85), false)
+	_line(tr("Yolculuğun %d. günü  ·  %s") % [map.trip_day(), tr(RoadTrip.SEASONS[RoadTrip.season()])], 738, 25, Color(PAPER, 0.85), false)
 	_line(UiStyle.upper(tr(RoadTrip.name_of(RoadTrip.to_id))), 766, 76, GOLD, true)
 	UiStyle.divider(_card, 960.0, 862.0, 460.0)
 	if not info.is_empty():
