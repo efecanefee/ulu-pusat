@@ -95,6 +95,8 @@ var _chain_n: int = 0
 var _wait_t: float = 0.0
 var _foe_streak: int = 0
 var _foe_streak_t: float = 0.0
+var _rhythm_think: float = 0.0
+var _pre_guard: float = 0.0
 var _last_charged: bool = false
 var _was_jump: bool = false
 var _charge_left: float = 0.0
@@ -267,6 +269,18 @@ func _think(delta: float) -> void:
 			_decided_block = true
 			_set_state(State.DEFEND)
 
+	# Ritim okuma: rakip art arda savuruyorsa (seri), bir sonrakini beklemeden gardı önceden alır;
+	# gelen vuruş bloklanınca saldıran 0,4 sn açık kalır ve cezalandırılır. Uyarı ya da işaret yok.
+	_rhythm_think = maxf(_rhythm_think - delta, 0.0)
+	if not attacking and _foe_streak >= 2 and _foe_streak_t < 0.7 and dist_x < attack_range + 100.0 \
+			and state != State.ATTACK and state != State.DEFEND and _rhythm_think <= 0.0:
+		_rhythm_think = 0.25
+		if _rng.randf() < clampf(_spam_read() * 1.6, 0.0, 0.85) * _poise_ok():
+			_decided_block = true
+			_pre_guard = 0.6
+			_set_state(State.DEFEND)
+	_pre_guard = maxf(_pre_guard - delta, 0.0)
+
 	# Savunma: rakip yakında savuruyorsa (tepki süresinden sonra, olasılıkla).
 	var feint_wary: bool = attacking and _rng.randf() < 0.9 and _read_factor("feint") > 0.3 \
 			and not (target.sword and target.sword.has_method("is_striking") and target.sword.call("is_striking"))
@@ -293,7 +307,7 @@ func _think(delta: float) -> void:
 	else:
 		_threat_time = 0.0
 		_decided_block = false
-		if state == State.DEFEND and _state_time > 0.15:
+		if state == State.DEFEND and _state_time > 0.15 and _pre_guard <= 0.0:
 			# Savuruşu karşıladı: çoğu zaman hemen karşı vurur.
 			if dist_x < attack_range + 40.0 and _rng.randf() < punish_chance + 0.3 * _read_factor(_cur_kind) + _spam_read():
 				_start_attack(true)
