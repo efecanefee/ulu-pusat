@@ -24,6 +24,7 @@ const ArenaBackdrop := preload("res://scripts/arena/arena_backdrop.gd")
 const ArenaLayout := preload("res://scripts/arena/arena_layout.gd")
 const ChampionPower := preload("res://scripts/ai/champion_power.gd")
 const ScoreHud := preload("res://scripts/ui/score_hud.gd")
+const RoadTrip := preload("res://scripts/progression/road_trip.gd")
 const ResultPanel := preload("res://scripts/ui/result_panel.gd")
 const Difficulty := preload("res://scripts/managers/difficulty.gd")
 const TribeRules := preload("res://scripts/combat/tribe_rules.gd")
@@ -1020,6 +1021,8 @@ func _continue_after_win() -> void:
 	Engine.time_scale = 1.0
 	Campaign.in_match = false
 	Campaign.block_input(get_tree())
+	if RoadTrip.begin(get_tree(), _win_result):        # ödül ekranı ve öteki boya yolculuk
+		return
 	var story: String = str(_win_result.get("story", ""))
 	if story != "":
 		Campaign.story_id = story

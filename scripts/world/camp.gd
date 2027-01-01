@@ -16,7 +16,7 @@ const MemoryBow := preload("res://scripts/world/memory_bow.gd")
 const Bell := preload("res://scripts/world/saddle_bell.gd")
 const Serhan := preload("res://scripts/world/serhan_lines.gd")
 const Companion := preload("res://scripts/world/companion.gd")
-const MENU := "res://scenes/main/main_menu.tscn"
+const RoadTrip := preload("res://scripts/progression/road_trip.gd")
 
 const HELPED := [["Kutluğ", "Geç kaldın. Et iki kere soğudu."], ["Kayra", "Yolda bir kervancıya yardım ettim."], ["Kutluğ", "Biliyorum. Senden önce geçti, bütün yol seni anlatmış. Otur, soğuk et de yenir."]]
 const PASSED := [["Kutluğ", "Erken geldin. Fırtınadan önce bir ateş gördüm geride. Bir kervancının ateşi."], ["Kayra", "Tekeri kırılmıştı."], ["Kutluğ", "Bu gece yalnız, desene. Otur."]]
@@ -500,7 +500,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START:
 		get_viewport().set_input_as_handled()
 		leaving = true
-		get_tree().change_scene_to_file(MENU)
+		RoadTrip.leave_3d(get_tree())
 	elif event is InputEventKey and event.physical_keycode in [KEY_E, KEY_ENTER] or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A or event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		use()

@@ -18,7 +18,7 @@ const Life := preload("res://scripts/world/village_life.gd")
 const Company := preload("res://scripts/world/village_company.gd")
 const Errand := preload("res://scripts/world/move_errand.gd")
 const Raid := preload("res://scripts/world/raid_errand.gd")
-const MENU := "res://scenes/main/main_menu.tscn"
+const RoadTrip := preload("res://scripts/progression/road_trip.gd")
 const WARM := Color(1.0, 0.65, 0.36)
 
 ## model, x, y, açı, ölçek, çarpışma
@@ -629,7 +629,7 @@ func _talk_done() -> void:
 
 ## Deneme sürümünde kapı ana menüye döner; destana bağlanınca Uygur turnuvasını açacak.
 func _leave() -> void:
-	get_tree().change_scene_to_file(MENU)
+	RoadTrip.leave_3d(get_tree())
 
 
 func _unhandled_input(event: InputEvent) -> void:

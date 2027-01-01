@@ -26,7 +26,7 @@ const Archery := preload("res://scripts/world/horse_archery.gd")
 const LightRider := preload("res://scripts/world/light_rider.gd")
 const RaftRiders := preload("res://scripts/world/raft_riders.gd")
 const Choices := preload("res://scripts/progression/tribe_choices.gd")
-const MENU := "res://scenes/main/main_menu.tscn"
+const RoadTrip := preload("res://scripts/progression/road_trip.gd")
 
 const WALK := 1.9
 const CRUISE := 6.0
@@ -1231,7 +1231,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START:
 		get_viewport().set_input_as_handled()
 		done = true
-		get_tree().change_scene_to_file(MENU)
+		RoadTrip.leave_3d(get_tree())
 	elif event is InputEventKey and event.physical_keycode in [KEY_E, KEY_ENTER] or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A or event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		get_viewport().set_input_as_handled()
 		use()

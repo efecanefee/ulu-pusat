@@ -15,6 +15,7 @@ extends Control
 ## Gösterilecek sahne Campaign.story_id, bitince açılacak sahne Campaign.story_next.
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
+const RoadTrip := preload("res://scripts/progression/road_trip.gd")
 const TribeChoices := preload("res://scripts/progression/tribe_choices.gd")
 const Cinematic := preload("res://scripts/ui/story/cinematic.gd")
 const StoryData := preload("res://scripts/progression/story_data.gd")
@@ -79,6 +80,7 @@ func _start_story() -> void:
 func _load_scene(id: String) -> void:
 	_scene_id = id
 	var pages: Array = _tag_page_voice(FriendStory.merge(id, StoryData.get_scene(id), Campaign.tournament_order()), id)
+	pages = RoadTrip.take(pages)               # boylar arası yolda sahnenin yalnız o bölümü okunur
 	if id == "intro" and Campaign.secret_unlocked():
 		var secret: Array = _tag_page_voice(StoryData.get_scene(StoryData.SECRET_INTRO), StoryData.SECRET_INTRO)
 		if not secret.is_empty():
