@@ -40,6 +40,7 @@ var signs: Node2D
 var count: int = 0
 var over: bool = false
 var _slipping: bool = false
+var _stale: bool = false                 # kayışı başlatan savuruş sürüyor: dönüp vurmak sayılmaz
 var _open: float = 0.0              # talimci açık: bu sürede vurulursa sayılır
 var _rest: float = 1.2
 var _say: Label
@@ -110,11 +111,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if _slipping:                                                       # kayış bu adımda bitti
 		_slipping = false
+		_stale = true
 		_open = OPEN[count]
 		signs.set("weak_left", _open)
 		_tell(TURN, Color(1.0, 0.86, 0.35))
 		return
 	if _open > 0.0:
+		_stale = _stale and _player_swings(true)
 		_open -= delta
 		if _open <= 0.0:
 			_rest = REST
@@ -130,14 +133,14 @@ func _physics_process(delta: float) -> void:
 		partner.set("move_input", -signf(gap))
 
 
-func _player_swings() -> bool:
+func _player_swings(or_just: bool = false) -> bool:
 	var s: Variant = player.get("sword")
-	return s is Object and s != null and bool((s as Object).call("is_swinging"))
+	return s is Object and s != null and bool((s as Object).call("is_swinging_or_just_struck" if or_just else "is_swinging"))
 
 
 func _on_hit(attacker: Node2D, target: Node2D, _damage: float, point: Vector2, speed: float) -> void:
 	feedback.call("on_hit", target, speed, point)
-	if attacker != player or target != partner or _open <= 0.0 or over:
+	if attacker != player or target != partner or _open <= 0.0 or _stale or over or not _player_swings(true):      # savrulurken değen kılıç dersi bitirmez
 		return
 	count += 1
 	_open = 0.0
