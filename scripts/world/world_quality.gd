@@ -1,10 +1,16 @@
 extends RefCounted
 ## 3D bölümlerin görüntü kalitesi: 0 Düşük, 1 Orta, 2 Yüksek (Settings.graphics).
-## Düşük: basit mesafe sisi, yalnızca ay/güneş gölgesi, tende ışık geçirgenliği yok. Orta: hacimli sis, suda düzlem yansıması,
+## Düşük: basit mesafe sisi, yalnızca ay/güneş gölgesi, tende ışık geçirgenliği yok. Orta: hacimli sis, temas gölgesi, suda düzlem yansıması,
 ## yumuşak gölge, tende ışık geçirgenliği. Yüksek: hepsinin daha incesi, bütün fenerlerin gölgesi ve dolaylı ışık.
 
 const NAMES := ["Düşük", "Orta", "Yüksek"]
 const DEFAULT := 1
+## Temas gölgesi (Godot 4.8): ot, çakıl, ayak ve kumaş kıvrımı gibi küçük şeylerin dibine güneş/ay gölgesi düşürür.
+## Hangi kalitelerde açık: [Düşük, Orta, Yüksek]. Yavaşlatırsa buradan kapatılır.
+const CONTACT := [false, true, true]
+const CONTACT_LENGTH := [0, 1, 2]                 # 0 kısa, 1 orta, 2 uzun
+const CONTACT_THICKNESS := [0.01, 0.01, 0.02]
+const CONTACT_KEY := "rendering/lights_and_shadows/contact_shadow/"
 
 
 ## Hacimli sis ve ekran yansıması yalnızca Forward+ modunda var; eski kartlarda Godot basit moda düşer.
@@ -20,6 +26,9 @@ static func apply(level: int, env: Environment, moon: DirectionalLight3D, lamps:
 	env.ssil_enabled = q >= 2
 	env.ssr_enabled = q >= 2
 	env.glow_enabled = true
+	ProjectSettings.set_setting(CONTACT_KEY + "shadow_length", CONTACT_LENGTH[q])
+	ProjectSettings.set_setting(CONTACT_KEY + "surface_thickness", CONTACT_THICKNESS[q])
+	ProjectSettings.set_setting(CONTACT_KEY + "enabled", CONTACT[q])      # proje ayarı kapalı durur: 2D ekranlara maliyeti olmasın
 	if q >= 1:
 		RenderingServer.environment_set_volumetric_fog_volume_size(96 if q == 2 else 64, 96 if q == 2 else 48)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
@@ -41,6 +50,7 @@ static func apply(level: int, env: Environment, moon: DirectionalLight3D, lamps:
 
 ## 2D ekranlara dönerken pencere ayarlarını eski hâline getirir.
 static func restore(vp: Viewport) -> void:
+	ProjectSettings.set_setting(CONTACT_KEY + "enabled", false)
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR

@@ -44,3 +44,4 @@ theme/custom="res://assets/ui/ulu_theme.tres"
 
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/multi_bounce_occlusion/enabled=true
