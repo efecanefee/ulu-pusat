@@ -43,6 +43,10 @@ const LIGHT_AT := GATE - 150.0     # Aziz ışığıyla burada bekler
 const LIGHT_LURES := true          # atlılar Aziz'in ışığının peşine takılsın mı? false: kapıya yaklaşınca yalnızca geride kalırlar
 const FLEE := LIGHT_AT - 40.0      # buradan sonra saldıran olmaz; atlılar ışığın peşine takılır
 const RAFT_AT := SECOND + 18.0     # Peçenekler burada yetişir (salı aldılarsa)
+const SHOOT_BACK := true           # kaçarken atlılara ok atılabilsin mi (etkisi raider.gd'nin başında)
+const HORSE_DODGES := true         # yay gerilirken at öndeki taştan kendi dolansın
+const CAM := Vector3(2.9, 3.2, -0.75)            # at kamerası: geri, yukarı, yana (metre)
+const CAM_AHEAD := 13.0            # kamera bu kadar öndeki yola bakar: taşlar vaktinde görünür
 const REVEAL := 2.6                # fırtına başında kamera bu kadar atlılara bakar (sn)
 
 const MEET := [["Kervancı", "Dur yolcu! Tekerim kırıldı, güneş de batıyor."], ["Kayra", "Uygur köyüne ne kadar var?"],
@@ -93,7 +97,7 @@ var _look: Vector2 = Vector2.ZERO
 var _shake: float = 0.0
 var _side: float = 0.0
 var _reveal: float = 0.0                  # fırtına başında kameranın atlılara dönüşü (kalan saniye)
-var _away: float = 0.0
+var _foe: Raider                   # yay gerilince bakışın döndüğü atlı
 var _pause: float = 0.0                   # iki saldırı arasındaki nefes
 var _turn: int = 0                        # kaçıncı saldırı
 var _last_raider: int = -1
@@ -137,6 +141,8 @@ func _ready() -> void:
 	add_child(bow)
 	bow.build(horse.rider, oba)
 	bow.struck = _target_hit
+	bow.foes = _foes
+	bow.foe_struck = _raider_hit
 	add_child(aziz)
 	aziz.build(map, LIGHT_AT)
 	mate.guests[Serhan.WATCHMAN] = aziz.voice
@@ -362,7 +368,9 @@ func _scatter() -> void:
 		var at_s: float = rng.randf_range(10.0, GATE - 62.0)
 		var x: float = RoadMap.middle(at_s) + (1.0 if rng.randf() < 0.5 else -1.0) * (RoadMap.bump(at_s) + rng.randf_range(15.0, 48.0))
 		huge.append(_stand(x, at_s, rng.randf_range(0.6, 1.7), rng, 0.6))
-	# yoldaki engeller
+	# yoldaki engeller: kumdan koyu, uzaktan seçilir
+	var road_big: Array = []
+	var road_small: Array = []
 	var p: float = 40.0
 	while p < GATE - 37.0:
 		var forked: bool = p > RoadMap.FORK_A + 25.0 and p < RoadMap.FORK_B - 25.0
@@ -377,8 +385,8 @@ func _scatter() -> void:
 					continue                    # Serhan'ın beklediği yer açık kalsın
 				rocks.append([p, l, r, b])
 				var x: float = RoadMap.road_x(p, b) + l
-				(big if r > 0.72 else small).append(_stand(x, p, r if r > 0.72 else r * 1.4, rng, 0.12))
-		p += rng.randf_range(15.0, 25.0) if p < STORM else rng.randf_range(12.0, 18.0) if p < SECOND else rng.randf_range(10.5, 16.0)
+				(road_big if r > 0.72 else road_small).append(_stand(x, p, (r if r > 0.72 else r * 1.4) * 1.2, rng, 0.12))
+		p += rng.randf_range(15.0, 25.0) if p < STORM else rng.randf_range(17.0, 24.0) if p < SECOND else rng.randf_range(15.0, 21.0)
 	var gravel: Array = []
 	var weeds: Array = []
 	for i in 7300:                                 # yolun iki yanında çakıl ve kuru ot öbekleri: zemin yakından boş durmasın
@@ -402,6 +410,12 @@ func _scatter() -> void:
 	add_child(_grass)
 	_grass.build(_blades())
 	_many("yol/kaya_2", small, 110.0)
+	var dark := StandardMaterial3D.new()
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.albedo_color = Color(0.10, 0.06, 0.05, 0.55)
+	dark.roughness = 1.0
+	for m: GeometryInstance3D in _many("yol/kaya_2", road_small, 160.0) + _many("yol/kaya_1", road_big, 260.0):
+		m.material_overlay = dark
 	_many("yol/kaya_1", big, 260.0)
 	_many("yol/kaya_3", huge, 600.0)
 
@@ -564,7 +578,7 @@ func _physics_process(delta: float) -> void:
 		"gelir":
 			mate.say(Serhan.LIGHT_HERE, true)
 		"ceker":
-			mate.say(Serhan.LIGHT_PASS if LIGHT_LURES and not raiders.is_empty() else Serhan.LIGHT_PASS.slice(1), true)
+			mate.say(Serhan.LIGHT_PASS if LIGHT_LURES and not raiders.is_empty() and raiders[0].gone <= 0.0 else Serhan.LIGHT_PASS.slice(1), true)
 	_old_camp(delta)
 	life.live(delta, horse.position, s, speed > 4.0, talk.active)
 	storm = move_toward(storm, _storm_goal(), delta * 0.16)
@@ -599,6 +613,8 @@ func _ride(v: Vector2, delta: float) -> void:
 		breath = minf(1.0, breath + BREATH_GAIN * breath_gain * delta)
 		if breath > 0.3:
 			tired = false
+	if HORSE_DODGES and chased and bow.aim > 0.2 and absf(v.x) < 0.1:
+		v.x = _dodge()
 	speed = move_toward(speed, want, (6.5 if want < speed else 4.0) * delta)
 	_side = lerpf(_side, v.x * minf(speed * 0.75, 4.6), 1.0 - exp(-7.0 * delta))
 	lat = clampf(lat + _side * delta, -EDGE, EDGE)
@@ -611,6 +627,15 @@ func _ride(v: Vector2, delta: float) -> void:
 				r.append(0.0)
 			r[4] = s                            # aynı kayaya üst üste çarpmasın
 			_trip()
+
+
+## Öndeki taştan kaçış yönü: -1, 1 ya da yol boşsa 0.
+func _dodge() -> float:
+	for r in rocks:
+		if (r[3] == 0 or r[3] == branch) and r[0] > s and r[0] < s + 15.0 and absf(r[1] - lat) < r[2] + 0.9:
+			var way: float = 1.0 if lat >= r[1] else -1.0
+			return -way if absf(r[1] + way * (r[2] + 0.9)) > EDGE else way
+	return 0.0
 
 
 func _trip() -> void:
@@ -684,7 +709,11 @@ func _old_camp(delta: float) -> void:
 		talk.toast("Sol fareyi ya da boşluğu basılı tut: yayı ger. Bırak: ok gider. Fareyle nişan al.")
 	if _once("oba_son", _said.has("oba") and s > OldCamp.TO and bow.shots > 0):
 		mate.say(Serhan.BOW_NONE if bow.hits == 0 else Serhan.BOW_SOME if bow.hits < 4 else Serhan.BOW_GOOD)
-	bow.live(delta, near and not locked and not talk.active, camera)
+	var fight: bool = SHOOT_BACK and chased and not done and _reveal <= 0.0 and s < FLEE
+	if _once("ok_kacarken", fight and s > STORM + 48.0 and bow.foe_hits == 0):
+		talk.toast("Kaçarken ok atabilirsin: sol fareyi basılı tut, bırak. Yay gerilirken atın taşlardan kendi dolanır.")
+	bow.carry = (map.point(s + 1.0, lat, branch) - map.point(s, lat, branch)) * speed
+	bow.live(delta, (near or fight) and not locked and not talk.active, camera)
 	for i in oba.stones.size():
 		var k: Array = oba.stones[i]
 		if k[1] != branch or s < k[0] - 26.0 or s > k[0] + 5.0:
@@ -695,6 +724,27 @@ func _old_camp(delta: float) -> void:
 			var words: Array = k[2].duplicate(true)
 			words[0][0] = "%s %d" % [Serhan.STONE, i]          # hangi taş konuşuyor
 			mate.say(words)
+
+
+## Okun değebileceği atlılar: [atlı, göğsünün yeri, hızı].
+func _foes() -> Array:
+	var out: Array = []
+	if chased:
+		for r: Raider in raiders:
+			if r.gone <= 0.0 and r.lured <= 0.0 and r.visible and r != mate.duel:
+				out.append([r, r.position + Vector3.UP * 2.0, (map.point(r.s + 1.0, r.lat) - map.point(r.s, r.lat)) * r.speed])
+	return out
+
+
+func _raider_hit(r: Raider) -> void:
+	_sfx("hit")
+	if r.arrow():
+		_sfx("body_fall")
+		if _once("gitti", true):
+			mate.say(Serhan.GONE, true)
+		_say("atli_dustu", "Atlı kovalamacadan düştü! Yerine yenisi yetişene kadar nefes aldın.")
+	else:
+		_say("atli_vuruldu", "İsabet! Atlı geride kaldı. Bir ok daha yerse kovalamacadan düşer.")
 
 
 func _target_hit() -> void:
@@ -868,7 +918,7 @@ func _raft_help(delta: float) -> void:
 	if raft == null:
 		return
 	if raft.ready_to_come() and s > RAFT_AT and s < FLEE - 90.0 and shot == null and mate.duel == null \
-			and not raiders.any(func(r: Raider) -> bool: return r.my_turn or r.warn >= 0.0):
+			and not raiders.any(func(r: Raider) -> bool: return r.my_turn or r.warn >= 0.0 or r.gone > 0.0):
 		raft.come(s, raiders.slice(0, 2))
 	if raft.helping():
 		_pause = maxf(_pause, 0.8)
@@ -923,7 +973,7 @@ func _next_attack(delta: float) -> void:
 ## Okçunun oku: halka bir süre Kayra'yı izler, sonra yana uzaklığı kilitlenir.
 func _fly_arrow(delta: float) -> void:
 	var archer: Raider = raiders[-1]
-	if archer.lured > 0.0 or shot.left > ArrowShot.FLY and archer.rest > 2.0:      # ışığa döndü ya da kayaya çarptı: ok atılmaz
+	if archer.lured > 0.0 or archer.gone > 0.0 and shot.left > ArrowShot.FLY or shot.left > ArrowShot.FLY and archer.rest > 2.0:      # ışığa döndü ya da kayaya çarptı: ok atılmaz
 		shot.queue_free()
 		shot = null
 		_pause = 1.0
@@ -956,6 +1006,11 @@ func _chase(delta: float) -> void:
 		if r.warn >= 0.0:
 			busy = true
 	for r in raiders:
+		if r.gone > 0.0:
+			r.leave(delta, s, s < FLEE)
+			r.position = map.point(r.s, r.lat)
+			r.rotation.y = PI - atan(RoadMap.slope_x(r.s)) - signf(r.lat) * 0.25
+			continue
 		if r.lured > 0.0 or LIGHT_LURES and aziz.state in ["ceker", "doner"]:
 			r.follow_light(delta, aziz.body.global_position + Vector3.UP * 2.2, s, aziz.lat)
 			r.position = map.point(r.s, r.lat)
@@ -1079,30 +1134,65 @@ func _face_shot() -> bool:
 func _aim_stick(delta: float) -> void:
 	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	if v.length() > 0.2:
-		_look.x = clampf(_look.x - v.x * 1.5 * delta, -1.4, 1.4)
+		_look.x = _turned(_look.x - v.x * 1.5 * delta)
 		_look.y = clampf(_look.y + v.y * 0.9 * delta, -0.5, 0.8)
+
+
+## Bakış ne kadar yana dönebilir: kaçarken tam arkaya da nişan alınır.
+func _turned(x: float) -> float:
+	return wrapf(x, -PI, PI) if chased else clampf(x, -1.4, 1.4)
+
+
+## Yay gerilirken bakışı bir atlıya döndürür: önce saldırana, yoksa en yakına. Fare her an düzeltebilir.
+func _seek(delta: float, road: float) -> void:
+	var all: Array = _foes()
+	if all.is_empty():
+		_foe = null
+		return
+	if _foe == null or not all.any(func(e: Array) -> bool: return e[0] == _foe):
+		all.sort_custom(func(a: Array, b: Array) -> bool:
+			return _nearness(a[0]) < _nearness(b[0]))
+		_foe = all[0][0]
+	for e: Array in all:
+		if e[0] == _foe:
+			var to: Vector3 = e[1] - bow.view(road + _look.x, 0.0).origin
+			var x: float = wrapf(atan2(-to.x, -to.z) - road, -PI, PI)
+			var y: float = -(atan2(to.y, Vector2(to.x, to.z).length()) + 0.03) / 0.6
+			if absf(x - _look.x) > PI:              # kısa yoldan dönsün
+				x += TAU * signf(_look.x - x)
+			_look = _look.lerp(Vector2(x, clampf(y, -0.5, 0.8)), 1.0 - exp(-lerpf(9.0, 2.5, bow.pull) * minf(delta, 0.1)))
+			_look.x = wrapf(_look.x, -PI, PI)
+
+
+func _nearness(r: Raider) -> float:
+	return absf(r.s - s) + absf(r.lat - lat) - (20.0 if r.my_turn or r.warn >= 0.0 else 0.0)
 
 
 func _camera(delta: float) -> void:
 	if _face_shot():
 		return
 	var fast: float = clampf((speed - CRUISE) / (GALLOP - CRUISE), 0.0, 1.0)
-	_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-0.8 * delta)) if speed > 1.0 and not bow.on else _look
-	var yaw: float = -atan(RoadMap.slope_x(s + 4.0, branch)) + _look.x
+	if speed > 1.0 and bow.aim <= 0.0 and (chased or not bow.on):      # fare bırakılınca bakış yola döner
+		_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-(1.4 if chased else 0.8) * delta))
+	var road: float = -atan(RoadMap.slope_x(s + 4.0, branch))
+	if chased and bow.aim > 0.0:
+		_seek(delta, road)
+	else:
+		_foe = null
+	var yaw: float = road + _look.x
 	var show: float = 0.0
 	if _reveal > 0.0:
 		_reveal = maxf(0.0, _reveal - minf(delta, 0.1))
 		show = smoothstep(0.0, 0.7, REVEAL - _reveal) * smoothstep(0.0, 0.6, _reveal)
 		yaw += show * 2.75
-	var away: float = 1.7 if chased and Raider.CLOSE_CHASE else 0.0      # kovalamacada biraz geriden: yanlar görünsün
-	_away = lerpf(_away, away, 1.0 - exp(-1.5 * minf(delta, 1.0)))
+	# Yakın ve yüksekçe: atın başının üstünden öndeki taşlar görünsün. Sayılar: geri, yukarı, yana.
 	var back := Vector3(sin(yaw), 0, cos(yaw))
-	var want: Vector3 = horse.position + back * (4.7 + fast * 0.7 + _away) + Vector3.UP * (2.55 + _away * 0.35 + _look.y * 3.0) + back.cross(Vector3.UP) * -0.7
+	var want: Vector3 = horse.position + back * (CAM.x + fast * 0.35) + Vector3.UP * (CAM.y + _look.y * 3.0) + back.cross(Vector3.UP) * CAM.z
 	var floor_y: float = map.height(want.x, -want.z) + 0.7
 	want.y = maxf(want.y, floor_y)
-	camera.position = want if delta >= 1.0 else camera.position.lerp(want, 1.0 - exp(-9.0 * delta))
-	var aim: Vector3 = map.point(s + 7.0, lat * 0.7, branch) + Vector3.UP * 1.5
-	aim = aim.lerp(horse.position + Vector3.UP * 1.9 - back * 6.0, lerpf(0.5 if absf(_look.x) < 0.3 else 1.0, 1.0, show))
+	camera.position = want if delta >= 1.0 else camera.position.lerp(want, 1.0 - exp(-14.0 * delta))
+	var aim: Vector3 = map.point(s + CAM_AHEAD, lat * 0.85, branch) + Vector3.UP * 0.9
+	aim = aim.lerp(horse.position + Vector3.UP * 1.6 - back * 8.0, maxf(smoothstep(0.05, 0.5, absf(_look.x)), show))
 	camera.look_at(aim)
 	if bow.aim > 0.0:                          # yay gerilirken omuz kamerası
 		_aim_stick(delta)
@@ -1110,7 +1200,7 @@ func _camera(delta: float) -> void:
 		camera.transform = t if bow.aim >= 1.0 else camera.transform.interpolate_with(t, smoothstep(0.0, 1.0, bow.aim))
 		camera.fov = lerpf(camera.fov, 52.0, 1.0 - exp(-6.0 * minf(delta, 1.0)))
 		return
-	camera.fov = lerpf(camera.fov, 60.0 + 14.0 * fast, 1.0 - exp(-3.0 * minf(delta, 1.0)))
+	camera.fov = lerpf(camera.fov, 62.0 + 8.0 * fast, 1.0 - exp(-3.0 * minf(delta, 1.0)))
 	_shake = maxf(0.0, _shake - delta)
 	if _shake > 0.0:
 		camera.rotate_object_local(Vector3.RIGHT, randf_range(-0.03, 0.03) * _shake * 2.0)
@@ -1124,7 +1214,7 @@ func use() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_look.x = clampf(_look.x - event.relative.x * 0.0025, -1.4, 1.4)
+		_look.x = _turned(_look.x - event.relative.x * 0.0025)
 		_look.y = clampf(_look.y + event.relative.y * 0.0015, -0.5, 0.8)
 		return
 	if event.is_echo() or not event.is_pressed():

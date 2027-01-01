@@ -11,6 +11,12 @@ const CATCH_UP := 13.0             # geride kalınca yetişme hızı
 
 const PACE := 8.6                  # rahat kovalama hızı (m/sn); dörtnaldan yavaş, eşkinden hızlı
 const WARN := 0.75                 # vuruştan önceki uyarı süresi
+# Kayra'nın okunun etkisi: hepsi buradan değişir
+const ARROWS_TO_FALL := 2          # kaçıncı isabette atlı kovalamacadan düşer
+const ARROW_REST := 3.0            # ilk isabette bu kadar saniye geride kalır
+const ARROW_BRAKE := 0.55          # isabet anında hızının bu kadarı kalır
+const AWAY_TIME := 12.0            # düşenin yerine bu kadar saniye sonra yeni atlı yetişir
+
 const REACH := 1.75                # yana vuruş menzili
 
 var s: float
@@ -24,6 +30,8 @@ var body: Horse
 var flank: Vector2 = Vector2(5.0, 2.5)   # beklerken Kayra'ya göre yeri: x yana, y öne (metre)
 var my_turn: bool = false          # saldırı sırası onda
 var lured: float = 0.0             # ışığın peşine takıldı: bu kadar saniyedir geri dönüyor
+var wounds: int = 0                # yediği ok
+var gone: float = 0.0              # kovalamacadan düştü: yenisinin gelmesine kalan süre
 var _mark: MeshInstance3D
 
 
@@ -136,6 +144,8 @@ func follow_light(delta: float, light: Vector3, ps: float, to_lat: float) -> voi
 ## Yeni bir kovalamaca için sıfırlar.
 func fresh() -> void:
 	lured = 0.0
+	wounds = 0
+	gone = 0.0
 	warn = -1.0
 	rest = 0.0
 	my_turn = false
@@ -143,6 +153,40 @@ func fresh() -> void:
 	if body.rider:
 		body.rider.lean = 0.0
 		body.rider.look.target = Vector3.INF
+
+
+## Kayra'nın oku değdi. Atlı kovalamacadan düştüyse true döner.
+func arrow() -> bool:
+	wounds += 1
+	my_turn = false
+	warn = -1.0
+	_mark.visible = false
+	speed *= ARROW_BRAKE
+	rest = maxf(rest, ARROW_REST)
+	if wounds < ARROWS_TO_FALL:
+		return false
+	gone = AWAY_TIME
+	return true
+
+
+## Vurulan atlı eyerine yığılır, atı yoldan çıkıp geride kalır. back: yerine yenisi gelebilir mi.
+func leave(delta: float, ps: float, back: bool) -> void:
+	gone = maxf(0.01, gone - delta)
+	rest = 5.0
+	speed = move_toward(speed, 3.5, 5.0 * delta)
+	s += speed * delta
+	lat = move_toward(lat, (1.0 if lat > 0.0 else -1.0) * 8.0, 2.5 * delta)
+	body.speed = speed
+	if body.rider:
+		body.rider.lean = lerpf(body.rider.lean, signf(lat) * 0.8, 1.0 - exp(-5.0 * delta))
+	if ps - s > 45.0:
+		visible = false
+	if back and gone <= 0.01 and not visible:
+		fresh()
+		visible = true
+		s = ps - 26.0
+		lat = side * 3.0
+		speed = CATCH_UP
 
 
 func stumble() -> void:
