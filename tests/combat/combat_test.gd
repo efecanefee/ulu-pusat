@@ -45,6 +45,10 @@ func _run() -> void:
 	_combat.match_over.connect(func(w: Node2D) -> void: _winner = w)
 	_expect(_combat.get_score(_a) == 0 and _combat.get_score(_b) == 0, "Başlangıç puanları 0 değil")
 
+	# 100 px aralıkta doğuşta kılıçlar gard açısına dönerken uçları karşıdakine değebilir:
+	# bu yerleşme testin konusu değil, dengeler sıfırlanır.
+	_a.poise = _a.max_poise
+	_b.poise = _b.max_poise
 	var p: Vector2 = _b.global_position
 
 	# 1) Yavaş dokunuş hasar vermez.

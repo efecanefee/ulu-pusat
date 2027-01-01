@@ -80,7 +80,9 @@ var _spam_heat: float = 0.0
 ## Rakip bundan yakınsa atılma yapılmaz (px).
 @export var swing_lunge_min: float = 0.0
 ## Boştaki kılıcı ağırlığına karşı yukarıda tut (1.0'da yoktu; kılıç serbestçe sarkar).
-@export var idle_hold_up: bool = false
+@export var idle_hold_up: bool = true
+## Boşta gard duruşu: kılıç rakibe doğru, ucu bu kadar derece yukarıda (2027-01-01: kılıç zemine girmesin).
+@export var idle_guard_up_deg: float = 38.0
 @export var swing_lunge_speed: float = 320.0
 ## Savuruş sırasında kılıcın gücü: her seferinde aynı yayı izleyebilmesi için yüksek.
 @export var swing_stiffness: float = 520.0
@@ -90,6 +92,8 @@ var _spam_heat: float = 0.0
 @export var swing_arc_before_deg: float = 125.0
 ## ...ve rakip yönünü bu kadar geçince biter (derece).
 @export var swing_arc_after_deg: float = 60.0
+## Vuruşun bitişi yatayın en çok bu kadar altına iner (kılıç zemine girmesin).
+@export var swing_floor_limit_deg: float = 35.0
 ## Bu mesafeden uzaktaki savaşçılar rakip sayılmaz (piksel).
 @export var swing_target_range: float = 900.0
 ## Savuruşun rakibe yönelme payı: 1 = tam kilit (yapay zekâ, Kolay), daha azı = oyuncunun baktığı
@@ -104,6 +108,10 @@ var _spam_heat: float = 0.0
 @export var guard_max_accel: float = 600.0
 ## Savunmada kılıcın dikeyden imleç tarafına eğimi (derece).
 @export var guard_lean_deg: float = 20.0
+## Beden hareketi: kabza elden bu kadar uzaksa hızla çekilmez, yerine konur.
+@export var grip_snap_dist: float = 40.0
+## Beden hareketiyle savunma: kılıç başın üstünde, yataydan bu kadar yukarı eğik.
+@export var guard_high_deg: float = 14.0
 
 @export_group("Fizik")
 ## Kılıca verilen torkun ne kadarının karakter gövdesine ters yönde uygulanacağı (1 = tam fiziksel).
@@ -239,6 +247,36 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.transform = _snap_transform
 		state.linear_velocity = _snap_velocity
 		state.angular_velocity = 0.0
+		return
+	# Beden hareketi: kabza, sahibinin elinin o anki yerine çekilir (eklem yerine; el yol izler).
+	var hp: Variant = owner_body.get("hand_body") if owner_body else null
+	if hp is Node2D and hp != null and is_instance_valid(hp):
+		var want: Vector2 = (hp as Node2D).global_position
+		if want.distance_to(state.transform.origin) > grip_snap_dist:
+			# Çok uzaksa (doğuş, ışınlanma) hızla çekilmez: yerine konur, sahte hızlı vuruş sayılmaz.
+			var xf: Transform2D = state.transform
+			xf.origin = want
+			state.transform = xf
+			state.linear_velocity = owner_body.linear_velocity if owner_body is RigidBody2D else Vector2.ZERO
+		else:
+			state.linear_velocity = (want - state.transform.origin) / maxf(state.step, 0.001)
+
+
+## Beden hareketi için savuruşun evresi: x = 0 boşta, 1 hazırlık, 2 vuruş, 3 toparlanma; y = evrenin ilerlemesi (0..1).
+func get_swing_phase() -> Vector2:
+	if is_swinging():
+		if _swing_striking:
+			return Vector2(2.0, clampf(_swing_time / maxf(_current_strike_time(), 0.001), 0.0, 1.0))
+		return Vector2(1.0, clampf(_swing_time / maxf(swing_windup_max / swing_speed, 0.001), 0.0, 1.0))
+	var since: int = Engine.get_physics_frames() - _strike_end_frame
+	if since <= 16:
+		return Vector2(3.0, since / 16.0)
+	return Vector2(0.0, 0.0)
+
+
+## Savuruşun dönüş yönü (+1 sağa, -1 sola).
+func get_swing_side() -> float:
+	return _swing_side
 
 
 func is_swinging() -> bool:
@@ -365,7 +403,11 @@ func _physics_process(delta: float) -> void:
 	# Boştayken kılıç hep rakibe dönük durur (arkada kalmaz); rakip yoksa imlece.
 	var enemy_now: Node2D = _find_enemy()
 	if enemy_now and stance == Stance.IDLE:
-		target = (enemy_now.global_position - global_position).angle()
+		var side_i: float = 1.0 if enemy_now.global_position.x >= global_position.x else -1.0
+		var to_e: float = (enemy_now.global_position - global_position).angle()
+		# Gard: rakibe dönük, ucu yukarıda (rakip çok yukarıdaysa ona bakar).
+		var up: float = (0.0 if side_i > 0.0 else PI) - side_i * deg_to_rad(idle_guard_up_deg)
+		target = up if absf(wrapf(to_e - up, -PI, PI)) < deg_to_rad(idle_guard_up_deg + 25.0) else to_e
 	if is_swinging() and not guard:
 		target = _swing_target_angle()
 	var k: float = idle_stiffness
@@ -385,7 +427,11 @@ func _physics_process(delta: float) -> void:
 		Stance.GUARD:
 			var guard_dir: Vector2 = (enemy_now.global_position - global_position) if enemy_now else to_aim
 			var side: float = 1.0 if guard_dir.x >= 0.0 else -1.0
-			target = -PI * 0.5 + side * deg_to_rad(guard_lean_deg)
+			if owner_body.get("hand_body") != null:
+				# Beden hareketi: kılıç başın üstünde yatay tutulur (tepeden gelen vuruşa karşı; gard duruşundan ayrı görünür).
+				target = (0.0 if side > 0.0 else PI) - side * deg_to_rad(guard_high_deg)
+			else:
+				target = -PI * 0.5 + side * deg_to_rad(guard_lean_deg)
 			k = guard_stiffness
 			d = guard_damping
 			max_a = guard_max_accel
@@ -399,7 +445,9 @@ func _physics_process(delta: float) -> void:
 	apply_torque(torque)
 	# Boştayken kılıcın kendi ağırlığı ucu yere doğru eğmesin (ucu zemine giriyordu): yerçekiminin
 	# kabza etrafındaki torku karşılanır. Yalnızca boşta; savuruş ve savunma aynı kalır.
-	if stance == Stance.IDLE and idle_hold_up:
+	# (Kabza ele hız ile çekiliyorsa yerçekimi ağırlık merkezinde döndürmez: karşılık gerekmez.)
+	var hand_driven: bool = owner_body != null and owner_body.get("hand_body") != null
+	if stance == Stance.IDLE and idle_hold_up and not hand_driven:
 		var g: float = float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)) * gravity_scale
 		apply_torque(-mass * g * length * 0.5 * cos(rotation))
 	# Otomatik savuruşta gövdeye tepki uygulanmaz: savuruş karakteri döndürüp yayı bozmasın.
@@ -453,6 +501,11 @@ func _swing_target_angle() -> float:
 	var start: float = _swing_start_angle()
 	var after: float = _ov_after if _ov_after >= 0.0 else swing_arc_after_deg
 	var end: float = _swing_center + _swing_side * deg_to_rad(after)
+	# Vuruş yere gömülmesin: bitiş, yatayın en çok swing_floor_limit_deg altına iner.
+	var below: float = wrapf(end if _swing_side > 0.0 else PI - end, -PI, PI)
+	var lim: float = deg_to_rad(swing_floor_limit_deg)
+	if below > lim:
+		end -= _swing_side * (below - lim)
 	if not _swing_striking:
 		return start
 	var t: float = clampf(_swing_time / _current_strike_time(), 0.0, 1.0)

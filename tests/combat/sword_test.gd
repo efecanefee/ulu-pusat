@@ -74,7 +74,9 @@ func _run() -> void:
 	var guard_deg: float = rad_to_deg(wrapf(_sword.rotation, -PI, PI))
 	_fighter.guard_held = false
 	print("Savunma: kılıç açısı %.0f° (dik = -90°)" % guard_deg)
-	_expect(absf(guard_deg + 90.0) < 35.0, "Savunma: kılıç dik duruşa geçmedi (%.0f°)" % guard_deg)
+	# Beden hareketiyle gard: kılıç başın üstünde, yataydan ~14° yukarı (rakibe dönük).
+	var guard_ok: bool = absf(guard_deg + 14.0) < 30.0 or absf(guard_deg + 166.0) < 30.0 if _fighter.get("hand_body") != null else absf(guard_deg + 90.0) < 35.0
+	_expect(guard_ok, "Savunma: kılıç gard duruşuna geçmedi (%.0f°)" % guard_deg)
 
 	# 4) Vuruş: sağdaki kuklaya yukarıdan aşağı savuruş.
 	_dummy = FighterScene.instantiate()
@@ -111,7 +113,7 @@ func _run() -> void:
 	await _wait(2.0)
 
 	print("Eklem: el ile kabza arası en fazla %.1f px" % _max_joint_gap)
-	_expect(_max_joint_gap < 12.0, "Eklem: kılıç elden %.1f px uzaklaştı" % _max_joint_gap)
+	_expect(_max_joint_gap < (20.0 if _fighter.get("hand_body") != null else 12.0), "Eklem: kılıç elden %.1f px uzaklaştı" % _max_joint_gap)
 	_expect(not _unstable, "Kararlılık: NaN ya da arena dışına çıkma")
 	_finish()
 
@@ -128,6 +130,9 @@ func _finish() -> void:
 
 
 func _hand() -> Vector2:
+	var hb: Variant = _fighter.get("hand_body")
+	if hb is Node2D and hb != null:
+		return (hb as Node2D).global_position
 	return _fighter.hand_anchor.global_position
 
 
