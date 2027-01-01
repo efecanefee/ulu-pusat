@@ -563,7 +563,7 @@ func _puff(size: float, tint: Color) -> QuadMesh:
 
 func _weather() -> void:
 	_rain = GPUParticles3D.new()
-	_rain.amount = 1400
+	_rain.amount = 2600
 	_rain.lifetime = 0.9
 	_rain.visibility_aabb = AABB(Vector3(-30, -24, -30), Vector3(60, 40, 60))
 	var pm := ParticleProcessMaterial.new()
@@ -577,13 +577,16 @@ func _weather() -> void:
 	pm.particle_flag_align_y = true
 	_rain.process_material = pm
 	var drop := QuadMesh.new()
-	drop.size = Vector2(0.022, 0.85)
+	drop.size = Vector2(0.012, 0.55)
 	var dm := StandardMaterial3D.new()
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.albedo_color = Color(0.80, 0.86, 0.94, 0.34)
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	dm.billboard_keep_scale = true
+	dm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # merceğe yapışan damla görünmesin
+	dm.distance_fade_min_distance = 2.5
+	dm.distance_fade_max_distance = 8.0
 	drop.material = dm
 	_rain.draw_pass_1 = drop
 	_rain.emitting = false
