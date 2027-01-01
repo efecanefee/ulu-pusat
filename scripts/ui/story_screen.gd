@@ -95,7 +95,7 @@ func _load_scene(id: String) -> void:
 				pages = pages + [epi]
 	var tribe := Tribes.get_by_id(Campaign.player_tribe_id())
 	var boy: String = tr(tribe.display_name) if tribe else tr("Göktürkler")
-	_steps = StorySteps.build(id, pages, boy, Callable(_box, "fits"))
+	_steps = StorySteps.build(id, pages, boy, Callable(_box, "fits"), Campaign.player_tribe_id())
 	_step = 0
 	_portrait_l.call("set_speaker", "")
 	_portrait_r.call("set_speaker", "")
@@ -133,9 +133,7 @@ func _tag_page_voice(pages: Array, scene: String) -> Array:
 		q[3] = "%s_%d" % [scene, no]
 		q[4] = scene
 		q[5] = paras
-		for para in str(q[1]).split("\n"):
-			if para.strip_edges() != "" and not para.strip_edges().begins_with(StorySteps.ART_MARK):
-				paras += 1
+		paras += StorySteps.count_paras(str(q[1]))
 		out.append(q)
 	return out
 
