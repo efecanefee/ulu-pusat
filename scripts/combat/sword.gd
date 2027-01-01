@@ -295,6 +295,7 @@ var _blade_side: Dictionary = {}
 var _free_rot: float = 0.0
 var _calm: int = 0
 var _apart_time: Dictionary = {}
+var _no_phys: Dictionary = {}
 ## Başka bir bıçağa yaslanırken hedef açı: içine doğru değil, değdiği yerde dur.
 var _hold_angle: float = 0.0
 
@@ -312,6 +313,11 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 			continue
 		if other.get("owner_body") == owner_body:
 			continue
+		# Kılıç-kılıç teması yalnız burada çözülür: fizik motoru da çarpıştırırsa ikisi itişir (titreme)
+		# ve boştaki kılıca sürtünme bile çarpışma sayılır.
+		if not _no_phys.has(other.get_instance_id()):
+			_no_phys[other.get_instance_id()] = true
+			add_collision_exception_with(other)
 		# Savrulan kılıç, ne savunan ne savuran bir bıçağa takılmaz: boştaki kılıç yana itilir
 		# (o kılıç kendi adımında geri kaçar). Yalnızca savunma ya da karşı savuruş durdurur.
 		if _yields_to(other):
@@ -405,7 +411,8 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 		w = state.angular_velocity
 		# Çarpışma olayını ana akışta bildir (kıvılcım, ses, blok, savuşturma).
 		touched = true
-		if tip_speed > 60.0:
+		# Savuruşun önünden itilen boştaki kılıç çarpışma saymaz (vuruştan önce kıvılcım/ses/donma çıkmasın).
+		if tip_speed > 60.0 and not (_blade_rank(self) == 0 and _blade_rank(other) == 2):
 			call_deferred("_blade_contact", other, tip_speed)
 	if not touched:
 		_free_rot = rot

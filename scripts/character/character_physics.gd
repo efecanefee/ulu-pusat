@@ -45,6 +45,17 @@ signal balance_recovered
 @export var lean_hurt_deg: float = -22.0
 ## Düşerken yerçekimi çarpanı (zıplama yüksekliği değişmez, iniş hızlanır: süzülme azalır).
 @export var fall_gravity_mult: float = 1.35
+## Dürtüş (boy hareketi, dar yay): geri çekilen ve öne uzanan el, gövde eğilmesi.
+@export var hand_thrust_back: Vector2 = Vector2(-8.0, -16.0)
+@export var hand_thrust: Vector2 = Vector2(36.0, -14.0)
+@export var lean_thrust_deg: float = 16.0
+## Havadan vuruş: el öne-aşağı iner, gövde üstüne kapanır.
+@export var hand_air_strike: Vector2 = Vector2(24.0, 10.0)
+@export var lean_air_deg: float = 30.0
+## Yerden kalkış: el aşağıda, gövde öne eğik; bu kadar sürede duruşa döner.
+@export var hand_getup: Vector2 = Vector2(14.0, 8.0)
+@export var lean_getup_deg: float = 26.0
+@export var getup_time: float = 0.45
 
 @export_group("Yerde hareket")
 ## Yerdeyken A/D ile verilen yatay ivme (px/s²).
@@ -255,6 +266,9 @@ var sword: RigidBody2D
 var sword_joint: PinJoint2D
 var hand_body: Node2D
 var _hand_pos: Vector2 = Vector2.INF
+var _last_thrust: bool = false
+var _last_air: bool = false
+var _getup_t: float = 0.0
 var _pose_lean: float = 0.0
 var hand_anchor: Node2D
 
@@ -578,6 +592,7 @@ func _physics_process(delta: float) -> void:
 			swing_pressed = false
 			move_pressed = false
 			_move_buffer = 0.0
+			_update_pose(delta)  # el (ve kılıç) yığılmış bedenle birlikte gider
 			return
 	elif guard_drain_enabled:
 		if is_guarding():
@@ -965,6 +980,13 @@ func _update_limb_pose(delta: float) -> void:
 		g_back.x -= face * 4.0
 	g_front.x += face * maxf(step, 0.0) + face * minf(step, 0.0) * 0.5
 	g_back.x -= face * maxf(step, 0.0) * 0.45
+	if _getup_t > 0.0:
+		# Kalkarken ayaklar açık basar (dizler kırık, ağırlık öne).
+		var gk: float = _getup_t / maxf(getup_time, 0.001)
+		g_back.x -= face * 7.0 * gk
+		g_front.x += face * 6.0 * gk
+		g_back.y -= 3.0 * gk
+		g_front.y -= 5.0 * gk
 	# Havada: dizler öne toplanır.
 	var a_back := Vector2(face * 2.0, foot_y - 12.0)
 	var a_front := Vector2(face * 9.0, foot_y - 15.0)
@@ -1013,24 +1035,40 @@ func _update_pose(delta: float) -> void:
 	var lean: float = 0.0
 	var fast: bool = false
 	var hurt: bool = _hurt > 0.0 and attack_lock > 0.0
+	# Savuruşun biçimi: dürtüş (boy hareketinde dar yay), havadan iniş ya da olağan tepeden vuruş.
+	var thrust: bool = false
+	if sword.has_method("is_special_swing") and sword.call("is_special_swing") or int(ph.x) == 3 and _last_thrust:
+		var ob: float = float(sword.get("_ov_before"))
+		var oa: float = float(sword.get("_ov_after"))
+		thrust = ob >= 0.0 and ob + maxf(oa, 0.0) < 70.0 or (int(ph.x) == 3 and _last_thrust)
+	if int(ph.x) == 1 or int(ph.x) == 2:
+		_last_thrust = thrust
+		_last_air = not is_grounded
+	var w_pos: Vector2 = hand_thrust_back if thrust else hand_windup
+	var s_pos: Vector2 = hand_thrust if thrust else (hand_air_strike if _last_air else hand_strike)
+	var s_lean: float = lean_thrust_deg if thrust else (lean_air_deg if _last_air else lean_strike_deg)
 	match int(ph.x):
 		1:
 			var k: float = smoothstep(0.0, 1.0, clampf(ph.y * 2.2, 0.0, 1.0))
-			hand = hand_rest.lerp(hand_windup, k)
+			hand = hand_rest.lerp(w_pos, k)
 			lean = lean_windup_deg * k
 		2:
-			# Tepeden öne: hazırlık → omzun üstü → öne uzanmış kol (ikinci dereceden eğri).
 			var t: float = ph.y * ph.y * (2.2 - 1.2 * ph.y)  # kılıçla aynı ağırlık eğrisi
-			var a: Vector2 = hand_windup.lerp(hand_over, t)
-			var b: Vector2 = hand_over.lerp(hand_strike, t)
-			hand = a.lerp(b, t)
-			lean = lerpf(lean_windup_deg, lean_strike_deg, smoothstep(0.0, 1.0, t))
+			if thrust:
+				# Dürtüş: kol geriden düz öne uzanır, gövde arkasından gelir.
+				hand = w_pos.lerp(s_pos, t)
+			else:
+				# Tepeden öne: hazırlık → omzun üstü → öne (havadan: aşağı) uzanmış kol.
+				var a: Vector2 = w_pos.lerp(hand_over, t)
+				var b: Vector2 = hand_over.lerp(s_pos, t)
+				hand = a.lerp(b, t)
+			lean = lerpf(lean_windup_deg, s_lean, smoothstep(0.0, 1.0, t))
 			fast = true
 		3:
 			# Takip: kol önce vuruş yönünde kalır, sonra yavaşça toparlanır.
 			var r: float = smoothstep(0.5, 1.0, ph.y)
-			hand = hand_strike.lerp(hand_rest, r)
-			lean = lean_strike_deg * (1.0 - r)
+			hand = s_pos.lerp(hand_rest, r)
+			lean = s_lean * (1.0 - r)
 			fast = true
 	if is_guarding():
 		hand = hand_guard
@@ -1041,6 +1079,13 @@ func _update_pose(delta: float) -> void:
 	if is_down():
 		hand = hand_hurt
 		lean = 0.0
+		_getup_t = getup_time
+	elif _getup_t > 0.0:
+		# Kalkış: önce öne eğilip el aşağıda dengelenir, sonra duruşa döner.
+		_getup_t = maxf(_getup_t - delta, 0.0)
+		var g: float = _getup_t / maxf(getup_time, 0.001)
+		hand = hand.lerp(hand_getup, g)
+		lean = lerpf(lean, lean_getup_deg, g)
 	hand.x *= face
 	hand.y -= FighterArt.BODY_LIFT * 0.0
 	if _hand_pos == Vector2.INF:
