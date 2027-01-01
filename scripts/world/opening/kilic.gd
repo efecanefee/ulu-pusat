@@ -3,10 +3,10 @@ extends "res://scripts/world/opening/tent_set.gd"
 
 const REST := Vector3(-0.22, 0.46, -0.36)
 const LIE := 2.94                            # kabza Kayra'ya bakar
-const SEAT := Vector3(-0.60, 0, -0.80)
-const KNEE := Vector3(0.62, 0, 0.12)
+const SEAT := Vector3(-0.56, 0, -0.84)
+const KNEE := Vector3(0.58, 0, 0.10)
 const LIFT_TIME := 2.8
-const ROLL := 1.25
+const ROLL := Vector2(-0.95, -1.25)             # yüzü yatarken de kalkarken de görünsün diye kendi ekseninde dönük durur
 
 const Pusat := preload("res://scripts/world/pusat_model.gd")
 
@@ -32,9 +32,15 @@ func build() -> void:
 		tint(inal, k, Color(0.34, 0.28, 0.25))
 	inal.look.target = REST
 	kayra.look.target = REST
-	give = pose(inal, REST + Vector3(0.10, -0.05, -0.12), REST + Vector3(-0.34, -0.05, 0.02), 0.0, 14.0)
-	take = pose(kayra, KNEE, KNEE, 0.0, 14.0)
-	take.palm = true
+	give = pose(inal, REST, REST, 0.0, 14.0)
+	give.wrap = true
+	give.deep = 0.036
+	give.elbow_left = Vector3(0.5, -0.22, -0.8)
+	give.elbow_right = Vector3(-0.7, -0.10, -0.7)
+	take = pose(kayra, KNEE, KNEE, 0.0, 7.0)
+	take.wrap = true
+	take.elbow_left = Vector3(1.0, -0.35, -0.15)
+	take.elbow_right = Vector3(-1.0, -0.35, -0.15)
 	take.amount = 0.0
 	var wool: StandardMaterial3D = _mat("kece", Vector3(2, 1, 1), Color(0.32, 0.27, 0.23))
 	wool.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -55,9 +61,8 @@ func build() -> void:
 	old.build(true)
 
 
-## Yatarken yüzü yukarı bakar; kalkarken kendi ekseninde döner ki yüzü görünsün.
 func _roll(k: float) -> void:
-	old.basis = Basis(Vector3.RIGHT, ROLL * k) * Basis(Vector3.FORWARD, Vector3.LEFT, Vector3.UP)
+	old.basis = Basis(Vector3.RIGHT, lerpf(ROLL.x, ROLL.y, k)) * Basis(Vector3.FORWARD, Vector3.LEFT, Vector3.UP)
 
 
 ## Resimdeki eşyalar ve tündükten inen ışık huzmesi.
@@ -150,24 +155,29 @@ func live(dt: float) -> void:
 	super(dt)
 	var k: float = smoothstep(0.0, 1.0, lift)
 	var turn: float = 1.05 * smoothstep(0.15, 1.0, lift)             # önce kabza kalkar, sonra namlu doğrulur
-	var hilt: Vector3 = (REST + Basis(Vector3.UP, LIE) * Vector3(-0.39, 0, 0)).lerp(KNEE + Vector3(-0.40, 0.50, -0.24), k)
+	var hilt: Vector3 = (REST + Basis(Vector3.UP, LIE) * Vector3(-0.39, 0.045, 0)).lerp(KNEE + Vector3(-0.36, 0.50, -0.22), k)
 	sword.rotation = Vector3(0, LIE, turn)
-	_roll(smoothstep(0.25, 1.0, lift))
+	_roll(k)
 	sword.position = hilt + sword.basis.x * 0.39 + Vector3(0, 0.004 * sin(t * 31.0) * (1.0 - k) * minf(1.0, lift * 6.0), 0)
 	take.amount = move_toward(take.amount, 1.0 if _view != "genis" or lift > 0.0 else 0.0, dt * 1.1)
-	take.right = sword.to_global(Vector3(-0.345, 0, 0))      # iki el kabzada
-	take.left = sword.to_global(Vector3(-0.420, 0, 0))
+	take.right = sword.to_global(Vector3(-0.335, 0, 0))      # iki el kabzada
+	take.left = sword.to_global(Vector3(-0.428, 0, 0))
 	take.rod_right = sword.global_basis.x
 	take.rod_left = sword.global_basis.x
-	give.amount = 1.0 - 0.55 * k
+	give.amount = 1.0
+	var lie := Transform3D(Basis(Vector3.UP, LIE), REST + Vector3(0, 0.045 - 0.04 * k, 0))      # namlu avuçlarında yatar; kalkınca elleri boşalır, iner
+	give.left = lie * Vector3(0.00, 0, 0)
+	give.right = lie * Vector3(0.30, 0, 0)
+	give.rod_left = -lie.basis.x
+	give.rod_right = lie.basis.x
 	if kayra.face:
 		for s: String in ["L", "R"]:
-			hand(kayra, s, "kavra" if take.amount > 0.8 else "rahat")
+			hand(kayra, s, "kabza" if take.amount > 0.8 else "rahat")
 	if _view != "genis":
 		kayra.look.target = sword.global_position
 	match _view:
 		"kilic":
-			shot(Vector3(-0.35, 1.05 + 0.15 * k, 1.75), REST + Vector3(0.28, 0.12 + 0.24 * k, 0), 42.0)
+			shot(Vector3(-0.35, 1.05 + 0.15 * k, 1.75), REST + Vector3(0.28, 0.12 + 0.24 * k, 0), 37.0)
 		"inal":
 			close_up(inal, -0.45, 1.35)
 		"kabza":

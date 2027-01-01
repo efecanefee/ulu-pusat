@@ -2,6 +2,7 @@ extends Node3D
 ## Pusat'ın 3D modeli, onaylı ruya.png resmine göre: kartal başlı topuz, çapraz deri sargılı kabza, uçları açılan balçak,
 ## üç dilimli bilezik ve oluklu, sivri namlu. Orta nokta balçaktadır; namlu -y, kabza +y yönündedir, yüzü z'ye bakar.
 ## build(true): Bilge İnal'ın sandığındaki hâli; paslı, ağzı çentikli, tamgası görünmez.
+## build(false, true): Kayra'nın sırtındaki hâli; namlu deri kının içindedir.
 
 const Kit := preload("res://scripts/world/world_kit.gd")
 
@@ -19,7 +20,7 @@ var _wrap: StandardMaterial3D
 var _cord: StandardMaterial3D
 
 
-func build(rusty: bool = false) -> void:
+func build(rusty: bool = false, sheathed: bool = false) -> void:
 	_gold = _tint("altin", Color(0.58, 0.50, 0.42) if not rusty else Color(0.36, 0.24, 0.17), 6.0)
 	_dark = _tint("altin", Color(0.22, 0.18, 0.15) if not rusty else Color(0.27, 0.17, 0.125), 6.0)
 	_worn = _gold.duplicate()
@@ -37,8 +38,11 @@ func build(rusty: bool = false) -> void:
 	_edge.set_shader_parameter("kir", load("res://assets/world/tex/demir.webp"))
 	_edge.set_shader_parameter("boy", LONG)
 	_edge.set_shader_parameter("en", WIDE)
-	_put(_blade(rusty), _edge)
-	_collar(rusty)
+	if sheathed:
+		_sheath()
+	else:
+		_put(_blade(rusty), _edge)
+		_collar(rusty)
 	_guard()
 	_handle()
 	_eagle()
@@ -204,6 +208,44 @@ func _collar(rusty: bool) -> void:
 				var y: float = -0.016 - i * 0.0105
 				_wire(Vector3(x - half * 0.72, y, f * 0.97), Vector3(x, y - 0.006, f * 0.97), 0.0007, _gold)
 				_wire(Vector3(x, y - 0.006, f * 0.97), Vector3(x + half * 0.72, y, f * 0.97), 0.0007, _gold)
+
+
+## Kın: namlunun biçimini izleyen deri kılıf; ağzı, iki bileziği ve ucu tunç, ortasında dikiş.
+func _sheath() -> void:
+	var half: Callable = func(v: float) -> Vector2: return Vector2(WIDE * 0.5 * lerpf(1.0, 0.74, clampf(v / 0.9, 0.0, 1.0)) + 0.005, lerpf(0.0125, 0.0095, v))
+	var p: Array = []
+	for i in 15:
+		var v: float = i / 14.0 * 0.96
+		var r: Vector2 = half.call(v)
+		p.append([Vector3(0, -0.010 - v * LONG, 0), Vector3(r.x, 0, 0), Vector3(0, 0, r.y)])
+	_loft(p, _wrap, 2.6, 24)
+	for k: Array in [[0.0, 0.055, _gold], [0.060, 0.008, _dark], [0.255, 0.030, _gold], [0.560, 0.022, _gold], [0.840, 0.008, _dark]]:      # ağızlık ve bilezikler
+		var a: Vector2 = half.call(k[0]) + Vector2(0.0022, 0.0022)
+		var b: Vector2 = half.call(k[0] + k[1] / LONG) + Vector2(0.0022, 0.0022)
+		var top: float = -0.009 - k[0] * LONG
+		_loft([[Vector3(0, top, 0), Vector3(a.x * 0.97, 0, 0), Vector3(0, 0, a.y * 0.92)], [Vector3(0, top - 0.002, 0), Vector3(a.x, 0, 0), Vector3(0, 0, a.y)], [Vector3(0, top - k[1] + 0.002, 0), Vector3(b.x, 0, 0), Vector3(0, 0, b.y)], [Vector3(0, top - k[1], 0), Vector3(b.x * 0.97, 0, 0), Vector3(0, 0, b.y * 0.92)]], k[2], 2.6, 24)
+	var tip: Array = []                                      # uç demiri: sivrilerek kapanır
+	for k: Array in [[0.865, 1.0], [0.93, 0.98], [0.975, 0.80], [1.005, 0.46], [1.022, 0.16]]:
+		var r: Vector2 = (half.call(minf(k[0], 1.0)) + Vector2(0.0022, 0.0022)) * k[1]
+		tip.append([Vector3(0, -0.010 - k[0] * LONG, 0), Vector3(r.x, 0, 0), Vector3(0, 0, maxf(r.y, 0.003))])
+	_loft(tip, _gold, 2.6, 24)
+	for face: float in [1.0, -1.0]:
+		var z: float = face * 0.0146
+		for i in 3:                                            # ağızlıkta balık sırtı oyma
+			var y: float = -0.020 - i * 0.012
+			_wire(Vector3(-0.024, y, z * 0.95), Vector3(0, y - 0.010, z), 0.0010, _dark)
+			_wire(Vector3(0, y - 0.010, z), Vector3(0.024, y, z * 0.95), 0.0010, _dark)
+		for i in 44:                                           # orta dikiş
+			var v: float = 0.085 + i * 0.0172
+			if (v > 0.245 and v < 0.300) or (v > 0.550 and v < 0.595) or v > 0.83:
+				continue
+			var d: float = face * (half.call(v) as Vector2).y
+			_wire(Vector3(-0.0035, -0.010 - v * LONG, d), Vector3(0.0035, -0.014 - v * LONG, d), 0.0010, _cord)
+		for v: float in [0.274, 0.574]:                        # bileziklerin taşı
+			var gem := SphereMesh.new()
+			gem.radius = 0.0045
+			gem.height = 0.009
+			_put(gem, _ember(), Transform3D(Basis(), Vector3(0, -0.010 - v * LONG, face * ((half.call(v) as Vector2).y + 0.0015))))
 
 
 func _faint_mark(z: float) -> void:

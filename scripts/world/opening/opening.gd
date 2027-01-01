@@ -13,7 +13,6 @@ const Kit := preload("res://scripts/world/world_kit.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Hud := preload("res://scripts/world/opening/opening_hud.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
-const Props := preload("res://scripts/world/steppe_props.gd")
 
 const SCENE := "res://scenes/world/opening.tscn"
 const SAVE := "user://acilis.cfg"
@@ -218,5 +217,4 @@ func _unhandled_input(event: InputEvent) -> void:
 func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Quality.restore(get_viewport())
-	Props.forget()
 	Kit.clear()
