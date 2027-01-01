@@ -30,13 +30,22 @@ void fragment() {
 	float m = smoothstep(0.38, 0.62, fbm(yer.xz * 0.21));
 	float far = length(yer - CAMERA_POSITION_WORLD);
 	vec3 c = mix(texture(doku, a).rgb, texture(doku, b).rgb, m);
-	c = mix(c, textureLod(doku, vec2(0.5), 9.0).rgb, smoothstep(14.0, 75.0, far));
+	vec3 uz = textureLod(doku, vec2(0.5), 9.0).rgb;            // uzakta da düz renk değil: ot öbekleri, yarıntılar, çıplak toprak
+	float obek = fbm(yer.xz * 1.7) * 0.55 + fbm(yer.xz * 0.55 + 9.0) * 0.45;
+	obek = mix(obek, fbm(yer.xz * 0.24 + 4.0), smoothstep(60.0, 190.0, far));
+	uz *= mix(0.52, 1.50, smoothstep(0.30, 0.68, obek));
+	uz = mix(uz, uz * vec3(1.16, 0.96, 0.80), smoothstep(0.52, 0.72, fbm(yer.xz * 0.11 + 33.0)));
+	c = mix(c, uz, smoothstep(12.0, 60.0, far));
 	float g = fbm(yer.xz * 0.045 + 20.0);                     // geniş kuru ve otlu alanlar
 	float s = fbm(yer.xz * vec2(0.16, 0.42) + 50.0);
 	c *= mix(vec3(0.66, 0.74, 0.58), vec3(1.26, 1.14, 1.0), smoothstep(0.28, 0.66, g)) * (0.78 + 0.44 * s);
 	ALBEDO = c * renk * COLOR.rgb;
 	NORMAL_MAP = mix(texture(kabartma, a).rgb, texture(kabartma, b).rgb, m);
 	NORMAL_MAP_DEPTH = derin * (1.0 - smoothstep(10.0, 45.0, far));
+	float e = mix(0.5, 2.6, smoothstep(40.0, 160.0, far));     // alçak güneşte belli olan tümsekler
+	float o = fbm(yer.xz * 0.34);
+	vec3 egim = vec3(o - fbm((yer.xz + vec2(e, 0.0)) * 0.34), 0.0, o - fbm((yer.xz + vec2(0.0, e)) * 0.34)) / e;
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(egim * 2.6 * smoothstep(8.0, 40.0, far), 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

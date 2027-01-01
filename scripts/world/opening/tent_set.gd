@@ -30,7 +30,7 @@ func tent(mode: String) -> void:
 	solid_box(Vector3(2.0, 2.4, 0.2), Vector3(0, 1.2, R + 0.35))
 	match mode:
 		"aksam":
-			gloom(Color(0.02, 0.012, 0.008), Color(0.62, 0.46, 0.36), 0.12)
+			gloom(Color(0.02, 0.012, 0.008), Color(0.66, 0.46, 0.34), 0.20)
 			hearth(2.3)
 			fire.scale = Vector3.ONE * 0.82
 			fire.light.light_color = Color(1.0, 0.70, 0.44)
@@ -39,6 +39,7 @@ func tent(mode: String) -> void:
 			for k: String in ["ahsap", "kaya", "kul", "kor"]:
 				tint(fire, k, Color(0.16, 0.13, 0.12) if k == "kul" else Color(0.34, 0.27, 0.23))
 			cauldron(Vector3.ZERO)
+			fire.light.shadow_opacity = 0.80                 # keçeden seken ışık: gölgeler zifiri olmaz
 		"gece":
 			gloom(Color(0.020, 0.028, 0.050), Color(0.30, 0.40, 0.62), 0.16)
 			hearth(0.6)
@@ -70,53 +71,12 @@ func _beam(from: Vector3, to: Vector3, col: Color, energy: float, angle: float) 
 	l.shadow_enabled = true
 
 
-## Keçe kabuk, ağaç kafes, çatı sırıkları ve kapı.
+## Keçe kabuk, ağaç kafes, uyluklar, tündük ve kapı: scripts/world/cadir.gd
 func _shell(mode: String) -> void:
-	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(0.78, 0.66, 0.54) if mode == "sabah" else Color(0.42, 0.39, 0.35))
-	felt.normal_scale = 0.3
-	felt.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.8, 0.6, 0.5) if mode == "sabah" else Color(0.52, 0.38, 0.30))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n: int = 48
-	for i in n:
-		var a: float = i * TAU / n
-		var b: float = (i + 1) * TAU / n
-		var mid: float = wrapf((a + b) * 0.5, -PI, PI)
-		if absf(mid) > door:
-			_quad(st, a, b, R, 0.0, R, WALL)
-		_quad(st, a, b, R, WALL, HOLE, 2.95)
-	st.generate_normals()
-	st.generate_tangents()
-	_mesh(st.commit(), felt, Vector3.ZERO)
-	for i in 28:                                 # çatı sırıkları
-		var o: Vector3 = Vector3(sin(i * TAU / 28.0), 0, cos(i * TAU / 28.0))
-		_rod(self, o * (R - 0.05) + Vector3.UP * (WALL - 0.03), o * HOLE + Vector3.UP * 2.90, 0.028, 0.022, wood)
-	for i in 60:                                 # kafes duvar
-		var a: float = i * TAU / 60.0
-		if absf(wrapf(a, -PI, PI)) < door + 0.19:
-			continue
-		for s in [-1.0, 1.0]:
-			var b: float = a + s * 0.30
-			_rod(self, Vector3(sin(a), 0, cos(a)) * (R - 0.07) + Vector3.UP * 0.05, Vector3(sin(b), 0, cos(b)) * (R - 0.07) + Vector3.UP * (WALL - 0.12), 0.014, 0.014, wood)
-	var ring := TorusMesh.new()
-	ring.inner_radius = HOLE - 0.05
-	ring.outer_radius = HOLE + 0.05
-	_mesh(ring, wood, Vector3(0, 2.94, 0))
-	_rod(self, Vector3(-HOLE, 2.95, 0), Vector3(HOLE, 2.95, 0), 0.025, 0.025, wood)
-	_rod(self, Vector3(0, 2.95, -HOLE), Vector3(0, 2.95, HOLE), 0.025, 0.025, wood)
-	var half: float = sin(door) * R + 0.03
-	for x in [-half, half]:
-		_rod(self, Vector3(x, 0, R - 0.05), Vector3(x, 1.72, R - 0.05), 0.06, 0.06, wood)
-	_rod(self, Vector3(-half - 0.08, 1.72, R - 0.05), Vector3(half + 0.08, 1.72, R - 0.05), 0.06, 0.06, wood)
-
-
-func _quad(st: SurfaceTool, a: float, b: float, r0: float, y0: float, r1: float, y1: float) -> void:
-	var p: Array = [Vector3(sin(a) * r0, y0, cos(a) * r0), Vector3(sin(b) * r0, y0, cos(b) * r0), Vector3(sin(a) * r1, y1, cos(a) * r1), Vector3(sin(b) * r1, y1, cos(b) * r1)]
-	var u: Array = [Vector2(a / TAU, y0 * 0.3), Vector2(b / TAU, y0 * 0.3), Vector2(a / TAU, y1 * 0.3 + 0.2), Vector2(b / TAU, y1 * 0.3 + 0.2)]
-	for q in [0, 1, 2, 1, 3, 2]:
-		st.set_uv(u[q])
-		st.add_vertex(p[q])
+	var day: bool = mode == "sabah"
+	var made: Node3D = Tent3D.new()
+	add_child(made)
+	made.inside(R, WALL, 2.95, HOLE, door, Color(0.94, 0.84, 0.72) if day else Color(0.50, 0.46, 0.41), Color(1.0, 0.82, 0.70) if day else Color(0.66, 0.52, 0.43))
 
 
 func _carpets() -> void:
@@ -144,44 +104,20 @@ func keeper_chest(at: Vector3 = CHEST, yaw: float = -0.95) -> void:
 	chest.position = at
 	chest.rotation.y = yaw
 	add_child(chest)
-	var wood: StandardMaterial3D = _mat("ahsap", Vector3(1, 2, 1), Color(0.44, 0.32, 0.25))
-	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.36, 0.33, 0.31))
-	for k in 4:                                          # gövde: yatık tahtalar
-		var plank := BoxMesh.new()
-		plank.size = Vector3(1.22 - 0.004 * (k % 2), 0.142, 0.64 - 0.006 * (k % 2))
-		chest.add_child(_mesh(plank, wood, Vector3(0, 0.075 + k * 0.145, 0), false))
+	var tree := Color(0.55, 0.47, 0.41)
+	var steel := Color(0.42, 0.38, 0.35)
+	var body: Node3D = Tent3D.new()
+	chest.add_child(body)
+	body.chest_body(tree, steel)
 	_lid = Node3D.new()                                  # bombeli kapak, arka kenardan açılır
 	_lid.position = Vector3(0, 0.60, -0.32)
 	chest.add_child(_lid)
+	var top: Node3D = Tent3D.new()
+	_lid.add_child(top)
+	top.chest_lid(tree, steel)
 	var vault := func(u: float, v: float, grow: float) -> Vector3:
 		var a: float = PI * v
 		return Vector3((u - 0.5) * (1.24 + grow), sin(a) * (0.17 + grow) + 0.012, 0.32 - cos(a) * (0.33 + grow))
-	_sheet(func(u: float, v: float) -> Vector3: return vault.call(u, v, 0.0), 6, 16, wood, Vector2(2, 1), _lid)
-	for x in [0.0, 1.0]:                                 # kapağın yan yüzleri
-		_sheet(func(u: float, v: float) -> Vector3: return vault.call(x, v, 0.0) * Vector3(1, 1.0 - u, 1), 2, 16, wood, Vector2(1, 1), _lid)
-	for x in [-0.56, -0.28, 0.0, 0.28, 0.56]:            # demir kuşaklar ve perçinler
-		var band := BoxMesh.new()
-		band.size = Vector3(0.045, 0.59, 0.655)
-		chest.add_child(_mesh(band, iron, Vector3(x, 0.295, 0), false))
-		for y in [0.05, 0.16, 0.27, 0.38, 0.49]:
-			var s := SphereMesh.new()
-			s.radius = 0.011
-			s.height = 0.016
-			chest.add_child(_mesh(s, iron, Vector3(x, y, 0.33), false))
-	for y in [0.03, 0.565]:
-		var rim := BoxMesh.new()
-		rim.size = Vector3(1.245, 0.035, 0.66)
-		chest.add_child(_mesh(rim, iron, Vector3(0, y, 0), false))
-	for x in [-0.63, 0.63]:                              # yan halkalar
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.045
-		ring.outer_radius = 0.060
-		var mi: MeshInstance3D = _mesh(ring, iron, Vector3(x, 0.30, 0), false)
-		mi.rotation.z = PI * 0.5 + 0.12 * signf(x)
-		chest.add_child(mi)
-	var hasp := BoxMesh.new()
-	hasp.size = Vector3(0.07, 0.15, 0.012)
-	chest.add_child(_mesh(hasp, iron, Vector3(-0.14, 0.50, 0.336), false))
 	# keçe örtü: kapağın üstüne serili, önden ve yandan sarkar
 	_sheet(func(u: float, v: float) -> Vector3:
 		var p: Vector3 = vault.call(0.10 + 0.88 * u, 0.02 + 0.90 * v, 0.022)

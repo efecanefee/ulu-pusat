@@ -16,7 +16,9 @@ const GRIPS := {
 	"tut": [],
 	"kavra": [80.0, 84.0, 50.0, 0.04, Vector3(0.38, 0.45, -0.81), Vector3(-0.30, 0.50, -0.81)],
 	"yay": [62.0, 74.0, 46.0, 0.05, Vector3(0.42, 0.50, -0.76), Vector3(-0.10, 0.62, -0.78)],          # kalın kabza
+	"kabza": [64.0, 72.0, 48.0, 0.03, Vector3(0.40, 0.55, -0.73), Vector3(-0.20, 0.95, -0.22)],         # başparmak kabzanın üstünden dolanır
 	"yumruk": [92.0, 100.0, 62.0, 0.02, Vector3(0.45, 0.52, -0.73), Vector3(-0.35, 0.42, -0.84)],
+	"kanca": [34.0, 92.0, 52.0, 0.06, Vector3(0.40, 0.66, -0.62), Vector3(0.10, 0.92, -0.38)],         # parmak uçları kirişi kancalar
 	"ince": [66.0, 60.0, 30.0, 0.05, Vector3(0.55, 0.45, -0.70), Vector3(0.25, 0.72, -0.65)],
 }
 const HOLDING := ["bin", "bin_dortnal", "tasi", "tasi_dur", "supur", "otur_is", "uzan"]     # eli dolu hazır hareketler

@@ -1,5 +1,6 @@
 extends "res://scripts/world/opening/oba_set.gd"
-## 7. Baskın: at sırtında kısa dönüş yolu, sonra sabahki yoldan yürüyüş. Baskının kendisi gösterilmez; sözler oyuncu yerine varınca gelir.
+## 7. Baskın: önce akin.gd filmi oynar. Sonra at sırtında dönüş yolu, yanan obada dumanın içinden koşu (önüne yanan direkler devrilir)
+## ve bıçağın bulunduğu yer. Dövüş ve kaybetme yoktur; sözler oyuncu yerine varınca gelir.
 
 const FROM := 218.0                          # yolun başı (z)
 const STOP := 17.0                           # attan indiği yer
@@ -7,7 +8,13 @@ const FAST := 9.4
 const KNIFE_AT := Vector3(0.02, 0.018, 0.06)  # kırık bıçağın sapı
 const KNIFE_YAW := -0.86
 
+## Koşuda devrilen yanan direkler: [dibi, ucunun düştüğü yer, boş kalan yan (otomatik deneme oradan geçer)]
+const BEAMS := [[Vector3(1.7, 0, 1.4), Vector3(6.0, 0, 0.4), Vector3(7.4, 0, 0.6)], [Vector3(-4.2, 0, -6.2), Vector3(0.9, 0, -5.4), Vector3(2.5, 0, -5.8)], [Vector3(5.6, 0, -14.6), Vector3(0.4, 0, -14.0), Vector3(-1.3, 0, -14.4)]]
+const NEAR := 7.5                            # direk, oyuncu bu kadar yaklaşınca devrilir
+
 var mount: Horse
+var _beams: Array = []                       # [mil, dibi, ucu, düşüş süresi (-1 = ayakta)]
+var _runner: Horse                           # dumanın içinden önünden geçen at
 var x: float = 5.0
 var z: float = FROM
 var speed: float = 5.0
@@ -16,6 +23,9 @@ var _look: float = 0.0
 var _kneel: float = -1.0
 var _loose: Array = []                       # yanan obadan kaçan atlar: [at, hız]
 var _knife := Node3D.new()
+var _tip: MeshInstance3D                     # kırık uç
+var _tamga: Node3D                          # çakılmış demir tamga
+var _clods: Array[MeshInstance3D] = []       # kabaran toprak
 var _glint: MeshInstance3D                   # çeliğin parıltısı
 var _bow: Lean
 var _take: float = -1.0                      # bıçağı avucuna alışı
@@ -47,8 +57,139 @@ func build() -> void:
 		g.scale = Vector3.ONE * 1.6
 		add_child(g)
 		g.build(1.6, 7.0, -22.0)
+	for b: Array in BEAMS:
+		_beam(b[0], b[1])
+	for a: Array in [[Vector3(2, 1.1, 7), 4.5], [Vector3(2, 1.2, -1), 5.5], [Vector3(-2, 1.2, -9), 6.0], [Vector3(2, 1.3, -18), 6.0]]:      # yola çöken duman
+		var s: GPUParticles3D = smoke(a[0], a[1], Color(0.34, 0.215, 0.165, 0.62), 0.5, 30)
+		s.draw_pass_1.material = puff_material(Color(0.24, 0.07, 0.02))
+		var m: ParticleProcessMaterial = s.process_material
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		m.emission_box_extents = Vector3(7, 0.5, 2.0)
+		m.direction = Vector3(1, 0.15, 0)
 	_knife_and_tamga()
 	sound("ruzgar", -14.0)
+
+
+## Yolun kenarında yanan direk; yaklaşınca yolun üstüne devrilir.
+func _beam(foot: Vector3, tip: Vector3) -> void:
+	var n := Burnt.new()
+	n.position = foot
+	var along: Vector3 = (tip - foot).normalized()
+	n.basis = Basis(along, Vector3.UP, along.cross(Vector3.UP))
+	add_child(n)
+	var long: float = foot.distance_to(tip)
+	var wood := ShaderMaterial.new()
+	wood.shader = Burnt.WOOD
+	n._wire(Vector3.ZERO, Vector3(0.12, long, 0), 0.12, wood)
+	for k in 4:                                           # üstünde kalmış dallar ve çıtalar
+		n._wire(Vector3(0.03, long * (0.25 + 0.2 * k), 0), Vector3(0.55 * (1.0 if k % 2 else -1.0), long * (0.38 + 0.2 * k), 0.3 * sin(k * 2.0)), 0.035, wood)
+	n._join()
+	var l := OmniLight3D.new()
+	l.position = Vector3(0.2, long * 0.6, 0)
+	l.light_color = Color(1.0, 0.46, 0.18)
+	l.light_energy = 2.4
+	l.omni_range = 6.5
+	n.add_child(l)
+	for k in 6:                                           # alevler dik durur, direkle birlikte iner
+		var f: MeshInstance3D = n.flame(Vector3.ZERO, Vector2(0.9, 1.25) * (1.25 - 0.12 * k), k * 2.0 + foot.z)
+		f.top_level = true
+	_beams.append([n, foot, tip, -1.0])
+
+
+func _fall_beams(dt: float) -> void:
+	for b: Array in _beams:
+		var n: Burnt = b[0]
+		if walker and is_instance_valid(walker) and not walker.locked and b[3] < 0.0 and walker.global_position.z < (b[1] as Vector3).z + NEAR:
+			b[3] = 0.0
+			sfx("swing_heavy", -4.0, 0.55)
+		if b[3] >= 0.0 and b[3] < 9.0:
+			b[3] += dt
+			if b[3] >= 0.95:                                   # yere çarptı: kıvılcım, toz, geçit kapanır
+				b[3] = 9.0
+				sfx("knockdown", 2.0, 0.6)
+				var mid: Vector3 = ((b[1] as Vector3) + b[2]) * 0.5
+				var v: Vector3 = (b[2] as Vector3) - b[1]
+				solid_box(Vector3(v.length(), 1.6, 0.5), mid + Vector3.UP * 0.8, atan2(-v.z, v.x))
+				_splinters(mid, v)
+				for k: Array in [[0.06, Color(4.0, 1.6, 0.4, 1.0), 60, 3.5], [1.6, Color(0.30, 0.18, 0.13, 0.5), 16, 1.2]]:
+					var p: GPUParticles3D = smoke(mid + Vector3.UP * 0.25, k[0], k[1], k[3], k[2])
+					p.preprocess = 0.0
+					p.one_shot = true
+					p.explosiveness = 0.9
+					p.lifetime = 2.2
+					var m: ParticleProcessMaterial = p.process_material
+					m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+					m.emission_box_extents = Vector3(v.length() * 0.45, 0.1, 0.2)
+					m.spread = 65.0
+		var q: float = clampf(b[3] / 0.95, 0.0, 1.0)
+		var bend: float = 0.10 + (PI * 0.5 - 0.13) * q * q
+		var along: Vector3 = ((b[2] as Vector3) - b[1]).normalized()
+		n.basis = Basis(along, Vector3.UP, along.cross(Vector3.UP)) * Basis(Vector3.BACK, -bend)
+		for k in n.flames.size():
+			var f: MeshInstance3D = n.flames[k]
+			f.global_position = n.global_transform * Vector3(0.05, (b[1] as Vector3).distance_to(b[2]) * (0.18 + 0.155 * k), 0) + Vector3.UP * (f.mesh as QuadMesh).size.y * 0.42
+
+
+## Çarpan direk parçalanır: köşeli, kenarları kırık odun parçaları sıçrar, yuvarlanır, közlenir.
+func _splinters(mid: Vector3, v: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(mid.z * 10.0)
+	var wood := ShaderMaterial.new()
+	wood.shader = Burnt.WOOD
+	for i in 16:
+		var big: float = rng.randf_range(0.05, 0.13)
+		var long: float = big * rng.randf_range(1.6, 4.2)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n: int = rng.randi_range(4, 6)
+		var p: Array = [[], []]
+		for e in 2:
+			for k in n:
+				var a: float = (k + rng.randf_range(-0.25, 0.25)) * TAU / n
+				p[e].append(Vector3(cos(a) * big * rng.randf_range(0.55, 1.0), (e - 0.5) * long + rng.randf_range(-0.35, 0.35) * big * 2.0, sin(a) * big * rng.randf_range(0.55, 1.0)))
+		for k in n:
+			var q: int = (k + 1) % n
+			for c: Vector3 in [p[0][k], p[1][k], p[0][q], p[0][q], p[1][k], p[1][q], p[1][k], Vector3.UP * long * 0.4, p[1][q], p[0][q], Vector3.DOWN * long * 0.4, p[0][k]]:
+				st.set_uv(Vector2(c.x + c.z, c.y))
+				st.add_vertex(c)
+		st.generate_normals()
+		var b := RigidBody3D.new()
+		b.collision_layer = 0                             # Kayra takılmaz, yalnız yere çarpar
+		b.mass = 0.5
+		b.add_child(_mesh(st.commit(), wood, Vector3.ZERO, false))
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(big, long, big)
+		cs.shape = box
+		b.add_child(cs)
+		b.position = mid + v * rng.randf_range(-0.45, 0.45) + Vector3.UP * rng.randf_range(0.25, 0.5)
+		b.rotation = Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU
+		add_child(b)
+		b.linear_velocity = Vector3(rng.randf_range(-2.4, 2.4), rng.randf_range(1.5, 4.5), rng.randf_range(-2.0, 2.8))
+		b.angular_velocity = Vector3(rng.randf_range(-9, 9), rng.randf_range(-9, 9), rng.randf_range(-9, 9))
+
+
+## Koşu: direklerin arasından geçilir; hangi yandan geçildiği oyuncuya kalır. Takılıp kalınmaz.
+func _dash() -> void:
+	var glow := OmniLight3D.new()                         # çevredeki yangının Kayra'ya vuran ışığı
+	glow.position = Vector3(-1.1, 2.0, 1.2)
+	glow.light_color = Color(1.0, 0.56, 0.30)
+	glow.light_energy = 1.1
+	glow.omni_range = 4.0
+	walker.add_child(glow)
+	d.hud.hint("Obaya koş: W A S D + Shift")
+	for b: Array in BEAMS:
+		goal = (b[2] as Vector3) + Vector3(0, 0, -2.2)
+		while walker.global_position.z > (b[2] as Vector3).z - 0.9:
+			if walker.global_position.z < 9.0:
+				d.hud.hint("")
+			await tick
+		if b == BEAMS[0]:                                   # dumandan fırlayan başıboş at önünden geçer
+			_runner = horse(Vector3(-13.0, 0, -9.6), 90.0, Color(0.55, 0.45, 0.40))
+			_runner.speed = 9.0
+			_runner.hoof_db = -6.0
+	goal = Vector3.INF
+	d.hud.hint("")
 
 
 ## Umay'ın kırık bıçağı ve toprağa çakılmış demir tamga.
@@ -72,6 +213,7 @@ func _knife_and_tamga() -> void:
 	_rod(_knife, Vector3(0, 0, 0.124), Vector3(0, 0, 0.144), 0.0175, 0.0125, brass)
 	var tip: MeshInstance3D = _mesh(_blade([[0.0, -0.006, 0.016], [0.014, -0.015, 0.018], [0.05, -0.014, 0.019], [0.09, -0.011, 0.013], [0.125, -0.004, 0.002]]), steel, KNIFE + Vector3(0.25, 0.012, -0.10))
 	tip.rotation = Vector3(0.0, -1.35, 0.10)
+	_tip = tip
 	_glint = _mesh(QuadMesh.new(), ShaderMaterial.new(), KNIFE + Vector3(0.10, 0.03, -0.01))
 	_glint.material_override.shader = preload("res://assets/world/shaders/parilti.gdshader")
 	_glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -79,6 +221,7 @@ func _knife_and_tamga() -> void:
 
 	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.42, 0.35, 0.33))
 	var at := Node3D.new()                                # boynuzlu demir tamga; çakılırken biraz yatmış
+	_tamga = at
 	at.position = KNIFE + Vector3(0.62, 0, -0.30)
 	at.rotation = Vector3(0.07, 0.25, -0.09)
 	add_child(at)
@@ -104,6 +247,7 @@ func _knife_and_tamga() -> void:
 		clod.rings = 2
 		var mi: MeshInstance3D = _mesh(clod, soil, at.position + Vector3(sin(g) * far, 0.018 - far * 0.09, cos(g) * far))
 		mi.rotation = Vector3(rng.randf() * 3.0, rng.randf() * 3.0, 0.0)
+		_clods.append(mi)
 		mi.scale = Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.6, 1.0), 1.0)
 
 
@@ -154,7 +298,7 @@ func play() -> void:
 	await wait(0.2)
 	d.hud.fade(0.0, 0.8)
 	await tell(1)
-	await reach(Vector3(0.5, 0, -8.0), 4.0, "Obaya yürü")
+	await _dash()
 	await tell(2, false)                                 # "Umay yoktu."
 	await reach(KNIFE, 1.5, "Yerdeki parıltıya yaklaş")
 	walker.locked = true
@@ -219,6 +363,10 @@ func _lift_knife(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	_fall_beams(dt)
+	if _runner:
+		_runner.position.x += _runner.speed * dt
+		_runner.visible = _runner.position.x < 26.0
 	for a: Array in _loose:                                # oyuncu yaklaşınca karşıdan koşup geçerler
 		var h: Horse = a[0]
 		if riding and z < h.position.z + 75.0 and h.position.z < FROM + 10.0:

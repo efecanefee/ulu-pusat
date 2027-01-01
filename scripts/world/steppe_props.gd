@@ -2,10 +2,13 @@ extends Node3D
 ## Bozkır eşyaları: yay, hasır hedef, ok, keçe çadır. Hatıra (memory_bow.gd) ve terk edilmiş oba (old_camp.gd) kullanır.
 
 const Kit := preload("res://scripts/world/world_kit.gd")
+const PeopleLight := preload("res://scripts/world/talk_light.gd")
+const Tent3D := preload("res://scripts/world/cadir.gd")
 const BRACE := 0.155                        # yay ile kirişin arası
 
 var _string: Array[MeshInstance3D] = []
 var _mats: Dictionary = {}
+var _tents_made: Dictionary = {}
 
 
 ## Verilen yerdeki zemin yüksekliği.
@@ -154,69 +157,90 @@ func _arrow(parent: Node3D, hit: Vector3, back: Vector3) -> void:
 		parent.add_child(_mesh(st.commit(), m, Vector3.ZERO, false))
 
 
+## Üç ayrı çadır kurulur, ötekiler bunların kopyası: 35 çadırlık oba da hızlı açılır.
 func _yurt(at: Vector3, r: float) -> void:
+	var kind: int = posmod(int(at.x * 3.0 + at.z * 5.0), 3)
 	var n := Node3D.new()
 	n.position = at + Vector3.UP * (_height(at.x, at.z) - 0.05)
 	n.rotation.y = atan2(-at.x, -at.z) - 0.35
 	add_child(n)
-	var felt: StandardMaterial3D = _mat("kece", Vector3(6, 2, 1), Color(1.45, 1.32, 1.15))
-	var band: StandardMaterial3D = _mat("altin_serit", Vector3(7, 1, 1), Color(0.75, 0.62, 0.55))
-	band.metallic = 0.0
-	for d in [[r, r, 0.0, 1.65, felt], [r * 1.05, r * 0.55, 1.60, 2.45, felt], [r * 0.55, r * 0.17, 2.45, 2.90, felt], [r * 0.17, r * 0.15, 2.88, 3.05, _mat("ahsap")], [r * 1.008, r * 1.008, 1.28, 1.56, band]]:
-		var c := CylinderMesh.new()
-		c.bottom_radius = d[0]
-		c.top_radius = d[1]
-		c.height = d[3] - d[2]
-		c.radial_segments = 40
-		c.rings = 1
-		n.add_child(_mesh(c, d[4], Vector3(0, (d[2] + d[3]) * 0.5, 0), false))
-	var rope: StandardMaterial3D = _mat("deri")
-	for i in 12:
-		var g: float = i * TAU / 12.0
-		var o := Vector3(sin(g), 0, cos(g))
-		_rod(n, o * r * 1.06 + Vector3.UP * 1.60, o * r * 0.56 + Vector3.UP * 2.46, 0.022, 0.022, rope)
-	var q := BoxMesh.new()                       # keçe kapı: halı desenli
-	q.size = Vector3(0.95, 1.42, 0.10)
-	n.add_child(_mesh(q, _mat("hali_kirmizi", Vector3(3, 2, 1)), Vector3(0, 0.74, r), false))
-	for d in [[-0.54, 0.0, -0.54, 1.55], [0.54, 0.0, 0.54, 1.55], [-0.62, 1.50, 0.62, 1.50]]:
-		_rod(n, Vector3(d[0], d[1], r + 0.03), Vector3(d[2], d[3], r + 0.03), 0.055, 0.055, _mat("ahsap"))
+	if not _tents_made.has(kind):
+		var made: Node3D = Tent3D.new()
+		made.outside(3.0, kind)
+		_tents_made[kind] = made.get_children().map(func(c: Node) -> Array: return [(c as MeshInstance3D).mesh, (c as MeshInstance3D).material_override, (c as MeshInstance3D).cast_shadow])
+		made.free()
+	for part: Array in _tents_made[kind]:
+		var mi: MeshInstance3D = _mesh(part[0], part[1], Vector3.ZERO, false)
+		mi.cast_shadow = part[2]
+		n.add_child(mi)
+	n.scale = Vector3(r / 3.0, lerpf(1.0, r / 3.0, 0.5), r / 3.0)
 
 
-# --- Kılıçsız Kayra ---
+# --- Kayra'nın sırtındaki Pusat ---
 
-static var _bare: Dictionary = {}           # asıl ağ -> [kılıçsız ağ, kalan yüzeylerin sırası]
+const BackSword := preload("res://scripts/world/pusat_model.gd")
+const ON_BACK := "SirttakiPusat"
 
 
-## Kayra'nın modelinde Pusat sırtına işlenmiştir; hikâyede kılıcı daha almadığı yerlerde o üçgenler çıkarılır.
+## Kayra'nın modeline işlenmiş kaba kılıç çıkarılır, yerine ayrıntılı Pusat kınıyla omurgaya asılır.
+static func arm(f: Node3D) -> void:
+	if f.has_meta("kilicsiz") or f.find_child(ON_BACK, true, false):
+		return
+	_take_sword(f)
+	var sk: Skeleton3D = f.find_children("*", "Skeleton3D", true, false)[0]
+	var hook := BoneAttachment3D.new()
+	hook.name = ON_BACK
+	hook.bone_name = "spine02"
+	sk.add_child(hook)
+	var sword := BackSword.new()
+	hook.add_child(sword)
+	sword.build(false, true)
+	var hilt := Vector3(-0.165, 1.495, -0.150)                 # balçak sağ omuzun ardında, kının ucu sol kalçada
+	var y: Vector3 = (hilt - Vector3(0.170, 0.840, -0.128)).normalized()
+	var z: Vector3 = (Vector3.FORWARD - y * Vector3.FORWARD.dot(y)).normalized()
+	var at := Transform3D(Basis(y.cross(z), y, z).scaled(Vector3.ONE * 0.90), hilt)
+	sword.transform = sk.get_bone_global_rest(sk.find_bone("spine02")).affine_inverse() * at
+	for mi: MeshInstance3D in sword.find_children("*", "MeshInstance3D", true, false):
+		mi.layers |= PeopleLight.LAYER
+
+
+## Hikâyede kılıcı daha almadığı yerlerde Kayra'nın sırtı boştur.
 static func unarm(f: Node3D) -> void:
+	f.set_meta("kilicsiz", true)
+	var old: Node = f.find_child(ON_BACK, true, false)
+	if old:
+		old.free()
+	_take_sword(f)
+
+
+## Bir kez hazırlanan kılıçsız ağ, asıl ağın üstünde saklanır.
+static func _take_sword(f: Node3D) -> void:
 	for mi: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
 		var src: Mesh = mi.mesh
-		if not _bare.has(src):
-			_bare[src] = _without_sword(src)
+		if src.has_meta("yalin") or mi.get_blend_shape_count() > 0:      # yüz: şekilleri kaybolmasın
+			continue
+		if not src.has_meta("kilicsiz"):
+			src.set_meta("kilicsiz", _without_sword(src))
+		var bare: Array = src.get_meta("kilicsiz")
 		var mats: Array = []
-		for s: int in _bare[src][1]:
+		for s: int in bare[1]:
 			mats.append(mi.get_surface_override_material(s))
-		mi.mesh = _bare[src][0]
+		mi.mesh = bare[0]
 		for s in mats.size():
 			mi.set_surface_override_material(s, mats[s])
-
-
-static func forget() -> void:
-	_bare.clear()
 
 
 static func _without_sword(mesh: Mesh) -> Array:
 	var a := Vector3(-0.273, 1.711, -0.149)
 	var d: Vector3 = (Vector3(0.180, 0.973, -0.107) - a).normalized()
 	var out := ArrayMesh.new()
+	out.set_meta("yalin", true)
 	var kept: Array = []
 	for s in mesh.get_surface_count():
 		var src: Material = mesh.surface_get_material(s)
 		var what: String = src.resource_name.get_slice(".", 0) if src else ""
-		if what == "demir":                      # yalnızca kabza siperi
-			continue
 		var arr: Array = mesh.surface_get_arrays(s)
-		if what in ["deri", "altin"]:
+		if what in ["deri", "altin", "demir"]:
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 			var keep := PackedInt32Array()
@@ -225,7 +249,7 @@ static func _without_sword(mesh: Mesh) -> Array:
 				for q in 3:
 					var p: Vector3 = v[idx[i + q]] - a
 					far = maxf(far, (p - d * p.dot(d)).length())
-				if far > 0.05:
+				if far > (0.08 if what == "demir" else 0.036):      # demir: balçak, öbürlerinden geniş
 					keep.append_array(idx.slice(i, i + 3))
 			if keep.is_empty():
 				continue

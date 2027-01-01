@@ -13,13 +13,14 @@ const Kit := preload("res://scripts/world/world_kit.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Hud := preload("res://scripts/world/opening/opening_hud.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
-const Props := preload("res://scripts/world/steppe_props.gd")
 
 const SCENE := "res://scenes/world/opening.tscn"
 const SAVE := "user://acilis.cfg"
 ## true: "Destan" düğmesi 3D açılışla başlar (ayar "Resimli" ise resimli açılışla). false: her zaman resimli açılış.
 const READY := true
 const ORDER: Array[String] = ["kirik_hatira", "ruya", "ozan", "oba", "bir_soru", "bekci_sandigi", "baskin", "fidye", "usta", "kilic"]
+## Sahneden önce oynayan sözsüz film: köy baskını.
+const FILM := {"baskin": "akin"}
 
 static var any_card: bool = false         # otomatik deneme: ekran kartı aranmaz
 static var start_at: int = 0              # menüden "kaldığın yerden" açılırken
@@ -34,6 +35,7 @@ var secret: bool = false                  # gizli yol açık: ilk iki sahne değ
 var my_arrows: Array = []                 # oyuncunun hedefe sapladığı oklar; baskın sahnesinde hâlâ oradadır
 var bot_lift: bool = false                # otomatik deneme: Savur basılı
 var bot_back: bool = false                # otomatik deneme: S basılı
+var film: bool = false                    # şu an oynayan, sahnenin önündeki film
 var _pages: Array = []
 var _leaving: bool = false
 var _voice := AudioStreamPlayer.new()       # anlatıcının sesi
@@ -99,7 +101,7 @@ func _ready() -> void:
 
 
 ## Sahneyi açar: eskisi silinir, yenisi perde kapalıyken kurulur, sonra kendi akışını oynatır.
-func go(i: int) -> void:
+func go(i: int, with_film: bool = true) -> void:
 	if _leaving:
 		return
 	if i >= ORDER.size():
@@ -113,9 +115,10 @@ func go(i: int) -> void:
 	_kept = false
 	if scene:
 		scene.queue_free()
-	scene = (load("res://scripts/world/opening/%s.gd" % ORDER[i]) as GDScript).new()
+	film = with_film and FILM.has(ORDER[i])
+	scene = (load("res://scripts/world/opening/%s.gd" % (FILM[ORDER[i]] if film else ORDER[i])) as GDScript).new()
 	scene.d = self
-	scene.steps = _steps(i)
+	scene.steps = [] if film else _steps(i)
 	add_child(scene)
 	apply_quality(level)
 	_grab_mouse()
@@ -189,13 +192,13 @@ func _steps(i: int) -> Array:
 ## Sahne kendi bitişini bildirir.
 func done(from: Node3D) -> void:
 	if from == scene:
-		go.call_deferred(index + 1)
+		go.call_deferred(index if film else index + 1, not film)
 
 
 func skip_scene() -> void:
 	pause.close()
 	hud.black(1.0)
-	go(index + 1)
+	go(index if film else index + 1, not film)
 
 
 ## Açılış biter (ya da atlanır): boy seçimi bugünkü gibi açılır. Eski destan, yemin edilene kadar silinmez.
@@ -272,5 +275,4 @@ func _exit_tree() -> void:
 	_duck(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Quality.restore(get_viewport())
-	Props.forget()
 	Kit.clear()

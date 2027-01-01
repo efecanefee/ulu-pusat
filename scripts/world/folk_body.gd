@@ -6,6 +6,8 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/world_kit.gd")
 
+const Props := preload("res://scripts/world/steppe_props.gd")
+
 const HeadLook := preload("res://scripts/world/head_look.gd")
 
 const FaceHands := preload("res://scripts/world/face_hands.gd")
@@ -63,6 +65,8 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 		var cape := HairSway.new()
 		skeleton().add_child(cape)
 		cape.cape(skeleton())
+	if model == "kayra":
+		Props.arm.call_deferred(self)          # kılıçsız sahneler (unarm) aynı karede haber verir
 	play(idle)
 	player.seek(randf() * player.current_animation_length, true)
 
