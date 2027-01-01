@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 	_long = move_toward(_long, ARM, delta * 4.0)
 	_place_camera(1.0 - exp(-14.0 * delta))
 	_own_body(_first())
-	body.visible = not _shot.is_empty() or _pair != Vector3.INF or _first() or _arm.get_hit_length() > lerpf(1.3, 0.75, _in)      # duvara sıkışınca sırttaki kılıç ekranı kaplamasın
+	body.visible = not camera.current or not _shot.is_empty() or _pair != Vector3.INF or _first() or _arm.get_hit_length() > lerpf(1.3, 0.75, _in)      # duvara sıkışınca sırttaki kılıç ekranı kaplamasın
 
 
 ## Göz hizası kamerası şu an etkin mi: konuşma planlarında arkadan ya da yandan bakılır.
