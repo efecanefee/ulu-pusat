@@ -414,7 +414,7 @@ Göğün altında herkes eşit dövüşür. = Under the sky, everyone fights as 
 Kervansaraya misafir gibi gelmedin. = You didn't come to the caravanserai as a guest.
 Balkondan bakanlar senin düşüşünü bekliyor. = The ones on the balcony are waiting for you to fall.
 // Boy seçimleri (tribe_choices.gd)
-Kangar Alp yaralı akıncılarını nehrin öbür yakasına geçirmek için salını istiyor. Sal gidersen geç kalırsın. = Kangar Alp asks for your raft to carry his wounded raiders across the river. If the raft goes, you'll be late.
+Kangar Alp yaralı akıncılarını nehrin öbür yakasına geçirmek için salını istiyor. Sal giderse geç kalırsın. = Kangar Alp asks for your raft to carry his wounded raiders across the river. If the raft goes, you'll be late.
 Salı ver, akıncılar geçsin = Give the raft, let them cross
 Salı al, yola devam et = Take the raft, keep going
 Peçenek akıncıları nehri her geçişte Kayra'nın adını anar. = Every time the Pecheneg raiders cross the river, they speak Kayra's name.

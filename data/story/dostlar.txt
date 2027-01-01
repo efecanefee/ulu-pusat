@@ -8,34 +8,34 @@
 >>> Balbalın yanındaki atlı | serhan_tanisma
 Yolun kenarında eski bir balbal vardı. Yanında, atının üstünde bir adam bekliyordu.
 
-Serhan: Yavaşla. Bu yolu tek başına geçmek isteyen son adamı ben gömdüm.
+Serhan: Yavaş ol. Bu yoldan tek başına geçmeye kalkışan son adamı toprağa ben verdim.
 
-Kayra: Yolumu mu kesiyorsun?
+Kayra: Beni durdurmaya mı geldin?
 
-Serhan: Hayır. Kervan muhafızlarının başıyım. Adım Serhan.
+Serhan: Hayır. Kervan muhafızlarının başıyım. Serhan derler.
 
-Kayra: Muhafız tutacak param yok.
+Kayra: Muhafız aramıyorum.
 
-Serhan: Para sormadım. Kara Tamgalıların izini sürüyorum. İz, senin gittiğin yere gidiyor.
+Serhan: Ben de iş aramıyorum. Kara Tamgalıların izini sürüyorum. İzleri senin yolunla kesişiyor.
 
-Kayra: Ben yalnız giderim.
+Kayra: Yolum tehlikeli. Peşimden gelme.
 
-Serhan: Git. Ben de aynı yoldan, aynı hızla gideceğim.
+Serhan: Aynı yolu kullanıyoruz. Sen önden git, ben arkadan. İkimiz de birbirimizi durdurmaya çalışmayalım.
 
 >>> Susan çan | serhan_can
-O gece ateşin başında Kayra, Serhan'ın eyerindeki çana baktı.
+Ateşin başında Kayra, Serhan'ın eyerindeki küçük çana baktı. Çanın ağzına keçe sıkıştırılmıştı.
 
-Kayra: Çanının içine keçe doldurmuşsun.
+Kayra: Çalmasın diye susturmuşsun.
 
-Serhan: Çalmasın diye.
+Serhan: Öyle.
 
-Kayra: Çalmayan çanı niye taşıyorsun?
+Kayra: O hâlde neden yanında taşıyorsun?
 
 >>> Kum dinince | serhan_kum
-Serhan: Bir kervanın çanıydı. Kırk deve, on bir muhafız. Kum kalktı, Kara Tamgalılar geldi. Kum dinince yalnızca çan kaldı.
+Serhan: Bir kervanın çanıydı. Kırk deve, on bir muhafız. Kum fırtınası bastırdı; Kara Tamgalılar araya girdi. Fırtına dindiğinde geriye bu çan kaldı.
 
 >>> Oradaydım | serhan_can
-Kayra: Orada olsaydın...
+Kayra: Orada olsaydın belki—
 
 Serhan: Oradaydım.
 
@@ -60,14 +60,14 @@ Kayra kapıya vardığında adam çoktan oradaydı. Meşalesi hâlâ yanıyordu.
 
 === karsilama ===
 
->>> Başımız geldi | serhan_muhafizlar
-Sadık: Başımız geldi! Açın kapıyı!
-
-Serhan atından inmeye vakit bulamadan üç muhafız etrafını sardı.
+>>> Karşılama | serhan_muhafizlar
+Sadık: Başımız geldi! Kapıyı açın, yol uzundu!
 
 Yağız: Zayıflamışsın.
 
 Serhan: Zırh öyle gösteriyor.
+
+Yağız: Sen de konuşunca olduğundan akıllı görünüyorsun.
 
 Aziz bir şey sormadı. Eyerdeki sessiz çana baktı, sonra Serhan'a sarıldı.
 
@@ -77,15 +77,19 @@ Kayra atların yanında bekledi. Kendi obasından geriye böyle karşılayacak k
 === kapi ===
 
 >>> Arena kapısı | efehan_kapi
-Efehan mızrağını yolun önüne indirdi.
+Efehan mızrağını yolun önüne indirdi. Bakışları önce Kayra'ya, sonra kınındaki Pusat'a kaydı.
 
-Efehan: Dur. Adın?
+Efehan: Adın?
 
 Kayra: Kayra.
 
 Efehan: Bu kapıdan giren dövüşür. Çıkan susar.
 
-Kayra: Kazanan da mı?
+Kayra: Ya kaybedersem?
+
+Efehan: O zaman da çıkarsın. Ama kapıdan geçmeden kendine yenilme.
+
+Kayra: Ya kazanırsam?
 
 Efehan: Kazananı daha görmedim. Kapıyı ben açarım. Girip girmemek senin işin.
 
@@ -95,17 +99,15 @@ Efehan: Kazananı daha görmedim. Kapıyı ben açarım. Girip girmemek senin i�
 >>> Ağabey | serhan_efehan
 Serhan: Hâlâ bu kapıda mısın Efehan?
 
-Efehan: Kapı hâlâ burada, ağabey.
+Efehan: Kapı yerinde duruyor, ağabey.
 
-Bir süre sustular.
+Efehan: Beni ne zaman yanına alacaksın?
 
-Efehan: Beni ne zaman yola alacaksın?
+Serhan: Kapıyı bırakabildiğin gün.
 
-Serhan: Kapını bırakabildiğin gün.
+Efehan: O gün gelmeyecek.
 
-Efehan: Bırakamam ki.
-
-Serhan: Biliyorum. O yüzden bu kapıda sen varsın.
+Serhan: Belki de kapının senden başka birine ihtiyacı olduğunu anladığın gün gelir.
 
 
 === meydan ===
@@ -117,33 +119,33 @@ Yağız: ...ben de dedim ki, o deve benimse bu zırh kimin?
 
 Tüccar gülmemek için dudağını ısırdı. Muhafız Kayra'yı görünce doğruldu, ciddi bir yüz takındı.
 
-Yağız: Serhan bize üç şey öğretti: bak, dinle, az konuş. Ben üçüncüsünde kaldım.
+Yağız: Serhan bize üç şey öğretti: önce bak, sonra dinle, en son konuş. Ben ilk ikisini deniyorum. Üçüncüde hâlâ çalışıyorum.
 
-Kayra: Belli oluyor.
+Kayra: Çalıştığın pek belli değil.
+
+Yağız: İyi. Demek ki doğal yeteneğim var.
 
 Yağız: Kapıda Demirkapı Efehan durur. Surda Sönmez Aziz. İz süren de Kartalgöz Sadık. Hepsinin lakabını ben taktım.
 
 Kayra: Seninkini?
 
-Yağız: Sözüpek. Onu Serhan taktı. Övdü mü, kızdı mı, hâlâ bilmiyorum.
-
-Yağız: Olsun. Bak, bu köyde kapı komşusuyla konuşmayan tek kişi yoktur. Kılıç bir kişiyi durdurur. Laf bütün meydanı.
+Yağız: Sözüpek. Onu Serhan taktı. Övdü mü, kızdı mı, hâlâ bilmiyorum. Olsun. Kılıç bir kişiyi durdurur; laf bütün meydanı.
 
 
 === sur ===
 
 >>> Surdaki nöbet | nobetci_sur
-Gece yarısı surun üstünde tek bir muhafız kalmıştı. Köye değil, yola bakıyordu.
+Gece yarısı Aziz surun üstünde nöbet tutuyordu. Gözleri köye değil, uzaktaki yola çevrilmişti.
 
-Kayra: Kimi bekliyorsun?
+Kayra: Bu saatte kimi bekliyorsun?
 
-Aziz: Ağabeyimi. Çağan. Serhan'ın kervanındaydı.
+Aziz: Ağabeyim Çağan'ı. Serhan'ın kervanındaydı. Giderken "Işığı söndürme, yolu bulurum" dedi.
 
-Kayra bir şey söylemedi.
+Kayra: Ya yolunu bulamazsa?
 
-Aziz: Giderken bana "Işığı söndürme, yolu bulayım" dedi. Ben de her gece nöbeti alıyorum. Ötekiler çalışkanım sanıyor.
+Aziz meşaleye yeni bir çıra koydu. Fitili düzeltti.
 
-Meşaleye yeni bir çıra koydu.
+Aziz: O zaman en azından döndüğünde karanlıkta kalmaz.
 
 Aziz: Serhan'ın eyerinde bir çan var. O çan bir gün çalarsa bütün köy duyar. Ben herkesten önce duyarım.
 
@@ -153,103 +155,94 @@ Aziz: Serhan'ın eyerinde bir çan var. O çan bir gün çalarsa bütün köy du
 >>> Artan tahta | efehan_aziz
 Aziz her akşam surun dibinde bir demet yeni çıra bulurdu. Kimin bıraktığını hiç bilmedi.
 
-O akşam erken geldi. Efehan elinde demetle yakalandı.
+O akşam erken geldi. Efehan elinde çıra demetiyle yakalandı.
 
-Aziz: Sen miydin?
+Aziz: Bunları sen mi bırakıyordun?
 
 Efehan: Kapıdan artan tahta.
 
 Aziz: Kapıdan tahta artmaz.
 
-Efehan demeti yere koydu, düzeltti.
+Efehan demeti yere bıraktı. Bir an düşündü.
 
-Efehan: Artmaz.
-
-Kapısına geri döndü. Aziz o gece meşaleyi biraz daha yüksekte tuttu, arena kapısı da ışıkta kalsın diye.
+Efehan: Demek ki bu kez kapıdan değil, benden artmış.
 
 
 === baskin ===
 
->>> Eğik ışık | iz_isik
-Sadık yere çömeldi. Aziz meşaleyi neredeyse toprağa değdirdi. Düz görünen kumda bir anda beş atın izi belirdi.
+>>> Beş atın izi | iz_isik
+Sadık yere çömeldi. Aziz meşaleyi alçaltınca düz görünen kumda bir anda beş atın izi belirdi.
 
-Aziz: Çağan'ın atı sağ arkasını sürürdü. Burada var mı?
+Aziz: Çağan'ın atı sağ arka ayağını sürürdü. Bu izlerin arasında onunki var mı?
 
-Sadık izlere uzun uzun baktı. Her birine.
+Sadık izleri tek tek inceledi. Cevap vermeden önce hepsini yeniden kontrol etti.
 
-Sadık: Yok. Olsa ilk sana söylerdim.
+Sadık: Yok. Olsaydı senden saklamazdım.
 
-Aziz başını salladı. Işığı bir sonraki ize taşıdı.
-
->>> Kayanın ardı | gozcu_kaya
+>>> Kayanın ardında | gozcu_kaya
 Serhan'ın iz sürücüsü onları kayanın ardında bekliyordu. Selam vermedi. Yanındaki boş yeri gösterdi.
 
-Sadık: Dört nöbetçi. Bir reis. Bir kafes.
+Sadık: Dört nöbetçi. Bir reis. Bir kafes. Kafestekine ötekilerden fazla yemek götürüyorlar.
 
-Kayra: Ne zamandır buradasın?
+Kayra: Esir önemli biri olmalı.
 
-Sadık: Dünden beri. Kafestekine iki tas yemek götürdüler. Ötekiler bir tas yedi.
+Serhan: Ya da onları konuşturabilecek tek kişi.
 
-Serhan: Demek ki işlerine yarıyor.
+Sadık: Soldaki nöbetçi uyukluyor. Sağdaki ateşe bakıyor. Şimdi hareket edersek bizi görmez.
 
-Sadık: Soldaki uyukluyor. Sağdaki ateşe bakıyor, karanlığı göremez.
+Serhan: Kimseyi öldürmüyoruz. Örtülerin altında kimin yüzü var, bilmiyoruz.
 
-Serhan: Bayıltın. Öldürmek yok. Örtünün altında kimin yüzü var, bilmiyoruz.
-Sadık: Şimdi.
-Sadık: Bekle. Dönüyor.
-Sadık: Gördüler. Reis kılıcını aldı.
+Sadık: Bekle. Dönüyor. ...Gördüler. Reis kılıcını aldı.
 
 >>> Kafesteki adam | tugcu_esir
-Kafesteki adam yağmalanmış birine benzemiyordu. Zırhı üstündeydi, gerdanlığı boynundaydı. Yanında, parmaklığa dayalı çıplak bir sopa duruyordu.
+Emir'in zırhı üstündeydi, boynundaki gerdanlık yerindeydi. Kafesin içinde bir esirden çok, zorla saklanmış bir bey gibi duruyordu.
 
 Kayra: Seni neden böyle giydirmişler?
 
-Emir: Boyların kapısını bana açtıracaklardı. Tuğcuyu gören kapıyı açar.
+Emir: Boyların kapısını bana açtırmak için. Tuğcuyu gören, kapıyı ona açar.
 
-Serhan ışığa çıktı. Adam onu görünce sustu.
+Serhan ışığa çıktı. Emir'in yüzünü görünce olduğu yerde kaldı.
 
-Serhan: Seni gömdüm sanıyordum.
+Serhan: Seni kaybettik sanıyordum.
 
-Emir: Boş mezara taş dikmişsindir, Serhan.
+Emir: Beni kaybetmedin. Sadece yanlış yerde aradın.
 
-Serhan bir şey söylemedi. Elini uzattı. Kervanından geriye bir çan kalmıştı. Şimdi bir de yolcu vardı.
+Serhan elini uzattı. Emir tuttu.
 
 
 === ates ===
 
 >>> Ateşin başında | serhan_emir
-Serhan: On bir kişiydiler.
-
-Emir: Biliyorum. Önümde duran onlardı.
+Serhan: On bir kişiydiler. Hepsi önümdeydi.
 
 Serhan: Nasıl öldüler?
 
-Emir: Ölmediler.
+Emir: Ölmediler. Kum dinince ayağa kalktılar. Kara Tamgalılarla birlikte gittiler.
 
-Emir: Kum dindi. Kalktılar. Atlara bindiler, Kara Tamgalılarla birlikte gittiler. Arkalarından bağırdım, hepsinin adını tek tek söyledim. Hiçbiri dönmedi.
+Serhan: Zorla mı götürdüler?
 
-Kayra: Neden?
+Emir: Hayır. Yaralı değillerdi, bağlı değillerdi. Adlarını tek tek söyledim. Hiçbiri dönüp bakmadı.
 
-Emir: Bilmiyorum. Yaralı değildiler. Bağlı da değildiler.
+Kayra: Neden onlara katıldılar?
 
-Serhan ateşe baktı.
+Emir: Bilmiyorum. Gözleri açıktı, ama bakan onlar değildi.
+
+Serhan ateşe baktı. Çanın içindeki keçe parmaklarının arasında ezildi.
 
 Serhan: Yaşıyorlar.
 
 >>> On bir çentik | serhan_emir
-Emir çıplak sopayı Serhan'a uzattı.
+Emir çıplak sopayı Serhan'a uzattı. Sopanın dibinde küçük çentikler vardı.
 
-Emir: Karanlıkta parmağınla bak.
+Emir: Karanlıkta parmağınla say.
 
-Sopanın dibinde küçük çentikler vardı. Serhan saydı. On bir taneydi.
+Serhan çentikleri tek tek yokladı. On bir taneydi.
 
-Emir: Kafeste her gece birinin adını söyledim. Unutursam gerçekten gitmiş olacaklardı.
-
-Serhan'ın parmağı son çentikte durdu.
+Emir: Kafeste her gece birinin adını söyledim. Unutursam, sanki gerçekten kaybolacaklardı.
 
 Serhan: Ben de her gece saydım.
 
-Emir: Biliyorum. İki kişi sayınca daha ağır gelmiyor.
+Emir: O zaman ikimiz de aynı yükü taşımışız.
 
 >>> Çıplak sopa | serhan_emir
 Kayra: O sopa ne?
@@ -260,7 +253,7 @@ Kayra: Yapacak bir şey kalmamış.
 
 Emir: Sopa duruyor. Kıllar atlarda yeniden uzar.
 
-Emir: Sen her boyun meydanına çıkacaksın. Ben de kapısına. Kazandığın her yerden bir tutam isteyeceğim.
+Emir: Sen her boyun meydanına çıkacaksın. Kazandığın her yerden bir tutam isteyeceğim.
 
 
 === dosek ===
@@ -268,7 +261,7 @@ Emir: Sen her boyun meydanına çıkacaksın. Ben de kapısına. Kazandığın h
 >>> Çadırın dışı | sadik_emir
 Emir'e en iyi çadırı verdiler. Kapısına kadar gitti, içeri giremedi. Döşeğini aldı, yıldızların altına serdi.
 
-Biraz sonra yanına ikinci bir döşek serildi. Sadık'tı.
+Bir süre sonra yanına ikinci bir döşek serildi. Sadık'tı.
 
 Emir: Sen niye dışarıdasın?
 
@@ -282,19 +275,17 @@ Sadık sırtını döndü, gözlerini kapadı. Ertesi gece de oradaydı. Ondan s
 === sofra ===
 
 >>> Yedi tas | yedi_tas
-Sofrayı arena kapısının önüne kurdular, çünkü Efehan kapısından ayrılmazdı. Nine altı tas doldurdu. Emir'e baktı, yedincisini de doldurdu.
+Sofrayı arena kapısının önüne kurdular; Efehan kapısından ayrılmak istemiyordu. Nine altı tas doldurdu, Emir'i görünce yedincisini de sofraya koydu.
 
-Yağız: Kafeste sana hikâye anlatan oldu mu?
+Yağız: Kafeste sana hiç hikâye anlatan olmadı mı?
 
 Emir: Olmadı.
 
-Yağız: Çok ayıp. Baştan alıyorum o zaman. Bir deve vardı...
+Yağız: Büyük ayıp. O zaman açığı kapatıyorum. Bir deve varmış...
 
-Efehan ayakta yiyordu.
+Serhan: Efehan, otur artık.
 
-Serhan: Otur Efehan.
-
-Efehan: Sırtım kapıya gelir.
+Efehan: Oturursam kapı arkamda kalır.
 
 Sadık hiçbir şey söylemeden kalktı ve ona kendi yerini verdi. Oradan kapı görünüyordu. Efehan oturdu.
 
@@ -304,9 +295,9 @@ Emir: Çağan senden söz ederdi.
 
 Aziz: Ne derdi?
 
-Emir: "Kardeşim ışığı söndürmez" derdi.
+Emir: "Kardeşim ışığı söndürmez."
 
-Aziz tasını eline aldı.
+Aziz ilk kez tasını eline aldı.
 
 Kayra'nın obası yandığından beri ilk kez bir sofrası vardı. Bunu kimseye söylemedi. Serhan fark etti, o da söylemedi.
 
@@ -314,17 +305,13 @@ Kayra'nın obası yandığından beri ilk kez bir sofrası vardı. Bunu kimseye 
 === tug_nobeti ===
 
 >>> Tuğun nöbeti | efehan_tug_nobeti
-Emir üç gecedir uyumuyordu. Başı tuğun sopasına düştü, hemen doğruldu.
+Emir üç gecedir tuğun başında nöbet tutuyordu. Dördüncü gece başı sopaya düştü; hemen doğruldu.
 
-Efehan: Uyu.
+Emir: Tuğ yalnız kalmasın.
 
-Emir: Tuğ yalnız kalmaz.
+Efehan: Yalnız kalmayacak.
 
-Efehan: Kalmayacak.
-
-Mızrağını tuğun yanına sapladı ve başında durdu. Yıllardır boş bir arenanın kapısını beklemişti. O gece ilk kez arkasında bir şey vardı.
-
-Sabah Emir uyandığında Efehan aynı yerdeydi. Tuğda bir tutam fazlaydı.
+Efehan mızrağını tuğun yanına sapladı. Sabah Emir uyandığında Efehan hâlâ oradaydı. Tuğda bir tutam fazlaydı.
 
 Emir: Bu kimin?
 
@@ -336,35 +323,33 @@ Emir onu çözmedi.
 === cikan_susar ===
 
 >>> Çıkan susar | kayra_efehan
-Kayra arenadan çıktı. Kalabalık bağırıyordu. O bağırmadı.
+Kayra arenadan çıktığında kalabalık bağırıyordu. Efehan ise her zamanki gibi kapının yanında sessizce bekliyordu.
 
-Efehan: "Çıkan susar" derim, kimse dinlemez. Sen neden sustun?
+Efehan: "Çıkan susar" derim. Sen de sustun. Neden?
 
-Kayra: Yendiğim adam kalkarken bana elini uzattı. Ben ondan nefret etmeye hazırlanmıştım.
+Kayra: Yendiğim adam ayağa kalkarken elini uzattı. Ben onu düşman bellemiştim. O ise beni rakip gördü.
 
-Efehan ilk kez mızrağını bir kenara dayadı.
+Efehan mızrağını duvara dayadı.
 
 Efehan: Bu kapıdan çok kazanan geçti. Kapı hiçbirini hatırlamaz.
 
 Kayra: Beni?
 
-Efehan: Kapı bilmem. Ben hatırlarım.
+Efehan: Kapıyı bilmem. Ben hatırlarım.
 
 
 === emanet ===
 
 >>> Köy sende | serhan_emanet
-Serhan atına binmeden Yağız'ı kenara çekti.
+Serhan atına binmeden önce Yağız'ı kenara çekti.
 
-Serhan: Köy sende.
+Serhan: Köy sana emanet.
 
-Yağız ağzını açtı. Hiçbir şey çıkmadı.
+Yağız: Bana mı? Ben daha kendi sözümü toparlayamıyorum.
 
-Serhan: Ne oldu?
+Serhan: O yüzden. Herkes konuşur, ama bazen birinin dinlemesi gerekir.
 
-Yağız: Söyleyecek bir şey bulamadım. Merak etme, geçer.
-
-Serhan eyerine çıktı.
+Serhan eyerine çıktı. Yağız arkasından seslendi.
 
 Yağız: O lakap. Sözüpek. Övmüş müydün, kızmış mıydın?
 
@@ -408,7 +393,7 @@ Atlının gözleri boştu. Atını çevirdi, gitti. Serhan peşinden gitmedi.
 
 Kayra: Tanıyor musun?
 
-Serhan: On bir muhafızımdan biri. Ölüsünü hiç bulamamıştım.
+Serhan: On bir muhafızımdan biri. Emir haklıymış. Yaşıyor.
 
 Kayra: Seni tanımadı.
 
@@ -418,40 +403,33 @@ Serhan: Hayır. Ama ben onu tanıdım. Yeter.
 === kardes ===
 
 >>> Kardeş | nobetci_cagan
-Aziz: Köyden geçen bir atlı anlattı. Yolda birinin örtüsü açılmış. Sen de kılıcını indirmişsin.
+Serhan atından indi. Haberi at üstünde vermek istemiyordu.
 
-Serhan atından indi. Bunu at üstünde söylemek istemedi.
+Serhan: Yolda bir Kara Tamgalı önümüzü kesti. Rüzgâr örtüsünü açtı. Çağan'dı.
 
-Serhan: Çağan'ı gördüm.
+Aziz: Emin misin?
 
-Aziz: Nerede?
+Serhan: Gözlerini tanıdım. Kılıcını çekti.
 
-Serhan: Karşımda. Kara Tamgalı atlıydı. Örtüsü açıldı. Gözleri bana baktı, beni görmedi.
-
-Genç muhafız uzun süre konuşmadı.
-
-Aziz: Sana kılıç çekti mi?
-
-Serhan: Çekti.
-
-Aziz: Sen?
+Aziz: Sen ne yaptın?
 
 Serhan: Kaldırdım. İndiremedim.
 
-Aziz dizginini yerden aldı.
+Aziz dizginini yerden aldı. Meşalesinin fitilini düzeltti.
 
 Aziz: O zaman ışığı söndürmüyorum.
 
->>> Çakmak taşı | kayra_aziz
-Aziz atına binmedi. Kayra yanına gitti.
+[resim: kayra_aziz]
 
-Kayra: Ben de orada değildim. Obam yandığında avdaydım.
+Kayra yanına geldi.
 
-Aziz: Ben oradaydım. Ağabeyim giderken uyuyordum. Uyandırmaya kıyamamış, meşaleyi yakıp başucuma bırakmış.
+Kayra: Ben de o gece obada değildim. Avdaydım. Döndüğümde her şey bitmişti.
+
+Aziz: Ben oradaydım. Ağabeyim giderken uyuyordum. Beni uyandırmamış; başucuma meşale bırakmış.
 
 Kayra: Uyandırsaydı ne derdin?
 
-Aziz: "Gitme" derdim. Yine giderdi.
+Aziz: "Gitme" derdim. Yine de giderdi.
 
 Kuşağından küçük bir çakmak taşı çıkardı, Kayra'nın avucuna koydu.
 
@@ -462,9 +440,7 @@ Kayra: Bunu alamam.
 Aziz: Vermiyorum. Geri getireceksin.
 
 >>> Konuşmadan | yagiz_aziz
-Aziz o gece surdaki yerine döndü. Haberi bütün köy duymuştu.
-
-Yağız merdiveni çıktı. Aziz gözlerini yoldan ayırmadı.
+Aziz surdaki nöbetine döndü. Yağız yanına çıktı; bu kez anlatacak bir hikâye bulmaya çalışmadı.
 
 Aziz: Hikâye anlatacaksan bu gece olmasın.
 
@@ -478,19 +454,15 @@ Sabaha kadar tek söz söylemedi. Köyde kimse buna inanmadı. Aziz de kimseyi i
 >>> Temiz yol | serhan_sadik
 Sadık ateşe yaklaşmadı. Karanlığın kıyısında durdu.
 
-Sadık: O gün yola ben baktım.
+Sadık: O gün yolu ben kontrol ettim. "Temiz" dedim.
 
 Serhan: Biliyorum.
 
-Sadık: "Temiz" dedim. Haber vermek için köye önden gittim. Geri döndüğümde kum her şeyi örtmüştü.
-
-Serhan: Yol temizdi, Sadık. Kum yolda değildi, gökteydi.
-
-Sadık: O günden beri az konuşuyorum. Söylediğim son söz yanlıştı.
+Sadık: Geri döndüğümde kervan gitmişti. Söylediğim son söz yanlıştı.
 
 Serhan yanındaki yeri eliyle süpürdü.
 
-Serhan: O zaman yeni bir söz söyle.
+Serhan: Yol temizdi, Sadık. Tehlike gökten geldi. O zaman yeni bir söz söyle.
 
 Sadık uzun süre düşündü. Gelip oturdu.
 
@@ -515,26 +487,26 @@ Emir: Bir gün bu tuğun altında herkes kavga edecek olursa buraya bakacaklar.
 
 === tuz ===
 
->>> Üç günlük tuz | kayra_yagiz
-Kayra pazarda tanıdık bir ses duydu.
+>>> Tuz bahanesi | kayra_yagiz
+Kayra pazarda tanıdık bir ses duydu. Yağız, üç günlük yolu tuz almak için gelmiş gibi davranıyordu.
 
-Yağız: Köy yerinde duruyor, merak etme! Tuz almaya geldim.
+Yağız: Köy yerinde duruyor. Merak etme. Tuz almaya geldim.
 
-Kayra: Üç günlük yoldan?
+Kayra: Üç günlük yoldan tuz almaya mı?
 
-Yağız: İyi tuz.
+Yağız: İyi tuz. Kötü bahaneyle geldim, kabul.
 
-Yan yana yürüdüler. Yağız bir an sustu.
+Bir süre yan yana yürüdüler. Sonra Yağız'ın sesi yumuşadı.
 
-Yağız: Onu hiç anlatmıyorsun. Umay'ı. Komik bir şeyini anlat.
+Yağız: Umay'dan hiç söz etmiyorsun. Bana onun komik bir huyunu anlat.
 
 Kayra anlatmayacaktı. Sonra anlattı.
 
-Kayra: Düğün günümüzde uyuyakaldım. "Gelin çadırına bu kadar ağır giden damat görmemişler" dedi.
+Kayra: Söz vereceğimiz gün uyuyakaldım. "Kimse damat olmadan önce bu kadar uyumamıştı" dedi.
 
 Yağız öyle bir güldü ki Kayra da güldü. Baskından beri ilk kez. Sonra gözleri doldu.
 
-Yağız: Tamam. Ben buraya bunun için gelmiştim. Tuz bahaneydi.
+Yağız: Tamam. Ben buraya bunun için gelmiştim. Tuz bahaneydi. Onu yalnızca kaybettiğin günle hatırlama.
 
 
 === sessiz_yol ===
@@ -548,15 +520,11 @@ Kayra bir kere Serhan'a baktı. Serhan başıyla selam verdi.
 === uzun_adimlar ===
 
 >>> Uzun adımlar | kayra_sadik
-Sadık, Kayra'yı bir su kıyısına götürdü. Kurumuş çamurda tek bir ayak izi kalmıştı. Küçük ve derin.
+Sadık, Kayra'yı su kıyısına götürdü. Çamurda küçük ama derin bir ayak izi vardı.
 
-Sadık: Dün burada su içirmişler ona.
+Sadık: Burada durmuş. Su içmişler. Adımları kısa değil. Korkarak yürümemiş. Bunu bilmeni istedim.
 
-Kayra dizlerinin üstüne çöktü. Elini izin yanına koydu, dokunmaya çekindi.
-
-Sadık: Korkan kısa adım atar. Bunlar uzun.
-
-Kayra: Emin misin?
+Kayra: Ya da korkusunu göstermemiştir.
 
 Sadık: İz yalan söylemez. O yüzden izleri severim.
 
@@ -566,13 +534,9 @@ Uzaklaştı ve Kayra'yı orada yalnız bıraktı. Gözcülüğü o sabah biraz d
 === demir_tozu ===
 
 >>> Demir tozu | gozcu_demir_tozu
-Sadık yolun ortasında durmuş, avucuna bakıyordu. Kayra'yı görünce elini uzattı. İçinde gri, ince bir toz vardı.
+Sadık yolun ortasında durmuş, avucundaki gri tozu inceliyordu.
 
-Sadık: Buradan ağır bir araba geçti. Kapalı. Tekerin yanında bu vardı.
-
-Kayra: Demir mi?
-
-Sadık: Demir tozu. İçerideki biri zincirini taşa sürtüyor. Her gece, biraz.
+Sadık: Demir tozu. Kapalı bir araba geçti. İçerideki biri zincirini taşa sürtüyor. Her gece, biraz.
 
 Yol kenarındaki taşı gösterdi. Üstünde yedi taze çentik vardı.
 
@@ -602,59 +566,49 @@ Yağız başını çevirdi. Gözüne duman kaçtığını söyledi. Duman öbür
 === iyi_sebep ===
 
 >>> İyi bir sebep | kayra_emir
-Son turnuvadan önceki gece Emir uyumadı. Tuğun başında Kayra'yı buldu.
+Son turnuvadan önceki gece Emir, tuğun başında Kayra'yı buldu.
 
-Emir: Sana kafeste ne olduğunu anlatmadım. Bir gece "evet" diyecektim. Kapıları onlara açacaktım.
+Emir: Sana kafeste başıma gelenlerin hepsini anlatmadım. Bir gece kapıyı açmayı düşündüm.
 
-Kayra: Korktuğun için mi?
+Kayra: Seni zorladılar mı?
 
-Emir: Hayır. Bana çok iyi bir sebep söylediler. "Kapılar açılırsa kimse ölmez" dediler.
+Emir: Hayır. Bana iyi bir sebep sundular. "Kapılar açılırsa kimse ölmez" dediler. Bir an inandım.
 
-Kayra cevap vermedi. Kılıcının kabzası avucunda ılıktı.
-
-Kayra: Neden demedin?
+Kayra cevap vermedi. Pusat'ın kabzası avucunda ısınıyordu.
 
 Emir: Tuğun sopasına baktım. Hiçbir boy bana kapısını sormadan açma hakkı vermemişti.
 
 Elini Kayra'nın omzuna koydu.
 
-Emir: Yarın sana da iyi bir sebep söylerlerse, bana gel.
+Emir: Yarın sana da çok iyi bir sebep söylerlerse, bana gel.
 
 
 === yedi_tug ===
 
 >>> Yedi boyun tuğu | tugcu_tug
-Emir kalabalığı yarıp öne çıktı. Elindeki sopa artık çıplak değildi. Yedi boyun yedi tutam at kılı, rüzgârda birbirine karışıyordu.
+Emir kalabalığı yararak meydana çıktı. Elindeki sopa artık çıplak değildi: yedi boydan toplanan at kılları rüzgârda birbirine karışıyordu.
 
-Bir ses: Yedituğ Emir!
+Kalabalıktan biri bağırdı: Yedituğ Emir!
 
-Bütün meydan bağırdı. Emir'in adı bir daha tuğsuz anılmadı.
-
-Tuğu Kayra'ya uzatmadı. Davulun ortasına dikti.
+Emir tuğu Kayra'ya uzatmadı. Davulun ortasına dikti.
 
 Emir: Bu senin değil, Başbuğ. Hepimizin. Sen yalnızca altında duracaksın.
 
-Kayra başını eğdi.
-
-O sırada rüzgâr kesildi. Tuğun kılları bir an havada asılı kaldı, sonra hepsi birden kuzeye döndü.
+Kayra başını eğdi. O sırada rüzgâr kesildi. Tuğun kılları bir an havada asılı kaldı, sonra hepsi birden kuzeye döndü.
 
 
 === son_ates ===
 
 >>> Son ateş | serhan_son_ates
-Kut Arenası'ndan önceki son geceydi. Küçük bir ateş yaktılar.
+Kut Arenası'ndan önceki son gece küçük bir ateş yaktılar. Serhan, eyerindeki sessiz çanı çıkarıp dizinin yanına koydu.
 
-Serhan: Yarın o kapıdan içeri giremem.
-
-Kayra: Töre.
-
-Serhan: Kara Tamgalılar aşağıda toplanıyor. On biri de oradadır. Kapıyı ben tutacağım.
+Serhan: Yarın seninle gelemem. Kara Tamgalılar arenanın altındaki geçitlerde toplanıyor. Onları burada tutacağım.
 
 Kayra: Kendi adamlarına karşı mı?
 
 Serhan: Onlara karşı değil. Önlerinde.
 
-Çanı eyerden çözdü, Kayra'nın önüne koydu. Kayra keçeye uzandı. Serhan elini tuttu.
+Çanı Kayra'nın önüne koydu. Kayra keçeye uzandı. Serhan elini tuttu.
 
 Serhan: Daha değil. Eve dönen olunca.
 
@@ -668,9 +622,7 @@ Arkada, atların yanında Yağız durmuştu. Hepsini duydu.
 === son_gece ===
 
 >>> Yedi ateş | muhafiz_yedi_ates
-Aynı gece, son turnuvanın çadırları arasında yedi ayrı ateş yanıyordu. Her boyun muhafızları kendi ateşinin başındaydı.
-
-Yağız birinci ateşe oturdu. Bir şey anlattı, güldüler. İkinciye geçti. Üçüncüde kimse gülmedi, ama hepsi dinledi.
+Aynı gece yedi ayrı ateş yanıyordu. Yağız birinci ateşe oturdu. Bir şey anlattı, güldüler. İkinciye geçti. Üçüncüde kimse gülmedi, ama hepsi dinledi.
 
 Yedinci ateşte sesi kısılmıştı.
 
@@ -678,20 +630,15 @@ Yağız: Bizim Serhan yarın o merdivenin dibinde tek başına duracak. Kimseye 
 
 Ateşler birer birer söndü. Atlar eyerleniyordu.
 
->>> İki suskun | iki_suskun
-Sadık gece yarısı Uygur arenasının kapısına vardı. Atından indi, Efehan'ın yanında durdu.
+[resim: iki_suskun]
 
-İkisi uzun süre karanlığa baktı.
+Sadık gece yarısı Uygur arenasının kapısına geldi. Efehan'ın yanında durdu.
 
 Sadık: Atlılar toplanıyor.
 
-Efehan: Kaç?
-
-Sadık: Çok.
-
 Efehan: Nerede?
 
-Sadık: Serhan'ın önünde.
+Sadık: Serhan'ın önünde. Çoklar.
 
 Yine sustular. İkisi için de uzun bir konuşma olmuştu.
 
@@ -701,10 +648,9 @@ Sadık: Şu an yedinci ateşte.
 
 Efehan ilk kez kapının sürgüsüne elini koydu.
 
->>> Açık kapı | efehan_mizrak
-Uygur arenasının kapısı şafakta ilk kez ardına kadar açıktı.
+[resim: efehan_mizrak]
 
-Efehan mızrağını omzuna aldı. Kapıya baktı. Bu kapıda ne yağmur ne bey ne de uyku onu yerinden oynatmıştı.
+Uygur arenasının kapısı şafakta ardına kadar açıktı. Efehan mızrağını omzuna aldı ve kapıya son kez baktı.
 
 Kâtip: Kapıyı kim tutacak?
 
@@ -718,19 +664,17 @@ Efehan: Benim kapım bugün başka yerde.
 === merdiven ===
 
 >>> Merdivenin dibi | kut_merdiven
-Serhan merdivenin dibine şafaktan önce geldi. Tek başına olacağını sanıyordu.
+Serhan merdivenin dibine şafaktan önce geldi. Tek başına duracağını sanıyordu. İlk basamakta Efehan vardı.
 
-Efehan ilk basamağın önünde dikiliyordu. Kapısında durduğu gibi.
-
-Serhan: Kapını bıraktın.
+Serhan: Kapını bırakmışsın.
 
 Efehan: Bırakmadım ağabey. Taşıdım.
 
 Sadık sisin içinden çıktı.
 
-Sadık: Yüz kırk atlı. Öğlene buradalar. Saydım.
+Sadık: Yüz kırk atlı. Öğlene burada olurlar.
 
-Yağız: Biz de elli kişiyiz. Birazını ben konuşa konuşa getirdim, kusura bakma.
+Yağız: Biz de elli kişiyiz. Birazını ben konuştura konuştura getirdim.
 
 Emir tuğu iki taşın arasına sapladı.
 
@@ -741,13 +685,13 @@ Aziz meşalesini yaktı. Gün doğuyordu, kimse neden diye sormadı.
 Serhan sıraya baktı. Beş kişi saydı, sonra kendini de saydı.
 
 >>> Kardeşin karşısında | nobetci_kardes
-Atlılar tozun içinden çıktı. En öndekinin örtüsü yarım bağlanmıştı. Çağan'dı.
+Atlılar tozun içinden çıktı. En öndekinin yüz örtüsü yarı açıktı. Çağan'dı.
 
-Aziz sıradan bir adım öne çıktı. Kılıcını yere doğru indirdi.
+Aziz sıradan bir adım öne çıktı. Kılıcını yere doğru indirdi; yolun açık olduğunu gösterdi.
 
 Efehan: Ne yapıyorsun?
 
-Aziz: Yolu gösteriyorum.
+Aziz: Ona eve giden yolu gösteriyorum.
 
 Ağabeyinin atı durdu. Yalnızca bir an. Ama durdu.
 
@@ -760,48 +704,48 @@ Serhan: Arkana bakma. Orası bende.
 === destan_1 ===
 
 >>> Kervan çanı | serhan_son_destan
-Zırh sustuğu an, aşağıdaki atlılar birer birer yüzlerindeki örtüyü açtı. Uykudan uyanmış gibi birbirlerine baktılar.
+Zırhın gücü çekilince aşağıdaki atlılar oldukları yerde durdu. Yüzlerindeki örtüleri açtılar; uzun bir uykudan uyanmış gibi birbirlerine baktılar.
 
-Serhan kapıdaydı. Omzundan yaralı, ayakta.
+Serhan merdivenin dibindeydi. Omzundan yaralanmıştı ama ayaktaydı.
 
-Kayra merdivenden indi.
+Kayra aşağı indi.
 
 Serhan: Buradayım.
 
 Atlılardan biri öne çıktı. Çağan'dı.
 
-Çağan: Serhan. Kum dindi mi?
+Çağan: Serhan... Kum dindi mi?
 
 Serhan cevap vermedi. Çanın içindeki keçeyi çıkardı.
 
-O akşam bozkırda bir kervan çanı çaldı.
+O akşam, yıllardır susan kervan çanı yeniden çaldı.
 
 >>> Işık | destan_kardesler
-Aziz çanı herkesten önce duydu. Söz verdiği gibi.
+Aziz çanı herkesten önce duydu. Verdiği sözü tutmuştu.
 
-Çağan: Işığı söndürmedin mi?
+Çağan: Işığı hiç söndürmedin mi?
 
 Aziz: Bir gece bile.
 
-Kayra kuşağından küçük bir çakmak taşı çıkardı, Aziz'in avucuna koydu.
+Kayra kuşağından çakmak taşını çıkarıp Aziz'in avucuna bıraktı.
 
-Kayra: Geri getirdim.
+Kayra: Emaneti geri getirdim.
 
 >>> Üç gün yağmur | destan_efehan_guldu
-Köye döndüklerinde Yağız deve hikâyesini baştan anlattı. Bu kez sonuna kadar.
+Köye döndüklerinde Yağız deve hikâyesini baştan anlattı. Bu kez kimse yarıda kesmedi.
 
-Efehan'ın yüzü sonuna kadar hiç kıpırdamadı. Hikâye bitti. Herkes ona baktı.
+Efehan'ın yüzü hikâye boyunca değişmedi. Son cümlede herkes ona döndü.
 
-Sonra güldü. Durduramadı kendini.
+Efehan önce başını eğdi, sonra kahkahasını tutamadı. Meydan ona katıldı.
 
-Yağmur üç gün sürdü. Kimse şikâyet etmedi.
+Yağmur üç gün sürdü. Bu kez kimse yağmurdan şikâyet etmedi.
 
 >>> Silinen iz | destan_gozcu_iz
-Kutluğ ile Umay kılıcı kuzeye götürürken önlerinde Sadık yürüdü. Dönüşte en arkaya geçti ve bütün izleri sildi.
+Kutluğ ile Umay kılıcı kuzeye götürürken Sadık önden yürüdü. Dönüşte arkada kaldı ve bütün izleri sildi.
 
-Sonraki yıllarda ona o yolu çok soran oldu.
+Yıllar sonra o yolu soran çok oldu.
 
-Sadık: Görmedim.
+Sadık: Hatırlamıyorum.
 
 Hayatında söylediği tek yalan buydu.
 
@@ -809,85 +753,85 @@ Hayatında söylediği tek yalan buydu.
 === destan_2 ===
 
 >>> Tuğun gölgesi | destan_tug
-O iki seferde de iki ordunun arasına aynı iki adam yürüdü.
+O iki anlaşmazlıkta da orduların arasına aynı iki adam yürüdü.
 
-Emir tuğu yere dikti. Hiçbir boy kendi tutamının üstüne at süremedi.
+Emir tuğu yere dikti. Hiçbir boy kendi tutamının üzerinden at sürmedi.
 
-Sonra Yağız konuşmaya başladı. Akşama kadar susmadı. Beyler sırf sussun diye barıştı, derler.
+Yağız ardından konuşmaya başladı. Akşama kadar susturamadılar. Barışın onun sayesinde sağlandığını söyleyenler oldu; Yağız bu söylentiyi hiç düzeltmedi.
 
 
 === karanlik ===
 
 >>> En önde | serhan_son_karanlik
-Serhan kapıda bekliyordu. Söz verdiği gibi.
+Serhan kapıda bekliyordu. Verdiği sözü tutmuştu.
 
-Serhan: Buradayım. Kayra?
+Serhan: Buradayım. Kayra, beni duyuyor musun?
 
-Kayra onu korumak istedi. Bir daha hiç yara almasın, bir daha hiç kimseyi kaybetmesin istedi.
+Kayra onu korumak istedi. Bir daha yara almasın, bir daha kimseyi kaybetmesin istedi.
 
-Sormadı.
+Serhan'ın cevabını beklemedi. Ona sormadı.
 
-O günden sonra Serhan, Demir Ordu'nun en önünde yürüdü. Yanında on bir adamı vardı. Hepsi bir aradaydı.
+O günden sonra Serhan, Demir Ordu'nun en önünde yürüdü. Yanında on bir adam vardı.
 
-Hiçbiri birbirini tanımadı. Çan hiç çalmadı.
+Hepsi aynı adımla ilerledi. Çan hiç çalmadı.
 
 >>> Suskun meydan | karanlik_dostlar
-Kayra onları da korudu. Sormadan.
+Kayra dostlarını da korudu. Sormadan.
 
-Efehan bir daha hiçbir kapının önünde durmadı. Artık kapalı kapı yoktu.
+Efehan artık hiçbir kapıda nöbet tutmuyordu. Kapalı kapı kalmamıştı.
 
-Aziz ağabeyinin yanında yürüdü. Omuz omuza. İkisi de yanındakinin kim olduğunu bilmiyordu.
+Aziz, Çağan'ın yanında yürüyordu. Omuz omuzaydılar. Yine de birbirlerinin kim olduğunu bilmiyorlardı.
 
-Emir tuğu kendi eliyle yere bıraktı. Düştüğünde ses çıkmadı.
+Emir tuğu kendi elleriyle yere bıraktı. Sopa taş zemine çarptı; ses çıkmadı.
 
-Köyün meydanında nine ile tüccar Yağız'ın ağzını açmasını bekledi. Uzun süre beklediler.
+Meydanda nine ile tüccar, Yağız'ın konuşmasını bekledi.
 
-Az konuşmayı sonunda öğrenmişti.
+Yağız sonunda susmayı öğrenmişti.
 
-Kayra bir gün kuşağında bir çakmak taşı buldu. Kimin verdiğini hatırlamadı.
+Kayra bir gün kuşağında küçük bir çakmak taşı buldu. Kimin verdiğini hatırlayamadı.
 
 >>> Tek iz | karanlik_gozcu
-Umay giderken arkasına bakmadı. Baksaydı, birinin onu izlediğini görürdü.
+Umay giderken arkasına bakmadı. Baksaydı, uzakta birinin onu izlediğini görebilirdi.
 
-Sadık onu durdurmadı, yanına da gitmedi. Yalnızca arkasından yürüdü ve bıraktığı her izi eliyle sildi.
+Sadık onu durdurmadı. Yanına da gitmedi. Yalnızca ardından yürüdü ve bıraktığı izleri sildi.
 
-Demir Ordu Umay'ı hiç bulamadı. Sadık'ı da.
+Demir Ordu Umay'ı bulamadı. Sadık'ı da.
 
 
 === gizli_1 ===
 
 >>> Yedi tutam | gizli_tug
-Emir tuğu yerden aldı. Yedi tutamın düğümünü çözdü ve her birini kendi boyuna geri verdi.
+Emir tuğu yerden aldı. Yedi tutamın düğümünü çözdü ve her birini ait olduğu boya geri verdi.
 
-Bey: Tuğsuz nasıl toplanacağız?
+Bey: Tuğ olmadan nasıl toplanacağız?
 
-Emir: Toplanmak isteyen tutamını getirir.
+Emir: Bir araya gelmek isteyen, kendi tutamını getirir. Kimse kimsenin işaretini taşımak zorunda değil.
 
-Çıplak sopayı omzuna attı. Kafeste bile yanından ayırmadığı sopa şimdi çok daha hafifti.
+Çıplak sopayı omzuna attı. Kafeste bile yanından ayırmadığı yük, ilk kez hafifti.
 
 
 === gizli_2 ===
 
 >>> Eve seninle | serhan_son_gizli
-Kayra: Artık başbuğ yok. Korunacak yolcu da yok. Serbestsin.
+Kayra: Artık başbuğ değilim. Seni korumak için yanında tutacağım bir görev de yok. Yolunu kendin seçebilirsin.
 
-Serhan: Ben hep serbesttim.
+Serhan: Ben yolumu hep kendim seçtim. Sadece bu kez nereye gideceğimi biliyorum.
 
-Atına bindi. Çanın keçesini çıkarıp Kayra'ya attı.
+Atına bindi. Çanın içindeki keçeyi çıkarıp Kayra'ya attı.
 
-Serhan: Yolumu ben seçiyorum. Eve seninle dönüyorum.
+Serhan: Eve seninle dönüyorum. İstersen tabii.
 
 >>> Eve dönen yol | gizli_dostlar
-Yolda kimse kimseyi korumuyordu. Yalnızca aynı yöne gidiyorlardı.
+Yolda kimse kimseyi korumaya çalışmıyordu. Aynı yöne gitmeyi kendileri seçmişlerdi.
 
-Sadık ilk kez önde değil, yan yana sürdü. Aziz ile Çağan eski bir türkünün sözlerini tartışıyordu.
+Sadık ilk kez önde değil, yan yana sürdü. Aziz ile Çağan eski bir türkünün sözleri üzerine tartışıyordu.
 
-Efehan: Ben döneyim. Kapı bekler.
+Efehan: Ben geri döneyim. Kapı beni bekler.
 
 Serhan: Kapı açık, Efehan.
 
-Efehan düşündü.
+Efehan bir süre düşündü.
 
-Efehan: O zaman biraz daha gelirim.
+Efehan: O zaman biraz daha sizinle gelirim.
 
-Yağız bir hikâye anlatmaya başladı. Hiç kimse ona susmasını söylemedi.
+Yağız bir hikâye anlatmaya başladı. Bu kez kimse ondan susmasını istemedi.

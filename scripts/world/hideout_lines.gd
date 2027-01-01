@@ -31,7 +31,7 @@ const FRESH := ["Rüzgâr izi yer. Hangisi doymamış?", ["Soldaki", "Sağdaki",
 const CLOSER := "Aziz, ışığı indir"
 const CLOSER_HINT := ["Işığa değil, gölgeye bak. Her at kendi sırasında yürür.", "Kum dolan izin gölgesi kalmaz."]
 ## İkinci duraktan sonra.
-const BROTHER := [[WATCHMAN, "Çağan'ın atı sağ arkasını sürürdü. Burada var mı?"], [SCOUT, "Yok. Olsa ilk sana söylerdim."]]
+const BROTHER := [[WATCHMAN, "Çağan'ın atı sağ arka ayağını sürürdü. Bu izlerin arasında onunki var mı?"], [SCOUT, "Yok. Olsaydı senden saklamazdım."]]
 const FORK := "Kafes atın sırtında gitmez."
 const FORK_RIGHT := "Duman kokusu. Yaklaştık."
 const FORK_WRONG := "Burada yalnız atlar var. Dön."
@@ -44,8 +44,8 @@ const LOOK := "E: İze bak"
 const STAND := "E: Kalk"
 
 # --- Kampın başında ---
-const ARRIVE := [[SCOUT, "Dört nöbetçi, bir reis, bir kafes. Soldaki uyukluyor."], [SERHAN, "Işıktan uzak dur, koşma. Bayılt, öldürme."], ["Kayra", "Neden?"],
-	[SERHAN, "Örtünün altında kimin yüzü var, bilmiyoruz."], [WATCHMAN, "Ortadaki ateş bende. İşaret ver, söndüreyim."],
+const ARRIVE := [[SCOUT, "Dört nöbetçi. Bir reis. Bir kafes. Soldaki nöbetçi uyukluyor."], [SERHAN, "Işıktan uzak dur, koşma. Bayılt; kimseyi öldürmüyoruz."], ["Kayra", "Neden?"],
+	[SERHAN, "Örtülerin altında kimin yüzü var, bilmiyoruz."], [WATCHMAN, "Ortadaki ateş bende. İşaret ver, söndüreyim."],
 	["Kayra", "Sen ışık söndürmezdin."], [WATCHMAN, "Kendiminkini."]]
 
 # --- Nöbetçiler (baş üstü) ---
@@ -72,12 +72,21 @@ const FIRE_CALM := "Rüzgârdandır."
 const SIGNAL := "F: Aziz'e işaret ver"
 
 # --- Esir ---
-const FREED := [["Kayra", "Seni neden böyle giydirmişler?"], [BEARER, "Boyların kapısını bana açtıracaklardı. Tuğcuyu gören kapıyı açar."],
-	[SERHAN, "Seni gömdüm sanıyordum."], [BEARER, "Boş mezara taş dikmişsindir, Serhan."], [SERHAN, "On bir kişiydiler."],
-	[BEARER, "Biliyorum. Önümde duran onlardı. Ölmediler."]]
+const FREED := [["Kayra", "Seni neden böyle giydirmişler?"],
+	[BEARER, "Boyların kapısını bana açtırmak için. Tuğcuyu gören, kapıyı ona açar."],
+	[SERHAN, "Seni kaybettik sanıyordum."],
+	[BEARER, "Beni kaybetmedin. Sadece yanlış yerde aradın."],
+	[SERHAN, "On bir kişiydiler. Hepsi önümdeydi."],
+	[SERHAN, "Nasıl öldüler?"],
+	[BEARER, "Ölmediler."]]
 ## İki saniye sessizlikten sonra:
-const FREED_END := [[BEARER, "Kum dinince kalktılar, Kara Tamgalılarla gittiler. Adlarını tek tek bağırdım. Hiçbiri dönmedi."], ["Kayra", "Neden?"],
-	[BEARER, "Bilmiyorum. Yaralı da değildiler, bağlı da."], [SERHAN, "Yaşıyorlar."], [SERHAN, "Emir'i kayaya ben çıkarırım. Sen arkamızı kolla."]]
+const FREED_END := [[BEARER, "Kum dinince ayağa kalktılar. Kara Tamgalılarla birlikte gittiler."],
+	[SERHAN, "Zorla mı götürdüler?"],
+	[BEARER, "Hayır. Yaralı değillerdi, bağlı değillerdi. Adlarını tek tek söyledim. Hiçbiri dönüp bakmadı."],
+	["Kayra", "Neden onlara katıldılar?"],
+	[BEARER, "Bilmiyorum. Gözleri açıktı, ama bakan onlar değildi."],
+	[SERHAN, "Yaşıyorlar."],
+	[SERHAN, "Emir'i kayaya ben çıkarırım. Sen arkamızı kolla."]]
 
 # --- Reis ---
 const CHIEF_QUIET := [[CHIEF, "O kapıyı ben kapattım."], ["Kayra", "Ben açtım."]]
@@ -90,9 +99,9 @@ const BACK := [[BEARER, "Bitig Er'i bir kere izledim. Karşı duruşa geçince y
 	[SERHAN, "Yaşıyorlar ve eve dönmediler. Hangisine sevineyim, bilemedim."], ["Kayra", "Buluruz."], [SERHAN, "Buluruz. Bugün biri döndü. Bugünlük yeter."]]
 
 ## Yakalanıldıysa kafes başındaki konuşma yapılmamıştır: Emir'in haberi köyde söylenir.
-const BACK_NEWS := [[SERHAN, "On bir kişiydiler."], [BEARER, "Önümde duran onlardı. Ölmediler. Kum dinince Kara Tamgalılarla gittiler."]]
+const BACK_NEWS := [[SERHAN, "On bir kişiydiler. Hepsi önümdeydi."], [BEARER, "Ölmediler. Kum dinince ayağa kalktılar. Kara Tamgalılarla birlikte gittiler."]]
 ## Aziz, Emir'e ağabeyini sorar (köyde, öbür dönüş sözlerinden önce).
-const BACK_AZIZ := [[WATCHMAN, "Hepsinin adını bağırmışsın. Çağan'ınkini de mi?"], [BEARER, "En çok onunkini. En yakınımda oydu."], [WATCHMAN, "Döndü mü?"],
+const BACK_AZIZ := [[WATCHMAN, "Hepsinin adını söylemişsin. Çağan'ınkini de mi?"], [BEARER, "En çok onunkini. En yakınımda oydu."], [WATCHMAN, "Döndü mü?"],
 	[BEARER, "Dönmedi. Ama atı bir an yavaşladı."], [WATCHMAN, "Duymuş."]]
 
 # --- Yazılar ---

@@ -134,7 +134,7 @@ func _tag_page_voice(pages: Array, scene: String) -> Array:
 		q[4] = scene
 		q[5] = paras
 		for para in str(q[1]).split("\n"):
-			if para.strip_edges() != "":
+			if para.strip_edges() != "" and not para.strip_edges().begins_with(StorySteps.ART_MARK):
 				paras += 1
 		out.append(q)
 	return out
@@ -167,7 +167,8 @@ func _update_portraits(s: Dictionary) -> bool:
 	for p in [_portrait_l, _portrait_r]:
 		if str(p.get("speaker")) == who and p.visible:
 			slot = p
-	if slot == null and not SpeakerPortrait.has_portrait(who):
+	# Ozan'ın kim olduğu yalnız Destan Sonu'nda görünür; açılışta yüzü gösterilmez, Karanlık Son'da ozan Umay'dır.
+	if slot == null and (not SpeakerPortrait.has_portrait(who) or (who == "Ozan" and _scene_id != "ending_a")):
 		for p in [_portrait_l, _portrait_r]:
 			p.call("set_mood", "listening")
 		return false
@@ -229,7 +230,7 @@ func _show_choice() -> void:
 	_box.visible = false
 	_hint.text = ""
 	_title.text = tr("Ulu Pusat elinde")
-	_question.text = tr("İnsanları korumak için onların özgürlüğünü elinden almaya hakkın var mı?")
+	_question.text = tr("Sevdiklerini ve halkını korumak uğruna onların seçim hakkını elinden alır mısın?")
 	_title.visible = true
 	_question.visible = true
 	_choice_box.visible = true

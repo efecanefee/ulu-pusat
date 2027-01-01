@@ -10,6 +10,7 @@ extends RefCounted
 ## (İngilizcede önce assets/audio/voice/en/). Adım numaraları: data/story/ses_listesi.txt
 
 const VOICE_DIR := "res://assets/audio/voice/"
+const ART_MARK := "[resim:"
 const VOICE_EXT: Array[String] = ["ogg", "mp3", "wav"]
 
 
@@ -27,6 +28,9 @@ static func build(scene: String, pages: Array, boy: String, fits: Callable) -> A
 		for para in str(p[1]).split("\n"):
 			var t: String = para.strip_edges().replace("{boy}", boy)
 			if t == "":
+				continue
+			if t.begins_with(ART_MARK) and t.ends_with("]"):      # sayfanın ortasında resim değişir; söz sayılmaz
+				art = t.trim_prefix(ART_MARK).trim_suffix("]").strip_edges()
 				continue
 			para_no += 1
 			var step: Dictionary = parse_line(t)
@@ -51,7 +55,7 @@ static func parse_line(t: String) -> Dictionary:
 	if i >= 2 and i <= 22:
 		var nm: String = t.substr(0, i).strip_edges()
 		var rest: String = t.substr(i + 1).strip_edges()
-		if rest != "" and not nm.begins_with("—") and not nm.begins_with("\"") and nm.split(" ").size() <= 3:
+		if rest != "" and not nm.begins_with("—") and not nm.begins_with("(") and not nm.begins_with("\"") and nm.split(" ").size() <= 3:
 			return {"type": "dialogue", "speaker": nm, "text": rest}
 	return {"type": "narrator", "speaker": "", "text": t}
 

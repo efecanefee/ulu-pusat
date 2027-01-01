@@ -7,7 +7,7 @@ const PROGRESS_PATH := "user://progress.cfg"
 
 const BY_TRIBE := {
 	"pecenek": {
-		"q": "Kangar Alp yaralı akıncılarını nehrin öbür yakasına geçirmek için salını istiyor. Sal gidersen geç kalırsın.",
+		"q": "Kangar Alp yaralı akıncılarını nehrin öbür yakasına geçirmek için salını istiyor. Sal giderse geç kalırsın.",
 		"a": "Salı ver, akıncılar geçsin",
 		"b": "Salı al, yola devam et",
 		"end_a": "Peçenek akıncıları nehri her geçişte Kayra'nın adını anar.",

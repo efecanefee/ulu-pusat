@@ -7,7 +7,9 @@ const Folk := preload("res://scripts/world/folk_body.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
 const TalkLight := preload("res://scripts/world/talk_light.gd")
 const Campfire := preload("res://scripts/world/campfire.gd")
-const LINES := [["Umay", "Bir gün seçmen gerekse... beni mi seçersin, doğruyu mu?"], ["Kayra", "İkisi ayrı mı?"], ["Umay", "Şimdilik değil."]]
+const LINES := [["Umay", "Bir gün ikimiz arasında seçim yapman gerekse, kimi seçersin? Beni mi, doğru bildiğini mi?"],
+	["Kayra", "Doğru bildiğim şey sensen?"],
+	["Umay", "O zaman umarım doğru bildiğin şeyi iyi tanıyorsundur."]]
 const PLACE := Vector3(0, 0, 1600)          # kampın görüş alanının çok dışında
 const SUN := Vector3(0.375, 0.105, -0.92)   # güneşin yönü: sağda, alçakta
 const GRASS := 9000

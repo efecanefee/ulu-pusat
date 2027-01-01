@@ -43,8 +43,9 @@ DOSYA ADLARI (sahne_sayfa  —  sayfa başlığı):
 
 [ara_2]  2. turnuvadan sonra
   ara_2_1   —  İz
-  ara_2_2   —  Rüya: Uzak
-  ara_2_3   —  Uyanış
+  ara_2_2   —  Yedinci taş
+  ara_2_3   —  Rüya: Uzak
+  ara_2_4   —  Uyanış
 
 [ara_3]  3. turnuvadan sonra
   ara_3_1   —  Pusat parlıyor
@@ -53,16 +54,17 @@ DOSYA ADLARI (sahne_sayfa  —  sayfa başlığı):
   ara_3_4   —  Rüya: Şüphe
 
 [ara_4]  4. turnuvadan sonra
-  ara_4_1   —  Baba
-  ara_4_2   —  Söz
-  ara_4_3   —  Usta
-  ara_4_4   —  Rüya yok
+  ara_4_1   —  Bekçilerin sırrı
+  ara_4_2   —  Usta
+  ara_4_3   —  Rüya yok
+  ara_4_4   —  İki tas
 
 [ara_5]  5. turnuvadan sonra
-  ara_5_1   —  Bozkurt
-  ara_5_2   —  Rüya: Yedi boy
-  ara_5_3   —  Rüya: Teklif
-  ara_5_4   —  Uyanış
+  ara_5_1   —  Kirişsiz yay
+  ara_5_2   —  Bozkurt
+  ara_5_3   —  Rüya: Yedi boy
+  ara_5_4   —  Rüya: Teklif
+  ara_5_5   —  Uyanış
 
 [ara_6]  6. turnuvadan sonra
   ara_6_1   —  Ulu Başbuğ

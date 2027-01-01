@@ -9,20 +9,20 @@ signal finished
 ## Sahne -> [video yolu, müzik, [[saniye, alt yazı], ...]]
 const CLIPS := {
 	"intro": ["res://assets/video/acilis.ogv", "bozkir", [
-		[0.4, "Ozan anlatır: Ulu Bozkır'da yedi boy, eski bir töreyle yaşar."],
-		[4.9, "Kayra ile Umay, bahar şenliğinde nişanlanacaktı."],
-		[9.4, "O gece Kara Tolun'un akıncıları obayı bastı. Umay götürüldü."],
-		[13.9, "Yaşlı usta yolu gösterdi: yedi boyun turnuvası."],
-		[18.4, "Bilge İnal paslı bir kılıç verdi. Adı Pusat'tı."],
-		[22.9, "Kayra bir boy adına yemin etti. Destan başlıyor."],
+		[0.4, "Ozan: Ulu Bozkır'da yedi boy, eski bir töreyle yaşar."],
+		[4.9, "Kayra ile Umay, bahar şenliğinde birbirlerine söz verecektir."],
+		[9.4, "O gece Kara Tolun'un Kara Tamgalıları obayı basar. Umay kaybolur."],
+		[13.9, "Ak Sakal Kutluğ, Kayra'ya tek bir yol gösterir: Yedi boyun Başbuğluk Toyu."],
+		[18.4, "Bilge İnal, aile yadigârı Pusat'ı ona teslim eder."],
+		[22.9, "Kayra bir boy adına and içer. Yolculuk başlar."],
 	]],
 	"before_final": ["res://assets/video/final_oncesi.ogv", "kut", [
-		[0.4, "Yedi tamga toplandı. Pusat her gece biraz daha parlıyor."],
-		[4.9, "Yolda karşılaşılan o adam hâlâ akıldan çıkmıyor."],
-		[9.4, "Rüyalarda yedi boy birbirine düşüyor."],
+		[0.4, "Yedi tamga tamamlandı. Pusat her gece biraz daha aydınlanıyor."],
+		[4.9, "Yolda karşılaştığı Kara Tolun'un uyarısı Kayra'nın aklından çıkmıyor."],
+		[9.4, "Rüyalarında yedi boyun birbirine kılıç çektiğini görüyor."],
 		[13.9, "Bulutların üstünde dev kam davulu bekliyor: Kut Arenası."],
-		[18.4, "Umay demir kafeste."],
-		[22.9, "Pusat fısıldıyor: bu kez farklı olacak."],
+		[18.4, "Umay demir kafeste. Kara Tolun karşısında."],
+		[22.9, "Pusat'ın içinden bir ses yükseliyor: \"Bu kez farklı olacak.\""],
 	]],
 }
 

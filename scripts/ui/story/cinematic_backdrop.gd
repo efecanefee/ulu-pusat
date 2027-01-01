@@ -152,10 +152,20 @@ static func _dot_texture() -> Texture2D:
 	return _dot
 
 
+## Resmi henüz çizilmemiş sahnelerde geçici görünen eski resim. Yeni dosya assets/story klasörüne konunca kendiliğinden o gösterilir.
+const STAND_IN := {"umay_tas": "iz", "umay_iki_tas": "kafes_umay", "umay_yay": "kafes_umay"}
+
+
+static func _has_picture(id: String) -> bool:
+	return ResourceLoader.exists("res://assets/story/%s.png" % id) or ResourceLoader.exists("res://assets/story/%s.jpg" % id)
+
+
 func set_art(id: String) -> void:
 	if id == _art_id:
 		return
 	_art_id = id
+	if STAND_IN.has(id) and not _has_picture(id):
+		id = STAND_IN[id]
 	var tex: Texture2D = null
 	for ext in ["png", "jpg"]:
 		var path: String = "res://assets/story/%s.%s" % [id, ext]
