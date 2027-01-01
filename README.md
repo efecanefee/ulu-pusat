@@ -4,12 +4,12 @@
 
 <p align="center">
   <b>Türk boylarının destanında geçen, fizik tabanlı 1v1 arena dövüş oyunu.</b><br>
-  Trambolin zemin · fizikle sallanan kılıç · yedi boy · üç farklı son
+  Trambolin zemin · fizikle sallanan kılıç · yedi boy · 3D yolculuk · üç farklı son
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-2.4.0-b8860b" alt="Sürüm 2.4.0">
-  <img src="https://img.shields.io/badge/Godot-4.7-478cbf" alt="Godot 4.7">
+  <img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-2.8.1-b8860b" alt="Sürüm 2.8.1">
+  <img src="https://img.shields.io/badge/Godot-4.8-478cbf" alt="Godot 4.8">
   <img src="https://img.shields.io/badge/platform-Windows-555555" alt="Platform: Windows">
   <img src="https://img.shields.io/badge/durum-geli%C5%9Ftiriliyor-8b2e16" alt="Durum: geliştiriliyor">
 </p>
@@ -41,6 +41,8 @@ Hikâyeyi Ulu Bozkır'da bir ozan anlatır. Kayra, efsanevi kılıç **Pusat**'�
 Toyu'na katılır. Öncüleri ve şampiyonları yener, tamga toplar ve sonunda Kut Arenası'nda Kara Tolun'un
 karşısına çıkar. Gücü bırakmak mı, kuşanmak mı? Seçim oyuncunun.
 
+Dövüşler 2D arenalarda, hikâyenin açılışı ve boylar arasındaki yolculuk 3D dünyada geçer.
+
 ## Görüntüler
 
 | | |
@@ -54,14 +56,13 @@ karşısına çıkar. Gücü bırakmak mı, kuşanmak mı? Seçim oyuncunun.
   Hikâye, resimli sahnelerle ozanın ağzından anlatılır
 </p>
 
-### Geliştirme aşamasında: 3D yolculuk
-
-Bu bölüm henüz ana sürümde değil, ayrı dallarda hazırlanıyor.
+### 3D yolculuk
 
 | | |
 |:---:|:---:|
-| ![Kervan yolunda at sırtında yolculuk](docs/gorseller/3d_kervan_yolu.jpg)<br>Kervan yolu | ![Kum fırtınasında takip](docs/gorseller/3d_firtina.jpg)<br>Kum fırtınasında takip |
-| ![Kızıl kanyon](docs/gorseller/3d_kanyon.jpg)<br>Kanyon geçidi | ![Gece Uygur köyü, fenerler ve kanal](docs/gorseller/3d_uygur_koyu.jpg)<br>Uygur köyü, gece |
+| ![Kum fırtınasında atlılardan kaçış](docs/gorseller/3d_kovalamaca.jpg)<br>Kum fırtınasında kovalamaca | ![Gece Uygur köyü, fenerler, pazar ve kanal](docs/gorseller/3d_uygur_koyu.jpg)<br>Uygur köyü, gece |
+| ![Gece kampında gölgede ilerleyen Kayra](docs/gorseller/3d_baskin.jpg)<br>Sığınak baskını | ![Gün batımında Umay ve Kayra, ok hedefinin yanında](docs/gorseller/3d_acilis.jpg)<br>3D hikâye açılışı |
+| ![Kervan yolunda at sırtında yolculuk](docs/gorseller/3d_kervan_yolu.jpg)<br>Kervan yolu | ![Kızıl kanyon](docs/gorseller/3d_kanyon.jpg)<br>Kanyon geçidi |
 
 <sub>Görüntüler farklı geliştirme sürümlerinden alındı. Güncel sürümde bazı ayrıntılar değişmiş olabilir.</sub>
 
@@ -69,6 +70,10 @@ Bu bölüm henüz ana sürümde değil, ayrı dallarda hazırlanıyor.
 
 - **Destan modu:** yedi turnuva ve büyük final, toplam 29 maç. Turnuva maçları üç raunt üzerinden oynanır,
   iki raunt alan kazanır.
+- **3D hikâye açılışı:** Destan, on sahnelik 3D bir açılışla başlar. Ayarlardan resimli açılış da seçilebilir.
+- **3D yolculuk (deneme):** at sırtında kervan yolu, kum fırtınasında kovalamaca, at üstünde okçuluk ve
+  gezilebilen Uygur köyü. Köyde ipucu toplanır, yeni hareket öğrenilir, iz sürülür ve gece bir sığınağa
+  baskın yapılır. Şimdilik ana menüdeki ayrı düğmeden açılır.
 - **Üç son:** Destan Sonu, Karanlık Son ve ikisini de görünce açılan Gizli Son.
 - **Resimli hikâye:** Kayra'nın yol arkadaşlarıyla geçen 51 sahne dahil, boyalı ve gerçekçi resimlerle anlatım.
 - **Kendi huyu olan şampiyonlar:** her şampiyonun okunabilir bir dövüş huyu, bir açığı ve ikinci evresi var.
@@ -108,9 +113,21 @@ Bu bölüm henüz ana sürümde değil, ayrı dallarda hazırlanıyor.
 
 Klavye tuşları **Ayarlar** menüsünden değiştirilebilir.
 
+**3D bölümlerde** yürümek ve at sürmek için W / A / S / D, koşmak için Shift, konuşmak için E kullanılır.
+Ok atmak için sol tık basılı tutulup bırakılır, baskında C ile çömelinir, V ile göz hizası kamerasına geçilir.
+
 ## Son değişiklikler
 
-**2.4.0 ve sonrası**
+**2.5 - 2.8**
+- 3D yolculuk ana sürüme katıldı: kervan yolu, kum fırtınası, Uygur köyü, iz sürme ve sığınak baskını
+- Destan'ın başında on sahnelik 3D açılış
+- Kaçarken atlılara ok atma
+- Yeniden yazılan hikâye metni ve Umay'ın üç yeni sahnesi
+- Daha hızlı kılıç, daha güçlü vuruş hissi
+- Görüntü kalitesi ve yazı boyutu ayarları
+- Godot 4.8'e geçiş
+
+**2.4.0**
 - Kayra'nın yol arkadaşlarıyla 51 yeni resimli sahne
 - Şampiyonlara okunabilir dövüş huyları ve açıklar
 - Boy seçimlerinin maçlarda küçük etkileri
@@ -134,15 +151,9 @@ Daha eski geliştirme notları: [README_TR.md](README_TR.md)
 
 ## Eklenecekler
 
-**Üzerinde çalışılıyor (ayrı dallarda)**
-- [ ] 3D yolculuk: at sırtında kervan yolu, kum fırtınası ve takip
-- [ ] Gezilebilen Uygur köyü: halkla konuşma, ipucu toplama, hareket öğrenme görevi
-- [ ] İz sürme ve sığınak baskını
-- [ ] 3D hikâye açılışı
-- [ ] 3D bölümlerin Destan moduna bağlanıp ana sürüme alınması
-
-**Sırada**
+- [ ] 3D yolculuğun Destan moduna bağlanması
 - [ ] Diğer altı boyun yolu ve köyü
+- [ ] Anlatıcı seslendirmesi
 - [ ] Tanıtım videosu
 - [ ] Steam sayfası ve yayın
 
@@ -150,19 +161,20 @@ Daha eski geliştirme notları: [README_TR.md](README_TR.md)
 
 | Alan | Araç |
 |---|---|
-| Oyun motoru | [Godot 4.7](https://godotengine.org) (GL Compatibility) |
+| Oyun motoru | [Godot 4.8](https://godotengine.org) (Forward+) |
 | Programlama | GDScript |
-| Dövüş fiziği | Godot 2D fizik: `RigidBody2D` gövdeler, eklemler ve yaylı trambolin zemin |
+| Fizik | 2D dövüşte Godot 2D fizik: `RigidBody2D` gövdeler, eklemler ve yaylı trambolin zemin. 3D bölümde Jolt |
 | Hikâye, çeviri ve veri | Düz metin, JSON ve Godot kaynak dosyaları (`.tres`) |
 | Görseller | Figma ve Google Gemini (yapay zekâ destekli görseller) |
 | Müzik | Suno |
 | Yazı tipleri | Cinzel, Alegreya Sans |
-| 3D bölüm (geliştiriliyor) | Godot 4.8 Forward+, Jolt fizik, Blender, MakeHuman |
+| 3D modeller | Blender, MakeHuman |
 
 ## Kurulum
 
-**Oyunu açmak:** Depoyu indir, [Godot 4.7](https://godotengine.org/download) ile `project.godot` dosyasını
-aç ve F5'e bas. İlk açılışta dosyaların içe aktarılması biraz sürebilir.
+**Oyunu açmak:** Depoyu indir, [Godot 4.8](https://godotengine.org/download) ile `project.godot` dosyasını
+aç ve F5'e bas. İlk açılışta dosyaların içe aktarılması uzun sürebilir (20 dakikayı bulabilir).
+Vulkan ya da Direct3D 12 destekli bir ekran kartı önerilir. 3D bölümün görüntü kalitesi ayarlardan düşürülebilir.
 
 **Windows .exe almak:** Godot'ta *Project > Export > Windows Desktop > Export Project*. Ayarlar hazırdır,
 `build/windows/UluPusat.exe` oluşur. İlk seferde Godot dışa aktarma şablonlarını indirmeni ister.
@@ -174,7 +186,7 @@ aç ve F5'e bas. İlk açılışta dosyaların içe aktarılması biraz sürebil
 assets/      resimler, ses, müzik, seslendirme, arayüz
 data/        boylar, teçhizat, dersler, hikâye metinleri, çeviri
 scenes/      oyun sahneleri
-scripts/     oyun kodu (karakter, dövüş, yapay zekâ, arena, ilerleme, arayüz)
+scripts/     oyun kodu (karakter, dövüş, yapay zekâ, arena, 3D dünya, ilerleme, arayüz)
 tests/       fizik ve oynanış denemeleri
 ```
 

@@ -6,4 +6,5 @@ extends RefCounted
 ## Kullanım: const GameSpeed := preload("res://scripts/managers/game_speed.gd"); GameSpeed.SCALE
 
 ## 2026-12-29 Efecan: "oyun hızı baya hızlı" → 0.85 → 0.75.
-const SCALE := 0.75
+## 2027-01-01 Efecan: 1.0'ın hissi çok daha iyiydi → 1.0'daki 0.85'e dönüldü.
+const SCALE := 0.85

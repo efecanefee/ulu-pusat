@@ -55,12 +55,12 @@ var _swing_buffer: float = 0.0
 ## Art arda savurma yorgunluğu (zorluk ayarlar; 0 = yok): her savuruş ısı ekler, ısı yüksekse hazırlık uzar.
 @export var spam_fatigue: float = 0.0
 var _spam_heat: float = 0.0
-## 2027-01-01 Efecan "kılıç eskisi gibi vurmuyor, çok yavaş": hazırlık ve vuruş kısaldı, kılıç daha hızlı kalkar.
-@export var swing_windup_min: float = 0.04
-@export var swing_windup_max: float = 0.15
+## 2027-01-01 Efecan: 1.0'ın kılıç hissi geri geldi (aynı süreler ve kuvvetler).
+@export var swing_windup_min: float = 0.06
+@export var swing_windup_max: float = 0.25
 ## Başlangıç açısına "vardı" sayılma toleransı (derece).
-@export var swing_windup_tolerance_deg: float = 40.0
-@export var swing_strike_time: float = 0.13
+@export var swing_windup_tolerance_deg: float = 25.0
+@export var swing_strike_time: float = 0.18
 ## Bütün savuruşun hız çarpanı (1 = yukarıdaki süreler; 1.2 = %20 daha hızlı). Ayar için tek düğme.
 @export_range(0.5, 2.0) var swing_speed: float = 1.0
 ## Art arda savurma yorgunluğu bu kadar hızlı savuruştan sonra başlar.
@@ -78,12 +78,14 @@ var _spam_heat: float = 0.0
 ## Vuruş başlarken rakip bu mesafedeyse karakter ona doğru küçük bir adım atar (px, 0 = kapalı).
 @export var swing_lunge_range: float = 340.0
 ## Rakip bundan yakınsa atılma yapılmaz (px).
-@export var swing_lunge_min: float = 125.0
+@export var swing_lunge_min: float = 0.0
+## Boştaki kılıcı ağırlığına karşı yukarıda tut (1.0'da yoktu; kılıç serbestçe sarkar).
+@export var idle_hold_up: bool = false
 @export var swing_lunge_speed: float = 320.0
 ## Savuruş sırasında kılıcın gücü: her seferinde aynı yayı izleyebilmesi için yüksek.
-@export var swing_stiffness: float = 1200.0
+@export var swing_stiffness: float = 520.0
 @export var swing_damping: float = 24.0
-@export var swing_max_accel: float = 5000.0
+@export var swing_max_accel: float = 1900.0
 ## Savuruş rakip yönünün bu kadar gerisinden (tepeden) başlar (derece).
 @export var swing_arc_before_deg: float = 125.0
 ## ...ve rakip yönünü bu kadar geçince biter (derece).
@@ -397,7 +399,7 @@ func _physics_process(delta: float) -> void:
 	apply_torque(torque)
 	# Boştayken kılıcın kendi ağırlığı ucu yere doğru eğmesin (ucu zemine giriyordu): yerçekiminin
 	# kabza etrafındaki torku karşılanır. Yalnızca boşta; savuruş ve savunma aynı kalır.
-	if stance == Stance.IDLE:
+	if stance == Stance.IDLE and idle_hold_up:
 		var g: float = float(ProjectSettings.get_setting("physics/2d/default_gravity", 980.0)) * gravity_scale
 		apply_torque(-mass * g * length * 0.5 * cos(rotation))
 	# Otomatik savuruşta gövdeye tepki uygulanmaz: savuruş karakteri döndürüp yayı bozmasın.
@@ -565,7 +567,7 @@ func _on_body_entered(body: Node) -> void:
 	var point: Vector2 = _contact_point_on(limb if limb else body as Node2D)
 	# Savrulmayan kılıç (boşta ya da savunmada tutulan, hazırlıkta bekleyen) vuruş sayılmaz:
 	# üstüne koşan rakibi yalnızca hafifçe iter, dengesini bozmaz, puan/sersemletme yok.
-	if body.has_method("is_down") and not is_striking() and not is_special_swing():
+	if body.has_method("is_down") and not is_striking() and not is_special_swing() and _is_guarding(owner_body):
 		if body is RigidBody2D:
 			var away: Vector2 = Vector2(signf((body as Node2D).global_position.x - global_position.x), -0.1).normalized()
 			(body as RigidBody2D).call_deferred("apply_central_impulse", away * minf(speed, 260.0) * 0.35 * (body as RigidBody2D).mass)

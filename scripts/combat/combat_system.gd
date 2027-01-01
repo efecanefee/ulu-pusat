@@ -349,7 +349,11 @@ func _is_striking(attacker: Object) -> bool:
 		return true
 	if not (sw as Object).has_method("is_swinging_or_just_struck"):
 		return true
-	return bool((sw as Object).call("is_swinging_or_just_struck", 8))
+	if bool((sw as Object).call("is_swinging_or_just_struck", 8)):
+		return true
+	# 1.0'daki gibi: hızla dönen kılıç da vurur. Yalnızca savunmada tutulan kılıç puan almaz
+	# ("sadece sağ tıkla kazanma" açığı kapalı kalır).
+	return not _is_guarding(attacker)
 
 
 func uses_poise() -> bool:

@@ -10,14 +10,15 @@ const CAMPAIGN_AI_OFFSET := [-0.15, 0.55, 0.85]
 ## Serbest maçta yapay zekâ seviyesi.
 const FREE_AI_LEVEL := [0.2, 0.95, 1.3]
 ## Oyuncunun savuruşu rakibe ne kadar yönelir (1 = tam kilit, 0 = yalnızca baktığı yöne).
-const SWING_ASSIST := [1.0, 0.5, 0.3]
+## 2027-01-01: vuruş hissi bütün zorluklarda 1.0'daki gibi (tam kilit, uzun atılma); zorluk rakipten gelir.
+const SWING_ASSIST := [1.0, 1.0, 1.0]
 ## Savuruş başında rakibe doğru atılma: menzil (px) ve hız.
-const LUNGE_RANGE := [340.0, 170.0, 110.0]
-const LUNGE_SPEED := [320.0, 240.0, 180.0]
+const LUNGE_RANGE := [340.0, 340.0, 340.0]
+const LUNGE_SPEED := [320.0, 320.0, 320.0]
 ## Savuruş hazırlığında rakip yön değiştirirse kılıç da dönsün mü (Kolay'da evet).
-const RETARGET := [true, false, false]
+const RETARGET := [true, true, true]
 ## Art arda savurma yorgunluğu: tuşa durmadan basınca hazırlık uzar (rakip görüp savunur). 0 = yok.
-const SPAM_FATIGUE := [0.0, 0.6, 1.0]
+const SPAM_FATIGUE := [0.0, 0.0, 0.0]
 ## Yapay zekânın savunma/karşılık şanslarına eklenen pay.
 const AI_DEFENSE_BONUS := [0.0, 0.11, 0.18]
 ## Rakibin, oyuncunun tekrar ettiği saldırıyı öğrenme hızı (enemy_ai.gd okuma). 0 = öğrenmez.
