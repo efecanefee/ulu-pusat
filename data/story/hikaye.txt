@@ -134,6 +134,14 @@ Kutluğ: Çiğnemez. Töreyi herkesten iyi bilir.
 >>> Kayınpederin armağanı | kilic
 Şafak sökerken Bilge İnal, Kayra'nın önüne paslı bir kılıç koydu.
 
+Kayra: İstedikleri kılıç bu mu?
+
+Bilge İnal: Bu.
+
+Kayra: Verelim. Umay dönsün.
+
+Bilge İnal: Bunu alan kimseyi geri vermez, oğul. Umay'ı da vermez.
+
 Bilge İnal: Bu kılıç ailemizin koruması altındaydı. Artık sende. Umay'ı bul; ama onu kurtarmak uğruna kendini kaybetme.
 
 Kayra kılıcı kaldırdı. Ağırlığı sıradan bir demirden fazlaydı; kabzasında yılların suskunluğu birikmişti.
@@ -183,6 +191,8 @@ O günden sonra Kutluğ, Pusat'a uzun uzun bakmamaya başladı. Kayra bunu fark 
 === ara_1 ===
 
 >>> Boyun arkanda | boy_arkanda
+Bahar bitiyordu. Irmaklar hâlâ taşkındı.
+
 {boy} beyi Kayra'yı obanın çıkışına kadar geçirdi. Vedalaşmak için birkaç kez duracak gibi oldu, ama her seferinde yürümeyi sürdürdü.
 
 Sonunda durdu.
@@ -213,6 +223,8 @@ Uzun süre bunu düşünmedi. Önünde kazanılacak altı turnuva vardı.
 === ara_2 ===
 
 >>> İz | iz
+Yaz gelmişti. Otlar atların dizine değiyordu.
+
 Kayra, Kara Tamgalıların geçtiği patikada sönmüş bir ocak buldu. Küller hâlâ ılıktı.
 
 Ocağın yanında kırık bir zincir, çevresindeki taşlarda ise bıçak ucuyla kazınmış yedi küçük tamga vardı.
@@ -266,6 +278,8 @@ Kayra bunu fark etmedi. Fark ettiği tek şey, artık daha hızlı gitmesi gerek
 === ara_3 ===
 
 >>> Pusat parlıyor | parlama
+Yazın ortasıydı. Gündüz toz, gece serinlik vardı.
+
 Gece ateşin başında Pusat'ın üstünde üç tamga birer birer parladı. Biri soluk, biri daha parlak, sonuncusu hâlâ sıcaktı.
 
 Kayra kılıcı kucağına aldı. Işık, ateşin alevinden gelmiyordu.
@@ -319,9 +333,11 @@ Kayra sabah uyandığında "biz" kelimesini hatırlamadı.
 === ara_4 ===
 
 >>> Bekçilerin sırrı | sir
+Yaz bitiyordu. Bozkır sararmıştı.
+
 Dördüncü tamganın gecesi Bilge İnal, Kayra'nın ateşine geldi. Uzun süre konuşmadan oturdu. Sonra Pusat'ı istedi ve kabzadaki pası başparmağıyla sildi.
 
-Bilge İnal: Bu, Ulu Pusat. Kara Tolun'un istediği kılıç. Benim soyum, Bekçiler, onu nesiller boyunca sakladı.
+Bilge İnal: Bu kılıcın asıl adı Ulu Pusat. Benim soyum, Bekçiler, onu nesiller boyunca sakladı.
 
 Kayra: Umay da biliyor muydu?
 
@@ -367,7 +383,7 @@ Kalkarken yalnızca bir şey söyledi:
 Kutluğ: Zırha dokunma.
 
 >>> Rüya yok | ruya_yok
-O gece Kayra rüya görmedi. Haftalardır ilk kez zihni sessizdi.
+O gece Kayra rüya görmedi. Aylardır ilk kez zihni sessizdi.
 
 Sabah, sessizliğin içinde uzun süre oturdu. Dinlendiğini hissetmesi gerekiyordu. Hissetmedi.
 
@@ -426,6 +442,8 @@ Altıncı tamganın sabahı sisin içinden bir bozkurt çıktı. Kayra'yla göz 
 Boynuna ince bir kiriş parçası düğümlüydü. Kayra o düğümü tanıdı. Umay yay kirişini hep böyle bağlardı.
 
 Kurt birkaç adım yürüdü, durup geriye baktı. Kayra onu izledi.
+
+O sabah ilk kırağı düşmüştü.
 
 >>> Rüya: Yedi boy | ruya_yedi_boy
 O gece rüyasında yedi sancak gördü. Önce yan yana duruyorlardı; sonra rüzgâr yön değiştirdi ve sancaklar birbirine karşı döndü.
@@ -518,6 +536,8 @@ Kayra sabah uyandığında bunun kimin düşüncesi olduğunu artık bilmiyordu.
 === before_final ===
 
 >>> Kut Arenası | kut
+Yılın ilk karı yağıyordu.
+
 Kayra bulutların üstünde asılı duran dev kam davuluna, Kut Arenası'na çıktı. Kara Tolun merkezde bekliyordu.
 
 Ulu Zırh'ın göğsündeki mühür, canlıymış gibi ağır ağır parlıyordu. Pusat zırha yaklaştıkça Kayra'nın elinde titredi. Korkudan değil; uzun zamandır beklediği bir şeye kavuşmak ister gibi.
@@ -525,7 +545,7 @@ Ulu Zırh'ın göğsündeki mühür, canlıymış gibi ağır ağır parlıyordu
 Arenanın kenarında, demir bir kafeste Umay vardı.
 
 >>> Umay | kafes_umay
-Haftalar sonra ilk kez göz göze geldiler. Kayra söyleyecek söz bulamadı; Umay ondan önce konuştu.
+Aylar sonra ilk kez göz göze geldiler. Kayra söyleyecek söz bulamadı; Umay ondan önce konuştu.
 
 Umay: Neden geldin?
 
@@ -575,6 +595,10 @@ Kara Tolun: Künay da bana böyle bakardı. Zırhı ilk giydiğim gün.
 Gülümsemeye çalıştı; yüzü buna izin vermedi.
 
 Kara Tolun: Ben de duydum o sesi, çocuk. Her gece. Kendi sesimle. Yetişemediğim her şeyi bana tek tek saydı.
+
+Kayra: Yolda "göm" dedin. Sonra "çabuk gel" dedin.
+
+Kara Tolun: Kılıcı isteyen zırhtı. "Göm" diyen bendim. Sonra gücüm tükendi. Gelip beni durdurmanı istedim.
 
 >>> Töre | gizli
 Ulu Zırh'ın kayışları kendiliğinden çözüldü. Zırh, Kara Tolun'un sırtından ayrılıp Pusat'a doğru yükseldi.
@@ -640,7 +664,21 @@ Kutluğ ve Umay, Bekçi töresine göre iki parçayı ayrı ayrı mühürledi. P
 
 Aralarına bozkırın tamamını koydular.
 
->>> Yıllar | yillar
+>>> Yıllar | bos_sandik
+Umay obaya döndüğünde Bilge İnal boş sandığın yanında oturuyordu.
+
+Umay: Yedi taşı duydun mu?
+
+Bilge İnal: Duydum. "Gelme" demişsin.
+
+Umay: Kayra'ya söylemedin mi?
+
+Bilge İnal: Yalnızca "yaşıyor" dedim.
+
+Umay babasının yanına oturdu. Sandığın kapağını birlikte kapattılar.
+
+[resim: yillar]
+
 Boylar iki kez savaşın eşiğine geldi. İkisinde de karar vermek için önce birbirlerini dinlediler. Barış kolay değildi; ama artık kimse onları tek bir korkunun etrafında tutmuyordu.
 
 Kayra ile Umay, yedi boyun katıldığı büyük bir toyda evlendi.
