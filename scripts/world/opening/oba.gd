@@ -16,6 +16,8 @@ func build() -> void:
 	oba("sabah")
 	kumis()
 	range_target()
+	drum()
+	feast()
 	umay = person("umay", KNIFE, 180.0, "Umay")
 	person("genc", MANE + Vector3(0.9, 0, 0.2), -90.0, "", "uzan")
 	horse(MANE, 0.0, Color(1.7, 1.65, 1.6))

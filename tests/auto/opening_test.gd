@@ -101,10 +101,11 @@ func _play(i: int) -> void:
 		print("   beklenen: ", want, "\n   gelen:    ", got)
 	if id == "bir_soru" and is_instance_valid(c):
 		_check(c.my_arrows.size() == 3, "üç ok saklandı")
-		var on: int = 0
-		for a in c.my_arrows:
-			on += 1 if absf(a[0].z + 32.96) < 0.1 else 0
-		_check(on == 2, "ikisi hedefte, ıskalayan çayırda (%d)" % on)
+		var r: float = INF                                # en yakın hedefin göbeğine uzaklığı
+		for m: Vector3 in [Vector3(-3.7, 1.22, -31.76), Vector3(0.6, 1.22, -32.96), Vector3(4.8, 1.22, -34.36)]:
+			r = minf(r, c.my_arrows[2][0].distance_to(m))
+		_check(r > 0.5 and r < 0.66, "son ok hedefin kenarında (%.2f)" % r)
+
 
 
 ## Her sahnede "Bu sahneyi atla", kaldığın yer, "Açılışı atla" ve açılış metninin gizli hâli.
