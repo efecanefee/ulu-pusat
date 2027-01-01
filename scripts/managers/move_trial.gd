@@ -41,6 +41,8 @@ var count: int = 0
 var over: bool = false
 var _slipping: bool = false
 var _open: float = 0.0              # talimci açık: bu sürede vurulursa sayılır
+var _bait: bool = false            # boşa giden ilk savuruş hâlâ sürüyor: değerse sayılmaz
+var _swung: bool = false
 var _rest: float = 1.2
 var _say: Label
 var _pips: Control
@@ -111,11 +113,16 @@ func _physics_process(delta: float) -> void:
 	if _slipping:                                                       # kayış bu adımda bitti
 		_slipping = false
 		_open = OPEN[count]
+		_bait = _blade_moves()
+		_swung = _player_swings()
 		signs.set("weak_left", _open)
 		_tell(TURN, Color(1.0, 0.86, 0.35))
 		return
 	if _open > 0.0:
 		_open -= delta
+		var swings: bool = _player_swings()
+		_bait = _bait and _blade_moves() and not (swings and not _swung)      # yeni savuruş tuzak değildir
+		_swung = swings
 		if _open <= 0.0:
 			_rest = REST
 			_tell(LATE, Color(1.0, 0.6, 0.45))
@@ -135,9 +142,15 @@ func _player_swings() -> bool:
 	return s is Object and s != null and bool((s as Object).call("is_swinging"))
 
 
+## Savuruş sürüyor ya da az önce bitti: kılıç hâlâ vurabilir.
+func _blade_moves() -> bool:
+	var s: Variant = player.get("sword")
+	return s is Object and s != null and bool((s as Object).call("is_swinging_or_just_struck"))
+
+
 func _on_hit(attacker: Node2D, target: Node2D, _damage: float, point: Vector2, speed: float) -> void:
 	feedback.call("on_hit", target, speed, point)
-	if attacker != player or target != partner or _open <= 0.0 or over:
+	if attacker != player or target != partner or _open <= 0.0 or _bait or over:
 		return
 	count += 1
 	_open = 0.0

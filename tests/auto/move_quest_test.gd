@@ -23,7 +23,7 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _steps(n: int) -> void:
-	for i in n:
+	for i in n * Engine.physics_ticks_per_second / 60:      # adım = 1/60 saniye
 		await physics_frame
 
 
@@ -127,7 +127,7 @@ func _trial(t: Node) -> void:
 	var crossed: int = 0
 	var was: bool = false
 	var side: float = 0.0
-	for i in 60 * 90:
+	for i in Engine.physics_ticks_per_second * 90:
 		if t.over:
 			break
 		await physics_frame
@@ -144,9 +144,9 @@ func _trial(t: Node) -> void:
 		p.move_input = signf(dx) if absf(dx) > 130.0 else 0.0
 		if late and results.has(false):
 			late = false
-		if hold == 0 and not active and absf(dx) < 210.0 and (t._open > 0.0 and not late or t._open <= 0.0 and t._rest <= 0.0):
+		if hold == 0 and not active and not t._slipping and absf(dx) < 210.0 and (t._open > 0.0 and not late or t._open <= 0.0 and t._rest <= 0.0):
 			p.swing_pressed = true
-			hold = 24
+			hold = 24 * Engine.physics_ticks_per_second / 60
 	print("[KESIF] talim: %d kayış, %d kez arkaya geçti, sonuçlar %s" % [slips, crossed, str(results)])
 	_check(results.has(false), "geç kalınca sayılmıyor")
 	_check(t.over and t.count == 3, "üç doğru karşılıkla bitiyor")
