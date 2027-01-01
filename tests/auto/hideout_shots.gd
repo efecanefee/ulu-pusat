@@ -21,7 +21,7 @@ func _save(n: String) -> void:
 
 
 func _steps(n: int) -> void:
-	for i in n:
+	for i in n * Engine.physics_ticks_per_second / 60:      # adım = 1/60 saniye
 		await physics_frame
 
 

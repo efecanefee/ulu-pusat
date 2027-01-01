@@ -22,15 +22,9 @@ func _check(ok: bool, what: String) -> void:
 	errors += int(not ok)
 
 
-## Saniyenin altmışta biri: fizik adımı değişse de botun zamanlaması aynı kalır.
-func _tick() -> void:
-	for i in maxi(1, roundi(Engine.physics_ticks_per_second / 60.0)):
-		await physics_frame
-
-
 func _steps(n: int) -> void:
-	for i in n:
-		await _tick()
+	for i in n * Engine.physics_ticks_per_second / 60:      # adım = 1/60 saniye
+		await physics_frame
 
 
 func _scene(path: String, limit: int = 3000) -> Node:
@@ -133,10 +127,10 @@ func _trial(t: Node) -> void:
 	var crossed: int = 0
 	var was: bool = false
 	var side: float = 0.0
-	for i in 60 * 90:
+	for i in Engine.physics_ticks_per_second * 90:
 		if t.over:
 			break
-		await _tick()
+		await physics_frame
 		hold = maxi(0, hold - 1)
 		var active: bool = t.move.call("is_active")
 		var dx: float = t.partner.global_position.x - p.global_position.x
@@ -150,9 +144,9 @@ func _trial(t: Node) -> void:
 		p.move_input = signf(dx) if absf(dx) > 130.0 else 0.0
 		if late and results.has(false):
 			late = false
-		if hold == 0 and not active and absf(dx) < 210.0 and (t._open > 0.0 and not late or t._open <= 0.0 and t._rest <= 0.0):
+		if hold == 0 and not active and not t._slipping and absf(dx) < 210.0 and (t._open > 0.0 and not late or t._open <= 0.0 and t._rest <= 0.0):
 			p.swing_pressed = true
-			hold = 24
+			hold = 24 * Engine.physics_ticks_per_second / 60
 	print("[KESIF] talim: %d kayış, %d kez arkaya geçti, sonuçlar %s" % [slips, crossed, str(results)])
 	_check(results.has(false), "geç kalınca sayılmıyor")
 	_check(t.over and t.count == 3, "üç doğru karşılıkla bitiyor")
@@ -176,7 +170,7 @@ func _match(learned: bool) -> void:
 	var lit: int = 0
 	var honest: bool = true
 	for i in 60 * 40:
-		await _tick()
+		await physics_frame
 		if i % 40 == 0:
 			m.player.swing_pressed = true
 		var gap: float = m.enemy.global_position.x - m.player.global_position.x
