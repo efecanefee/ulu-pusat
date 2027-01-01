@@ -176,6 +176,9 @@ func _on_sword_hit(target: Node2D, speed: float, point: Vector2, attacker: Node2
 		return
 	if is_match_over():
 		return
+	# Geri sayımda / konuşmada (girdi kilitliyken) vuruş sayılmaz.
+	if attacker.get("input_locked") == true or target.get("input_locked") == true:
+		return
 	if target.has_method("is_down") and target.call("is_down"):
 		return  # Yerdekine vurmak puan getirmez.
 	# Şampiyon gücü: kalkan küresi vuruşu yutar, karşı duruş saldıranı sersemletir.

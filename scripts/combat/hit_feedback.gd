@@ -26,6 +26,8 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 ## Rakip sana temiz vurduğunda (kısa: dövüş sürekli durmasın).
 @export_range(0.02, 1.0) var taken_slowmo_scale: float = 0.35
 @export var taken_slowmo_time: float = 0.35
+## Bir ağır çekimden sonra bu kadar süre (gerçek sn) içinde gelen isabetin ağır çekimi yarıya iner.
+@export var slowmo_rest: float = 2.0
 ## Ağır çekimin sonunda oyun hızına yumuşak dönüş (gerçek sn).
 @export var slowmo_ease_out: float = 0.3
 @export_group("Sarsıntı")
@@ -38,10 +40,17 @@ const GameSpeed := preload("res://scripts/managers/game_speed.gd")
 ## Her vuruşta kamera bu kadar yakınlaşır (0.06 = %6, vuruş gücüyle ölçeklenir).
 @export var zoom_hit: float = 0.06
 ## Ağır çekimde (güçlü vuruş, düşürme) yakınlaşma.
-@export var zoom_slowmo: float = 0.2
+@export var zoom_slowmo: float = 0.35
 ## Kamera vuruş noktasına ne kadar kayar (0 = hiç, 1 = tam ortalar).
 @export var zoom_follow: float = 0.6
 @export var zoom_in_speed: float = 12.0
+## Takip kamerası: dövüşçüleri çerçeveler, yakınken en fazla bu kadar yaklaşır (1 = arenanın tamamı).
+@export var follow_enabled: bool = true
+@export var follow_max_zoom: float = 2.3
+## Çerçevede dövüşçülerin çevresinde bırakılan pay (px, dünya).
+@export var follow_margin: Vector2 = Vector2(240.0, 130.0)
+## Takibin yumuşaklığı (büyük = daha çabuk).
+@export var follow_speed: float = 2.5
 @export var zoom_out_speed: float = 3.0
 
 var _camera: Camera2D
@@ -49,12 +58,16 @@ var _shake: float = 0.0
 var _hitstop_left: float = 0.0
 var _slow_scale: float = 1.0
 var _slow_ramp: bool = false
+var _last_clean_ms: int = -100000
+var _quiet_until_ms: int = 0
 var _base_zoom: Vector2 = Vector2.ONE
 var _base_pos: Vector2 = Vector2.ZERO
 var _focus: Vector2 = Vector2.ZERO
 var _zoom_extra: float = 0.0
 var _zoom_target: float = 0.0
 var _zoom_hold: float = 0.0
+var _follow_z: float = 1.0
+var _follow_c: Vector2 = Vector2.INF
 ## Son kılıç çarpışma sesi (savunma olayı aynı karede gelirse susturulur).
 var _clash_player: AudioStreamPlayer
 var _clash_frame: int = -10
@@ -145,6 +158,9 @@ func on_guard_event(kind: String, point: Vector2) -> void:
 
 
 func _float_text(point: Vector2, text: String, col: Color, size: int) -> void:
+	# Temiz isabetin ağır çekiminde yalnızca vuruş öne çıksın: başka yüzen yazı çıkmaz.
+	if Time.get_ticks_msec() < _quiet_until_ms:
+		return
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
@@ -179,11 +195,17 @@ func slowmo(scale: float, duration: float) -> void:
 ## Temiz (puanlık) isabet: vuranın kim olduğuna göre belirgin ağır çekim, kırmızı-beyaz patlama, tok ses.
 ## Sürtünme ve savunmaya gelen vuruşta gelmez: yalnızca puan yazan vuruşta.
 func on_clean_hit(point: Vector2, strong: bool, by_player: bool) -> void:
+	var now: int = Time.get_ticks_msec()
 	if by_player:
+		# Üst üste binmesin: bir öncekinden hemen sonra gelen isabetin ağır çekimi kısalır.
+		var soon: bool = now - _last_clean_ms < int(slowmo_rest * 1000.0)
+		var k: float = 0.5 if soon else 1.0
 		if strong:
-			slowmo(strong_slowmo_scale, strong_slowmo_time)
+			slowmo(strong_slowmo_scale, strong_slowmo_time * k)
 		else:
-			slowmo(clean_slowmo_scale, clean_slowmo_time)
+			slowmo(clean_slowmo_scale, clean_slowmo_time * k)
+		_last_clean_ms = now
+		_quiet_until_ms = now + int(clean_slowmo_time * 1000.0)
 	else:
 		slowmo(taken_slowmo_scale, taken_slowmo_time)
 	_focus = point
@@ -249,25 +271,25 @@ func _update_zoom(real_delta: float) -> Vector2:
 	if _zoom_extra < 0.001 and _zoom_target == 0.0:
 		_zoom_extra = 0.0
 	var view: Vector2 = get_viewport().get_visible_rect().size * 0.5
-	# Takip (Efecan 2026-12-29: "iyi takip edemedi"): yakınlaşma iki dövüşçüyü birden kadrajda tutar.
-	# Odak donmuş vuruş noktası değil, dövüşçülerin canlı orta noktasıdır; ikisi uzaksa yakınlaşma kısılır.
+	# Takip kamerası (2027-01-01): iki dövüşçüyü çerçeveler. Yakınken belirgin yaklaşır, uzaklaşınca
+	# yumuşakça açılır. Vuruştaki yakınlaşma bunun üstüne gelir; ağır çekimde vuruş noktasına kayar.
 	var box: Rect2 = _fighters_box()
-	var extra: float = _zoom_extra
-	var focus: Vector2 = _focus
-	# Vuruş anındaki küçük yakınlaşma 1.0'daki gibi vuruş noktasına gider; ağır çekimdeki büyük
-	# yakınlaşmada iki dövüşçü de kadrajda kalır.
-	if _zoom_extra <= zoom_hit * 1.2:
-		box = Rect2()
-	if box.size != Vector2.ZERO:
-		focus = box.get_center().lerp(_focus, 0.25)
-		var fit: Vector2 = (view * 2.0) / (box.size + FRAME_MARGIN * 2.0)
-		var max_extra: float = maxf(minf(fit.x, fit.y) / maxf(_base_zoom.x, 0.001) - 1.0, 0.0)
-		extra = minf(extra, max_extra)
-	var z: Vector2 = _base_zoom * (1.0 + extra)
+	if follow_enabled and box.size != Vector2.ZERO:
+		var fit: Vector2 = (view * 2.0) / (box.size + follow_margin * 2.0)
+		var want: float = clampf(minf(fit.x, fit.y) / maxf(_base_zoom.x, 0.001), 1.0, follow_max_zoom)
+		var k: float = 1.0 - exp(-follow_speed * real_delta)
+		if _follow_c == Vector2.INF:
+			_follow_c = box.get_center()
+			_follow_z = want
+		_follow_z = lerpf(_follow_z, want, k)
+		_follow_c = _follow_c.lerp(box.get_center(), 1.0 - exp(-follow_speed * 2.0 * real_delta))
+	var base_c: Vector2 = _follow_c if (follow_enabled and _follow_c != Vector2.INF) else _base_pos
+	var fz: float = _follow_z if follow_enabled else 1.0
+	var z: Vector2 = _base_zoom * fz * (1.0 + _zoom_extra)
 	_camera.zoom = z
-	var frac: float = clampf(extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
-	var center: Vector2 = _base_pos.lerp(focus, zoom_follow * frac) if box.size == Vector2.ZERO else focus
-	var room: Vector2 = view / _base_zoom - view / z  # Yakınlaşınca açılan pay.
+	var frac: float = clampf(_zoom_extra / maxf(zoom_slowmo, 0.001), 0.0, 1.0)
+	var center: Vector2 = base_c.lerp(_focus, zoom_follow * frac)
+	var room: Vector2 = view / _base_zoom - view / z  # Yakınlaşınca açılan pay (arena dışı görünmez).
 	center.x = clampf(center.x, _base_pos.x - room.x, _base_pos.x + room.x)
 	center.y = clampf(center.y, _base_pos.y - room.y, _base_pos.y + room.y)
 	return center - _base_pos
