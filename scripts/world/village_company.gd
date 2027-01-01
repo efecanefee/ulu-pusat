@@ -51,7 +51,7 @@ func build(to: Node3D) -> void:
 	keeper = _person("efehan", Lines.KEEPER, "bekci", [2.35, 10.6], 335.0, "nobet", [Lines.KEEPER_TALK])
 	_path = WAY.slice(1)
 	_arm(keeper)
-	scout = _guard("sadik", Lines.SCOUT, "gozcu", [-3.0, -18.7], 60.0, Lines.SCOUT_TALK, Lines.SCOUT_SHORT)
+	scout = _guard("sadik", Lines.SCOUT, "gozcu", [-2.75, -19.0], 60.0, Lines.SCOUT_TALK, Lines.SCOUT_SHORT)
 	yagiz = _guard("yagiz", Lines.RIGHT_HAND, "muhafiz", [-4.3, -2.6], 70.0, Lines.RIGHT_TALK, Lines.RIGHT_SHORT)
 	aziz = _person("aziz", Lines.WATCHMAN, "nobetci", ROUND[0], 8.0, "dur", [Lines.WATCH_TALK])
 	_short["aziz"] = Lines.WATCH_SHORT
@@ -252,6 +252,8 @@ func live(delta: float) -> void:
 		_talk(delta)
 		return
 	_night_round(delta)
+	var near: bool = village.talk.active and aziz["root"].global_position.distance_to(village.player.global_position) < 4.0
+	_arm_up.aside = move_toward(_arm_up.aside, 1.0 if near else 0.0, delta * 2.5)
 	var root: Node3D = serhan["root"]
 	var b: Folk = serhan["body"]
 	var to: Vector3 = village.player.global_position - root.global_position

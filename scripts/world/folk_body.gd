@@ -59,6 +59,10 @@ func build(model: String, idle_anim: String = "dur", swap: Dictionary = {}) -> v
 		var hair := HairSway.new()
 		skeleton().add_child(hair)
 		hair.braids(skeleton())
+	if skeleton().find_bone("pel_0_0") >= 0:
+		var cape := HairSway.new()
+		skeleton().add_child(cape)
+		cape.cape(skeleton())
 	play(idle)
 	player.seek(randf() * player.current_animation_length, true)
 

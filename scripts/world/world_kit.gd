@@ -34,6 +34,7 @@ const DEFS := {
 const HAIR := preload("res://assets/world/shaders/sac.gdshader")
 const HAIR_TIPS := preload("res://assets/world/shaders/sac_uc.gdshader")
 const HAIR_MASS := preload("res://assets/world/shaders/sac_kabuk.gdshader")
+const MANE := preload("res://assets/world/shaders/yele.gdshader")
 const EYE := preload("res://assets/world/shaders/goz.gdshader")
 ## Saç ve kürk telleri: [kaplama, renk, parlaklık]; _kep = saç dibindeki yumuşak kenarlı katman, _dip = örgü
 const STRAND := {
@@ -59,7 +60,7 @@ const PLAIN := {
 }
 const SHADE_FAR := 16.0          # bundan uzaktaki insanın gölgesi seçilmez
 const HAIR_FAR := 6.0            # bu uzaklıktan (m) sonra saç ve kürk seyrek çizilir
-const STRANDS := ["yele", "ot"]
+const STRANDS := ["ot"]
 const METAL := {"altin": 0.75, "demir": 0.7, "taki": 0.35, "gumus": 0.7, "arslan": 0.75, "pul_demir": 0.5, "pul_tunc": 0.55}
 
 static var _mats: Dictionary = {}
@@ -81,6 +82,12 @@ static func material(name: String) -> Material:
 		sm.set_shader_parameter("tex", load(TEX % "yaprak"))
 		sm.set_shader_parameter("kabartma", load(TEX % "yaprak_n"))
 		m = sm
+	elif key == "yele":
+		var ym := ShaderMaterial.new()
+		ym.shader = MANE
+		ym.set_shader_parameter("doku", load(TEX % "yele"))
+		ym.set_shader_parameter("kabartma", load(TEX % "yele_n"))
+		m = ym
 	elif key.begins_with("sac_kabuk_"):                 # görselden gelen saçın kütlesi
 		var km := ShaderMaterial.new()
 		km.shader = HAIR_MASS

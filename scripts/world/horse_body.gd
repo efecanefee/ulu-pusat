@@ -13,6 +13,8 @@ const SEAT := Vector3(0.0, 0.66, 0.13)      # eyerde binicinin durduğu yer (aya
 var speed: float = 0.0
 var rider: Folk
 var player: AnimationPlayer
+var _coat: MeshInstance3D          # yelesi savrulan ağ
+var _air: float = 0.0
 var _gait: int = -1
 var _beat: float = 0.0
 var hoof_db: float = -100.0       # nal sesi; duyulsun istenen at için yükseltilir
@@ -30,6 +32,7 @@ func build(rider_model: String = "", coat: Color = Color.WHITE, swap: Dictionary
 			for i in mi.mesh.get_surface_count():
 				if mi.get_surface_override_material(i) == Kit.material("at_doru"):
 					mi.set_surface_override_material(i, dark)
+	_coat = n.find_children("*", "MeshInstance3D", true, false)[0]
 	var bones: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
 	var tail := HairSway.new()                      # kuyruk rüzgârda ve dörtnalda savrulur
 	bones.add_child(tail)
@@ -63,6 +66,9 @@ func _process(delta: float) -> void:
 		if speed >= GAITS[i][0] - (0.25 if i <= _gait else 0.0):      # sınırda titremesin
 			g = i
 	_pick(g)
+	_air = lerpf(_air, speed, 1.0 - exp(-3.0 * delta))              # yele koşunun rüzgârında geriye yatar, her sıçrayışta kalkar
+	var hop: float = sin(player.current_animation_position / player.current_animation_length * TAU) * minf(_air * 0.0045, 0.04)
+	_coat.set_instance_shader_parameter("savrul", global_basis.z.normalized() * -minf(_air * 0.008, 0.075) + Vector3.UP * (hop + minf(_air * 0.004, 0.035)))
 	player.speed_scale = clampf(speed / GAITS[g][2], 0.75, 1.5) if g > 0 else 1.0
 	if g > 0 and hoof_db > -60.0:
 		_beat += delta * player.speed_scale / player.current_animation_length * (3.0 if g >= 3 else 4.0 if g == 1 else 2.0)
