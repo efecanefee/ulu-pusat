@@ -79,7 +79,7 @@ func play() -> void:
 	rattle()
 	for i in range(1, talk[0]):
 		if i == talk[0] - 1:                              # "Bilge İnal başını kaldırdı..."
-			var show: Callable = func() -> void: await painting("bekci_sandigi.png", 2.4, Vector2(0.5, 0.52))
+			var show: Callable = func() -> void: await painting("bekci_sandigi.jpg", 2.4, Vector2(0.5, 0.52))
 			show.call()                                       # onaylı resim belirir...
 			await wait(0.5)
 			_view = 2                                         # ...altında aynı kadraj kurulur ve resim canlanır
