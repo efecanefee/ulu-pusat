@@ -12,12 +12,23 @@ var speed: float = 5.0
 var riding: bool = true
 var _look: float = 0.0
 var _kneel: float = -1.0
+var _loose: Array = []                       # yanan obadan kaçan atlar: [at, hız]
+var _knife := Node3D.new()
+var _bow: Lean
+var _take: float = -1.0                      # bıçağı avucuna alışı
 
 
 func build() -> void:
 	oba("yanik", 16000, FROM + 10.0)
 	kumis()
 	range_target()
+	drum()
+	for a: Array in [[Vector3(4.0, 0, -38.5), 150.0, Color(0.62, 0.50, 0.44)], [Vector3(-6.2, 0, -28.0), 35.0, Color(1.3, 1.2, 1.1)]]:
+		horse(a[0], a[1], a[2])                          # sahipsiz kalan atlar
+	for a: Array in [[-4.5, 118.0, 8.6, Color(0.7, 0.6, 0.55)], [14.5, 92.0, 7.9, Color.WHITE], [-8.0, 70.0, 9.2, Color(1.4, 1.3, 1.2)]]:
+		var h: Horse = horse(Vector3(a[0], 0, a[1]), 0.0, a[3])
+		h.visible = false
+		_loose.append([h, a[2]])
 	mount = horse(Vector3(x, 0, z), 180.0, Color.WHITE, "kayra")
 	mount.hoof_db = -8.0
 	for i in [4, 5]:                                     # hâlâ yanan iki çadır
@@ -40,9 +51,14 @@ func build() -> void:
 ## Umay'ın kırık bıçağı ve toprağa çakılmış demir tamga.
 func _knife_and_tamga() -> void:
 	var steel: Material = Kit.material("celik")
+	add_child(_knife)
+	_knife.position = KNIFE + Vector3(-0.17, 0.016, 0.15)
+	_knife.rotation.y = 0.5
 	box(Vector3(0.028, 0.006, 0.13), KNIFE + Vector3(-0.10, 0.012, 0.05), steel, 0.5)
+	get_child(-1).reparent(_knife)
 	box(Vector3(0.026, 0.006, 0.08), KNIFE + Vector3(0.10, 0.012, -0.08), steel, -0.7)
 	box(Vector3(0.034, 0.024, 0.11), KNIFE + Vector3(-0.17, 0.014, 0.15), _mat("deri_kizil"), 0.5)
+	get_child(-1).reparent(_knife)
 	var iron: StandardMaterial3D = _mat("demir", Vector3.ONE, Color(0.30, 0.25, 0.24))
 	var at: Vector3 = KNIFE + Vector3(0.62, 0, -0.30)                   # boynuzlu demir tamga
 	_rod(self, at + Vector3.DOWN * 0.05, at + Vector3(0.01, 0.62, 0), 0.020, 0.026, iron)
@@ -86,7 +102,7 @@ func play() -> void:
 	walker.body.idle = "otur"                            # diz çökme hareketi 3. adımda gelecek
 	walker.body.look.target = KNIFE + Vector3(0, 0.0, 0)
 	var me: Vector3 = walker.global_position
-	pose(walker.body, me + Vector3(-0.22, 0.24, -0.22), me + Vector3(0.36, 0.20, -0.12), 0.0, 20.0)
+	_bow = pose(walker.body, me + Vector3(-0.22, 0.24, -0.22), me + Vector3(0.36, 0.20, -0.12), 0.0, 20.0)
 	mount.rider.get_parent().visible = true
 	mount.rider.visible = false                          # at arkasında bekler
 	mount.position = KNIFE + Vector3(-1.75, 0, -2.3)
@@ -102,6 +118,9 @@ func play() -> void:
 	_kneel = 0.0
 	d.hud.fade(0.0, 0.7)
 	for i in range(3, steps.size() - 1):
+		if i == steps.size() - 2:                        # "Kayra bıçağı avucuna aldı."
+			_take = 0.0
+			hand(walker.body, "R", "acik")
 		await tell(i)
 	await wait(1.4)
 	await tell(steps.size() - 1)                          # son cümle tek başına durur
@@ -109,7 +128,42 @@ func play() -> void:
 	await fade(1.0, 1.8)
 
 
+## Eli bıçağa uzanır, kavrar, göğsünün önüne kaldırır.
+func _lift_knife(dt: float) -> void:
+	_take += dt
+	var me: Vector3 = walker.global_position
+	var low: Vector3 = KNIFE + Vector3(-0.17, 0.03, 0.15)
+	if _take < 1.0:
+		_bow.right = (me + Vector3(0.36, 0.20, -0.12)).lerp(low, smoothstep(0.0, 1.0, _take))
+		return
+	if not _bow.palm:
+		_bow.palm = true
+		var gleam := OmniLight3D.new()                     # yanan çadırların bıçakta çakan ışığı
+		gleam.position = Vector3(0.22, 0.10, 0.20)
+		gleam.light_color = Color(1.0, 0.55, 0.28)
+		gleam.light_energy = 0.9
+		gleam.omni_range = 0.75
+		_knife.add_child(gleam)
+		hand(walker.body, "R", "kavra")
+	var k: float = smoothstep(1.25, 2.9, _take)
+	_bow.right = low.lerp(me + Vector3(0.44, 0.60, -0.30), k)
+	_bow.bend = lerpf(20.0, 11.0, k)
+	_bow.rod_right = Vector3(-0.35, 0.75, -0.45) if k > 0.0 else Vector3.ZERO
+	_knife.global_position = _bow.right
+	_knife.quaternion = Quaternion(Vector3.UP, 0.5).slerp(Quaternion(Basis.looking_at(Vector3(-0.35, 0.75, -0.45))), k)
+	walker.body.look.target = _bow.right
+
+
 func _process(dt: float) -> void:
+	for a: Array in _loose:                                # oyuncu yaklaşınca karşıdan koşup geçerler
+		var h: Horse = a[0]
+		if riding and z < h.position.z + 75.0 and h.position.z < FROM + 10.0:
+			h.visible = true
+			h.speed = a[1]
+			h.position.z += a[1] * dt
+			h.position.y = _height(h.position.x, h.position.z)
+		elif not riding or h.position.z > z + 30.0:
+			h.visible = false
 	if riding:
 		var w: Vector2 = Vector2.ZERO
 		if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT): w.x -= 1.0
@@ -129,6 +183,8 @@ func _process(dt: float) -> void:
 		shot(mount.position + Vector3(0.7, 2.55, 5.4), mount.position + Vector3(-_look * 6.0, 1.7, -6.0), 58.0)
 	elif _kneel >= 0.0:
 		_kneel += dt
+		if _take >= 0.0:
+			_lift_knife(dt)
 		light.off()
 		shot(KNIFE + Vector3(0.0, 1.0, 2.75 - minf(_kneel, 14.0) * 0.03), KNIFE + Vector3(0.95, 0.66, -1.0), 48.0)
 	super(dt)

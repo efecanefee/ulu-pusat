@@ -7,6 +7,8 @@ const MANE := Vector3(-3.6, 0, -5.0)
 const SKINS := Vector3(3.8, 0, -10.0)
 const RANGE := Vector3(0, 0, -19.0)         # okçunun durduğu yer
 const TARGET := Vector3(0.6, 0, -33.0)
+const TARGETS := [Vector3(-3.7, 0, -31.8), TARGET, Vector3(4.8, 0, -34.4)]      # üç ok hedefi
+const DRUM := Vector3(5.1, 0, -25.0)        # meydandaki davul
 const KNIFE := Vector3(2.6, 0, -22.5)       # baskından sonra kırık bıçağın yeri: Umay'ın sabah beklediği yer
 const INAL := Vector3(-17.0, 0, -36.0)      # İnal'in çadırı: obanın kenarında, ayakta kalır
 ## [yer, yarıçap, yanar mı]
@@ -231,6 +233,17 @@ func _ruin(at: Vector3, r: float) -> void:
 		smoke(at + Vector3.UP * 0.6, 2.6, Color(0.05, 0.035, 0.035, 0.5), 2.2, 34)
 
 
+## Rüzgârda dalgalanan kumaş.
+func _wind(cloth: String) -> ShaderMaterial:
+	var from: StandardMaterial3D = _mat(cloth)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/world/shaders/sancak.gdshader")
+	m.set_shader_parameter("doku", from.albedo_texture)
+	m.set_shader_parameter("renk", Vector3(from.albedo_color.r, from.albedo_color.g, from.albedo_color.b))
+	m.set_shader_parameter("olcek", Vector2(from.uv1_scale.x, from.uv1_scale.y))
+	return m
+
+
 func _banner(at: Vector3, cloth: String) -> void:
 	var n := Node3D.new()
 	n.position = at
@@ -253,12 +266,7 @@ func _banner(at: Vector3, cloth: String) -> void:
 	q.subdivide_width = 3
 	q.subdivide_depth = 9
 	q.center_offset = Vector3(0, -0.625, 0)
-	var from: StandardMaterial3D = _mat(cloth)
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://assets/world/shaders/sancak.gdshader")
-	m.set_shader_parameter("doku", from.albedo_texture)
-	m.set_shader_parameter("renk", Vector3(from.albedo_color.r, from.albedo_color.g, from.albedo_color.b))
-	m.set_shader_parameter("olcek", Vector2(from.uv1_scale.x, from.uv1_scale.y))
+	var m: ShaderMaterial = _wind(cloth)
 	hang.add_child(_mesh(q, m, Vector3.ZERO, false))
 	for k in 3:                                  # alt kenarda sarkan şeritler
 		var s := QuadMesh.new()
@@ -290,14 +298,99 @@ func kumis() -> void:
 
 ## Ok hedefi; baskından sonra yanık. Oyuncunun okları kaldığı yerde durur.
 func range_target() -> void:
-	_target(TARGET, 0.0)
-	var n: Node3D = get_child(-1)
-	if burnt:
-		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", false, false):
-			mi.material_override = plain(Color(0.03, 0.022, 0.02), 1.0)
+	for at: Vector3 in TARGETS:
+		_target(at, 0.0)
+		var n: Node3D = get_child(-1)
+		if burnt:
+			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", false, false):
+				mi.material_override = plain(Color(0.03, 0.022, 0.02), 1.0)
+		solid_box(Vector3(1.6, 2.2, 0.9), at + Vector3(0, 1.1, -0.4))
 	for a in d.my_arrows:
 		_arrow(self, a[0], a[1])
-	solid_box(Vector3(1.6, 2.2, 0.9), TARGET + Vector3(0, 1.1, -0.4))
+
+
+## Meydandaki davul: şenlikte ayakta, baskından sonra devrik ve derisi yırtık.
+func drum() -> void:
+	var n := Node3D.new()
+	n.position = DRUM
+	add_child(n)
+	var wood: StandardMaterial3D = _mat("ahsap", Vector3(3, 1, 1), Color(0.78, 0.34, 0.24))
+	var skin: StandardMaterial3D = _mat("deri", Vector3.ONE, Color(1.9, 1.65, 1.35))
+	for a: Array in [[0.40, 0.46, 0.0, 0.36, wood], [0.46, 0.40, 0.36, 0.72, wood], [0.415, 0.415, 0.715, 0.735, skin], [0.415, 0.415, -0.015, 0.005, skin], [0.425, 0.425, 0.66, 0.70, _mat("demir")], [0.425, 0.425, 0.02, 0.06, _mat("demir")]]:
+		var c := CylinderMesh.new()
+		c.bottom_radius = a[0]
+		c.top_radius = a[1]
+		c.height = a[3] - a[2]
+		c.radial_segments = 28
+		n.add_child(_mesh(c, a[4], Vector3(0, (a[2] + a[3]) * 0.5, 0), false))
+	for i in 20:                                              # derileri geren zikzak ip
+		var g: float = i * TAU / 20.0
+		var h: float = g + TAU / 20.0
+		_rod(n, Vector3(sin(g) * 0.43, 0.06 if i % 2 == 0 else 0.67, cos(g) * 0.43), Vector3(sin(h) * 0.43, 0.67 if i % 2 == 0 else 0.06, cos(h) * 0.43), 0.007, 0.007, _mat("keten_krem"))
+	if burnt:
+		n.position += Vector3(0, 0.44, 0)
+		n.rotation = Vector3(1.50, -0.55, 0)
+		var hole := CylinderMesh.new()
+		hole.top_radius = 0.20
+		hole.bottom_radius = 0.20
+		hole.height = 0.004
+		hole.radial_segments = 7
+		n.add_child(_mesh(hole, plain(Color(0.012, 0.008, 0.008), 1.0), Vector3(0.06, 0.738, -0.05), false))
+	else:
+		for s: float in [-1.0, 1.0]:                          # üstünde duran tokmaklar
+			_rod(n, Vector3(0.05 * s, 0.76, -0.14), Vector3(0.20 * s, 0.76, 0.20), 0.014, 0.018, _mat("ahsap"))
+	solid_box(Vector3(0.9, 0.9, 0.9), DRUM + Vector3.UP * 0.45)
+
+
+## Şenlik hazırlığı: ocaklarda kazanlar, çadırların önünde ipe asılı renkli bezler.
+func feast() -> void:
+	for at: Vector3 in [Vector3(-4.6, 0, -7.0), Vector3(6.4, 0, -9.6), Vector3(-6.4, 0, -20.6)]:
+		var first: int = get_child_count()
+		cauldron(Vector3.ZERO)
+		var n := Node3D.new()                                 # obanın kazanı çadırdakinden büyük
+		for c: Node in get_children().slice(first):
+			_move(c, n)
+		add_child(n)
+		n.position = at
+		n.scale = Vector3.ONE * 1.5
+		var f := Campfire.new()
+		f.position = at
+		f.scale = Vector3.ONE * 0.75
+		add_child(f)
+		f.build(0.5, 3.0, -26.0)
+		f.light.shadow_enabled = false
+		f.light.set_meta("golge", false)
+		smoke(at + Vector3.UP * 1.5, 0.45, Color(0.9, 0.9, 0.92, 0.14), 0.9, 12)
+		solid_box(Vector3(1.3, 1.6, 1.3), at + Vector3.UP * 0.8)
+	var cloths: Array = ["ipek_al", "kumas_mavi", "ipek_yesil", "kumas_krem", "kumas_kirmizi", "ipek_cimen"]
+	for y in [1, 2, 3, 4, 5, 7]:
+		var at: Vector3 = YURTS[y][0]
+		var out: Vector3 = (Vector3(0, 0, -18.0) - at) * Vector3(1, 0, 1)
+		out = out.normalized()
+		var n := Node3D.new()
+		n.position = at + out * (YURTS[y][1] + 1.1)
+		n.rotation.y = atan2(out.x, out.z)
+		add_child(n)
+		for x: float in [-1.9, 1.9]:
+			_rod(n, Vector3(x, 0, 0), Vector3(x, 2.35, 0), 0.045, 0.035, _mat("ahsap", Vector3(1, 3, 1), Color(0.7, 0.62, 0.58)))
+		var was := Vector3(-1.9, 2.28, 0)
+		for i in range(1, 9):                                 # hafif sarkan ip
+			var x: float = -1.9 + i * 0.475
+			var p := Vector3(x, 2.28 - 0.16 * (1.0 - pow(x / 1.9, 2.0)), 0)
+			_rod(n, was, p, 0.010, 0.010, _mat("keten_krem"))
+			if i < 8:
+				var q := QuadMesh.new()
+				q.size = Vector2(0.36, 0.62 + 0.16 * ((i + y) % 3))
+				q.subdivide_depth = 6
+				q.subdivide_width = 2
+				q.center_offset = Vector3(0, -q.size.y * 0.5, 0)
+				n.add_child(_mesh(q, _wind(cloths[(i + y) % cloths.size()]), p, false))
+			was = p
+
+
+func _move(c: Node, to: Node) -> void:
+	c.get_parent().remove_child(c)
+	to.add_child(c)
 
 
 func live(_dt: float) -> void:

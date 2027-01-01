@@ -1,5 +1,5 @@
 extends "res://scripts/world/opening/oba_set.gd"
-## 5. Bir soru: oyuncu üç ok atar (nereye nişan alırsa oraya), Umay tam ortaya. Sonra kamp anısındaki çekimle soru gelir.
+## 5. Bir soru: oyuncu üç ok atar (ilk ikisi nişan aldığı yere, sonuncusu hedefin kenarına), Umay üç hedefi de ortadan vurur. Sonra kamp anısındaki çekimle soru gelir.
 
 const Memory := preload("res://scripts/world/memory_bow.gd")
 const Archer := preload("res://scripts/world/horse_archery.gd").ArcherPose
@@ -21,6 +21,7 @@ var _umay_pose: Archer
 var _umay_string: Array[MeshInstance3D] = []
 var _umay_pull: float = 0.0
 var _umay_lift: float = 0.0
+var _umay_mark: Vector3 = TARGET + MIDDLE
 var _dot: Label
 
 
@@ -29,6 +30,8 @@ func build() -> void:
 	oba("aksam")
 	range_target()
 	kumis()
+	drum()
+	feast()
 	kayra = person("kayra", RANGE, 180.0, "Kayra")
 	umay = person("umay", RANGE + Vector3(1.5, 0, 0.3), 180.0, "Umay", "dinle")
 	_umay_pose = _arm(umay)
@@ -90,16 +93,20 @@ func play() -> void:
 	_aiming = false
 	_dot.visible = false
 	await wait(0.6)
-	_umay_lift = 1.0                                     # Umay son oku tam ortaya atar
-	await wait(0.5)
-	while _umay_pull < 1.0:
-		_umay_pull = minf(1.0, _umay_pull + delta / 0.8)
-		await tick
-	await wait(0.35)
-	_umay_pull = 0.0
-	sfx("ok", -4.0)
-	await _fly(umay.global_position + Vector3(0, 1.5, -0.5), TARGET + MIDDLE, false)
-	await wait(0.5)
+	_umay_lift = 1.0                                     # Umay üç hedefi de tam ortasından vurur
+	await wait(0.4)
+	for at: Vector3 in TARGETS:
+		_umay_mark = at + MIDDLE
+		umay.look.target = _umay_mark
+		while _umay_pull < 1.0:
+			_umay_pull = minf(1.0, _umay_pull + delta / 0.6)
+			await tick
+		await wait(0.2)
+		_umay_pull = 0.0
+		sfx("ok", -4.0)
+		await _fly(umay.global_position + Vector3(0, 1.5, -0.5), _umay_mark, false)
+		await wait(0.2)
+	await wait(0.3)
 	_umay_lift = 0.0
 	umay.look.target = kayra.head_point()
 	await tell(0)
@@ -116,6 +123,8 @@ func play() -> void:
 		if i in talk:
 			await say(i)
 		else:
+			if i > talk[0] and memory.umay.face:          # "Umay gülümsedi."
+				memory.umay.face.mood("gulus", 1.7)
 			await tell(i)
 	await wait(1.2)
 	await fade(1.0, 1.2)
@@ -136,7 +145,7 @@ func _one_shot() -> void:
 	left -= 1
 	sfx("ok", -3.0)
 	var from: Vector3 = camera.global_position + _dir() * 0.8
-	await _fly(from, _landing(), true)
+	await _fly(from, _landing() if left > 0 else _rim(), true)
 	await wait(0.5)
 
 
@@ -148,9 +157,9 @@ func _dir() -> Vector3:
 func _landing() -> Vector3:
 	var o: Vector3 = camera.global_position
 	var v: Vector3 = _dir()
-	if v.z < -0.01:
-		var p: Vector3 = o + v * ((TARGET.z + 0.04 - o.z) / v.z)
-		if Vector2(p.x - TARGET.x, p.y - MIDDLE.y).length() < 0.66:
+	for at: Vector3 in TARGETS if v.z < -0.01 else []:
+		var p: Vector3 = o + v * ((at.z + 0.04 - o.z) / v.z)
+		if Vector2(p.x - at.x, p.y - MIDDLE.y).length() < 0.66:
 			return p
 	var far: float = 42.0
 	if v.y < -0.02:
@@ -158,6 +167,20 @@ func _landing() -> Vector3:
 	var g: Vector3 = o + v * far
 	g.y = _height(g.x, g.z) + 0.02
 	return g
+
+
+## Son ok: nişan alınan yöne en yakın hedefin kenarına saplanır (hikâye böyle söylüyor).
+func _rim() -> Vector3:
+	var o: Vector3 = camera.global_position
+	var v: Vector3 = _dir()
+	var best: Vector3 = TARGETS[0]
+	for at: Vector3 in TARGETS:
+		if v.angle_to(at + MIDDLE - o) < v.angle_to(best + MIDDLE - o):
+			best = at
+	var p: Vector3 = o + v * ((best.z + 0.04 - o.z) / minf(v.z, -0.2))
+	var side := Vector2(p.x - best.x, p.y - MIDDLE.y)
+	side = side.normalized() * 0.60 if side.length() > 0.05 else Vector2(0.52, 0.30)
+	return best + MIDDLE + Vector3(side.x, side.y, 0)
 
 
 func _fly(from: Vector3, to: Vector3, mine: bool) -> void:
@@ -209,7 +232,7 @@ func live(dt: float) -> void:
 	_kayra_pose.lift = move_toward(_kayra_pose.lift, 1.0 if _aiming else 0.0, dt * 2.5)
 	_kayra_pose.pull = draw
 	_pull(Vector3(-BRACE - 0.37 * draw, 0, 0))
-	_umay_pose.dir = (TARGET + MIDDLE - umay.position - Vector3(0, 1.45, 0)).normalized()
+	_umay_pose.dir = (_umay_mark - umay.position - Vector3(0, 1.45, 0)).normalized()
 	_umay_pose.lift = move_toward(_umay_pose.lift, _umay_lift, dt * 2.2)
 	_umay_pose.pull = _umay_pull
 	var mine: Array[MeshInstance3D] = _string

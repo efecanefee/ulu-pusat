@@ -51,6 +51,10 @@ func build() -> void:
 	sound("ruzgar", -16.0)
 
 
+var _ease: bool = false                      # Kutluğ dizgini gevşek tutuyor
+var _slack: float = 0.0
+
+
 func play() -> void:
 	music("hikaye")
 	kutlug.look.target = kayra.head_point()
@@ -64,9 +68,16 @@ func play() -> void:
 	for i in range(pull + 1, steps.size()):
 		if steps[i]["type"] == "dialogue":
 			await say(i)
-		else:
+		else:                                            # "Kutluğ'un eli dizginlerde gevşedi. Bir an kuzeye baktı."
+			_ease = true
+			hand(kutlug, "R", "rahat")
+			await wait(0.5)
+			kutlug.look.target = PLACE + Vector3(3.0, 2.2, -30.0)
 			await tell(i)
 			await wait(0.8)
+			_ease = false
+			kutlug.look.target = kayra.head_point()
+			hand(kutlug, "R", "yumruk")
 	await _reins(false)
 	await wait(0.8)
 	await fade(1.0, 1.6)
@@ -111,9 +122,11 @@ func _reins(pull: bool) -> void:
 func live(dt: float) -> void:
 	super(dt)
 	var let: float = smoothstep(0.0, 1.0, _let)
+	_slack = move_toward(_slack, 1.0 if _ease else 0.0, dt * 1.4)
 	var bit: Vector3 = mount.global_transform * Vector3(0, 1.55, 1.15)
-	var hand: Vector3 = PLACE + Vector3(-0.30 + 0.10 * strain, 1.12 + 0.05 * strain, 0.42)
+	var hand: Vector3 = PLACE + Vector3(-0.30 + 0.10 * strain, 1.12 + 0.05 * strain - 0.10 * smoothstep(0.0, 1.0, _slack), 0.42)
 	var mine: Vector3 = PLACE + Vector3(0.68 + 0.13 * strain, 1.00 + 0.09 * strain, 0.46 + 0.02 * sin(t * 23.0) * strain)
+	kutlug.rotation.y = deg_to_rad(lerpf(48.0, 98.0, smoothstep(0.0, 1.0, _slack)))      # gövdesiyle de kuzeye döner
 	hold_k.right = hand
 	hold_k.rod_right = bit - hand
 	hold_k.tilt = 7.0 * strain
@@ -121,8 +134,8 @@ func live(dt: float) -> void:
 	hold_y.left = mine
 	hold_y.left_k = 1.0 - let
 	hold_y.bend = -9.0 * strain
-	_strap(_reins_mesh[0], bit, hand, 0.10 * (1.0 - 0.8 * strain))
-	_strap(_reins_mesh[1], hand, mine.lerp(hand + Vector3(0.12, -0.62, 0.10), let), 0.12 * (1.0 - strain) * (1.0 - let))
+	_strap(_reins_mesh[0], bit, hand, 0.10 * (1.0 - 0.8 * strain) + 0.07 * _slack)
+	_strap(_reins_mesh[1], hand, mine.lerp(hand + Vector3(0.12, -0.62, 0.10), let), (0.12 * (1.0 - strain) + 0.08 * _slack) * (1.0 - let))
 	match d.talk.speaker():
 		"Kutluğ":
 			close_up(kutlug, -0.45, 1.6)
