@@ -543,7 +543,7 @@ func get_moment_of_inertia() -> float:
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	_keep_inside_arena()
-	var touching_pad: bool = Engine.get_physics_frames() - _contact_frame <= 2
+	var touching_pad: bool = Engine.get_physics_frames() - _contact_frame <= 2 * maxi(1, Engine.physics_ticks_per_second / 60)
 	var was_grounded: bool = is_grounded
 	is_grounded = touching_pad or get_bottom_y() >= surface_y - ground_tolerance
 	if is_grounded and not was_grounded and _dust_fall_speed >= landing_dust_speed:

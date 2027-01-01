@@ -345,7 +345,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 					var fast: bool = absf(state.angular_velocity) * length > blade_bounce_speed
 					state.angular_velocity = -state.angular_velocity * blade_bounce if fast else 0.0
 				_blade_dir = signf(dr)
-				_blade_hold = 6
+				_blade_hold = _ft(6)
 				touched = true
 				continue
 			# Kabza da karşı bıçağın içinde kaldıysa (savaşçılar iç içe): dışarı döndür.
@@ -358,7 +358,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 				var out_w: float = side * k * blade_push_out
 				state.angular_velocity = out_w
 				_blade_dir = -signf(out_w)
-				_blade_hold = 3
+				_blade_hold = _ft(3)
 			touched = true
 			continue
 		_blade_side[other.get_instance_id()] = signf(bdir.cross(o + Vector2.from_angle(rot) * length - b0))
@@ -369,7 +369,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 			if next_d < now_d:
 				state.angular_velocity = owner_body.angular_velocity if owner_body is RigidBody2D else 0.0
 				_blade_dir = signf(w)
-				_blade_hold = 8
+				_blade_hold = _ft(8)
 				w = state.angular_velocity
 				touched = true
 				continue
@@ -387,7 +387,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 		var tip_speed: float = absf(w) * length + state.linear_velocity.length()
 		state.angular_velocity = -w * blade_bounce if absf(w) * length > blade_bounce_speed else 0.0
 		_blade_dir = signf(w)
-		_blade_hold = 6
+		_blade_hold = _ft(6)
 		w = state.angular_velocity
 		# Çarpışma olayını ana akışta bildir (kıvılcım, ses, blok, savuşturma).
 		touched = true
@@ -396,7 +396,7 @@ func _block_blades(state: PhysicsDirectBodyState2D) -> void:
 	if not touched:
 		_free_rot = rot
 	else:
-		_calm = calm_frames
+		_calm = _ft(calm_frames)
 
 
 func _is_active_blade(sw: Object) -> bool:
@@ -431,7 +431,7 @@ func _blade_contact(other: Node2D, speed: float) -> void:
 	_last_hit_time[id] = _clock
 	hit_count += 1
 	last_hit_speed = speed
-	other.set("_calm", calm_frames)
+	other.set("_calm", _ft(calm_frames))
 	hit.emit(other, speed, _contact_point_on(other))
 
 
@@ -449,14 +449,20 @@ func get_swing_phase() -> Vector2:
 			return Vector2(2.0, clampf(_swing_time / maxf(_current_strike_time(), 0.001), 0.0, 1.0))
 		return Vector2(1.0, clampf(_swing_time / maxf(swing_windup_max / swing_speed, 0.001), 0.0, 1.0))
 	var since: int = Engine.get_physics_frames() - _strike_end_frame
-	if since <= 16:
-		return Vector2(3.0, since / 16.0)
+	var rec: int = _ft(16)
+	if since <= rec:
+		return Vector2(3.0, float(since) / float(rec))
 	return Vector2(0.0, 0.0)
 
 
 ## Savuruşun dönüş yönü (+1 sağa, -1 sola).
 func get_swing_side() -> float:
 	return _swing_side
+
+
+## 60 adım/sn için yazılmış kare sayısını şu anki fizik adımına çevirir (süre aynı kalır).
+static func _ft(n: int) -> int:
+	return int(round(float(n) * float(Engine.physics_ticks_per_second) / 60.0))
 
 
 func is_swinging() -> bool:
@@ -466,7 +472,7 @@ func is_swinging() -> bool:
 var _strike_end_frame: int = -1000
 ## Savuruş sürüyor ya da vuruş az önce bitti (kılıç hâlâ savruluyor): karşılama bunu da sayar.
 func is_swinging_or_just_struck(frames: int = 12) -> bool:
-	return is_swinging() or Engine.get_physics_frames() - _strike_end_frame <= frames
+	return is_swinging() or Engine.get_physics_frames() - _strike_end_frame <= _ft(frames)
 
 
 ## Vuruş evresinde mi (hazırlık ya da güç biriktirme değil) ya da vuruş az önce mi bitti.
@@ -474,7 +480,7 @@ func is_striking(frames: int = 8) -> bool:
 	# attack_held: eski elle savuruş kipi (oyunda kullanılmıyor, kılıç testi için) de vuruş sayılır.
 	if owner_body and owner_body.get("attack_held") == true:
 		return true
-	return (is_swinging() and _swing_striking) or Engine.get_physics_frames() - _strike_end_frame <= frames
+	return (is_swinging() and _swing_striking) or Engine.get_physics_frames() - _strike_end_frame <= _ft(frames)
 
 
 ## Savuruşu iptal eder (blok kilidi, parry).
@@ -591,7 +597,7 @@ func _physics_process(delta: float) -> void:
 		target = up if absf(wrapf(to_e - up, -PI, PI)) < deg_to_rad(idle_guard_up_deg + 25.0) else to_e
 	if is_swinging() and not guard:
 		target = _swing_target_angle()
-	elif not guard and Engine.get_physics_frames() - _strike_end_frame <= follow_frames:
+	elif not guard and Engine.get_physics_frames() - _strike_end_frame <= _ft(follow_frames):
 		# Vuruş sonrası kılıç hemen geri dönmez: kısa bir an vuruş yönünde kalır (ağırlık).
 		target = _follow_angle
 	var k: float = idle_stiffness

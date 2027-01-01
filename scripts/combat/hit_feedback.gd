@@ -125,7 +125,7 @@ func on_clash(point: Vector2, speed: float) -> void:
 func on_guard_event(kind: String, point: Vector2) -> void:
 	# Aynı anda çalan kılıç çarpışma sesinin yerini savunma sesi alır.
 	if _clash_player != null and is_instance_valid(_clash_player) \
-			and Engine.get_physics_frames() - _clash_frame <= 1:
+			and Engine.get_physics_frames() - _clash_frame <= maxi(1, Engine.physics_ticks_per_second / 60):
 		_clash_player.stop()
 	_clash_player = null
 	match kind:

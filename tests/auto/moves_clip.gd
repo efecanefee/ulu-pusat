@@ -63,7 +63,9 @@ func _aim() -> void:
 
 
 func _run() -> void:
-	physics_frame.connect(_probe)
+	if OS.has_environment("MOVES_TICKS"):
+		Engine.physics_ticks_per_second = int(OS.get_environment("MOVES_TICKS"))
+	process_frame.connect(_probe)
 	change_scene_to_file("res://scenes/main/match.tscn")
 	for i in 5:
 		await physics_frame
