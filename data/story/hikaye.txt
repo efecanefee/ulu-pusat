@@ -49,7 +49,7 @@ Sonra bir ses. Senin sesin mi, yoksa sana benzeyen başka bir şey mi, belli de�
 >>> Ozan anlatır | ozan
 Ozan: Ulu Bozkır'da yedi boy, aynı göğün altında yaşardı. Kimi dağ geçitlerini, kimi ırmakları, kimi uçsuz bucaksız düzlükleri yurt bilirdi.
 
-Kuzey sınırında Demir Ordu dururdu. Eski töreye göre iki tarafın orduları birbirine yürümeyecek; yedi boyun turnuvasını kazanan Ulu Başbuğ, Kara Tolun'u Kut Arenası'nda teke tek düelloya çağıracaktı.
+Kuzey sınırında Kara Tolun'un Demir Ordusu dururdu. Eski töreye göre iki tarafın orduları birbirine yürümeyecek; yedi boyun turnuvasını kazanan Ulu Başbuğ, kuzeydekini Kut Arenası'nda teke tek düelloya çağıracaktı.
 
 Yedi boyu bir araya getirecek bir başbuğ çıkmayalı yıllar olmuştu. Her boy kendi gücünü koruyor, ortak düşmana karşı bile temkinli duruyordu.
 
@@ -131,6 +131,10 @@ Kutluğ'un eli dizginlerde gevşedi. Bir an kuzeye baktı.
 
 Kutluğ: Çiğnemez. Töreyi herkesten iyi bilir.
 
+Kayra: Obamızı bastı.
+
+Kutluğ: Ordu yürütmedi, sancak açmadı. Bükmeyi de iyi bilir.
+
 >>> Kayınpederin armağanı | kilic
 Şafak sökerken Bilge İnal, Kayra'nın önüne paslı bir kılıç koydu.
 
@@ -150,7 +154,7 @@ Bilge İnal bir şey söylemek için ağzını açtı. Sonra Kayra'nın yüzüne
 
 Kılıcın adı Pusat'tı. Kabzasındaki pasın altında silik bir tamga duruyordu. Kayra onu henüz fark etmedi.
 
-Turnuvaya girmek için önce bir boyun adına and içmesi gerekiyordu.
+Kayra'nın obası hiçbir boya bağlı değildi. Turnuvaya girmek için önce bir boyun adına ant içmesi gerekiyordu.
 
 
 === after_tribe ===
@@ -289,6 +293,8 @@ Kılıcı kınına soktu. Işık kının ağzından hâlâ sızıyordu.
 Kayra gözlerini ovuşturdu. Yorgunluktan, dedi kendine.
 
 >>> Yoldaki adam | yoldaki_adam
+Serhan şafaktan önce iz bakmaya çıkmıştı.
+
 Sabah sisin içinden tek bir atlı çıktı. Kara zırhlı, yaşlı ve silahsız görünüyordu. Kayra kılıcına uzanınca atlı durdu.
 
 Yoldaki adam: Demek Pusat sonunda sahibini buldu.
@@ -337,7 +343,7 @@ Yaz bitiyordu. Bozkır sararmıştı.
 
 Dördüncü tamganın gecesi Bilge İnal, Kayra'nın ateşine geldi. Uzun süre konuşmadan oturdu. Sonra Pusat'ı istedi ve kabzadaki pası başparmağıyla sildi.
 
-Bilge İnal: Bu kılıcın asıl adı Ulu Pusat. Benim soyum, Bekçiler, onu nesiller boyunca sakladı.
+Bilge İnal: Bu kılıcın asıl adı Ulu Pusat. Benim soyum, Bekçiler, onu nesiller boyunca sakladı. Bir kez elimizden çıktı. Bedelini bütün bozkır ödedi.
 
 Kayra: Umay da biliyor muydu?
 
@@ -350,6 +356,10 @@ Bilge İnal: Bekçi tamgası. "Yaşıyorum" demektir. Umay bunu bilerek bırakm�
 Bir süre ateşi izledi. Sonra Kayra'nın sormadığı gerçeği söyledi:
 
 Bilge İnal: Kılıcı sana ben vermedim, oğul. Umay verdi. Baskından bir ay önce benden söz aldı: "Bana bir şey olursa Pusat'ı Kayra'ya ver." Ben istemedim. Sen çocukken sandık senin yanında tıkırdardı. Bunu bilirdim.
+
+Kayra: Olacakları nereden bildi?
+
+Bilge İnal: Kılıç bu bahar uyandı. Geceleri sesini Umay da duydu. Demek zırh da duymuş.
 
 Kayra: Neden beni bu işe kattı?
 
@@ -450,7 +460,7 @@ O gece rüyasında yedi sancak gördü. Önce yan yana duruyorlardı; sonra rüz
 
 Kardeş kardeşe kılıç çekti. Kut Arenası'nın ortasında tek bir taht vardı. Tahtta oturanın yüzü görünmüyordu.
 
-Ölülerin arasında genç bir kam, kırık davulunu göğsüne bastırmış ağlıyordu.
+Ölülerin arasında bir kam, kırık davulunu göğsüne bastırmış ağlıyordu.
 
 Ses: Kara Tolun düştüğünde ne olacak sanıyorsun? Onları bir arada tutan senin turnuvan değil. Ortak bir korku. Korku gidince ne kalacak?
 
@@ -501,6 +511,8 @@ Kayra'nın eli Pusat'ın kabzasına gitti.
 Kayra: Bunu kim biliyor?
 
 Kutluğ: Yaşlıların hepsi. Onu biz seçtik, omzumuzda taşıdık. Sonra utandık. Size kuzeyden gelmiş bir düşman anlattık.
+
+Kutluğ: Töre der ki yeni başbuğ, eskisini çağırır. Bu yüzden geri çeviremez.
 
 Kutluğ: Boylar birbirine kılıç çekmek üzereydi. Kara Tolun, Pusat'la zırhı birleştirip herkesi tek iradede toplamayı düşündü. Zırhı giyerken bana ne dedi, biliyor musun?
 
@@ -558,13 +570,13 @@ Umay: Kılıcı getirdin.
 Teşekkür etmedi. Ağlamadı. Sonra gözlerini Kayra'dan çekti ve zırhın göğsündeki mühre dikti. Bir daha oradan ayırmadı.
 
 >>> Fısıltı | fisilti
-Kara Tolun kılıcını çekti. Dev davulun derisi gerildi; yedi boy aşağıda nefesini tuttu.
+Kara Tolun baltasını kaldırdı. Dev davulun derisi gerildi; yedi boy aşağıda nefesini tuttu.
 
 Dövüş başlamadan, yalnızca Kayra'nın duyabileceği kadar alçak sesle konuştu:
 
 Kara Tolun: Kazanırsan zırha dokunma.
 
-Kutluğ'un sözünün aynısı. Kayra bunu bir tuzak sandı.
+Kutluğ'un sözünün aynısı. Kayra kime inanacağını bilemedi.
 
 
 === final_win ===
@@ -577,9 +589,9 @@ Davul sustu. Bulutların altında yedi boy sessizliğe gömüldü.
 Kayra kılıcını indirdi. Kazanmıştı. Ama zaferin neye mal olacağını henüz bilmiyordu.
 
 >>> Tolun'un yüzü | tolun_yuzu
-Kara Tolun'un miğferi yuvarlanarak yere düştü. Altından yaşlı ve yorgun bir yüz çıktı.
+Kara Tolun'un miğferi yuvarlanarak yere düştü. Altından yolda gördüğü yaşlı ve yorgun yüz çıktı.
 
-Kayra o yüzü tanıdı. İlk rüyasında tahta kılıç tuttuğu genç alp, yıllar sonra karşısında duruyordu.
+Kayra bu kez tanıdı. İlk rüyasında tahta kılıç tuttuğu genç alp, yıllar sonra karşısında duruyordu.
 
 Kara Tolun sağ elini kaldırdı. Elinin üstünde eski bir ok yarası vardı.
 
@@ -612,7 +624,7 @@ Zaferlerinin hiçbiri yalnızca onun değildi.
 >>> Ses | ruya_yedi_boy
 Ses bu kez uykuda değil, Kayra'nın gözleri açıkken konuştu.
 
-Yedi boyun birbirine girdiği eski savaşı gördü. Sancaklar, kırık davul, ağlayan genç kam... Kutluğ. Tahtta oturan yüzsüz adam ise Kara Tolun'du.
+Yedi boyun birbirine girdiği eski savaşı gördü. Sancaklar, kırık davul, ağlayan kam... Kutluğ. Tahtta oturan yüzsüz adam ise Kara Tolun'du.
 
 Bu bir kehanet değildi. Yaşanmış bir şeyin hatırasıydı.
 
