@@ -1,6 +1,6 @@
 extends "res://tests/auto/opening_test.gd"
 ## Tanıtım filmi çekimleri, 1080p, saniyede 60 kare, yazısız.
-##   <godot> --path . --fixed-fps 60 -s res://tests/auto/tanitim_cekim.gd -- c06[,c07…] [büyütme 2.0] [kare aralığı 1] [genişlik 1920]   (son ikisi yalnızca hızlı deneme için)
+##   <godot> --path . --fixed-fps 60 -s res://tests/auto/tanitim_cekim.gd -- c06[,c07…] [büyütme 2.0] [kare aralığı 1] [genişlik 1920] [ilk kare 0]   (son üçü yalnızca hızlı deneme için)
 ## Çıktı: user://cekim/c06/0000.png …   Sonra: ffmpeg -framerate 60 -i %04d.png -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p c06.mp4
 
 const Reel := preload("res://tests/auto/tanitim_sahne.gd")
@@ -18,6 +18,7 @@ func _run() -> void:
 	root.min_size = Vector2i.ZERO
 	var w: int = int(a[3]) if a.size() > 3 else 1920
 	root.size = Vector2i(w, w * 9 / 16)
+	var first: int = int(a[4]) if a.size() > 4 else 0
 	for id: String in a[0].split(","):
 		RenderingServer.render_loop_enabled = false
 		var o: GDScript = load("res://scripts/world/opening/opening.gd")
@@ -41,9 +42,9 @@ func _run() -> void:
 		while not s.over:
 			await process_frame
 			if s.rolling:
-				if step > 1 and n % step == step - 1:                  # seyrek denemede hareket izi doğru çıksın
+				if n >= first and step > 1 and n % step == step - 1:                  # seyrek denemede hareket izi doğru çıksın
 					RenderingServer.force_draw(false, (step - 1) / 60.0)
-				if n % step == 0:
+				if n >= first and n % step == 0:
 					RenderingServer.force_draw(false, 1.0 / 60.0)
 					var im: Image = root.get_texture().get_image()
 					var to: String = "%s/%04d.png" % [dir, n]

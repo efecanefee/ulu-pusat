@@ -63,24 +63,47 @@ func _lone() -> void:
 	for b: Beast in _sheep:
 		b.visible = false
 	var h: Horse = _riders[0][0]
-	h.position = Vector3(EYE.x + 1.25, 0, EYE.z - 3.1 * 9.0)
+	h.position = Vector3(EYE.x + 1.25, 0, EYE.z - 3.25 * 9.0)
 	h.rotation.y = 0.0
 	_riders[0][3] = Vector3(-0.50, 1.30, 0.10)
 	_riders[0][4] = Vector3(-0.45, 0.80, -0.10)
 	_spot.position = Vector3(-2.6, 2.4, EYE.z - 4.5)
 	_spot.light_energy = 2.2
 	_spot.omni_range = 9.0
-	_veil = smoke(EYE + Vector3(0.9, -0.5, -2.2), 2.6, Color(0.055, 0.042, 0.040, 0.95), 1.3, 46)
-	_veil.draw_pass_1.material = puff_material(Color(0.50, 0.15, 0.04))
-	_veil.preprocess = 0.0
-	_veil.lifetime = 2.0
-	_veil.emitting = false
+	var mm := MultiMesh.new()                               # atlının ardından gelip kadrajı kapatan duman kümeleri
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 2.7
+	q.material = puff_material(Color(0.30, 0.09, 0.025))
+	q.material.render_priority = 20                          # alevlerin önünde çizilir
+	mm.mesh = q
+	mm.instance_count = 54
+	_veil.multimesh = mm
+	_veil.custom_aabb = AABB(Vector3.ONE * -20.0, Vector3.ONE * 40.0)
+	add_child(_veil)
 
 
-var _veil: GPUParticles3D
+var _veil := MultiMeshInstance3D.new()
+
+
+## Duman sağdan, atın geçtiği yerden açılıp sola ve yukarı yayılır; her karede aynı çıkar.
+func _billow(s: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in _veil.multimesh.instance_count:
+		var at := Vector3(rng.randf_range(-2.9, 2.9), rng.randf_range(-1.7, 1.7), rng.randf_range(-0.7, 0.5))
+		var late: float = 2.45 + 0.20 * (2.9 - at.x) / 2.0 + 0.16 * (at.y + 1.7) + rng.randf_range(0.0, 0.15)
+		var g: float = smoothstep(late, late + 0.75, s)
+		var from := Vector3(1.9, -1.2, -1.6)
+		var spin: float = rng.randf_range(0.0, TAU) + s * rng.randf_range(-0.5, 0.5)
+		_veil.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * maxf(0.01, g * rng.randf_range(0.8, 1.15))), EYE + Vector3(0.3, 0.15, -2.9) + from.lerp(at, sqrt(g)) + Vector3.UP * 0.25 * (s - late) * g))
+		_veil.multimesh.set_instance_color(i, Color(0.11, 0.085, 0.08, minf(1.0, 1.6 * g)))
+		_veil.multimesh.set_instance_custom_data(i, Color(spin, 0, 0, 0))
 
 
 func _ride(s: float) -> void:
 	_go(_riders[0][0], 9.0)
-	_veil.emitting = s > 2.55
+	_billow(s)
 	shot(EYE + _shake(s, 0.010 * smoothstep(1.2, 3.0, s) * (1.0 - smoothstep(3.3, 4.0, s))), EYE + Vector3(0.75, 0.42, -6.0), 37.8)
