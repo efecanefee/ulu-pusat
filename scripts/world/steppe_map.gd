@@ -108,6 +108,11 @@ func _grade() -> void:
 	var s: Node = get_node_or_null("/root/Settings")
 	var q: int = int(s.get("graphics")) if s and s.get("graphics") != null else Quality.DEFAULT
 	Quality.apply(q, env, sun, _camp_lamps, get_viewport())
+	# Gölge: bu ufak ölçekte temas gölgesi kumlanıyor; onun yerine süzgeç yükseltilir, kenarlar SMAA ile yumuşar.
+	ProjectSettings.set_setting(Quality.CONTACT_KEY + "enabled", false)
+	if Quality.advanced() and q > 0:
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if q == 2 else RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 	env.volumetric_fog_enabled = false           # bu ölçekte mesafe sisi yeter
 	env.ssil_enabled = false
 	env.fog_enabled = true
@@ -704,7 +709,9 @@ func _half_clock() -> float:
 ## Gece çabuk geçsin: saat gece biraz daha hızlı akar.
 func _pace(c: float) -> float:
 	var f: float = fposmod(c, 1.0)
-	return 1.5 if f < 0.20 or f > 0.82 else 1.0
+	if f > 0.68 and f < 0.84 or f > 0.18 and f < 0.30:
+		return 0.6                               # gün doğumu ve batımı ağır ağır
+	return 1.6 if f <= 0.18 or f >= 0.84 else 1.0
 
 
 func day() -> int:
@@ -798,14 +805,14 @@ func _place(_dt: float) -> void:
 func _hour() -> void:
 	var f: float = fposmod(clock, 1.0)
 	var high: float = sin((f - 0.25) * TAU)               # güneşin yüksekliği, -1..1
-	var day_k: float = smoothstep(-0.06, 0.22, high)
-	var gold: float = smoothstep(0.55, 0.06, high) * smoothstep(-0.16, 0.05, high)
+	var day_k: float = smoothstep(-0.24, 0.28, high)
+	var gold: float = smoothstep(0.55, 0.06, high) * smoothstep(-0.26, 0.02, high)
 	var turn: float = (f - 0.25) * TAU
 	var dir := Vector3(cos(turn), maxf(absf(high), 0.20) * 0.95, 0.42).normalized()
 	if high < 0.0:
 		dir = Vector3(cos(turn + PI) * 0.7, 0.75, 0.5).normalized()
 	sun.look_at_from_position(dir * 10.0, Vector3.ZERO, Vector3.UP)
-	var edge: float = smoothstep(0.0, 0.09, absf(high))
+	var edge: float = smoothstep(0.0, 0.16, absf(high))
 	var cloudy: float = maxf(_wet, _dry * 0.6)
 	sun.light_color = Color(0.56, 0.68, 1.0) if high < 0.0 else Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.66, 0.38), gold)
 	sun.light_energy = (0.95 if high < 0.0 else lerpf(1.75, 2.6, gold)) * edge * (1.0 - 0.72 * cloudy)
@@ -817,6 +824,7 @@ func _hour() -> void:
 	env.fog_light_color = haze
 	env.fog_light_energy = 1.0
 	var low: float = smoothstep(40.0, 9.0, camera.position.y - road_at(along).y)   # yere indikçe uzaklar pusa girer
+	sun.directional_shadow_max_distance = lerpf(150.0, 42.0, low)          # gölge haritası yakına toplanınca keskinleşir
 	var near: float = lerpf(45.0, 11.0, low)
 	var far: float = lerpf(260.0, 92.0, low)
 	env.fog_depth_begin = lerpf(lerpf(near, 12.0, _wet), 4.0, _dry)
