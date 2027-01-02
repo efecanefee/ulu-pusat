@@ -25,7 +25,7 @@ func _run() -> void:
 			w.global_position = at
 			w.yaw = randf() * TAU
 			w.pitch = randf_range(-1.1, 0.5)
-			for j in 10:
+			for j in Engine.physics_ticks_per_second / 6:
 				await physics_frame
 			least = minf(least, room.depth(w.camera.global_position))
 		_check(least > 0.12, "%s kamera çadırın içinde kalıyor (yüzeye en az %.2f m)" % ["göz hizasında" if eyes else "arkadan bakarken", least])
