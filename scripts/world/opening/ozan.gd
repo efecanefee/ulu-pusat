@@ -13,7 +13,6 @@ const GRID := 210                           # zemin ağının bir kenarındaki g
 const SUN := Vector3(-0.47, 0.105, -0.87)   # batan güneş, ozanın omzunun solunda
 
 var _bumps := FastNoiseLite.new()
-var _far := FastNoiseLite.new()
 
 
 func build() -> void:
@@ -22,13 +21,6 @@ func build() -> void:
 	_bumps.fractal_octaves = 4
 	_bumps.domain_warp_enabled = true
 	_bumps.domain_warp_amplitude = 14.0
-	_far.seed = 21
-	_far.frequency = 0.0021
-	_far.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	_far.fractal_octaves = 3
-	_far.fractal_gain = 0.32
-	_far.domain_warp_enabled = true
-	_far.domain_warp_amplitude = 40.0
 	camera.far = 1800.0
 	sky(Color(0.075, 0.095, 0.150), Color(0.66, 0.40, 0.19), Color(1.0, 0.66, 0.26), SUN, Color(1.0, 0.72, 0.43), 2.3, Color(0.46, 0.50, 0.62), 0.55)
 	clouds(Vector3(0.090, 0.082, 0.105), Vector3(1.75, 0.92, 0.34), Vector3(1.35, 0.74, 0.24), Vector3(5.0, 3.6, 1.9), Vector3(0.36, 0.31, 0.34))
@@ -108,39 +100,6 @@ func _hearth(at: Vector3) -> void:
 	f.light.set_meta("golge", false)
 	var p: GPUParticles3D = smoke(at + Vector3.UP * 1.0, 0.13, Color(3.0, 1.15, 0.28, 0.9), 2.2, 26)
 	(p.process_material as ParticleProcessMaterial).emission_sphere_radius = 0.5
-
-
-## Zemin ağının üçgenleri.
-func _weave(st: SurfaceTool, nx: int, nz: int) -> void:
-	for j in nz:
-		for i in nx:
-			var a: int = j * (nx + 1) + i
-			for q: int in [a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2]:
-				st.add_index(q)
-	st.generate_normals()
-	st.generate_tangents()
-
-
-## Ovanın ardında kat kat yükselen tepeler; karlı dağların eteğine kadar uzanır.
-func _hills() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const NX := 300
-	const NZ := 96
-	for j in NZ + 1:
-		var r: float = 250.0 + 1250.0 * pow(j / float(NZ), 1.5)
-		for i in NX + 1:
-			var a: float = lerpf(-1.45, 1.45, i / float(NX))
-			var x: float = sin(a) * r
-			var z: float = -cos(a) * r
-			var rise: float = smoothstep(300.0, 1350.0, r)
-			var ridge: float = clampf(_far.get_noise_2d(x, z) * 0.5 + 0.5, 0.0, 1.0)
-			var y: float = -9.9 + 1.5 * smoothstep(300.0, 340.0, r) + 20.0 * smoothstep(310.0, 560.0, r) * pow(ridge, 2.0) + 62.0 * rise * pow(ridge, 1.3)
-			st.set_color(Color(1.0, 1.0, 0.92).lerp(Color(0.60, 0.58, 0.66), smoothstep(0.45, 0.85, ridge) * smoothstep(330.0, 600.0, r)) * _gloom(x, z))
-			st.set_uv(Vector2(x, z) * 0.14)
-			st.add_vertex(Vector3(x, y, z))
-	_weave(st, NX, NZ)
-	_mesh(st.commit(), _soil(Color(0.86, 0.88, 0.74), 0.0), Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Demir Ordu: kara bulutun altında, kuzeydeki sırta yayılmış atlılar ve mızraklılar; ayakları kendi kaldırdıkları tozun içinde.
@@ -545,50 +504,6 @@ func _make_kopuz() -> void:
 	add_child(hang)
 	hang.position = _kopuz.to_global(Vector3(0, 0.80, 0.0))
 	tassel(hang, Vector3.ZERO, 0.17, _mat("kumas_kirmizi"), _mat("altin"))
-
-
-## Uzun tüylü kürk: at(u, v) yüzeyi üstünde iç içe kabuklar. wide, tall: yüzeyin metre ölçüsü (tüy sıklığı için).
-func _fur(at: Callable, nu: int, nv: int, wide: float, tall: float, long: float, lay: float, tone: Color, parent: Node3D) -> void:
-	const SHELLS := 22
-	var p := PackedVector3Array()
-	var n := PackedVector3Array()
-	for j in nv + 1:
-		for i in nu + 1:
-			var u: float = i / float(nu)
-			var v: float = j / float(nv)
-			var here: Vector3 = at.call(u, v)
-			var du: Vector3 = at.call(u + 0.01, v) - at.call(u - 0.01, v)
-			var dv: Vector3 = at.call(u, minf(1.0, v + 0.01)) - at.call(u, maxf(0.0, v - 0.01))
-			var out: Vector3 = du.cross(dv).normalized()
-			if out.dot(Vector3(here.x, 0.0, here.z)) < 0.0:
-				out = -out
-			p.append(here)
-			n.append(out)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in SHELLS:
-		for i in p.size():
-			var u: float = (i % (nu + 1)) / float(nu)
-			var v: float = float(i / (nu + 1)) / nv
-			st.set_color(Color(1.0 - k / float(SHELLS), 0.85 + 0.3 * smoothstep(0.6, 1.0, v), 1.0))
-			st.set_uv(Vector2(u * wide, v * tall))
-			st.set_normal(n[i])
-			st.add_vertex(p[i])
-		for j in nv:
-			for i in nu:
-				var a: int = k * p.size() + j * (nu + 1) + i
-				for q: int in [a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1]:
-					st.add_index(q)
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/world/shaders/kurk_kabuk.gdshader")
-	m.set_shader_parameter("doku", load(Kit.TEX % "kurk_kabuk"))
-	m.set_shader_parameter("uc", tone)
-	m.set_shader_parameter("boy", long)
-	m.set_shader_parameter("yat", lay)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = m
-	parent.add_child(mi)
 
 
 ## Irmağın kıvrıla kıvrıla giden çizgisi.
