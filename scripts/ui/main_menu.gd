@@ -116,6 +116,7 @@ func _build() -> void:
 	_button(box, "Serbest maç", func() -> void: get_tree().change_scene_to_file(Campaign.TRIBE_SCENE))
 	_button(box, "Antrenman", func() -> void: get_tree().change_scene_to_file(TRAINING_SCENE))
 	_button(box, "3D yolculuk (deneme)", func() -> void: WorldLoader.open(get_tree(), "res://scenes/world/caravan_road.tscn", "Yola çıkılıyor"))
+	_button(box, "Hun ordugâhı (deneme)", func() -> void: WorldLoader.open(get_tree(), "res://scenes/world/hun_visit.tscn", "Ordugâha varılıyor"))
 	if Opening.wanted() and Opening.saved() > 0:              # yarıda kalan açılış
 		_button(box, "3D açılışa devam et", _open_opening.bind(Opening.saved()))
 	_button(box, "Teçhizat", func() -> void: get_tree().change_scene_to_file(EQUIPMENT_SCENE))
