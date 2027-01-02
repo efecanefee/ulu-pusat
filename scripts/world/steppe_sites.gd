@@ -75,6 +75,13 @@ func _stone(name: String, often: float, tint: Color) -> StandardMaterial3D:
 	return _mats[key]
 
 
+## Kızıl kaya dokusu kuzeyin boz taşına döner.
+func _grey(n: Node3D) -> Node3D:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = _mat("kaya", Vector3.ONE, Color(0.84, 1.22, 1.62))
+	return n
+
+
 func _plain(c: Color, rough: float = 0.9) -> StandardMaterial3D:
 	var key: String = "duz %s %s" % [c, rough]
 	if not _mats.has(key):
@@ -296,9 +303,9 @@ func _rocks(root: Node3D, r0: float, r1: float, count: int, often: float = 1.0) 
 		var a: float = rng.randf_range(0.0, TAU)
 		var r: float = rng.randf_range(r0, r1)
 		var p := Vector2(sin(a) * r, cos(a) * r)
-		if _off_road(_world(root, p.x, p.y)) < 1.5:
+		if _off_road(_world(root, p.x, p.y)) < 2.6:
 			continue
-		var k: Node3D = Kit.make("yol/kaya_%d" % (i % 3 + 1))
+		var k: Node3D = _grey(Kit.make("yol/kaya_%d" % (i % 3 + 1)))
 		k.position = Vector3(p.x, _floor(root, p.x, p.y) - 0.15, p.y)
 		k.rotation.y = a * 5.0
 		k.scale = Vector3.ONE * rng.randf_range(0.5, 1.3) * often
@@ -392,13 +399,13 @@ func _kurgan(root: Node3D, close: bool) -> void:
 		var z: float = -7.6 + cos(a) * 5.9
 		if _off_road(_world(root, x, z)) < 1.4:
 			continue
-		var b: Node3D = Kit.make("yol/balbal")
+		var b: Node3D = _grey(Kit.make("yol/balbal"))
 		b.position = Vector3(x, _floor(root, x, z) - 0.05, z)
 		b.rotation.y = a
 		b.scale = Vector3.ONE * (1.7 if i % 2 == 0 else 1.35)
 		root.add_child(b)
 	for k in [-1.0, 1.0]:                            # yola bakan iki büyük balbal
-		var b: Node3D = Kit.make("yol/balbal")
+		var b: Node3D = _grey(Kit.make("yol/balbal"))
 		b.position = Vector3(k * 3.4, _floor(root, k * 3.4, 1.4) - 0.05, 1.4)
 		b.rotation.y = -k * 0.25
 		b.scale = Vector3.ONE * 2.5
@@ -410,7 +417,7 @@ func _kurgan(root: Node3D, close: bool) -> void:
 ## Göktürk: Ötüken yazıt taşları ve ak otağ.
 func _stelae(root: Node3D, close: bool) -> void:
 	_tent(root, 0.0, -8.4, 2.5, 1.3)
-	var carved: StandardMaterial3D = _mat("yazit", Vector3(1, 1, 1), Color(0.92, 0.88, 0.82))
+	var carved: StandardMaterial3D = _mat("yazit", Vector3(1, 1, 1), Color(0.92, 1.30, 1.70))
 	var grey: StandardMaterial3D = _stone("tas", 0.9, Color(0.60, 0.57, 0.52))
 	for e: Array in [[-3.3, -2.6, 4.6, 0.25], [3.3, -2.6, 4.6, -0.25], [-5.4, -0.6, 3.1, 0.6], [5.4, -0.6, 3.1, -0.6], [-1.5, -5.0, 2.4, 0.1], [1.5, -5.0, 2.4, -0.1]]:
 		var y: float = _floor(root, e[0], e[1])
@@ -437,7 +444,7 @@ func _stelae(root: Node3D, close: bool) -> void:
 	if close:
 		for k in [-1.0, 1.0]:
 			_banner("gokturk", root, Vector3(k * 4.4, _floor(root, k * 4.4, -6.2), -6.2), 0.0, 1.3)
-		_rocks(root, 4.0, 10.0, 12, 0.7)
+		_rocks(root, 4.5, 10.0, 14, 0.16)
 		_herd(root, 3, 7.6, 3.0, 1.6)
 
 
@@ -520,7 +527,7 @@ func _castle(root: Node3D, close: bool) -> void:
 	if close:
 		for k in [-1.0, 1.0]:
 			_banner("karluk", root, Vector3(k * 1.9, 0.0, R + 2.3), 0.0, 1.05)
-		_rocks(root, 11.0, 16.0, 26, 1.5)
+		_rocks(root, 11.5, 16.0, 26, 0.38)
 		for p: Vector3 in [Vector3(-2.0, 2.4, R + 1.9), Vector3(2.0, 2.4, R + 1.9), Vector3(0, 2.4, 2.0), Vector3(0, 5.2, -1.0)]:
 			_light(root, p)
 		_fire(root, 2.6, 2.6)
@@ -686,7 +693,7 @@ func _drum(root: Node3D) -> void:
 		f.build(4.5, 16.0, -30.0)
 		f.position = Vector3(k * 4.4, 1.6, 9.6)
 		f.light.shadow_enabled = false
-	_rocks(root, 12.0, 20.0, 30, 1.8)
+	_rocks(root, 12.5, 20.0, 34, 0.42)
 	var smoke := GPUParticles3D.new()
 	smoke.amount = 90
 	smoke.lifetime = 9.0

@@ -2,6 +2,7 @@ extends SceneTree
 ## Boylar arası geçişin filmi ve hız ölçümü (ekranlı çalışır).
 ##   film: godot --path . --write-movie <dosya>.avi --fixed-fps 60 --resolution 1920x1080 -s res://tests/auto/road_trip_film.gd
 ##   hız:  godot --path . --resolution 1920x1080 --disable-vsync -s res://tests/auto/road_trip_film.gd -- --hiz
+##   tur:  film satırının sonuna  -- --tur  (her boya varış ve Kut yolu) ; hız için  -- --hiz --tur
 ## Kayıt dosyaları geri konur. Çıktı: "[FILM] ..." satırları.
 
 const Campaign := preload("res://scripts/progression/campaign.gd")
@@ -83,6 +84,60 @@ func _film() -> void:
 	await _sec(7.0)
 
 
+## Her boya varışın son yarım dakikası, sonda Kut'tan önceki son gece ve Kut Arenası.
+const TOUR := [["gokturk", "pecenek", 0], ["uygur", "kipcak", 2], ["kipcak", "hun", 3], ["hun", "karluk", 4], ["karluk", "gokturk", 4], ["gokturk", "selcuklu", 5], ["selcuklu", "kut", 6]]
+
+
+func _leg(e: Array, h: int) -> Node:
+	RoadTrip.from_id = e[0]
+	RoadTrip.to_id = e[1]
+	RoadTrip.t = e[2]
+	RoadTrip.half = h
+	RoadTrip.story = ""
+	change_scene_to_file(RoadTrip.STEPPE_SCENE)
+	await process_frame
+	await process_frame
+	print("[FILM] %.1f sn: %s>%s yarı %d" % [_clock, e[0], e[1], h])
+	return current_scene
+
+
+func _tour() -> void:
+	for e: Array in TOUR:
+		var map: Node
+		if e[1] == "kut":
+			map = await _leg(e, 0)
+			map._enter("yol")
+			map.along = map._half_s - 16.0
+			map._cam_at = Vector3.ZERO
+			while map.phase != "kamp":
+				await process_frame
+			await _sec(3.6)
+		map = await _leg(e, 1)
+		map._enter("yol")
+		map.along = maxf(map.along, map._to_s - (40.0 if e[1] == "kut" else 15.0))
+		map._cam_at = Vector3.ZERO
+		while map.phase != "varis":
+			await process_frame
+		await _sec(5.0)
+
+
+func _tour_speed() -> void:
+	for q in [0, 1, 2]:
+		root.get_node("Settings").set("graphics", q)
+		for e: Array in TOUR:
+			var map: Node = await _leg(e, 1)
+			map._enter("yol")
+			map.along = maxf(map.along, map._to_s - 12.0)
+			map._cam_at = Vector3.ZERO
+			await _sec(1.0)
+			var t0: int = Time.get_ticks_usec()
+			var n: int = 0
+			while Time.get_ticks_usec() - t0 < 4000000:
+				await process_frame
+				n += 1
+			print("[FILM] kalite %d %s: %.0f FPS, %d çizim" % [q, e[1], n * 1e6 / (Time.get_ticks_usec() - t0), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+
+
 func _speed() -> void:
 	for q in [0, 1, 2]:
 		root.get_node("Settings").set("graphics", q)
@@ -111,9 +166,15 @@ func _run() -> void:
 		if FileAccess.file_exists(p):
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(p) + ".filmbak")
 	_setup()
+	var tour: bool = "--tur" in OS.get_cmdline_user_args()
 	if "--hiz" in OS.get_cmdline_user_args():
 		await _open(RoadTrip.REWARD_SCENE)
-		await _speed()
+		if tour:
+			await _tour_speed()
+		else:
+			await _speed()
+	elif tour:
+		await _tour()
 	else:
 		await _film()
 	for p: String in SAVES:

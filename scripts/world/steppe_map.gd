@@ -21,7 +21,7 @@ const CAMP_TIME := 4.2
 const DAWN := 1.4
 const ARRIVE := 4.0
 const STOP_BEFORE := 12.0          # atlılar boyun merkezine bu kadar kala durur
-const STOP_TALL := {"karluk": 15.5, "selcuklu": 15.5, "kut": 17.0}   # yüksek yapılar kadraja sığsın
+const STOP_TALL := {"karluk": 15.5, "selcuklu": 15.5, "kut": 15.0}   # yüksek yapılar kadraja sığsın
 const START_AFTER := 7.5
 const SCALE := 0.72               # atlıların, çadırların ve şehrin ülkeye göre boyu
 ## Mevsimin ot rengi (renk resminin çarpanı) ve kar.
@@ -415,6 +415,8 @@ func _party() -> void:
 	var at: Vector3 = _camp_place()
 	_fell(at, 3.4)
 	_fell(at + Vector3(0.8, 0, 4.5), 2.6)       # kameranın durduğu yer
+	for i in 7:                                  # varışta kamera ile atlıların arası açık olsun
+		_fell(road_at(_to_s - 1.5 - i * 1.5, 1.0 + i * 0.7), 2.4)
 	_camp.position = at
 	fire = Campfire.new()
 	_camp.add_child(fire)
@@ -824,7 +826,7 @@ func _shoot(dt: float) -> void:
 			var k: float = smoothstep(0.0, 1.0, clampf(t / ARRIVE, 0.0, 1.0))
 			var c: Vector3 = road_at(_long)
 			at = at.lerp(me - d * 8.5 + right * 5.5 + Vector3.UP * 7.4, k)
-			to = to.lerp(me.lerp(c, 0.42) + Vector3.UP * (0.9 if STOP_TALL.has(RoadTrip.to_id) else -0.6), k)
+			to = to.lerp(me.lerp(c, 0.42) + Vector3.UP * {"karluk": 0.3, "selcuklu": 0.3, "kut": -0.5}.get(RoadTrip.to_id, -0.6), k)
 	if phase != "bekle":
 		for i in 5:                                  # araya tepe girerse yüksel
 			var p: Vector3 = at.lerp(me, i * 0.16)
