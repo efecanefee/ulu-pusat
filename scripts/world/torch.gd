@@ -15,12 +15,13 @@ func build(strength: float = 1.5, reach: float = 6.0) -> void:
 	_rod(0.034, 0.040, 0.12, 0.64, "deri_koyu")
 	var sh := ShaderMaterial.new()
 	sh.shader = preload("res://assets/world/shaders/alev.gdshader")
+	sh.set_shader_parameter("kareler", load(Kit.TEX % "alev_kare"))      # bu olmadan alev düz beyaz kare görünür
 	for i in 2:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(0.20, 0.36) * [1.0, 0.7][i]
+		q.size = Vector2(0.30, 0.50) * [1.0, 0.7][i]
 		mi.mesh = q
-		mi.position = Vector3(0.0, 0.83 - i * 0.05, 0.02 * i)
+		mi.position = Vector3(0.0, 0.90 - i * 0.07, 0.02 * i)
 		mi.material_override = sh
 		mi.set_instance_shader_parameter("sira", 1.3 + i * 2.9)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
