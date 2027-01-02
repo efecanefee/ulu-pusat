@@ -11,6 +11,8 @@ uniform vec3 dag = vec3(1.0);
 uniform float dag_boy = 1.0;                  // 0 = ufukta dağ yok
 uniform float dogal = 0.0;                     // 1 = yumuşak sırtlar, yamaçlarda dikey çizgi yok
 uniform vec3 pus = vec3(0.0);                 // dag eteklerinin karıştığı ufuk sisi (zemin sisiyle aynı renk)
+uniform float pus_guc = 1.0;                  // dağ eteğindeki pusun gücü
+uniform vec2 firtina_kenar = vec2(0.50, 1.02);  // kara bulutun başladığı ve tam karardığı yer
 uniform float firtina = 0.0;                  // kara bulutun gücü
 uniform vec3 firtina_yon = vec3(0.57, 0.0, -0.82);
 uniform vec3 firtina_renk = vec3(0.05, 0.042, 0.05);
@@ -50,12 +52,15 @@ void sky() {
 	float cl = smoothstep(0.42, 0.60, d) * smoothstep(0.05, 0.22, h);
 	vec3 lit = mix(bulut_koyu, bulut_isik, clamp(pow(m, 3.0) * 0.55 + 2.6 * (0.60 - d) + 0.10, 0.0, 1.0));
 	c = mix(c, lit, cl * 0.85);
+	float kara = 0.0;
 	if (firtina > 0.0) {                                                // ufkun bir yanından sokulan kara bulut; kenarı dağınık
 		vec2 w = vec2(fbm(q * 0.55 + 60.0), fbm(EYEDIR.xy * 5.0 + 9.0));
 		float side = dot(normalize(vec3(EYEDIR.x, 0.0, EYEDIR.z) + vec3(0.0, 0.0, 0.0001)), normalize(firtina_yon));
-		float s = smoothstep(0.50, 1.02, side + (w.x - 0.5) * 0.55 + (w.y - 0.5) * 0.30);
-		vec3 dark = firtina_renk * (0.65 + 1.1 * d) + bulut_isik * 0.10 * pow(m, 2.0);
-		c = mix(c, dark, firtina * s * (0.72 + 0.28 * smoothstep(0.02, 0.16, h)));
+		float s = smoothstep(firtina_kenar.x, firtina_kenar.y, side + (w.x - 0.5) * 0.55 + (w.y - 0.5) * 0.30 + 0.12 * (1.0 - smoothstep(0.06, 0.26, h)));
+		float kat = fbm(q * 1.5 + vec2(fbm(q * 2.6 + 12.0), d) * 1.4 + 40.0);      // üst üste yığılan kabarık bulut
+		vec3 dark = firtina_renk * (0.25 + 3.4 * smoothstep(0.36, 0.70, kat)) + bulut_isik * (0.012 + 0.10 * (1.0 - s)) * pow(m, 2.0) * smoothstep(0.30, 0.65, kat);
+		kara = firtina * s;
+		c = mix(c, dark, kara * (0.80 + 0.20 * smoothstep(0.02, 0.16, h)));
 	}
 	c += hale * (pow(m, 10.0) * 0.30 + pow(m, 260.0) * 0.8);
 	float a = atan(EYEDIR.x, -EYEDIR.z);
@@ -92,11 +97,11 @@ void sky() {
 	float white = smoothstep(-0.012, 0.012, y - 0.088 + (cut - 0.5) * 0.075);
 	vec3 hill = mix(rock, snow, white);
 	vec3 haze = mix(vec3(0.72, 0.52, 0.44), vec3(1.10, 0.66, 0.34), pow(m, 5.0));
-	hill *= dag;
-	haze *= dag;
+	hill *= dag * (1.0 - 0.72 * kara);                                   // kara bulutun altındaki dağlar gölgede
+	haze *= dag * (1.0 - 0.72 * kara);
 	c = mix(c, mix(hill, haze, 0.14 + 0.45 * smoothstep(0.07, 0.0, y)), k);
 	vec3 front = mix(vec3(0.34, 0.26, 0.28) * dag, haze, 0.35 + 0.4 * smoothstep(0.03, 0.0, y));
 	c = mix(c, front, smoothstep(near + soft, near - soft, y));
-	c = mix(c, pus * (0.75 + 0.45 * pow(m, 3.0)), dogal * (0.90 * smoothstep(0.075, -0.004, y) + 0.10 * smoothstep(0.16, 0.05, y)));           // dağ eteğinde pus
+	c = mix(c, pus * (1.0 - 0.72 * kara) * (0.75 + 0.45 * pow(m, 3.0)), dogal * pus_guc * (0.90 * smoothstep(0.075, -0.004, y) + 0.10 * smoothstep(0.16, 0.05, y)));           // dağ eteğinde pus
 	COLOR = c;
 }

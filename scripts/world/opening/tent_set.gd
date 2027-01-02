@@ -85,7 +85,9 @@ func _carpets() -> void:
 	c.bottom_radius = R + 0.25
 	c.height = 0.02
 	c.rings = 1
-	_mesh(c, _mat("toprak", Vector3(4, 4, 1), Color(0.45, 0.40, 0.36)), Vector3(0, -0.011, 0))
+	var earth: StandardMaterial3D = _mat("toprak", Vector3(4, 4, 1), Color(0.45, 0.40, 0.36))
+	earth.normal_scale = 0.35                                    # basılmış toprak: ay ışığında dalga dalga parlamaz
+	_mesh(c, earth, Vector3(0, -0.011, 0))
 	var tone := Color(0.62, 0.54, 0.48)
 	for k in [["hali_kirmizi", 0.1, -1.75, 2.1, 3.2, PI * 0.5], ["hali_mavi", 0.35, 1.85, 1.7, 2.5, 0.05], ["hali_kirmizi", -2.05, 0.35, 1.35, 2.3, 0.1], ["hali_mavi", 1.55, 0.85, 1.4, 2.2, -0.30]]:
 		var at := Vector3(k[1], 0.004 + k[3] * 0.002, k[2])
@@ -177,14 +179,77 @@ func live(dt: float) -> void:
 		chest.position.y = 0.006 * absf(sin(t * 53.0)) * smoothstep(0.0, 0.2, _shake)
 
 
-## Baskından kalan dağınıklık.
+## Baskından kalan dağınıklık: kırık tahtalar, yırtık kumaşlar, devrik çanaklar, kopuk kafes çıtaları.
 func wreck(cleared: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	for i in 26:
+	for i in 34:
 		var a: float = rng.randf() * TAU
 		var r: float = rng.randf_range(1.9 if cleared else 1.0, 3.1)
-		var p := Vector3(sin(a) * r, 0.05, cos(a) * r)
+		var p := Vector3(sin(a) * r, 0.03, cos(a) * r)
 		if absf(p.x) < 0.8 and p.z > 0.0:              # yürüyüş yolu açık
 			continue
-		box(Vector3(rng.randf_range(0.1, 0.5), rng.randf_range(0.04, 0.12), rng.randf_range(0.08, 0.3)), p, _mat(["ahsap", "deri", "kece_kara", "kumas_kirmizi"][i % 4]), rng.randf() * TAU)
+		match i % 6:
+			0, 3:
+				_shard(rng, p, Vector3(rng.randf_range(0.10, 0.17), 0.022, rng.randf_range(0.28, 0.60)))
+			1, 4:
+				_rag(rng, p, rng.randf_range(0.32, 0.55), _mat(["kece_kara", "kumas_kirmizi", "deri_koyu", "yun_koyu"][rng.randi() % 4], Vector3.ONE, Color(0.62, 0.56, 0.54)))
+			2:
+				for k in 3:
+					_shard(rng, p + Vector3(rng.randf_range(-0.15, 0.15), 0.012 * k, rng.randf_range(-0.15, 0.15)), Vector3(0.030, 0.016, rng.randf_range(0.35, 0.80)))
+			5:
+				var c: MeshInstance3D = _lathe([Vector2(0.001, 0.0), Vector2(0.045, 0.002), Vector2(0.085, 0.030), Vector2(0.100, 0.070), Vector2(0.092, 0.070), Vector2(0.076, 0.034), Vector2(0.001, 0.010)], _mat("ahsap", Vector3(1, 2, 1), Color(0.62, 0.42, 0.28)), p + Vector3.UP * 0.05)
+				c.rotation = Vector3(rng.randf_range(1.2, 1.9), rng.randf() * TAU, 0)
+
+
+## Kırılmış tahta: uçları lif lif kopuk, ortası hafif eğri, bir ucu yerden kalkık.
+func _shard(rng: RandomNumberGenerator, at: Vector3, size: Vector3) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const LANES := 7
+	var ends: Array = [[], []]
+	for e in 2:
+		for i in LANES + 1:
+			ends[e].append((e - 0.5) * size.z + (2.0 * e - 1.0) * rng.randf_range(-0.30, 0.12) * minf(size.z, size.x * 2.4))
+	var warp: float = rng.randf_range(-0.05, 0.05) * size.z
+	var spot := func(i: int, j: int, y: float) -> Vector3:
+		var k: float = j / 4.0
+		var z: float = lerpf(ends[0][i], ends[1][i], k)
+		var thin: float = 0.45 if j == 0 or j == 4 else 1.0                # kopan uçta incelir
+		return Vector3((i / float(LANES) - 0.5) * size.x, y * size.y * 0.5 * thin + warp * sin(k * PI), z)
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d2: Vector3) -> void:
+		for v: Vector3 in [a, b, c, b, d2, c]:
+			st.set_uv(Vector2(v.x + v.y, v.z) * 1.6)
+			st.add_vertex(v)
+	for i in LANES:
+		for j in 4:
+			quad.call(spot.call(i, j, 1.0), spot.call(i + 1, j, 1.0), spot.call(i, j + 1, 1.0), spot.call(i + 1, j + 1, 1.0))
+			quad.call(spot.call(i + 1, j, -1.0), spot.call(i, j, -1.0), spot.call(i + 1, j + 1, -1.0), spot.call(i, j + 1, -1.0))
+		quad.call(spot.call(i, 0, -1.0), spot.call(i + 1, 0, -1.0), spot.call(i, 0, 1.0), spot.call(i + 1, 0, 1.0))
+		quad.call(spot.call(i + 1, 4, -1.0), spot.call(i, 4, -1.0), spot.call(i + 1, 4, 1.0), spot.call(i, 4, 1.0))
+	for j in 4:
+		quad.call(spot.call(0, j + 1, -1.0), spot.call(0, j, -1.0), spot.call(0, j + 1, 1.0), spot.call(0, j, 1.0))
+		quad.call(spot.call(LANES, j, -1.0), spot.call(LANES, j + 1, -1.0), spot.call(LANES, j, 1.0), spot.call(LANES, j + 1, 1.0))
+	st.generate_normals()
+	st.generate_tangents()
+	var m: StandardMaterial3D = plain(Color(0.66, 0.54, 0.45), 0.85)
+	m.albedo_texture = load(Kit.TEX % "tahta")
+	m.normal_enabled = true
+	m.normal_texture = load(Kit.TEX % "tahta_n")
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tip: float = rng.randf_range(0.0, 0.10)
+	var mi: MeshInstance3D = _mesh(st.commit(), m, at + Vector3.UP * (size.y * 0.5 + sin(tip) * size.z * 0.5))
+	mi.rotation = Vector3(tip, rng.randf() * TAU, rng.randf_range(-0.05, 0.05))
+
+
+## Yere düşmüş, buruşmuş ve kenarı yırtık kumaş.
+func _rag(rng: RandomNumberGenerator, at: Vector3, wide: float, mat: Material) -> void:
+	var q: float = rng.randf() * 9.0
+	var turn: float = rng.randf() * TAU
+	var high: float = wide * rng.randf_range(0.14, 0.24)
+	_sheet(func(u: float, v: float) -> Vector3:
+		var a: float = u * TAU
+		var edge: float = 0.72 + 0.14 * sin(a * 2.0 + q) + 0.09 * sin(a * 5.0 + q * 2.0) + 0.05 * sin(a * 13.0 + q)
+		var r: float = wide * 0.5 * v * edge
+		var fold: float = absf(sin(a * 1.5 + q + v * 2.0)) * 0.6 + absf(sin(a * 4.0 - q + v * 5.0)) * 0.4
+		return at + Vector3(sin(a + turn) * r * 1.35, 0.006 + high * fold * pow(v, 0.6) * (1.0 - v * v) + high * 0.35 * (1.0 - v), cos(a + turn) * r), 44, 12, mat, Vector2(3.0, 1.0))

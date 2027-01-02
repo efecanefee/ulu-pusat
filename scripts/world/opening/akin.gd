@@ -24,11 +24,13 @@ var _umay: Folk
 var _aim: Archer
 var _nock := Node3D.new()                   # kirişteki ok
 var _torch_fire: MeshInstance3D
+const SHELLS := 18                         # yünün iç içe kabuk sayısı
 var _fleece: Dictionary = {}
 var _fill := DirectionalLight3D.new()
 var _hill := PackedFloat32Array()
 var _sunk: bool = false
 var _hill_grass: ShaderMaterial
+var _blaze := OmniLight3D.new()             # yanan çadırın yere yayılan ışığı
 var _spot := OmniLight3D.new()              # o çekimin ateş ışığı
 
 
@@ -52,6 +54,11 @@ func build() -> void:
 	_spot.omni_range = 9.0
 	_spot.visible = false
 	add_child(_spot)
+	_blaze.light_color = Color(1.0, 0.46, 0.17)
+	_blaze.omni_range = 20.0
+	_blaze.omni_attenuation = 0.7
+	_blaze.visible = false
+	add_child(_blaze)
 	riding = false
 	sound("ruzgar", -12.0)
 
@@ -215,53 +222,36 @@ func _people() -> void:
 ## Koyunun yünü: gövde yüzeyinden çıkan kısa, kıvırcık tutamlar. Aynı renkteki koyunlar tek ağı paylaşır.
 func _wool(b: Beast, dark: bool) -> void:
 	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		if not (mi.mesh and mi.mesh.get_aabb().size.length() > 0.7):          # yalnızca gövde
-			continue
-		if not _fleece.has(dark):
-			var v := PackedVector3Array()
-			for s in mi.mesh.get_surface_count():
-				var arr: Array = mi.mesh.surface_get_arrays(s)
-				for q: int in arr[Mesh.ARRAY_INDEX]:
-					v.append(arr[Mesh.ARRAY_VERTEX][q])
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 4
+		var key: String = "%s%s" % [mi.name, dark]
+		if not _fleece.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			var sum := PackedFloat32Array()                                  # eşit sıklık için alan toplamı
-			var all: float = 0.0
-			for k in v.size() / 3:
-				all += (v[k * 3 + 1] - v[k * 3]).cross(v[k * 3 + 2] - v[k * 3]).length()
-				sum.append(all)
-			for k in 8000:
-				var q: int = mini(sum.bsearch(rng.randf() * all), sum.size() - 1) * 3
-				var a: float = sqrt(rng.randf())
-				var c: float = rng.randf() * a
-				var at: Vector3 = v[q] * (1.0 - a) + v[q + 1] * (a - c) + v[q + 2] * c
-				var up: Vector3 = (v[q + 2] - v[q]).cross(v[q + 1] - v[q]).normalized()
-				var lay: Vector3 = (Vector3.DOWN * 0.7 + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))).normalized()
-				var side: Vector3 = up.cross(lay).normalized()
-				var l: float = rng.randf_range(0.028, 0.052)
-				var col: float = float(rng.randi() % 8)
-				for j: Array in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
-					st.set_uv(Vector2((col + 0.04 + 0.92 * j[0]) / 8.0, j[1] * 0.95))
-					st.set_normal((up + side * (j[0] - 0.5) * 0.8).normalized())
-					st.set_tangent(Plane(side, 1.0))
-					st.add_vertex(at - up * 0.006 + side * (j[0] - 0.5) * 0.036 + (up * 0.75 + lay * 0.75) * l * j[1])
-			var m := StandardMaterial3D.new()
-			m.albedo_texture = load(Kit.TEX % "yun_tutam")
-			m.albedo_color = Color(0.13, 0.11, 0.10) if dark else Color(0.94, 0.88, 0.80)
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			m.alpha_scissor_threshold = 0.35
-			m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-			m.roughness = 1.0
-			m.metallic_specular = 0.1
-			m.backlight_enabled = true                                          # güneş yünün kenarını parlatır
-			m.backlight = Color(0.05, 0.04, 0.03) if dark else Color(0.42, 0.34, 0.26)
-			_fleece[dark] = [st.commit(), m]
+			var any: bool = false
+			for s in mi.mesh.get_surface_count():
+				if not mi.mesh.surface_get_material(s).resource_name.begins_with("yun"):      # yalnızca gövde ve tepedeki perçem
+					continue
+				any = true
+				var arr: Array = mi.mesh.surface_get_arrays(s)
+				for k in SHELLS:                                              # dıştan içe: önce çizilen arkadakini örter
+					for q: int in arr[Mesh.ARRAY_INDEX]:
+						st.set_color(Color(1.0 - k / float(SHELLS), 0, 0))
+						st.set_normal(arr[Mesh.ARRAY_NORMAL][q])
+						st.add_vertex(arr[Mesh.ARRAY_VERTEX][q])
+			st.index()
+			_fleece[key] = st.commit() if any else null
+		if _fleece[key] == null:
+			continue
+		if not _fleece.has(dark):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://assets/world/shaders/yun.gdshader")
+			m.set_shader_parameter("lule", load(Kit.TEX % "yun_lule"))
+			if dark:
+				m.set_shader_parameter("renk", Color(0.24, 0.19, 0.17))
+				m.set_shader_parameter("dip", Color(0.05, 0.04, 0.035))
+			_fleece[dark] = m
 		var f := MeshInstance3D.new()
-		f.mesh = _fleece[dark][0]
-		f.material_override = _fleece[dark][1]
+		f.mesh = _fleece[key]
+		f.material_override = _fleece[dark]
 		mi.add_child(f)
 
 
@@ -671,9 +661,11 @@ func _smoke_and_bow() -> void:
 	var to: Vector3 = Vector3(-0.6, 2.2, -34.0)
 	_aim.aim = (to - _umay.position - Vector3(0, 1.45, 0)).normalized()
 	_umay.rotation.y = Archer.stance(_aim.aim)
-	_spot.position = Vector3(2.1, 1.9, -23.6)
-	_spot.light_energy = 3.4
-	_spot.omni_range = 7.0
+	_spot.position = Vector3(3.3, 1.9, -23.4)                                # kameranın yanındaki yangın yüzüne vurur
+	_spot.light_energy = 6.5
+	_spot.omni_range = 9.0
+	_blaze.position = Vector3(-8.6, 3.0, -7.5)                              # arkadaki çadırın alevi otların üstüne yayılır
+	_blaze.visible = true
 	if _umay.face:
 		_umay.face.mood("cat", 0.9)
 	_focus(0.0, 3.4, 0.11)
@@ -684,8 +676,12 @@ func _smoke_and_bow() -> void:
 			_nock.visible = false
 			hand(_umay, "R", "acik")
 			sfx("ok", -2.0)
+		var flick: float = 1.0 + 0.10 * sin(t * 17.0) + 0.07 * sin(t * 29.0 + 1.3)
+		_spot.light_energy = 6.5 * flick
+		_blaze.light_energy = 9.0 * flick
 		shot(Vector3(2.62 - 0.10 * k, 1.50, -22.75), Vector3(1.30, 1.46, -20.50), 22.0 - 2.0 * k))
 	_umay.visible = false
+	_blaze.visible = false
 	_focus(0.0, 0.0)
 
 
@@ -744,8 +740,8 @@ func _sign() -> void:                                   # 12. bıçak düşer, k
 			_tip.transform = tip
 			_tip.position = lie.origin.lerp(tip.origin, w) + Vector3.UP * 0.16 * sin(PI * w)
 			_tip.rotate_y(8.0 * (1.0 - w))
-		if s > 1.55:
-			var w: float = clampf((s - 1.55) / 0.13, 0.0, 1.0)
+		if s > 1.57:
+			var w: float = clampf((s - 1.57) / 0.13, 0.0, 1.0)
 			_tamga.visible = true
 			_tamga.transform = iron
 			_tamga.position += iron.basis.y * 1.3 * (1.0 - w)
@@ -756,7 +752,7 @@ func _sign() -> void:                                   # 12. bıçak düşer, k
 				dirt.emitting = true
 				sfx("knockdown", 0.0, 0.7)
 				music("")
-		var jolt: float = 0.02 * exp(-9.0 * maxf(0.0, s - 1.68)) if s > 1.68 else 0.0
-		shot(KNIFE + Vector3(0.30, 0.46 + 0.04 * k, 1.25) + _shake(s, jolt), KNIFE + Vector3(0.32, 0.17, -0.15), 42.0))
+		var jolt: float = 0.02 * exp(-9.0 * maxf(0.0, s - 1.70)) if s > 1.70 else 0.0
+		shot(KNIFE + Vector3(0.30, 0.50 + 0.04 * k, 1.50) + _shake(s, jolt), KNIFE + Vector3(0.32, 0.27, -0.15), 46.0))
 	await fade(1.0, 0.5)
 	await wait(0.5)
