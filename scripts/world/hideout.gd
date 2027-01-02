@@ -480,6 +480,7 @@ func _hush() -> void:
 func _freed_end() -> void:
 	player.locked = true
 	var tw: Tween = hud.fade(1.0, 0.5)
+	StoryPlate.into(tw, self, "emir_kurtuldu")
 	tw.tween_callback(func() -> void:                       # Serhan tuğcuyu kayalığa çıkarır
 		captive.position = _at(SCOUT_AT[0] - 1.0, SCOUT_AT[1] - 1.8)
 		captive.idle = "otur"

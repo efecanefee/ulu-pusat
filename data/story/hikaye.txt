@@ -271,7 +271,7 @@ Bir düşünce geçti aklından. Kendi sesiyle.
 
 Ardından başka bir düşünce geldi: "Ya bu kez de yetişemezsem?"
 
->>> Uyanış | kilic
+>>> Uyanış | uyanis_kilic
 Kayra uyandığında Pusat'ın kabzasını iki eliyle kavramıştı. Kılıcı uykusunda kınından çıkarmıştı.
 
 Kabzadaki pas incelmiş, altındaki tamganın çizgileri belirginleşmişti.
@@ -307,7 +307,7 @@ Atlı bir süre Pusat'ın kınına, sonra Kayra'nın yüzüne baktı. Sesi deği
 
 Yoldaki adam: Kılıcı toprağa göm, çocuk. Ve evine dön. Onu taşıdıkça aradığın kişiden uzaklaşacaksın.
 
->>> Kibir | yoldaki_adam
+>>> Kibir | sis_yutar
 Kayra: Onu kaçıran sensin. Kılıcı isteyen de sendin. Şimdi neden bırakmamı istiyorsun?
 
 Kara Tolun cevap vermedi. Atını çevirdi.
@@ -464,7 +464,7 @@ Kardeş kardeşe kılıç çekti. Kut Arenası'nın ortasında tek bir taht vard
 
 Ses: Kara Tolun düştüğünde ne olacak sanıyorsun? Onları bir arada tutan senin turnuvan değil. Ortak bir korku. Korku gidince ne kalacak?
 
->>> Rüya: Teklif | ruya
+>>> Rüya: Teklif | ruya_teklif
 Kayra rüyasında dumanın içinde duruyordu. Bu kez ses soru sormadı; bir çıkış yolu sunar gibi konuştu.
 
 Ses: Bir kişiyi kurtarmak için yola çıktın. Peki ya geride kalanlar? Ya yarın başka bir oba yanarsa?
@@ -475,7 +475,7 @@ Ses: Tek başına koruyamazsın. Ama benimle koruyabilirsin. Biz yetişebiliriz.
 
 Kayra cevap veremedi. Ses beklemedi de.
 
->>> Uyanış | bozkurt
+>>> Uyanış | son_arena
 Kayra uyandığında bozkurt gitmişti. Sis dağılmış, son turnuvanın davul arenası uzakta görünmüştü.
 
 İlk kez yalnızca Umay'ı kurtarmayı değil, bu savaşın bir daha yaşanmamasını da düşündü.
@@ -492,7 +492,7 @@ Kayra Ulu Başbuğ ilan edildi. Kimse gülmedi.
 
 Kalabalığın içinde {boy} beyini gördü. Kayra'ya değil, gökyüzüne bakıyordu.
 
->>> Kara duman | basbug
+>>> Kara duman | kara_duman
 Gökyüzü karardı. Kara duman arenanın ortasında toplandı ve içinden Kara Tolun çıktı.
 
 Kara Tolun: Yedi boyu ardına aldın. Şimdi kılıcı da bana getirdin. Töreyi biliyorsun, Başbuğ: kazanan, yenilenin pusatını alır.
@@ -520,7 +520,7 @@ Kutluğ'un sesi kısıldı.
 
 Kutluğ: "Bu kez farklı olacak."
 
->>> Neden şimdi | itiraf
+>>> Neden şimdi | itiraf_kapi
 Kayra: Madem ne olacağını biliyordun, neden daha önce anlatmadın?
 
 Kutluğ: Ant içmiştim. Gençleri koruyoruz sandık. Kendimizi koruyormuşuz.
@@ -535,7 +535,7 @@ Kapıda durdu, dönmeden konuştu:
 
 Kutluğ: Bilmek kimseyi durdurmaz, Kayra. Ben yalnızca sen de bilesin istedim.
 
->>> Rüya: Teslim | ruya
+>>> Rüya: Teslim | ruya_teslim
 O gece ses, Kayra'nın rüyasında ilk kez hiç uzaklaşmadı.
 
 "Kutluğ bizi ayırdı. Bu yüzden savaş bitmedi."
@@ -599,7 +599,7 @@ Kayra: Irmak... Kara sakallı usta... O anılar senindi.
 
 Kara Tolun: Benimdi. Hepsi.
 
->>> Künay | tolun_yuzu
+>>> Künay | kunay_bakis
 Kara Tolun kafese, Umay'a baktı. Uzun süre gözlerini ondan ayıramadı.
 
 Kara Tolun: Künay da bana böyle bakardı. Zırhı ilk giydiğim gün.
@@ -661,7 +661,7 @@ Okunu indirmedi. Kaldırmadı da.
 
 Umay: Savaş çıkarsa onların savaşı olur. Barış gelirse, onların barışı.
 
->>> Seçim | gizli
+>>> Seçim | secim
 Pusat Kayra'nın elinde ılık duruyordu. Ses susmuştu; Kayra'nın bütün korkuları, kendi sesiyle, içinde bekliyordu.
 
 
@@ -671,6 +671,8 @@ Pusat Kayra'nın elinde ılık duruyordu. Ses susmuştu; Kayra'nın bütün kork
 Kayra zırhın kayışlarına uzandı. Parmakları titriyordu. Umay yayını yere bıraktı ve yardım etti. Bir kayış, sonra bir diğeri. İkisi de acele etmedi.
 
 Zırh yere değdiğinde Pusat sustu. Kayra ilk kez kılıcın sessizliğini kendi düşüncelerinden ayırabildi.
+
+[resim: muhurleme]
 
 Kutluğ ve Umay, Bekçi töresine göre iki parçayı ayrı ayrı mühürledi. Pusat kuzeyin buzlu dağlarına, Ulu Zırh güneyde unutulmuş bir taş mabede götürüldü.
 
@@ -739,7 +741,7 @@ Umay: Beni korumadın. Benim adıma karar verdin. Sonra da buna sevgi dedin.
 
 Umay yayını yere bıraktı ve arkasını döndü. Bir kez bile dönüp bakmadı.
 
->>> Demir barış | son_b
+>>> Demir barış | demir_ordu
 Savaşlar sona erdi. Boylar itaat etti. Kimse aç kalmadı, kimse düşmanından korkmadı.
 
 Her itiraz yeni bir tehdit sayıldı. Kayra, düzeni korumak için gücünü biraz daha artırdı.
@@ -810,7 +812,7 @@ Kayra: Bundan sonra Kara Tolun'a karşı bir başbuğ seçmeyeceksiniz. Birbirin
 
 Bulutların altında sessizlik uzadı. Sonra kalabalığın arkasından Ak Sakal Kutluğ'un kahkahası duyuldu. Yıllardır ilk kez içtenlikle gülüyordu.
 
->>> Ulu Başbuğ olmayacak | umay_karsi
+>>> Ulu Başbuğ olmayacak | umay_omuz
 Umay: Ya korkarlarsa?
 
 Kayra: Korkacaklar. Ben de korkuyorum.
@@ -825,7 +827,7 @@ Umay: Bekçiler nesillerdir kılıcı saklayarak dünyayı koruyabileceklerini s
 
 Kayra: Mesele hiç kılıç değildi.
 
->>> Ses | ruya
+>>> Ses | ses_cocuk
 O gece Kayra rüya görmedi. Ertesi gece de.
 
 Bir sabah bir obada çocuğun ağladığını duydu. İçinden tanıdık bir düşünce geçti; kendi sesiyle.

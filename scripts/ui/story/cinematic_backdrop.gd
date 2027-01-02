@@ -153,7 +153,8 @@ static func _dot_texture() -> Texture2D:
 
 
 ## Resmi henüz çizilmemiş sahnelerde geçici görünen eski resim. Yeni dosya assets/story klasörüne konunca kendiliğinden o gösterilir.
-const STAND_IN := {"umay_tas": "iz", "umay_iki_tas": "kafes_umay", "umay_yay": "kafes_umay", "bos_sandik": "fidye"}
+const STAND_IN := {"umay_tas": "iz", "umay_iki_tas": "kafes_umay", "umay_yay": "kafes_umay",
+	"umay_omuz": "umay_karsi", "ortu_acildi": "serhan_son_destan", "emir_kurtuldu": "serhan_emir"}
 
 
 static func _has_picture(id: String) -> bool:

@@ -207,12 +207,14 @@ Serhan: Seni kaybettik sanıyordum.
 
 Emir: Beni kaybetmedin. Sadece yanlış yerde aradın.
 
+[resim: emir_kurtuldu]
+
 Serhan elini uzattı. Emir tuttu.
 
 
 === ates ===
 
->>> Ateşin başında | serhan_emir
+>>> Ateşin başında | on_bir_gidis
 Serhan: On bir kişiydiler. Hepsi önümdeydi.
 
 Serhan: Nasıl öldüler?
@@ -233,7 +235,7 @@ Serhan ateşe baktı. Çanın içindeki keçe parmaklarının arasında ezildi.
 
 Serhan: Yaşıyorlar.
 
->>> On bir çentik | serhan_emir
+>>> On bir çentik | on_bir_centik
 Emir çıplak sopayı Serhan'a uzattı. Sopanın dibinde küçük çentikler vardı.
 
 Emir: Karanlıkta parmağınla say.
@@ -711,8 +713,10 @@ Serhan: Arkana bakma. Orası bende.
 
 === destan_1 ===
 
->>> Kervan çanı | serhan_son_destan
+>>> Kervan çanı | ortu_acildi
 Zırhın gücü çekilince aşağıdaki atlılar oldukları yerde durdu. Yüzlerindeki örtüleri açtılar; uzun bir uykudan uyanmış gibi birbirlerine baktılar.
+
+[resim: serhan_son_destan]
 
 Serhan merdivenin dibindeydi. Omzundan yaralanmıştı ama ayaktaydı.
 

@@ -222,7 +222,7 @@ func _finish() -> void:
 
 func _show_choice() -> void:
 	_choosing = true
-	_backdrop.call("set_art", "gizli")
+	_backdrop.call("set_art", "secim")
 	for p in [_portrait_l, _portrait_r]:
 		p.call("set_speaker", "")
 	_box.visible = false

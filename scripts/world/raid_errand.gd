@@ -6,6 +6,7 @@ const Journey := preload("res://scripts/world/journey.gd")
 const Lines := preload("res://scripts/world/hideout_lines.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
+const StoryPlate := preload("res://scripts/world/story_plate.gd")
 
 
 const CALL := "Serhan seninle konuşmak istiyor."
@@ -58,7 +59,9 @@ func spoke(_d: Dictionary) -> bool:
 			village.errand.save()
 			village._leaving = true
 			village.player.locked = true
-			WorldLoader.open(get_tree(), Journey.TRAIL, "Kanyona gidiliyor")
+			var tw: Tween = create_tween()
+			StoryPlate.into(tw, self, "nal_kece", StoryPlate.HOLD, true)      # atların nalına keçe sararlar
+			tw.tween_callback(func() -> void: WorldLoader.open(get_tree(), Journey.TRAIL, "Kanyona gidiliyor"))
 			return true
 		"donus":
 			_mode = ""

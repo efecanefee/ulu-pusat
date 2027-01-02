@@ -9,6 +9,7 @@ const Horse := preload("res://scripts/world/horse_body.gd")
 const Folk := preload("res://scripts/world/folk_body.gd")
 const TalkBox := preload("res://scripts/world/talk_box.gd")
 const Hud := preload("res://scripts/world/ride_hud.gd")
+const StoryPlate := preload("res://scripts/world/story_plate.gd")
 const Raider := preload("res://scripts/world/raider.gd")
 const Balloon := preload("res://scripts/world/balloon.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
@@ -820,7 +821,8 @@ func _decide(i: int) -> void:
 		_mend()
 		_on_foot(true)
 		_sfx("block"))
-	tw.tween_interval(0.9)
+	StoryPlate.into(tw, self, "serhan_teker")      # tekeri birlikte takarlar
+	tw.tween_interval(0.4)
 	tw.tween_property(hud._black, "color:a", 0.0, 0.9)
 	tw.tween_callback(func() -> void:
 		_trader.talking = true
