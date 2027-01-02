@@ -59,6 +59,7 @@ func build() -> void:
 		if i % 2 == 0:
 			_hearth(Vector3(b.x + _rng.randf_range(3, 5), 0, b.z - 3.0))
 	_river()
+	_herds()
 	_army()
 	_dust()
 	_edge_light()
@@ -83,22 +84,24 @@ func _hearth(at: Vector3) -> void:
 func _army() -> void:
 	var iron: StandardMaterial3D = plain(Color(0.050, 0.030, 0.026), 0.9)
 	iron.disable_fog = true                           # sisli ufkun önünde kara gölge kalsın
-	var rider: Mesh = _figure([[Vector3(0.50, 0.62, 1.55), Vector3(0, 1.25, 0)], [Vector3(0.28, 0.85, 0.34), Vector3(0, 1.72, -0.88)], [Vector3(0.24, 0.30, 0.62), Vector3(0, 2.08, -1.12)],
-		[Vector3(0.14, 1.0, 0.16), Vector3(0.16, 0.5, 0.62)], [Vector3(0.14, 1.0, 0.16), Vector3(-0.16, 0.5, 0.50)], [Vector3(0.14, 1.0, 0.16), Vector3(0.16, 0.5, -0.60)], [Vector3(0.14, 1.0, 0.16), Vector3(-0.16, 0.5, -0.50)],
-		[Vector3(0.58, 0.85, 0.36), Vector3(0, 1.98, 0.08)], [Vector3(0.28, 0.44, 0.30), Vector3(0, 2.58, 0.06)], [Vector3(0.05, 3.3, 0.05), Vector3(0.42, 2.3, -0.05)]])
-	var foot: Mesh = _figure([[Vector3(0.42, 0.95, 0.30), Vector3(0, 0.48, 0)], [Vector3(0.62, 0.72, 0.36), Vector3(0, 1.28, 0)], [Vector3(0.26, 0.42, 0.28), Vector3(0, 1.84, 0)], [Vector3(0.05, 2.9, 0.05), Vector3(0.40, 1.45, 0)]])
-	for kind in 2:
+	iron.vertex_color_use_as_albedo = true
+	var kinds: Array = [_cavalry(false), _cavalry(true), _spearman()]
+	for kind in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = [rider, foot][kind]
-		mm.instance_count = [190, 330][kind]
+		mm.use_colors = true
+		mm.mesh = kinds[kind]
+		mm.instance_count = [90, 70, 300][kind]
 		for i in mm.instance_count:
+			var rank: int = i % 3 if kind < 2 else i % 5                        # atlılar önde sıra sıra, mızraklılar arkada
 			var x: float = 102.0 + _rng.randfn(0.0, 1.0) * 31.0                 # ortada sık, kenarlarda seyrek
 			x = maxf(x, 52.0 + _rng.randf() * 14.0)
-			x += 3.0 * sin(x * 0.55)                                          # bölük bölük
-			var z: float = _crest(x) + _rng.randf_range(-7.0, 9.0)
-			var s: float = _rng.randf_range(0.95, 1.25)
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.9, 0.9)).scaled(Vector3.ONE * s), Vector3(x, _ground(x, z) - 0.08, z)))
+			x = snappedf(x, 2.3 if kind < 2 else 1.25) + _rng.randf_range(-0.35, 0.35)
+			x += 2.0 * signf(sin(x * 0.42))                                     # bölükler arasında boşluk
+			var z: float = _crest(x) + (4.5 - 4.0 * rank if kind < 2 else -7.0 - 2.2 * rank) + _rng.randf_range(-0.7, 0.7)
+			var s: float = _rng.randf_range(0.97, 1.14)
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, 0.55 + _rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * s), Vector3(x, _ground(x, z) - 0.08, z)))
+			mm.set_instance_color(i, Color.WHITE * (1.0 + 0.9 * rank + (1.4 if kind == 2 else 0.0)) + Color(0.5, 0.15, 0.0) * rank)
 		var n := MultiMeshInstance3D.new()
 		n.multimesh = mm
 		n.material_override = iron
@@ -121,14 +124,119 @@ func _army() -> void:
 		smoke(Vector3(x, _ground(x, _crest(x)) + 0.8, _crest(x) + 8.0), 15.0, Color(0.50, 0.28, 0.14, 0.10), 0.7, 16)
 
 
-func _figure(parts: Array) -> Mesh:
+## Uzaktan görünen beden parçası: a'dan b'ye incelen yuvarlak kemik.
+func _limb(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, sides: int = 7) -> void:
+	var c := CylinderMesh.new()
+	c.bottom_radius = ra
+	c.top_radius = rb
+	c.height = a.distance_to(b)
+	c.radial_segments = sides
+	c.rings = 1
+	var y: Vector3 = (b - a).normalized()
+	var x: Vector3 = y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	st.append_from(c, 0, Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5))
+
+
+func _ball(st: SurfaceTool, at: Vector3, r: Vector3) -> void:
+	var s := SphereMesh.new()
+	s.radius = 1.0
+	s.height = 2.0
+	s.radial_segments = 10
+	s.rings = 5
+	st.append_from(s, 0, Transform3D(Basis().scaled(r), at))
+
+
+## At (yüzü -z): gövde, boyun, baş, kulak, yele, dizleri kırık bacaklar, kuyruk. graze: otluyor, pace: bir ön ayağı havada.
+func _steed(st: SurfaceTool, graze: bool, pace: bool) -> void:
+	_ball(st, Vector3(0, 1.26, 0.48), Vector3(0.30, 0.34, 0.40))
+	_ball(st, Vector3(0, 1.22, 0.02), Vector3(0.29, 0.31, 0.56))
+	_ball(st, Vector3(0, 1.24, -0.44), Vector3(0.27, 0.35, 0.34))
+	var poll: Vector3 = Vector3(0, 0.72, -1.22) if graze else Vector3(0, 1.92, -0.98)
+	var nose: Vector3 = Vector3(0, 0.22, -1.34) if graze else Vector3(0, 1.58, -1.42)
+	_limb(st, Vector3(0, 1.30, -0.50), poll, 0.25, 0.125)
+	_limb(st, Vector3(0, 1.50, -0.42), poll + Vector3(0, 0.05, 0.07), 0.12, 0.07)
+	_limb(st, poll, nose, 0.125, 0.065)
+	for x: float in [-0.06, 0.06]:
+		_limb(st, poll + Vector3(x, 0.05, 0.0), poll + Vector3(x * 1.3, 0.21, -0.02), 0.035, 0.004, 4)
+	for leg: Array in [[-0.15, -0.50, pace], [0.15, -0.50, false], [-0.15, 0.60, false], [0.15, 0.60, pace]]:
+		var hip := Vector3(leg[0], 1.08, leg[1])
+		var bend: float = -0.16 if leg[1] < 0.0 else 0.13
+		var knee: Vector3 = hip + (Vector3(0, -0.40, -0.34) if leg[2] and leg[1] < 0.0 else Vector3(0, -0.50, bend * 0.5))
+		var foot: Vector3 = knee + (Vector3(0, -0.42, 0.16) if leg[2] and leg[1] < 0.0 else Vector3(0, -0.56, 0.02))
+		_limb(st, hip, knee, 0.125, 0.060)
+		_limb(st, knee, foot, 0.052, 0.040)
+		_limb(st, foot, foot + Vector3(0, -0.05, -0.03), 0.055, 0.07)
+	_limb(st, Vector3(0, 1.42, 0.82), Vector3(0, 1.10, 1.06), 0.06, 0.10)
+	_limb(st, Vector3(0, 1.10, 1.06), Vector3(0, 0.45, 1.08), 0.10, 0.02)
+
+
+## Zırhlı gövde: etekli kaftan, geniş omuz, sivri tuğlu miğfer. hip: bel yüksekliği.
+func _warrior(st: SurfaceTool, hip: float) -> void:
+	_limb(st, Vector3(0, hip - 0.10, 0.02), Vector3(0, hip + 0.30, 0.0), 0.25, 0.19)
+	_limb(st, Vector3(0, hip + 0.28, 0.0), Vector3(0, hip + 0.56, 0.0), 0.19, 0.24)
+	for x: float in [-0.24, 0.24]:
+		_ball(st, Vector3(x, hip + 0.53, 0), Vector3(0.12, 0.10, 0.12))
+		_limb(st, Vector3(x, hip + 0.52, 0), Vector3(x * 1.25, hip + 0.24, -0.06), 0.085, 0.065)
+		_limb(st, Vector3(x * 1.25, hip + 0.24, -0.06), Vector3(x * 1.05, hip + 0.20, -0.32), 0.062, 0.05)
+	_ball(st, Vector3(0, hip + 0.78, 0), Vector3(0.115, 0.15, 0.125))
+	_limb(st, Vector3(0, hip + 0.66, 0.03), Vector3(0, hip + 0.82, 0.02), 0.17, 0.125)            # enselik
+	_limb(st, Vector3(0, hip + 0.84, 0), Vector3(0, hip + 1.06, 0), 0.13, 0.012)
+	_limb(st, Vector3(0, hip + 1.05, 0), Vector3(0, hip + 1.16, 0), 0.010, 0.008, 4)
+	_limb(st, Vector3(0, hip + 1.15, 0), Vector3(0.02, hip + 0.96, 0.17), 0.030, 0.008, 5)
+
+
+func _cavalry(pace: bool) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p: Array in parts:
-		var b := BoxMesh.new()
-		b.size = p[0]
-		st.append_from(b, 0, Transform3D(Basis(), p[1]))
+	_steed(st, false, pace)
+	_warrior(st, 1.62)
+	for x: float in [-0.27, 0.27]:
+		_limb(st, Vector3(x * 0.7, 1.58, -0.02), Vector3(x * 1.25, 1.20, -0.26), 0.13, 0.085)
+		_limb(st, Vector3(x * 1.25, 1.20, -0.26), Vector3(x * 1.2, 0.82, -0.10), 0.08, 0.055)
+	_limb(st, Vector3(0.30, 0.95, -0.22), Vector3(0.36, 4.05, -0.42), 0.024, 0.016, 5)             # mızrak
+	_limb(st, Vector3(0.36, 4.05, -0.42), Vector3(0.365, 4.40, -0.44), 0.052, 0.002, 4)
+	_ball(st, Vector3(-0.36, 1.78, -0.10), Vector3(0.06, 0.30, 0.30))                             # kalkan
 	return st.commit()
+
+
+func _spearman() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x: float in [-0.11, 0.11]:
+		_limb(st, Vector3(x, 0.88, 0), Vector3(x * 1.2, 0.46, -0.03), 0.10, 0.07)
+		_limb(st, Vector3(x * 1.2, 0.46, -0.03), Vector3(x * 1.3, 0.0, 0.02), 0.07, 0.06)
+	_limb(st, Vector3(0, 0.55, 0.01), Vector3(0, 0.95, 0), 0.27, 0.20)
+	_warrior(st, 0.92)
+	_limb(st, Vector3(0.31, 0.0, -0.34), Vector3(0.33, 3.10, -0.30), 0.022, 0.016, 5)
+	_limb(st, Vector3(0.33, 3.10, -0.30), Vector3(0.33, 3.42, -0.30), 0.050, 0.002, 4)
+	_ball(st, Vector3(-0.30, 0.95, -0.24), Vector3(0.28, 0.38, 0.06))
+	return st.commit()
+
+
+## Obaların çevresinde otlayan yılkılar.
+func _herds() -> void:
+	var coat: StandardMaterial3D = plain(Color.WHITE, 0.8)
+	coat.vertex_color_use_as_albedo = true
+	coat.vertex_color_is_srgb = true
+	for kind in 2:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_steed(st, kind == 0, kind == 1)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = st.commit()
+		mm.instance_count = [46, 20][kind]
+		for i in mm.instance_count:
+			var c: Vector3 = [Vector3(-16, 0, -46), Vector3(14, 0, -44), Vector3(2, 0, -84), Vector3(-52, 0, -88), Vector3(44, 0, -92)][i % 5]
+			var p: Vector3 = c + Vector3(_rng.randfn(0.0, 6.0), 0, _rng.randfn(0.0, 4.0))
+			p.y = _ground(p.x, p.z) - 0.04
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.86, 1.05)), p))
+			mm.set_instance_color(i, [Color(0.20, 0.10, 0.06), Color(0.09, 0.06, 0.05), Color(0.30, 0.17, 0.09), Color(0.42, 0.34, 0.27)][_rng.randi() % 4])
+		var n := MultiMeshInstance3D.new()
+		n.multimesh = mm
+		n.material_override = coat
+		add_child(n)
 
 
 ## Ordunun durduğu sırtın çizgisi.
@@ -201,26 +309,22 @@ func _sit() -> void:
 	sk.add_child(hood)
 	var rest: Vector3 = sk.get_bone_global_rest(sk.find_bone("spine02")).origin
 	var neck: float = sk.get_bone_global_rest(sk.find_bone("neck01")).origin.y - rest.y
-	var roots: Array = []
 	var wrap := func(u: float, v: float) -> Vector3:                # omuzlardan yere inen kürk
 		var a: float = PI + (u - 0.5) * 3.7
 		var r := Vector2(lerpf(0.10, 0.27, smoothstep(0.0, 0.22, v)) + 0.16 * v, lerpf(0.10, 0.20, smoothstep(0.0, 0.25, v)) + 0.18 * v)
 		return Vector3(sin(a) * r.x, neck + 0.05 - 0.86 * v, cos(a) * r.y + 0.02)
 	_sheet(wrap, 26, 14, _mat("kurk_koyu", Vector3(2, 2, 1), Color(0.8, 0.62, 0.48)), Vector2(2, 2), cape)
-	for i in 3600:
-		var u: float = _rng.randf()
-		var v: float = _rng.randf()
-		var p: Vector3 = wrap.call(u, v)
-		roots.append([p, Vector3(p.x, 0.05, p.z).normalized(), Vector3(0, -1, 0)])
-	_hairs(roots, 0.12, 0.030, Color(0.62, 0.46, 0.34), cape, 30.0)
+	_fur(wrap, 72, 36, 2.1, 0.9, 0.058, 0.060, Color(0.50, 0.38, 0.28), cape)
+	_fur(func(u: float, v: float) -> Vector3:                       # boynu saran kalın yaka
+		var a: float = PI + (u - 0.5) * 4.6
+		var q: float = v * PI
+		return Vector3(sin(a) * (0.115 + 0.040 * sin(q)), neck + 0.085 - 0.085 * v, cos(a) * (0.115 + 0.045 * sin(q)) + 0.01), 48, 8, 0.9, 0.14, 0.046, 0.030, Color(0.60, 0.47, 0.35), cape)
 	var skull: float = 0.10
 	_lathe([Vector2(0.118, 0.0), Vector2(0.122, 0.05), Vector2(0.105, 0.13), Vector2(0.06, 0.20), Vector2(0.001, 0.235)], _mat("kece_kara", Vector3.ONE, Color(0.9, 0.62, 0.5)), Vector3(0, skull - 0.02, 0.02), hood)
-	var brim: Array = []
-	for i in 900:
-		var a: float = _rng.randf() * TAU
-		var o := Vector3(sin(a), _rng.randf_range(-0.25, 0.5), cos(a)).normalized()
-		brim.append([Vector3(o.x * 0.118, skull - 0.01 + _rng.randf() * 0.07, o.z * 0.122 + 0.02), o, Vector3(0, -0.5, 0) + o * 0.3])
-	_hairs(brim, 0.060, 0.020, Color(0.78, 0.60, 0.44), hood, 30.0)
+	_fur(func(u: float, v: float) -> Vector3:                       # kalpağın kürk kenarı
+		var a: float = u * TAU
+		var q: float = v * PI
+		return Vector3(sin(a) * (0.112 + 0.016 * sin(q)), skull + 0.060 - 0.075 * v, cos(a) * (0.114 + 0.016 * sin(q)) + 0.02), 48, 8, 0.75, 0.12, 0.034, 0.014, Color(0.56, 0.43, 0.32), hood)
 	var plume: Array = []
 	for i in 26:
 		plume.append([Vector3(0, skull + 0.21, 0.02), Vector3(0.2, 0.9, 0.2).normalized(), Vector3(-0.8, 0.6, -0.3)])
@@ -240,13 +344,57 @@ func _sit() -> void:
 	play_pose = pose(bard, Vector3.ZERO, Vector3.ZERO, 0.0, 8.0)
 
 
+## Uzun tüylü kürk: at(u, v) yüzeyi üstünde iç içe kabuklar. wide, tall: yüzeyin metre ölçüsü (tüy sıklığı için).
+func _fur(at: Callable, nu: int, nv: int, wide: float, tall: float, long: float, lay: float, tone: Color, parent: Node3D) -> void:
+	const SHELLS := 22
+	var p := PackedVector3Array()
+	var n := PackedVector3Array()
+	for j in nv + 1:
+		for i in nu + 1:
+			var u: float = i / float(nu)
+			var v: float = j / float(nv)
+			var here: Vector3 = at.call(u, v)
+			var du: Vector3 = at.call(u + 0.01, v) - at.call(u - 0.01, v)
+			var dv: Vector3 = at.call(u, minf(1.0, v + 0.01)) - at.call(u, maxf(0.0, v - 0.01))
+			var out: Vector3 = du.cross(dv).normalized()
+			if out.dot(Vector3(here.x, 0.0, here.z)) < 0.0:
+				out = -out
+			p.append(here)
+			n.append(out)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in SHELLS:
+		for i in p.size():
+			var u: float = (i % (nu + 1)) / float(nu)
+			var v: float = float(i / (nu + 1)) / nv
+			st.set_color(Color(1.0 - k / float(SHELLS), 0.85 + 0.3 * smoothstep(0.6, 1.0, v), 1.0))
+			st.set_uv(Vector2(u * wide, v * tall))
+			st.set_normal(n[i])
+			st.add_vertex(p[i])
+		for j in nv:
+			for i in nu:
+				var a: int = k * p.size() + j * (nu + 1) + i
+				for q: int in [a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1]:
+					st.add_index(q)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/world/shaders/kurk_kabuk.gdshader")
+	m.set_shader_parameter("doku", load(Kit.TEX % "kurk_kabuk"))
+	m.set_shader_parameter("uc", tone)
+	m.set_shader_parameter("boy", long)
+	m.set_shader_parameter("yat", lay)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	parent.add_child(mi)
+
+
 ## Vadiden geçen ırmak.
 func _river() -> void:
 	var m: StandardMaterial3D = plain(Color(0.42, 0.34, 0.30), 0.12)
 	m.metallic = 0.6
 	_sheet(func(u: float, v: float) -> Vector3:
 		var x: float = lerpf(-190.0, 190.0, u)
-		var z: float = -118.0 + 16.0 * sin(x * 0.028) + 6.0 * sin(x * 0.07 + 1.0) + (v - 0.5) * 7.0
+		var z: float = -118.0 + 16.0 * sin(x * 0.028) + 6.0 * sin(x * 0.07 + 1.0) + (v - 0.5) * (11.0 + 4.0 * sin(x * 0.05))
 		return Vector3(x, _height(x, z) + 0.30, z), 120, 2, m).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
