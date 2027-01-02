@@ -610,23 +610,23 @@ func _people() -> void:
 	var earth := {"keten_krem": "keten_boz", "kumas_krem": "keten_kahve"}
 	## model, x, z, yön, hareket, kıyafet, (varsa) konuşulan kişinin adı
 	for p: Array in [
-		["kervanci", -2.0, -1.4, 155, "konus", {"kece_mavi": "yun_koyu"}], ["demirci", 7.4, -4.3, 70, "uzan", {"keten_boz": "yun_koyu"}, "demirci"], ["nine", -3.9, -2.2, 115, "otur", {"yun_kayra": "keten_koyu"}, "nine"], ["kadin", 2.3, -1.6, 225, "konus", {"ipek_gok": "keten_kizil", "ipek_al": "yun_koyu"}],
+		["katip", -2.0, -1.4, 155, "konus", {"ipek_al": "yun_koyu", "keten_krem": "keten_boz"}], ["demirci", 7.4, -4.3, 70, "uzan", {"keten_boz": "yun_koyu"}, "demirci"], ["nine", -3.9, -2.2, 115, "otur", {"yun_kayra": "keten_koyu"}, "nine"], ["kadin", 2.3, -1.6, 225, "konus", {"ipek_gok": "keten_kizil", "ipek_al": "yun_koyu"}],
 		["cocuk", 3.6, -6.1, 300, "dinle", earth], ["kiz", -4.2, -5.8, 60, "dur", {}],
 		["genc", -10.6, 12.4, 220, "otur_is", earth], ["kadin", -11.3, 13.0, 200, "uzan", {"ipek_gok": "keten_boz", "ipek_al": "keten_kizil"}],
-		["tuccar", -8.0, 29.5, 100, "konus", {"ipek_tuccar": "yun_koyu", "kece_mavi": "keten_koyu"}], ["kervanci", -6.5, 29.2, 275, "dinle", {"kece_mavi": "yun_koyu"}],
+		["tuccar", -8.0, 29.5, 100, "konus", {"ipek_tuccar": "yun_koyu", "kece_mavi": "keten_koyu"}], ["tuccar", -6.5, 29.2, 275, "dinle", {"ipek_tuccar": "keten_kizil", "kece_mavi": "deri_onluk"}],
 		["genc", 12.3, 3.3, 160, "uzan", {"keten_krem": "keten_kizil", "kumas_krem": "yun_koyu"}], ["cocuk", 19.9, 0.5, 130, "el_salla", earth, "cocuk"], ["atli", 18.5, -14.0, 50, "dur", {"kumas_kara": "deri_onluk"}],
-		["kervanci", 15.3, -7.7, 265, "dur", {"kece_mavi": "deri_onluk", "keten_kahve": "keten_kizil"}, "terbiyeci"],
+		["katip", 15.3, -7.7, 265, "dur", {"ipek_al": "deri_onluk", "keten_krem": "keten_kizil"}, "terbiyeci"],
 		["inal", 29.0, -8.0, 40, "konus", {"yun_koyu": "deri_onluk"}], ["atli", -3.9, -19.6, 0, "dur", {"kumas_kara": "keten_koyu"}, "konakci"], ["atli", 3.9, -19.6, 0, "dur", {"kumas_kara": "keten_koyu"}],
-		["atli", -0.3, 19.0, 120, "konus", {"kumas_kara": "deri_onluk"}], ["kervanci", 1.4, 18.4, 285, "dinle", {"kece_mavi": "yun_koyu"}], ["genc", 3.0, 16.6, 30, "dur", {"keten_krem": "keten_kizil", "kumas_krem": "yun_koyu"}],
+		["atli", -0.3, 19.0, 120, "konus", {"kumas_kara": "deri_onluk"}], ["tuccar", 1.4, 18.4, 285, "dinle", {"ipek_tuccar": "deri_onluk", "kece_mavi": "yun_koyu"}], ["genc", 3.0, 16.6, 30, "dur", {"keten_krem": "keten_kizil", "kumas_krem": "yun_koyu"}],
 		["tuccar", 7.2, -10.6, 150, "konus", {"ipek_tuccar": "yun_koyu", "kece_mavi": "deri_onluk"}, "tuccar"], ["kadin", 6.3, -11.8, 50, "dinle", {"ipek_gok": "keten_kahve", "ipek_al": "keten_kizil"}], ["nine", -8.2, -9.0, 40, "otur", {"yun_kayra": "keten_kizil"}],
-		["kadin", -7.0, -7.6, 220, "konus", {"ipek_gok": "yun_koyu", "ipek_al": "keten_kahve"}], ["genc", 6.9, -7.3, 250, "otur_is", earth], ["kervanci", 4.5, -8.9, 60, "otur", {"kece_mavi": "deri_onluk"}], ["kadin", -7.2, -0.2, 250, "uzan", {"ipek_gok": "keten_kizil", "ipek_al": "yun_koyu"}],
+		["kadin", -7.0, -7.6, 220, "konus", {"ipek_gok": "yun_koyu", "ipek_al": "keten_kahve"}], ["genc", 6.9, -7.3, 250, "otur_is", earth], ["katip", 4.5, -8.9, 60, "otur", {"ipek_al": "keten_kizil", "keten_krem": "keten_koyu"}], ["kadin", -7.2, -0.2, 250, "uzan", {"ipek_gok": "keten_kizil", "ipek_al": "yun_koyu"}],
 		["cocuk", -1.9, 4.6, 160, "el_salla", {"keten_krem": "keten_kizil"}], ["kiz", -3.3, 3.2, 20, "dinle", {}], ["genc", 4.3, 1.7, 310, "tasi", {"keten_krem": "keten_kahve", "kumas_krem": "yun_koyu"}], ["atli", -4.4, -12.0, 20, "dinle", {"kumas_kara": "deri_onluk"}], ["atli", 5.9, -14.0, 320, "konus", {"kumas_kara": "yun_koyu"}],
 		["kadin", 10.2, 6.9, 60, "dur", {"ipek_gok": "keten_boz", "ipek_al": "keten_kizil"}], ["genc", -5.4, 10.6, 30, "tasi", earth], ["nine", 2.2, 11.9, 200, "dur", {"yun_kayra": "keten_koyu"}],
 		["genc", 50.5, -12.5, 80, "dur", earth], ["kadin", -14.5, -4.6, 60, "supur", {"ipek_gok": "yun_koyu", "ipek_al": "keten_kizil"}], ["genc", 20.5, 7.6, 200, "tasi", earth],
 	]:
-		if p[0] == "inal":                                             # Bilge İnal burada değildir: terbiyeciyi sakallı kervancı oynar
-			p[0] = "kervanci"
-			p[5] = {"kece_mavi": "deri_onluk", "keten_kahve": "keten_kizil"}
+		if p[0] == "inal":                                             # Bilge İnal burada değildir: terbiyeciyi sakallı tüccar oynar
+			p[0] = "tuccar"
+			p[5] = {"ipek_tuccar": "keten_koyu", "kece_mavi": "deri_onluk"}
 		crowd.append([person(p[0], _on(p[1], p[2]), p[3], "", p[4], p[5]), p[6] if p.size() > 6 else ""])
 
 

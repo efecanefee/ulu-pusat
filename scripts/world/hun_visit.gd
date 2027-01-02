@@ -155,8 +155,9 @@ func live(dt: float) -> void:
 	_frame_talk()
 	_look_around()
 	_shake = maxf(_shake - dt * 1.6, 0.0)
-	player.camera.h_offset = 0.10 * _shake * _shake * sin(t * 71.0)
-	player.camera.v_offset = 0.14 * _shake * _shake * sin(t * 57.0 + 1.0)
+	for c: Camera3D in [player.camera, camera]:
+		c.h_offset = 0.07 * _shake * _shake * sin(t * 71.0)
+		c.v_offset = 0.10 * _shake * _shake * sin(t * 57.0 + 1.0)
 
 
 func quake(power: float = 1.0) -> void:

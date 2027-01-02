@@ -75,12 +75,8 @@ func _run() -> void:
 				v.talk._toast.modulate.a = 0.0
 			"vurus":
 				e.stage = 2
-				e.horse.position = e.gate()
-				_put(e.gate() + Vector3(-3.6, 0, 3.0), e.gate())
-				e.horse.rotation.y = 2.4
-				e.mode = "vur"
-				e._t = 3.4
-				await _wait(84)
+				v.errand._stage_stamp()
+				await _wait(int(a[3]) if a.size() > 3 else 82)
 			"sayfa":
 				e.stage = 4
 				e.mode = "agil"

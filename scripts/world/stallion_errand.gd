@@ -11,6 +11,7 @@ const MoveQuest := preload("res://scripts/progression/move_quest.gd")
 const Journey := preload("res://scripts/world/journey.gd")
 const NotebookPage := preload("res://scripts/ui/notebook_page.gd")
 const Horse := preload("res://scripts/world/horse_body.gd")
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 const Graze := preload("res://scripts/world/graze.gd")
 
 const KIND := "yer_sarsan"
@@ -30,6 +31,7 @@ var alert: bool = false                  # başı kalkık
 var spot: int = 0
 var mode: String = "ot"                  # ot, kac, el, gel, vur, agil
 var _neck: Graze
+var _feet: SkeletonModifier3D             # nalları yere basan ek (foot_ground.gd); şaha kalkarken kapanır
 var _t: float = 0.0
 var _trail: Array[Vector3] = []          # Kayra'nın ayak izi: aygır çadırların içinden geçmesin
 var _path: Array[Vector3] = []
@@ -47,6 +49,9 @@ func build(to: Node3D) -> void:
 	_neck.still = true
 	_neck.down = 1.0
 	horse.find_children("*", "Skeleton3D", true, false)[0].add_child(_neck)
+	for m: Node in horse.find_children("*", "SkeletonModifier3D", true, false):
+		if m is FootGround:
+			_feet = m
 	_t = 5.0
 	if MoveQuest.is_learned(KIND):
 		stage = 4
@@ -263,11 +268,23 @@ func _follow(dt: float) -> void:
 		if _trail.is_empty():
 			_trail = [at]
 	if camp._flat(at, gate()) < 4.2 and camp._flat(horse.position, gate()) < 7.0:
-		mode = "vur"
-		_t = 3.4
-		_hit = false
-		camp.player.locked = true
-		camp.talk.hint("")
+		_stage_stamp()
+
+
+## Vuruş yandan görülür: kamera ağılın önüne geçer, aygır batıya döner, Kayra karşısında durur.
+func _stage_stamp() -> void:
+	mode = "vur"
+	_t = 3.4
+	_hit = false
+	camp.talk.hint("")
+	camp.player.locked = true
+	horse.position = gate()
+	horse.rotation.y = -PI * 0.5
+	var at: Vector3 = gate() + Vector3(-3.0, 0, -1.7)
+	camp.player.position = camp._on(at.x, at.z, 0.05)
+	camp.player.face(horse.position - at)
+	var eye: Vector3 = gate() + Vector3(-5.6, 0, 2.1)
+	camp.shot(camp._on(eye.x, eye.z, 0.95), gate() + Vector3(-0.9, 1.6, -0.5), 54.0)
 
 
 ## Ağılın önünde şaha kalkar gibi yükselip iki ön ayağını yere vurur; çevredekiler sıçrar.
@@ -277,10 +294,12 @@ func _stamp(dt: float) -> void:
 	_neck.down = lerpf(_neck.down, 0.0, 1.0 - exp(-5.0 * dt))
 	var k: float = 3.4 - _t
 	var up: float = smoothstep(0.6, 1.25, k) * (1.0 - smoothstep(1.5, 1.66, k))
-	horse.rotation.x = -0.46 * up                    # arka ayaklar yerde kalır: ön taraf kalkar
+	_feet.active = up < 0.01
+	_neck.rear = up
+	horse.rotation.x = -0.60 * up                    # arka ayaklar yerde kalır: ön taraf kalkar
 	var back: Vector3 = Basis(Vector3.UP, horse.rotation.y) * Vector3(0, 0, -0.62)
 	var ground: Vector3 = camp._on(horse.position.x, horse.position.z)
-	horse.position.y = ground.y + 0.62 * sin(0.46 * up)
+	horse.position.y = ground.y + 0.62 * sin(0.60 * up)
 	if k > 1.66 and not _hit:
 		_hit = true
 		camp.quake(1.0)
@@ -296,6 +315,11 @@ func _stamp(dt: float) -> void:
 			sfx.play("nal", 0.0, 0.7)
 	if _t < 0.0:
 		horse.rotation.x = 0.0
+		_feet.active = true
+		horse.position = ground
+		camp.camera.h_offset = 0.0
+		camp.camera.v_offset = 0.0
+		camp.player.show_camera()
 		stage = 3
 		_path = [camp._on(camp.PEN.x - camp.PEN_R - 0.9, camp.PEN.z + 1.8), camp._on(camp.PEN.x - camp.PEN_R + 1.0, camp.PEN.z), camp._on(camp.PEN.x - 5.0, camp.PEN.z + 1.5)]
 		mode = "agil"
