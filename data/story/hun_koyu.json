@@ -4,7 +4,7 @@
   "nine": {"ad": "Nine", "ipucu": "Dağbars dolu vuruşundan sonra ağır toparlanır. O an açıktır.",
    "sozler": [["Nine", "Kazan herkese kaynar. Önce otur, sonra adını söyle."], ["Kayra", "Kayra. Dağbars'la dövüşeceğim."], ["Nine", "Onu bu kazanın başında ben doyurdum. Vurdu mu dağ iner. İndi mi de hemen kalkamaz."]]},
   "demirci": {"ad": "Demirci", "ipucu": "Dağbars'ın kılıcı turuncu parlayınca dolu güç gelir. Altından kaç.",
-   "sozler": [["Demirci", "Dağbars'ın kılıcı bu örsten çıktı. İki kişi zor taşıdık."], ["Kayra", "Zayıf bir yeri var mı?"], ["Demirci", "Kılıcın yok. Kolun var. Bütün gücünü toplayınca ağzı kor gibi parlar. O parıltıyı görünce karşısında durma, altından geç."]]},
+   "sozler": [["Demirci", "Dağbars'ın kılıcı bu örsten çıktı. İki kişi zor taşıdık."], ["Kayra", "Zayıf bir yeri var mı?"], ["Demirci", "Kılıcında yok, kolunda var. Bütün gücünü toplayınca ağzı kor gibi parlar. O parıltıyı görünce karşısında durma, altından geç."]]},
   "tuccar": {"ad": "Tüccar", "ipucu": "Ordugâh töresi: savunmayı kırmak 2 puan getirir.",
    "sozler": [["Tüccar", "Tuz getirdim, at götüreceğim. Burada her şeyin değeri atla ölçülür. Senin değerin şimdilik iki tay."], ["Kayra", "Az mı, çok mu?"], ["Tüccar", "Dövüşten sonra söylerim. Yalnız şunu bil: bu ordugâhta savunma kırana iki puan yazılır."]]},
   "cocuk": {"ad": "Çocuk",

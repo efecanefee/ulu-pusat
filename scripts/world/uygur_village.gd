@@ -48,7 +48,7 @@ const GLOWS := [
 ## Halk. clue = Bitig Er hakkında ipucu verir.
 const FOLK := [
 	{"id": "katip", "name": "Kâtip", "at": [3.6, 9.4], "yaw": 335, "model": "katip", "clue": "Bitig Er ilk vuruşu yapmaz. Bekler.",
-		"lines": [["Kâtip", "Adını deftere yazacağım, yolcu. Bitig Er'in karşısına çıkan herkesin adı burada."], ["Kayra", "Kaçı kazandı?"], ["Kâtip", "Sayfanın o yanı boş. Çünkü hepsi önce saldırdı. O ise yalnızca bekledi."]]},
+		"lines": [["Kâtip", "Adın ne, yolcu? Bitig Er'in karşısına çıkan herkesi bu deftere yazarım."], ["Kayra", "Kayra. Kaçı kazandı?"], ["Kâtip", "Sayfanın o yanı boş. Çünkü hepsi önce saldırdı. O ise yalnızca bekledi."]]},
 	{"id": "demirci", "name": "Demirci", "at": [6.2, -8.2], "yaw": 250, "model": "demirci", "idle": "is", "clue": "Bitig Er savunduktan hemen sonra vurur.",
 		"lines": [["Demirci", "Bitig Er'in kılıcını ben bilerim. Ağzı hep aynı yerden körelir."], ["Kayra", "Neresinden?"], ["Demirci", "Savunduğu yerden. Darbeyi karşılar, sonra hiç beklemeden döner. Vurduysan orada durma."], ["Demirci", "Seninkinin pası da tuhaf. Silinmek istemiyor gibi."]]},
 	{"id": "fenerci", "name": "Fener ustası", "at": [-3.3, -5.2], "yaw": 60, "model": "fenerci", "idle": "uzan",
@@ -648,8 +648,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START:
 		get_viewport().set_input_as_handled()
-		_leaving = true
-		_leave()
+		if errand.page:                          # defter sayfası açıkken Esc yalnızca sayfayı kapatır
+			errand.close_page()
+		elif not _leaving and talk.leaving():
+			_leaving = true
+			_leave()
 	elif event is InputEventKey and event.physical_keycode in [KEY_E, KEY_ENTER] or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
 		get_viewport().set_input_as_handled()
 		use()

@@ -62,7 +62,7 @@ func _stand(d: Dictionary, at_s: float, lat: float) -> Villager:
 
 ## Teker takılınca kervan ailesi el sallar.
 func farewell() -> void:
-	family[1].say("Ağabeyim olur musun?")
+	family[1].say("Teker yine kırılırsa yine gel!")
 	family[1].body.gesture("el_salla")
 
 

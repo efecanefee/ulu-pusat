@@ -286,8 +286,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.physical_keycode == KEY_ESCAPE or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START:
 		get_viewport().set_input_as_handled()
-		_leaving = true
-		leave()
+		if errand.page:                          # defter sayfası açıkken Esc yalnızca sayfayı kapatır
+			errand.close_page()
+		elif not _leaving and talk.leaving():
+			_leaving = true
+			leave()
 	elif event is InputEventKey and event.physical_keycode in [KEY_E, KEY_ENTER] or event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
 		get_viewport().set_input_as_handled()
 		use()

@@ -191,6 +191,18 @@ func clues_visible(on: bool) -> void:
 	_clue.visible = on
 
 
+var _esc: int = -9999
+
+## Esc yanlışlıkla basılınca yol ya da köy yarıda kalmasın: ilk basış sorar, hemen ardından gelen ikincisi çıkar.
+func leaving() -> bool:
+	var now: int = Time.get_ticks_msec()
+	if now - _esc < 3500:
+		return true
+	_esc = now
+	toast("Ana menüye dönmek için Esc'ye bir daha bas.")
+	return false
+
+
 func toast(t: String) -> void:
 	_toast.text = tr(t)
 	if _toast_tw:

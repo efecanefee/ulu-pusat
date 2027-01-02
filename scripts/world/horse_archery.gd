@@ -11,7 +11,8 @@ const FALL := 3.5
 const ASSIST := 0.055              # nişan bu kadar yakınsa (radyan) ok hedefe gider
 
 const FOE_DRAW := 0.9              # kaçarken yayın gerilme süresi: sallanan atta biraz uzun
-const FOE_RANGE := 15.0            # nişan yardımı bu uzaklığa kadar; daha uzağı oyuncunun elinde
+const FOE_RANGE := 15.0            # kamera bu uzaklıktaki atlıya kendi döner
+const AIM_RANGE := 20.0            # oyuncunun kendi nişanına yardım bu uzaklığa kadar
 const FOE_ASSIST := 0.13           # koşan atlıya nişan yardımı (radyan)
 
 var on: bool = false
@@ -23,6 +24,7 @@ var test_hold: bool = false        # sınama için
 var struck: Callable               # hedef vurulunca
 var foes: Callable                 # koşan hedefler: [[atlı, göğsünün yeri, hızı], ...]
 var foe_struck: Callable           # atlı vurulunca: (atlı)
+var by_hand: bool = false          # nişanı oyuncu alıyor
 var chase: bool = false            # fırtınada kaçarken mi
 var foe_hits: int = 0
 var carry: Vector3 = Vector3.ZERO  # Kayra'nın atının hızı: ok onu da taşır
@@ -114,7 +116,7 @@ func _loose(camera: Camera3D) -> void:
 		run = carry
 	for e: Array in live_foes:
 		var off: float = way.angle_to(e[1] - eye)
-		if off < best and eye.distance_to(e[1]) < FOE_RANGE:
+		if off < best and eye.distance_to(e[1]) < (AIM_RANGE if by_hand else FOE_RANGE):
 			best = off
 			to = e[1]
 			run = e[2]
@@ -185,7 +187,8 @@ func view(yaw: float, pitch: float) -> Transform3D:
 	var f := Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 	var right: Vector3 = f.cross(Vector3.UP).normalized()
 	var head: Vector3 = _rider.head_point()
-	return Transform3D(Basis.looking_at(f), head - f * 1.75 + right * 0.62 + Vector3.UP * 0.16)
+	var back: float = smoothstep(0.3, -0.6, f.dot(_rider.global_basis.orthonormalized().z))      # arkaya bakarken atın başı kadraja girmesin
+	return Transform3D(Basis.looking_at(f), head - f * lerpf(1.75, 1.55, back) + right * lerpf(0.62, 0.70, back) + Vector3.UP * lerpf(0.16, 0.34, back))
 
 
 ## Atlının okçu duruşu: gövde yana döner, sol kol yayı uzatır, sağ el kirişi yanağa çeker.
@@ -194,16 +197,22 @@ class ArcherPose extends "res://scripts/world/arm_reach.gd":
 	var pull: float = 0.0
 	var dir: Vector3 = Vector3.FORWARD
 
-	func _process_modification_with_delta(_delta: float) -> void:
+	var _yaw: float = 0.0                # bakılan yön, kesintisiz: sol omzun üstünden arkaya kadar
+
+	func _process_modification_with_delta(delta: float) -> void:
 		var sk: Skeleton3D = get_skeleton()
 		if sk == null or lift < 0.01:
 			return
 		var d: Vector3 = (sk.global_basis.inverse() * dir).normalized()
-		var yaw: float = atan2(d.x, d.z)
-		var twist: float = clampf(yaw - 0.85, -1.7, 1.7) * lift       # arkaya atarken bel iyice döner
-		for n: String in ["spine04", "spine03", "spine02"]:
-			_spin(sk, n, twist / 3.0)
-		_spin(sk, "head", clampf(yaw - twist, -1.2, 1.2) * lift * 0.9)
+		var to: float = atan2(d.x, d.z)
+		if to < (-2.15 if _yaw > 1.5 else -2.55):                    # tam arkaya hep sol omuzdan dönülür: yay sol elde
+			to += TAU
+		_yaw = to if lift < 0.1 else move_toward(_yaw, to, 13.0 * delta)
+		d = Vector3(sin(_yaw), 0, cos(_yaw)) * sqrt(maxf(0.0, 1.0 - d.y * d.y)) + Vector3.UP * d.y
+		var twist: float = clampf(_yaw - 0.85, -1.7, 2.15) * lift
+		for n: Array in [["spine04", 0.34], ["spine03", 0.34], ["spine02", 0.32]]:
+			_spin(sk, n[0], twist * n[1])
+		_spin(sk, "head", clampf(_yaw - twist, -1.2, 1.2) * lift * 0.9)
 		var right: Vector3 = d.cross(Vector3.UP).normalized()
 		var up: Vector3 = right.cross(d)
 		var cheek: Vector3 = sk.get_bone_global_pose(sk.find_bone("head")).origin + right * 0.055 + up * 0.0 + d * 0.05

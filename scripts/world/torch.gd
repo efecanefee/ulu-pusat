@@ -64,7 +64,7 @@ func _place(sk: Skeleton3D, me: Node3D) -> void:
 		return
 	var t: Transform3D = me.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone("wrist_R"))
 	var rest: Vector3 = sk.get_bone_global_rest(sk.find_bone("wrist_R")).origin - sk.get_bone_global_rest(sk.find_bone("lowerarm01_R")).origin
-	position = t * (rest.normalized() * 0.075) - Vector3(0, GRIP, 0)
+	position = t * (rest.normalized() * 0.075) - basis * Vector3(0, GRIP, 0)
 
 
 ## Taşıyandan ayırıp yere diker; yanmayı sürdürür.

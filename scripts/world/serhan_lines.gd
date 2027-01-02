@@ -45,10 +45,9 @@ const AGAIN := "Nefes al. Bir daha deneriz."
 const SECOND := [[NAME, "Kum kalınlaşıyor. Yanımdan ayrılma!"]]
 const LIGHT := [[NAME, "Işığı görüyor musun? Ona sür!"]]
 const LIGHT_HERE := [[WATCHMAN, "Buraya! Işığa gelin!"]]
-const RAIDER := "Kara Tamgalı"
-const LIGHT_PASS := [[RAIDER, "Işık orada! Yol göstereni tutun!"], [WATCHMAN, "Siz geçin! Onlar bana bakıyor!"]]
-const LIGHT_BACK := [[NAME, "Yine surdan inmişsin."], [WATCHMAN, "Kumda sur görünmüyor. Işık yola gitmeliydi."], ["Kayra", "Atlıları peşine taktın."],
-	[WATCHMAN, "Işığa gelirler. Belki bir gün aralarından biri niye geldiğini hatırlar."]]
+const LIGHT_PASS := [[WATCHMAN, "Geçin! Yolu ben kapatırım!"]]
+const LIGHT_BACK := [[NAME, "Yine surdan inmişsin."], [WATCHMAN, "Kumda sur görünmüyor. Işık yola gitmeliydi."], ["Kayra", "Yolu ateşe verdin."],
+	[WATCHMAN, "Çalıyı verdim. At ateşe basmaz."]]
 const CALM := [["Kayra", "Neden hep yüzlerine bakıyordun?"], [NAME, "Örtülüydü."], [NAME, "Yine de baktım."]]
 
 # --- Kamp ---

@@ -1,6 +1,6 @@
 extends Node3D
-## Aziz fırtınada: at üstünde meşalesiyle köyden çıkmıştır. Kayra yaklaşınca karşıdan gelir, yanından geçer,
-## Kara Tamgalı atlıları ışığıyla peşine takar; sonra dolanıp kapıda Kayra'ya yetişir. Meşalesi hiç sönmez.
+## Aziz fırtınada: at üstünde meşalesiyle köyden çıkmıştır. Dar geçitte, kuru çalı setinin arkasında bekler ve ışığıyla yolu gösterir.
+## Kayra geçince seti boydan boya tutuşturur, ateş atlıların yolunu keser; sonra Kayra'ya yetişir. Meşalesi hiç sönmez.
 
 const Horse := preload("res://scripts/world/horse_body.gd")
 const RoadMap := preload("res://scripts/world/road_map.gd")
@@ -11,30 +11,36 @@ const Kit := preload("res://scripts/world/world_kit.gd")
 const Lines := preload("res://scripts/world/serhan_lines.gd")
 
 const COAT := Color(0.62, 0.56, 0.50)
-const MEET := 62.0                 # Kayra bu kadar yaklaşınca sürmeye başlar
-const FAR := 48.0                  # atlıları bu kadar uzağa çeker
+const Fire := preload("res://scripts/world/brush_fire.gd")
+const MEET := 62.0                 # Kayra bu kadar yaklaşınca seslenir
+const LINE := 1.7                  # çalı setinin bu kadar önünde sürer: meşale sağ elinde, set sağında kalır
+const FROM := -6.4                 # beklediği yan
+const TO := 6.6
 
 var map: RoadMap
 var body: Horse
 var voice: Balloon
 var s: float
-var lat: float = 2.4
+var lat: float = FROM
 var speed: float = 0.0
-var state: String = "bekler"       # bekler | gelir | ceker | doner
+var state: String = "bekler"       # bekler | cagirir | yakar | doner
+var fire: Fire
+var _arm := TorchArm.new()
 var _torch: Node3D
 var _glow: MeshInstance3D
 var _gm: StandardMaterial3D
 var _t: float = 0.0
 
 
-func build(road: RoadMap, at_s: float) -> void:
+func build(road: RoadMap, brush: Fire) -> void:
 	map = road
-	s = at_s
+	fire = brush
+	s = brush.s + LINE
 	body = Horse.new()
 	add_child(body)
 	body.build("nobetci", COAT)
 	body.hoof_db = -16.0
-	body.rider.skeleton().add_child(TorchArm.new())
+	body.rider.skeleton().add_child(_arm)
 	_torch = Torch.new()
 	body.rider.add_child(_torch)
 	_torch.build()
@@ -58,41 +64,51 @@ func build(road: RoadMap, at_s: float) -> void:
 	body.position = map.point(s, lat)
 
 
-## p: Kayra'nın yeri [s, yan, hız]; free_side: Serhan'ın olmadığı yan. Durumu değişince yenisini, yoksa "" döndürür.
-func live(delta: float, p: Vector3, free_side: float) -> String:
+## p: Kayra'nın yeri [s, yan, hız]; free_side: Serhan'ın olmadığı yan; passed: Serhan da seti geçti. Durumu değişince yenisini, yoksa "" döndürür.
+func live(delta: float, p: Vector3, free_side: float, passed: bool) -> String:
 	_t += delta
 	var gap: float = s - p.x
 	var was: String = state
-	var way: float = -1.0                                  # yoldaki yönü: -1 Kayra'ya doğru
 	var want: float = 0.0
+	var yaw: float = PI * 0.5 - atan(RoadMap.slope_x(s))       # bekler ve yakarken yola enine durur
 	visible = gap < 260.0
 	match state:
 		"bekler":
 			if gap < MEET and p.z > 2.0:
-				state = "gelir"
-		"gelir":
-			want = 9.0
-			lat = move_toward(lat, clampf(p.y + free_side * 2.5, -3.6, 3.6), 2.0 * delta)
-			if gap < 3.0:
-				state = "ceker"
-		"ceker":
-			want = 10.0
-			lat = move_toward(lat, 0.0, 1.5 * delta)
-			if gap < -FAR:
+				state = "cagirir"
+		"cagirir":
+			if p.x > fire.s + 1.6 and passed:
+				state = "yakar"
+		"yakar":
+			want = 9.5
+			lat += speed * delta
+			fire.touch(lat + 0.9)
+			if lat > TO:
+				fire.touch(99.0)
 				state = "doner"
-				speed = 6.0
-		"doner":                                           # kumun içinden dolanıp Kayra'nın yanına yetişir
-			way = 1.0
+		"doner":                                           # ateşi arkada bırakıp Kayra'nın yanına yetişir
 			want = clampf(p.z + (1.5 - gap) * 0.9, 0.0, 15.5)
-			lat = move_toward(lat, clampf(p.y + free_side * 2.4, -3.8, 3.8), 2.0 * delta)
-	speed = move_toward(speed, want, 8.0 * delta)
-	s += way * speed * delta
-	body.rider.look.target = map.point(p.x, p.y) + Vector3.UP * 2.2 if absf(gap) < 40.0 and state != "ceker" else Vector3.INF
+			lat = move_toward(lat, clampf(p.y + free_side * 2.4, -3.8, 3.8), 2.6 * delta)
+			s += speed * delta
+			yaw = PI - atan(RoadMap.slope_x(s))
+	speed = move_toward(speed, want, (16.0 if state == "yakar" else 8.0) * delta)
+	_arm.low = move_toward(_arm.low, 1.0 if state == "yakar" else 0.0, 4.0 * delta)
+	_torch.rotation.x = 1.15 * _arm.low * smoothstep(0.0, 1.0, _arm.low)
+	body.rider.lean = lerpf(body.rider.lean, -0.30 if state == "yakar" else 0.0, 1.0 - exp(-7.0 * delta))
+	body.rider.look.target = map.point(p.x, p.y) + Vector3.UP * 2.2 if absf(gap) < 40.0 and state != "yakar" else Vector3.INF
 	body.position = map.point(s, lat)
 	body.speed = speed
-	var along: float = -atan(RoadMap.slope_x(s)) + (PI if way > 0.0 else 0.0)
-	body.rotation.y = along + 1.1 if state == "bekler" else lerp_angle(body.rotation.y, along, 1.0 - exp(-4.0 * delta))
+	body.rotation.y = yaw if state == "bekler" else lerp_angle(body.rotation.y, yaw, 1.0 - exp(-5.0 * delta))
 	return state if state != was else ""
+
+
+## Kovalamaca baştan denenince yerine döner.
+func reset() -> void:
+	state = "bekler"
+	s = fire.s + LINE
+	lat = FROM
+	speed = 0.0
+	fire.douse()
 
 
 ## Kayra'nın yanına döndü mü?
