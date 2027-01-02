@@ -56,7 +56,7 @@ func _until(path: String, key: Key = KEY_NONE, limit: int = 40) -> bool:
 
 func _pages() -> void:
 	# Bölünen sayfalar eksiksiz ve aynı sırada olmalı.
-	for own: String in ["gokturk", "pecenek", "uygur", "hun", "selcuklu"]:
+	for own: String in Campaign.ORDER:
 		Campaign.start_new(own)
 		var order: Array = Campaign.tournament_order()
 		for i in range(1, 7):
@@ -74,6 +74,44 @@ func _pages() -> void:
 			_bad(false, "yolculuk birkaç ay değil: %s, %d gün" % [own, whole])
 		print("[GECIS] ", own, " son toydan çıkış günü ", whole)
 	_bad(true, "hikâye sayfaları ve yollar tarandı")
+
+
+## Bütün boyların bütün yolları: harita iki yarısıyla baştan sona yürür, saat geri gitmez, yer ve hava tanımlıdır.
+func _all_legs() -> void:
+	var done: Dictionary = {}
+	for own: String in Campaign.ORDER:
+		Campaign.start_new(own)
+		var order: Array = Campaign.tournament_order() + ["kut"]
+		for i in order.size() - 1:
+			var key: String = "%s>%s %d" % [order[i], order[i + 1], i]
+			if done.has(key):
+				continue
+			done[key] = true
+			RoadTrip.from_id = order[i]
+			RoadTrip.to_id = order[i + 1]
+			RoadTrip.t = i
+			RoadTrip.story = str(Campaign.AFTER_TOURNAMENT_STORY[i])
+			if RoadTrip.leg()["yer"].is_empty():
+				_bad(false, "yer adı yok " + key)
+			for h in 2:
+				RoadTrip.half = h
+				change_scene_to_file(RoadTrip.STEPPE_SCENE)
+				await process_frame
+				await process_frame
+				var map: Node = current_scene
+				map.set_process(false)
+				var last: float = map.clock
+				var n: int = 0
+				var fine: bool = true
+				while n < 3000 and not map.phase in ["bekle", "varis"]:
+					map._step(0.05)
+					n += 1
+					if map.clock < last - 0.0001 or map.clock - last > 0.12:
+						fine = false
+					last = map.clock
+				_bad(fine and map.phase == ("bekle" if h == 0 else "varis") and map.horses.size() == (2 if RoadTrip.friend_rides() else 1),
+						"%s yarı %d: %.0f sn, %d gün, %d atlı" % [key, h, n * 0.05, map.total_days, map.horses.size()])
+	RoadTrip.story = ""
 
 
 ## Peçenek şampiyonunu yendir, sonucu döndür.
@@ -142,6 +180,7 @@ func _run() -> void:
 	_pages()
 	RoadTrip.story = ""
 	_bad(not RoadTrip.begin(self, {"champion": ""}) and RoadTrip.take([1, 2]) == [1, 2], "sıradan maçta eski akış")
+	await _all_legs()
 	await _trip(false)
 	if not "--yolsuz" in OS.get_cmdline_user_args():
 		await _trip(true)

@@ -11,6 +11,7 @@ const Folk := preload("res://scripts/world/folk_body.gd")
 const Campfire := preload("res://scripts/world/campfire.gd")
 const Quality := preload("res://scripts/world/world_quality.gd")
 const Hud := preload("res://scripts/world/steppe_map_hud.gd")
+const Sites := preload("res://scripts/world/steppe_sites.gd")
 
 const DIR := "res://assets/world/harita/"
 const WATER_Y := -0.55
@@ -20,11 +21,12 @@ const CAMP_TIME := 4.2
 const DAWN := 1.4
 const ARRIVE := 4.0
 const STOP_BEFORE := 12.0          # atlılar boyun merkezine bu kadar kala durur
+const STOP_TALL := {"karluk": 15.5, "selcuklu": 15.5, "kut": 17.0}   # yüksek yapılar kadraja sığsın
 const START_AFTER := 7.5
 const SCALE := 0.72               # atlıların, çadırların ve şehrin ülkeye göre boyu
 ## Mevsimin ot rengi (renk resminin çarpanı) ve kar.
 const GRASS := [Color(0.68, 1.0, 0.58), Color(0.72, 0.98, 0.60), Color(1.10, 1.02, 0.82), Color(1.18, 1.0, 0.76), Color(1.16, 0.90, 0.66), Color(1.0, 0.82, 0.66), Color(0.92, 0.84, 0.76)]
-const SNOW := [0.0, 0.0, 0.0, 0.0, 0.0, 0.18, 0.62]
+const SNOW := [0.0, 0.0, 0.0, 0.0, 0.0, 0.20, 0.58]
 const COMPANION_COAT := Color(0.34, 0.29, 0.27)
 
 var env: Environment
@@ -55,6 +57,7 @@ var _cloud_mat: ShaderMaterial
 var _dome: ShaderMaterial
 var _rain: GPUParticles3D
 var _sand: GPUParticles3D
+var _flakes: GPUParticles3D
 var _dust: GPUParticles3D
 var _camp: Node3D
 var _camp_lamps: Array[OmniLight3D] = []
@@ -66,6 +69,9 @@ var _cam_at: Vector3
 var _cam_to: Vector3
 var _wet: float = 0.0
 var _dry: float = 0.0
+var _sky_plan: Array = []
+var _mist: float = 0.0
+var _dread: float = 0.0             # Kut'a yaklaştıkça gök kızarır
 var _speed: float = 0.0
 
 
@@ -80,6 +86,7 @@ func _ready() -> void:
 	total_days = RoadTrip.days(RoadTrip.from_id, RoadTrip.to_id)
 	_heights = (load(DIR + "yukseklik.res") as Image).duplicate()
 	_heights.convert(Image.FORMAT_RF)
+	_sky_plan = RoadTrip.weather()
 	_route()
 	_light()
 	_land()
@@ -146,8 +153,8 @@ func _route() -> void:
 	_long = _curve.get_baked_length()
 	_from_s = START_AFTER
 	_clock_s = _from_s
-	_to_s = _long - STOP_BEFORE
-	_half_s = lerpf(_from_s, _to_s, RoadTrip.HALF)
+	_to_s = _long - float(STOP_TALL.get(RoadTrip.to_id, STOP_BEFORE))
+	_half_s = lerpf(_from_s, _to_s, RoadTrip.half_at())
 
 
 ## Yolun s uzaklığındaki nokta; side: sağa kayma.
@@ -197,6 +204,12 @@ func _tex(name: String) -> Texture2D:
 	return load("res://assets/world/tex/%s.webp" % name)
 
 
+## Yerdeki kar: mevsimden; kuzeye (Kut) gidilirken yolun ikinci yarısında daha çok.
+func _snow() -> float:
+	var k: float = SNOW[RoadTrip.season()]
+	return k + 0.16 if k > 0.3 and RoadTrip.half == 1 else k
+
+
 func _land() -> void:
 	_ground = ShaderMaterial.new()
 	_ground.shader = load("res://assets/world/shaders/harita_zemin.gdshader")
@@ -207,7 +220,7 @@ func _land() -> void:
 	var se: int = RoadTrip.season()
 	var g: Color = GRASS[se]
 	_ground.set_shader_parameter("mevsim", Vector3(g.r, g.g, g.b))
-	_ground.set_shader_parameter("kar", SNOW[se])
+	_ground.set_shader_parameter("kar", _snow())
 	for j in 3:
 		for i in 4:
 			var mi := MeshInstance3D.new()
@@ -227,7 +240,7 @@ func _land() -> void:
 	add_child(w)
 	var woods := MultiMeshInstance3D.new()
 	var mm: MultiMesh = load(DIR + "agaclar.res").duplicate()
-	mm.mesh = _pine(SNOW[se])
+	mm.mesh = _pine(_snow())
 	woods.multimesh = mm
 	_trees = mm
 	var bark := StandardMaterial3D.new()
@@ -366,46 +379,12 @@ func _scatter(mesh: Mesh, items: Array, rng: RandomNumberGenerator, shade: bool)
 
 # ------------------------------------------------------------------ boyların yerleri
 
-## Yalnız yolun iki ucu ayrıntılı kurulur; ötekiler uzaktan görünecek kadar sade.
+## Yerleri kuran: steppe_sites.gd.
 func _sites() -> void:
-	for id: String in RoadTrip._data()["yerler"]:
-		var c: Vector2 = RoadTrip.place(id)
-		var near: bool = id in [RoadTrip.from_id, RoadTrip.to_id]
-		match id:
-			"uygur":
-				_town(c, near)
-			"kut":
-				_drum(c)
-			_:
-				_camp_ring(id, c, near)
-
-
-func _camp_ring(id: String, c: Vector2, near: bool) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(id)
-	var n: int = 9 if near else 4
-	for i in n:
-		var a: float = TAU * i / n + rng.randf_range(-0.15, 0.15)
-		var r: float = rng.randf_range(3.6, 6.2)
-		var at := Vector3(c.x + sin(a) * r, 0, c.y + cos(a) * r)
-		if near and _off_road(at) < 2.0 or _height(at.x, at.z) < WATER_Y + 0.5:
-			continue
-		_yurt(at, rng.randf_range(1.35, 1.8))
-		get_child(-1).rotation.y = atan2(c.x - at.x, c.y - at.z)
-		get_child(-1).scale = Vector3.ONE * 0.95 * SCALE
-	if id == "kipcak":
-		for i in 6:
-			var b: Node3D = Kit.make("yol/balbal")
-			b.position = _on(c.x + sin(i * 1.05) * 10.0, c.y + cos(i * 1.05) * 10.0)
-			b.rotation.y = i
-			b.scale = Vector3.ONE * 1.6
-			add_child(b)
-	if near:
-		var f := Campfire.new()
-		add_child(f)
-		f.build(3.0, 9.0, -30.0)
-		f.position = _on(c.x, c.y)
-		f.light.shadow_enabled = false
+	var s := Sites.new()
+	add_child(s)
+	s.build(self, _snow())
+	_camp_lamps.append_array(s.lamps)
 
 
 func _off_road(p: Vector3) -> float:
@@ -413,85 +392,11 @@ func _off_road(p: Vector3) -> float:
 	return Vector2(q.x - p.x, q.z - p.z).length()
 
 
-## Turfan: surla çevrili kerpiç şehir, kavaklar ve fenerler. Kapı gelen yola bakar.
-func _town(c: Vector2, near: bool) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var root := Node3D.new()
-	root.position = _on(c.x, c.y)
-	add_child(root)
-	var inn: Vector3 = -road_dir(_to_s + 4.0, 3.0) if RoadTrip.to_id == "uygur" else (road_dir(4.0, 3.0) if RoadTrip.from_id == "uygur" else Vector3.BACK)
-	root.rotation.y = atan2(inn.x, inn.z)
-	root.scale = Vector3.ONE * SCALE
-	const R := 11.0
-	var gate: Node3D = Kit.make("kapi")
-	gate.position = Vector3(0, -0.1, R)
-	gate.scale = Vector3.ONE * 0.62
-	root.add_child(gate)
-	var n: int = 16
-	for i in range(1, n):
-		var a: float = TAU * i / n
-		var w: Node3D = Kit.make("sur")
-		w.position = Vector3(sin(a) * R, -0.2, cos(a) * R)
-		w.rotation.y = a
-		w.scale = Vector3(0.74, 0.62, 0.74)
-		root.add_child(w)
-	for i in (60 if near else 14):
-		var a: float = rng.randf_range(0.0, TAU)
-		var r: float = sqrt(rng.randf()) * 9.0
-		if r < 1.8 or absf(sin(a) * r) < 1.3 and cos(a) > 0.0:
-			continue
-		var h: Node3D = Kit.make("ev")
-		h.position = Vector3(sin(a) * r, 0.0, cos(a) * r)
-		h.rotation.y = snappedf(a, PI * 0.5) + rng.randf_range(-0.12, 0.12)
-		h.scale = Vector3(1, rng.randf_range(0.9, 1.6), 1) * rng.randf_range(0.5, 0.66)
-		root.add_child(h)
-	for i in 30:
-		var a: float = rng.randf_range(0.0, TAU)
-		var r: float = rng.randf_range(12.8, 17.5) if i < 22 else rng.randf_range(2.5, 8.0)
-		var p := Vector3(sin(a) * r, 0, cos(a) * r)
-		var world: Vector3 = root.transform * p
-		if absf(p.x) < 2.6 and p.z > 0.0:
-			continue
-		var tree: Node3D = Kit.make("kavak")
-		tree.position = p
-		tree.position.y = (_height(world.x, world.z) - root.position.y) / SCALE
-		tree.rotation.y = a * 3.0
-		tree.scale = Vector3.ONE * rng.randf_range(0.34, 0.56)
-		root.add_child(tree)
-	if near:
-		for p: Vector3 in [Vector3(-2.2, 2.0, R + 1.6), Vector3(2.2, 2.0, R + 1.6), Vector3(0, 2.6, 2.0), Vector3(-5, 2.6, -3.0), Vector3(5, 2.6, -2.0)]:
-			var l := OmniLight3D.new()
-			l.light_color = Color(1.0, 0.62, 0.30)
-			l.light_energy = 0.0
-			l.omni_range = 7.5
-			l.position = p
-			l.set_meta("fener", 2.6)
-			root.add_child(l)
-			_camp_lamps.append(l)
-
-
-## Kut Arenası: kuzey dağlarında dev kam davulu, üstünde kara duman.
-func _drum(c: Vector2) -> void:
-	var d := CylinderMesh.new()
-	d.top_radius = 6.0
-	d.bottom_radius = 6.6
-	d.height = 1.6
-	d.radial_segments = 40
-	_mesh(d, _mat("deri_kizil", Vector3(8, 1, 1), Color(0.7, 0.5, 0.45)), _on(c.x, c.y) + Vector3.UP * 0.6)
-	var top := CylinderMesh.new()
-	top.top_radius = 5.7
-	top.bottom_radius = 5.7
-	top.height = 0.1
-	top.radial_segments = 40
-	_mesh(top, _mat("kece", Vector3(3, 3, 1), Color(0.9, 0.8, 0.66)), _on(c.x, c.y) + Vector3.UP * 1.42)
-
-
 # ------------------------------------------------------------------ yolcular ve kamp
 
 func _party() -> void:
 	var riders: Array = [["kayra", Color.WHITE]]
-	if RoadTrip.t >= 1:                          # Serhan ilk turnuvadan sonra yola katılır
+	if RoadTrip.friend_rides():                  # Serhan ilk turnuvadan sonra, yolda katılır
 		riders.append(["kervanbasi", COMPANION_COAT])
 	for r: Array in riders:
 		var h := Horse.new()
@@ -605,6 +510,7 @@ func _weather() -> void:
 	_rain.draw_pass_1 = drop
 	_rain.emitting = false
 	add_child(_rain)
+	_flakes = _blow(900, 4.5, 0.075, Color(0.95, 0.97, 1.0, 0.9), Vector3(17, 1, 17), Vector3(-0.35, -1, 0.1), 2.6)
 	_sand = _blow(260, 3.2, 4.2, Color(0.86, 0.66, 0.42, 0.13), Vector3(18, 2.5, 18), Vector3(-1, 0.04, 0.15), 11.0)
 	_dust = _blow(90, 1.6, 0.8, Color(0.78, 0.68, 0.52, 0.085), Vector3(0.5, 0.05, 1.2), Vector3(0, 0.35, 0), 0.5)
 	_dust.local_coords = false
@@ -703,7 +609,7 @@ func _clock_at(s: float) -> float:
 
 ## Kamp akşamı: yolun ortasındaki günün güneş batımı.
 func _half_clock() -> float:
-	return floorf(total_days * RoadTrip.HALF) + 0.80
+	return floorf(total_days * RoadTrip.half_at()) + 0.80
 
 
 ## Gece çabuk geçsin: saat gece biraz daha hızlı akar.
@@ -813,7 +719,7 @@ func _hour() -> void:
 		dir = Vector3(cos(turn + PI) * 0.7, 0.75, 0.5).normalized()
 	sun.look_at_from_position(dir * 10.0, Vector3.ZERO, Vector3.UP)
 	var edge: float = smoothstep(0.0, 0.40, absf(high))
-	var cloudy: float = maxf(_wet, _dry * 0.6)
+	var cloudy: float = maxf(maxf(_wet, _dry * 0.6), _mist * 0.45)
 	sun.light_color = Color(0.56, 0.68, 1.0) if high < 0.0 else Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.66, 0.38), gold)
 	sun.light_energy = (0.95 if high < 0.0 else lerpf(1.75, 2.6, gold)) * edge * (1.0 - 0.72 * cloudy)
 	var amb: Color = Color(0.20, 0.27, 0.44).lerp(Color(0.62, 0.70, 0.84), day_k).lerp(Color(0.72, 0.52, 0.50), gold * 0.55)
@@ -822,17 +728,20 @@ func _hour() -> void:
 	env.ambient_light_energy = lerpf(0.55, 0.62, day_k) + 1.2 * (1.0 - edge) * (1.0 - 0.5 * day_k) * (1.0 - 0.5 * cloudy) + 0.18 * cloudy * day_k
 	var haze: Color = Color(0.050, 0.075, 0.14).lerp(Color(0.58, 0.68, 0.79), day_k).lerp(Color(0.90, 0.64, 0.46), gold * 0.8)
 	haze = haze.lerp(Color(0.50, 0.54, 0.58) * lerpf(0.25, 1.0, day_k), _wet * 0.8).lerp(Color(0.80, 0.58, 0.36) * lerpf(0.22, 1.0, day_k), _dry * 0.9)
+	haze = haze.lerp(Color(0.74, 0.76, 0.78) * lerpf(0.25, 1.0, day_k), _mist * 0.7)
+	haze = haze.lerp(Color(0.46, 0.14, 0.09) * lerpf(0.45, 1.0, day_k), _dread * 0.62)
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.40, 0.24), _dread * 0.45)
 	env.fog_light_color = haze
 	env.fog_light_energy = 1.0
 	var low: float = smoothstep(40.0, 9.0, camera.position.y - road_at(along).y)   # yere indikçe uzaklar pusa girer
 	sun.directional_shadow_max_distance = lerpf(150.0, 42.0, low)          # gölge haritası yakına toplanınca keskinleşir
 	var near: float = lerpf(45.0, 11.0, low)
 	var far: float = lerpf(260.0, 92.0, low)
-	env.fog_depth_begin = lerpf(lerpf(near, 12.0, _wet), 4.0, _dry)
-	env.fog_depth_end = lerpf(lerpf(far, 75.0, _wet), 42.0, _dry)
+	env.fog_depth_begin = lerpf(lerpf(lerpf(near, 12.0, _wet), 4.0, _dry), 5.0, _mist)
+	env.fog_depth_end = lerpf(lerpf(lerpf(far, 75.0, _wet), 42.0, _dry), 40.0, _mist)
 	env.background_color = haze
 	var lin: Color = haze.srgb_to_linear()
-	var top: Color = Color(0.012, 0.022, 0.06).lerp(Color(0.22, 0.42, 0.74), day_k).lerp(haze, maxf(cloudy, gold * 0.25)).srgb_to_linear()
+	var top: Color = Color(0.012, 0.022, 0.06).lerp(Color(0.22, 0.42, 0.74), day_k).lerp(haze, maxf(maxf(cloudy, gold * 0.25), _dread * 0.5)).srgb_to_linear()
 	_dome.set_shader_parameter("ufuk", Vector3(lin.r, lin.g, lin.b))
 	_dome.set_shader_parameter("tepe", Vector3(top.r, top.g, top.b))
 	_lantern.light_energy = 1.5 * (1.0 - day_k)
@@ -855,17 +764,23 @@ func _sky_events(dt: float) -> void:
 	var k: float = clampf((along - _from_s) / (_to_s - _from_s), 0.0, 1.0)
 	var wet: float = 0.0
 	var dry: float = 0.0
-	for e: Array in RoadTrip.leg()["hava"]:
+	var mist: float = 0.0
+	for e: Array in _sky_plan:
 		var on: float = smoothstep(e[1], e[1] + 0.05, k) * smoothstep(e[2], e[2] - 0.05, k)
-		if e[0] == "yagmur":
-			wet = maxf(wet, on)
-		else:
-			dry = maxf(dry, on)
+		match e[0]:
+			"yagmur": wet = maxf(wet, on)
+			"kum": dry = maxf(dry, on)
+			"sis": mist = maxf(mist, on)
+	_mist = lerpf(_mist, mist, 1.0 - exp(-(3.0 if t > 0.2 else 60.0) * dt))
+	_dread = smoothstep(0.55, 1.0, k) if RoadTrip.to_id == "kut" else 0.0
+	var snowy: bool = SNOW[RoadTrip.season()] > 0.3
 	_wet = lerpf(_wet, wet, 1.0 - exp(-3.0 * dt))
 	_dry = lerpf(_dry, dry, 1.0 - exp(-3.0 * dt))
 	var here: Vector3 = road_at(along)
 	_rain.position = here + Vector3(0, 13, 0)
-	_rain.emitting = _wet > 0.25
+	_rain.emitting = _wet > 0.25 and not snowy
+	_flakes.position = here + Vector3(1.5, 9, 0)
+	_flakes.emitting = _wet > 0.25 and snowy
 	_sand.position = here + Vector3(9, 1.6, 0)
 	_sand.emitting = _dry > 0.2
 	_wind.volume_db = lerpf(-26.0, -9.0, maxf(_dry, _wet * 0.6))
@@ -909,7 +824,7 @@ func _shoot(dt: float) -> void:
 			var k: float = smoothstep(0.0, 1.0, clampf(t / ARRIVE, 0.0, 1.0))
 			var c: Vector3 = road_at(_long)
 			at = at.lerp(me - d * 8.5 + right * 5.5 + Vector3.UP * 7.4, k)
-			to = to.lerp(me.lerp(c, 0.42) + Vector3.DOWN * 0.6, k)
+			to = to.lerp(me.lerp(c, 0.42) + Vector3.UP * (0.9 if STOP_TALL.has(RoadTrip.to_id) else -0.6), k)
 	if phase != "bekle":
 		for i in 5:                                  # araya tepe girerse yüksel
 			var p: Vector3 = at.lerp(me, i * 0.16)

@@ -15,8 +15,8 @@ const STEPPE_SCENE := "res://scenes/world/steppe_map.tscn"
 const ROAD_SCENE := "res://scenes/world/caravan_road.tscn"
 const ROADS_PATH := "res://data/harita/yollar.json"
 
-## Yeni geçişin açık olduğu varışlar. ÖRNEK: yalnız Uygur yolu. Beğenilince bütün boylar ve "kut" eklenecek.
-const OPEN := ["uygur"]
+## Yeni geçişin açık olduğu varışlar. Listeden çıkarılan varışta eski akış sürer.
+const OPEN := ["pecenek", "uygur", "kipcak", "hun", "karluk", "gokturk", "selcuklu", "kut"]
 ## 3D köyü (ve oraya giden 3D yolu) hazır olan boylar.
 const VILLAGES := {"uygur": ROAD_SCENE}
 ## Kaçıncı turnuvadan sonra hangi mevsimde yola çıkılır.
@@ -27,16 +27,35 @@ const TOY_DAYS := 5
 const STRETCH := 5
 ## Yol, hikâye sayfaları için kaçta kaçında bölünür.
 const HALF := 0.45
+## Kut yolunda kamp, arenadan önceki son gecedir.
+const HALF_KUT := 0.74
 ## Yolun adı geçen yerleri [yolun kaçta kaçında, ad] ve havası [tür, başı, sonu].
 const LEGS := {
-	"pecenek>uygur": {
-		"yer": [[0.0, "Irmak boyunca kuzeye"], [0.42, "Tepelerin eteği"], [0.74, "Turfan çölü"]],
-		"hava": [["yagmur", 0.20, 0.37], ["kum", 0.76, 0.95]],
-	},
+	"gokturk>kut": {"yer": [[0.0, "Ötüken sırtları"], [0.34, "Buz dağlarının eteği"], [0.72, "Kara dumanın altı"]], "hava": [["yagmur", 0.22, 0.66]]},
+	"gokturk>pecenek": {"yer": [[0.0, "Ötüken sırtları"], [0.14, "Gök göl"], [0.34, "Güney bozkırı"], [0.86, "Irmak kıyısı"]], "hava": [["yagmur", 0.60, 0.76]]},
+	"gokturk>selcuklu": {"yer": [[0.0, "Ötüken sırtları"], [0.34, "Gök göl"], [0.66, "Horasan yolu"]], "hava": [["yagmur", 0.18, 0.36], ["kum", 0.76, 0.94]]},
+	"hun>gokturk": {"yer": [[0.0, "Yılkı otlakları"], [0.18, "Kuzey bozkırı"], [0.42, "Buz dağlarının eteği"], [0.76, "Ötüken yolu"]], "hava": [["yagmur", 0.56, 0.74]]},
+	"hun>karluk": {"yer": [[0.0, "Yılkı otlakları"], [0.30, "Kuzey bozkırı"], [0.74, "Karluk geçidi"]], "hava": [["yagmur", 0.58, 0.80]]},
+	"hun>pecenek": {"yer": [[0.0, "Yılkı otlakları"], [0.22, "Batı bozkırı"], [0.54, "Sığ geçit"], [0.68, "Irmak boyunca güneye"]], "hava": [["yagmur", 0.24, 0.38]]},
+	"karluk>gokturk": {"yer": [[0.0, "Karluk geçidi"], [0.20, "Buz dağlarının eteği"], [0.62, "Ötüken yolu"]], "hava": [["yagmur", 0.60, 0.80]]},
+	"karluk>pecenek": {"yer": [[0.0, "Karluk geçidi"], [0.14, "Irmağın gözesi"], [0.36, "Irmak boyunca güneye"]], "hava": [["yagmur", 0.22, 0.38]]},
+	"karluk>selcuklu": {"yer": [[0.0, "Karluk geçidi"], [0.12, "Buz dağlarının eteği"], [0.45, "Ötüken sırtları"], [0.64, "Gök göl"], [0.84, "Horasan yolu"]], "hava": [["yagmur", 0.16, 0.34], ["kum", 0.86, 0.97]]},
+	"kipcak>hun": {"yer": [[0.0, "Balballı tepeler"], [0.30, "Batı bozkırı"], [0.68, "Yılkı otlakları"]], "hava": [["yagmur", 0.64, 0.84]]},
+	"kipcak>karluk": {"yer": [[0.0, "Balballı tepeler"], [0.28, "Yılkı otlakları"], [0.50, "Kuzey bozkırı"], [0.84, "Karluk geçidi"]], "hava": [["yagmur", 0.60, 0.78]]},
+	"kipcak>pecenek": {"yer": [[0.0, "Balballı tepeler"], [0.12, "Batı bozkırı"], [0.38, "Sığ geçit"], [0.54, "Irmak boyunca güneye"]], "hava": [["yagmur", 0.18, 0.35]]},
+	"pecenek>kipcak": {"yer": [[0.0, "Irmak boyunca kuzeye"], [0.52, "Sığ geçit"], [0.68, "Batı bozkırı"]], "hava": [["yagmur", 0.14, 0.32]]},
+	"pecenek>uygur": {"yer": [[0.0, "Irmak boyunca kuzeye"], [0.42, "Tepelerin eteği"], [0.74, "Turfan çölü"]], "hava": [["yagmur", 0.20, 0.37], ["kum", 0.76, 0.95]]},
+	"selcuklu>kut": {"yer": [[0.0, "Horasan yolu"], [0.17, "Gök göl"], [0.34, "Ötüken sırtları"], [0.74, "Kara dumanın altı"]], "hava": [["yagmur", 0.36, 0.70]]},
+	"selcuklu>pecenek": {"yer": [[0.0, "Horasan yolu"], [0.18, "Güney bozkırı"], [0.84, "Irmak kıyısı"]], "hava": [["kum", 0.05, 0.16], ["yagmur", 0.58, 0.74]]},
+	"uygur>hun": {"yer": [[0.0, "Turfan çölü"], [0.27, "Sığ geçit"], [0.44, "Batı bozkırı"], [0.78, "Yılkı otlakları"]], "hava": [["kum", 0.05, 0.20], ["yagmur", 0.62, 0.78]]},
+	"uygur>kipcak": {"yer": [[0.0, "Turfan çölü"], [0.38, "Sığ geçit"], [0.56, "Batı bozkırı"]], "hava": [["kum", 0.06, 0.26], ["yagmur", 0.66, 0.84]]},
+	"uygur>pecenek": {"yer": [[0.0, "Turfan çölü"], [0.32, "Tepelerin eteği"], [0.60, "Irmak boyunca güneye"]], "hava": [["kum", 0.05, 0.24], ["yagmur", 0.64, 0.82]]},
 }
+## Hikâyede sabahı sisli olan yolculuklar (yoldaki adam, bozkurt): ikinci yarı sisle açılır.
+const MISTY := [2, 5]
 ## Yola çıkmadan okunan sayfalar: sahnenin kendi sayfalarından ilk kaçı.
-const BEFORE := {"ara_1": 1, "ara_4": 3, "ara_6": 99}
-const LEAVING := ["tug_nobeti", "cikan_susar", "emanet"]
+const BEFORE := {"ara_1": 1, "ara_4": 3, "ara_6": 5}
+const LEAVING := ["tug_nobeti", "cikan_susar", "emanet", "yedi_tug"]
 const ARRIVING := ["firtina", "karsilama", "kapi"]
 
 static var from_id: String = ""
@@ -148,7 +167,7 @@ static func _cut(pages: Array, part: String) -> Array:
 		var s: String = _section(pages[a])
 		if s == "" and own < most:
 			own += 1
-		elif not (s in LEAVING or (s != "" and most >= 99)):
+		elif not s in LEAVING:
 			break
 		a += 1
 	var b: int = a
@@ -210,6 +229,25 @@ static func season() -> int:
 
 static func leg() -> Dictionary:
 	return LEGS.get("%s>%s" % [from_id, to_id], {"yer": [], "hava": []})
+
+
+## Yolun havası: bölgenin havasına hikâyenin istediği sis ve kum eklenir.
+static func weather() -> Array:
+	var out: Array = (leg()["hava"] as Array).duplicate()
+	if t in MISTY:
+		out.append(["sis", HALF - 0.06, HALF + 0.11])
+	if to_id != "uygur" and from_id != "uygur" and not pages_of("varis").is_empty() and _section(pages_of("varis")[0]) == "firtina":
+		out.append(["kum", 0.76, 0.95])
+	return out
+
+
+static func half_at() -> float:
+	return HALF_KUT if to_id == "kut" else HALF
+
+
+## Serhan: ilk yolculukta yolda katılır, Kut'tan önceki son geceden sonra arkada kalır.
+static func friend_rides() -> bool:
+	return half == 1 if t == 0 else not (to_id == "kut" and half == 1)
 
 
 static func name_of(id: String) -> String:
