@@ -78,6 +78,7 @@ func _bed(n: Node3D) -> void:
 			m.set_shader_parameter("olcek", was.uv1_scale.x)
 			m.set_shader_parameter("tur", float(kind))
 			mi.set_surface_override_material(i, m)
+			m.set_shader_parameter("sicak", 1.0)      # başlangıcı yazılmazsa sönerken değişmez
 			_coals.append(m)
 
 
