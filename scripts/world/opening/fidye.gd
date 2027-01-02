@@ -53,24 +53,20 @@ func _view_from(a: Vector3, b: Vector3, fov: float) -> void:
 ## Direk ve bıçakla kazınmış söz (Göktürk harfleri gibi dik çizgiler).
 func _post() -> void:
 	var r: float = 0.165
-	room._rod(room, POST, POST + Vector3.UP * 2.62, r, r * 0.92, room._mat("ahsap", Vector3(1, 3, 1), Color(0.52, 0.60, 0.62)))
 	room.solid_box(Vector3(0.36, 2.4, 0.36), POST + Vector3.UP * 1.2)
-	var cut: StandardMaterial3D = plain(Color(0.028, 0.014, 0.008), 1.0)
-	var raw: StandardMaterial3D = plain(Color(0.62, 0.38, 0.20), 0.9)
 	var signs: Array = [[[0, 0, 0, 1], [0, 1, .5, .7]], [[.1, 0, .5, 1], [.5, 1, .9, 0]], [[.5, 0, .5, 1], [.5, .6, .1, .9], [.5, .6, .9, .9]], [[0, 0, 0, 1], [.7, 0, .7, 1], [0, .5, .7, .5]],
 		[[0, 1, .8, .5], [.8, .5, 0, 0]], [[.4, 0, .4, 1], [.4, .3, .9, .0], [.4, 1, 0, .7]], [[0, 0, .8, 1], [0, 1, .8, 0]], [[.1, 0, .1, 1], [.1, 1, .7, .8], [.1, .55, .7, .35]]]
+	var cells: Array = []                                   # her harfin çizgileri: (yay uzunluğu, yükseklik)
 	for row in 8:
 		for col in 2:
-			var g: Array = signs[(row * 3 + col * 5) % signs.size()]
-			for s: Array in g:
+			var lines: Array = []
+			for s: Array in signs[(row * 3 + col * 5) % signs.size()]:
 				var p: Array = []
 				for e in 2:
-					var a: float = PI + 0.30 + (0.42 if col == 0 else -0.16) - s[e * 2] * 0.34        # odaya bakan yüz
-					var y: float = 2.02 - row * 0.158 + s[e * 2 + 1] * 0.112
-					p.append(POST + Vector3(sin(a) * (r * 0.985), y, cos(a) * (r * 0.985)))
-				room._rod(room, p[0], p[1], 0.0085, 0.0085, cut).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				var o := Vector3(0.006, -0.004, 0.0)
-				room._rod(room, p[0] + o, p[1] + o, 0.0055, 0.0055, raw).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					p.append(Vector2((PI + 0.30 + (0.42 if col == 0 else -0.16) - s[e * 2] * 0.34) * r, 2.02 - row * 0.158 + s[e * 2 + 1] * 0.112))
+				lines.append(p)
+			cells.append(lines)
+	_carved(r, cells)
 	var warm := SpotLight3D.new()                          # közün direğe vuran ışığı
 	room.add_child(warm)
 	warm.look_at_from_position(room.to_global(Vector3(-0.35, 0.55, -2.0)), room.to_global(POST + Vector3(0, 1.35, 0)))
@@ -79,6 +75,52 @@ func _post() -> void:
 	warm.spot_range = 3.2
 	warm.spot_angle = 34.0
 	warm.shadow_enabled = false
+
+
+## Oyulmuş direk: harfler yüzeye gerçekten kesilmiştir; yarığın içi taze tahta, dibi karanlık.
+func _carved(r: float, cells: Array) -> void:
+	var turn := PackedFloat32Array()
+	for i in 41:                                            # arka yüz seyrek
+		turn.append(PI + 1.10 + (TAU - 1.60) * i / 40.0)
+	for i in range(1, 231):                                 # yazılı yüz sık
+		turn.append(PI - 0.50 + TAU + 1.60 * i / 230.0)
+	var high := PackedFloat32Array()
+	for i in 8:
+		high.append(0.84 * i / 8.0)
+	for i in 721:
+		high.append(0.84 + 1.34 * i / 720.0)
+	for i in range(1, 5):
+		high.append(2.18 + 0.44 * i / 4.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n: int = turn.size()
+	for y: float in high:
+		var row: int = clampi(roundi((2.076 - y) / 0.158), 0, 7)
+		for a: float in turn:
+			var q: float = fposmod(a, TAU)
+			var d2: float = 1.0
+			if y > 0.85 and y < 2.17 and q > PI - 0.45 and q < PI + 1.05:
+				var at := Vector2(q * r, y)
+				for line: Array in cells[row * 2 + (0 if q > PI + 0.26 else 1)]:
+					d2 = minf(d2, at.distance_to(Geometry2D.get_closest_point_to_segment(at, line[0], line[1])))
+			var cut: float = clampf(1.0 - d2 / 0.0095, 0.0, 1.0)
+			var lip: float = 0.0012 * exp(-pow((d2 - 0.0105) / 0.0022, 2.0))
+			var out: float = r * lerpf(1.0, 0.92, y / 2.62) + 0.0016 * sin(q * 9.0 + 1.5 * sin(y * 3.0)) - 0.0125 * cut + lip
+			st.set_color(Color(0.52, 0.60, 0.62).lerp(Color(1.75, 1.45, 1.10), smoothstep(0.02, 0.22, cut)).lerp(Color(0.07, 0.04, 0.03), smoothstep(0.38, 0.80, cut)))
+			st.set_uv(Vector2(a / TAU, y * 0.19))
+			st.add_vertex(POST + Vector3(sin(q) * out, y, cos(q) * out))
+	for j in high.size() - 1:
+		for i in n - 1:
+			var k: int = j * n + i
+			for v: int in [k, k + n, k + 1, k + 1, k + n, k + n + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	st.generate_tangents()
+	var m: StandardMaterial3D = room._mat("ahsap", Vector3(1, 3, 1)).duplicate()
+	m.vertex_color_use_as_albedo = true
+	m.normal_scale = 0.45
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	room.add_child(room._mesh(st.commit(), m, Vector3.ZERO, false))
 
 
 ## Kapının önünde tüten yıkıntılar ve yerdeki eşyalar.
