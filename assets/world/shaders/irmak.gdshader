@@ -1,7 +1,7 @@
 shader_type spatial;
 // Irmak: dibi kıyıda görünen, akıntı çizgili su. Işıltı güneşin yansımasından, köpük kıyıdan gelir.
 render_mode specular_schlick_ggx, cull_disabled, depth_draw_always;
-uniform vec3 derin_renk = vec3(0.020, 0.045, 0.045);
+uniform vec3 derin_renk = vec3(0.014, 0.040, 0.044);
 uniform vec3 sig_renk = vec3(0.10, 0.12, 0.085);
 uniform sampler2D derinlik : hint_depth_texture, filter_nearest;
 uniform sampler2D ekran : hint_screen_texture, filter_linear_mipmap;
@@ -30,8 +30,10 @@ void fragment() {
 	float e = mix(0.05, 0.45, smoothstep(10.0, 120.0, uzak));
 	float h = dalga(UV);
 	vec2 g = vec2(dalga(UV + vec2(e, 0.0)) - h, dalga(UV + vec2(0.0, e)) - h) / e;
-	float guc = 0.085;
-	vec3 n = normalize(vec3(-g.x * guc, 1.0, -g.y * guc));
+	float guc = 0.12;
+	vec3 bak = normalize(CAMERA_POSITION_WORLD - yer);
+	vec2 yat = bak.xz * (1.0 - bak.y) * mix(0.10, 0.26, smoothstep(8.0, 70.0, uzak));      // yatık bakışta dalgaların bize dönük yüzü görünür: ufkun akını değil göğün koyusunu yansıtır
+	vec3 n = normalize(vec3(-g.x * guc + yat.x, 1.0, -g.y * guc + yat.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float z = texture(derinlik, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
@@ -44,6 +46,6 @@ void fragment() {
 	ALBEDO = mix(mix(sig_renk, derin_renk, ort), vec3(0.55), kopuk * 0.6) * ort;
 	EMISSION = dip * (1.0 - ort) * 0.9;
 	ROUGHNESS = mix(0.06, 0.14, smoothstep(20.0, 200.0, uzak)) + kopuk * 0.4;
-	SPECULAR = 0.6;
+	SPECULAR = 0.42;
 	METALLIC = 0.0;
 }

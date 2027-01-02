@@ -197,13 +197,95 @@ func hall() -> void:
 		var ray := Vector3(sin(a), cos(a), 0)
 		_plank(sun + ray * 0.52, sun + ray * 0.90, 0.045, 0.018, Vector3.BACK, gold)
 		_ball(sun + ray * 1.10, Vector3(0.055, 0.055, 0.03), _garnet() if i % 2 else gold, 8)
+	# alın oyması: kıvrık dallar, aralarında koşan at başları; pervazda örgü
+	for s: float in [-1.0, 1.0]:
+		for c: Array in [[1.75, 5.35, 0.46], [2.75, 5.20, 0.36], [3.55, 5.08, 0.26], [1.35, 7.35, 0.30], [0.62, 8.20, 0.22]]:
+			_scroll(Vector3(s * c[0], c[1], D + 0.10), c[2], s, gold if c[2] < 0.3 else _wood(Color(0.80, 0.46, 0.28), 0.5))
+		_beam([Vector3(s * 1.35, 4.95, D + 0.11), Vector3(s * 2.3, 4.84, D + 0.11), Vector3(s * 4.2, 4.86, D + 0.11), Vector3(s * 5.1, 4.80, D + 0.11)], Vector2(0.045, 0.03), Vector3.BACK, gold, 2.0, 6)
+		for k in 2:                                           # kapı pervazında iki kollu örgü
+			var p: Array = []
+			for i in 33:
+				p.append(Vector3(s * 1.30 + 0.085 * sin(i * 0.78 + k * PI), F + 0.15 + i * 0.096, D + 0.245 + 0.018 * cos(i * 0.78 + k * PI)))
+			_beam(p, Vector2(0.026, 0.020), Vector3.BACK, gold if k else _wood(Color(0.80, 0.46, 0.28), 0.5), 2.0, 6)
+		for i in 2:                                           # cephede iki büyük kalkan
+			shield(Vector3(s * (2.95 + i * 1.75), 2.75, D + 0.12), Vector3.BACK, 0.52, [Color(0.50, 0.085, 0.06), Color(0.86, 0.50, 0.17)][(i + int(s > 0.0)) % 2], i + 1)
+			for q: float in [-1.0, 1.0]:                      # arkasında çapraz mızraklar
+				_spear(Vector3(s * (2.95 + i * 1.75) - q * 0.62, 1.55, D + 0.085), Vector3(q * 0.50, 1.0, 0).normalized(), 2.5)
+		for i in 6:                                           # yan duvarlarda kalkan dizisi
+			shield(Vector3(s * (W + 0.10), 3.25, lerpf(-5.8, 5.8, i / 5.0)), Vector3.RIGHT * s, 0.42, [Color(0.86, 0.50, 0.17), Color(0.50, 0.085, 0.06), Color(0.30, 0.27, 0.25)][i % 3], i)
+		for z: float in [D + 3.48]:                           # saçak tahtasında yaldız benekler
+			for i in 9:
+				var v: float = (i + 0.7) / 9.5
+				_ball(Vector3(s * (W + 0.9) * v, lerpf(P + 0.22, H - 0.62, v), z + 0.06), Vector3(0.055, 0.055, 0.025), _garnet() if i % 2 else gold, 8)
+	for s: float in [-1.0, 1.0]:                              # kapı üstünde geyik boynuzu
+		_beam([Vector3(0, 4.55, D + 0.30), Vector3(s * 0.35, 4.80, D + 0.42), Vector3(s * 0.72, 5.15, D + 0.40), Vector3(s * 0.80, 5.62, D + 0.30)], Vector2(0.040, 0.036), Vector3.BACK, _skin("kat", Color(0.86, 0.78, 0.64)), 2.0, 8)
+		for c: Array in [[0.35, 4.80, 0.30, 5.18], [0.60, 5.02, 0.92, 5.10], [0.76, 5.30, 1.02, 5.50]]:
+			_beam([Vector3(s * c[0], c[1], D + 0.41), Vector3(s * c[2], c[3], D + 0.46)], Vector2(0.026, 0.022), Vector3.BACK, _skin("kat", Color(0.86, 0.78, 0.64)), 2.0, 6)
+	for x: float in [-4.7, -3.1, 3.1, 4.7]:                   # saçaktan sarkan ensiz sancaklar
+		var c: Color = Color(1.25, 0.78, 0.30) if absf(x) > 4.0 else Color(0.80, 0.18, 0.13)
+		pennant(Vector3(x, H - 0.20, D + 2.86), Vector3.BACK, 0.52, 1.75, c)
 	for i in 6:                                               # merdiven
 		_plank(Vector3(-1.9, F - 0.10 - i * 0.16, D + 3.2 + i * 0.30), Vector3(1.9, F - 0.10 - i * 0.16, D + 3.2 + i * 0.30), 0.18, 0.05, Vector3.UP, dark)
-	for s: float in [-1.0, 1.0]:                              # sundurmadan sarkan al kumaşlar
-		_cloth(func(u: float, v: float) -> Vector3:
-			return Vector3(s * 3.9 + (u - 0.5) * 1.5 * (1.0 - 0.10 * v), H - 0.15 - v * 2.35 + 0.05 * sin(u * 12.0) * v, D + 2.72 + 0.07 * sin(u * 11.0 + s) * (0.3 + v)),
-			func(u: float, v: float) -> Vector2: return Vector2(u * 1.0, v * 1.6), 20, 16, _skin("kumas_kirmizi", Color(0.72, 0.50, 0.42)))
 	_join()
+
+
+## Oyma sarmal: dışarıdan içeri dolanan dal, ucunda yaldız göz.
+func _scroll(at: Vector3, r: float, s: float, mat: Material) -> void:
+	var p: Array = []
+	for i in 30:
+		var a: float = -1.2 + i * 0.36
+		p.append(at + Vector3(s * cos(a), sin(a), 0) * r * (1.0 - i / 34.0))
+	_beam(p, Vector2(0.045, 0.045) * (0.6 + r), Vector3.BACK, mat, 2.0, 6)
+	_ball(at, Vector3(0.075, 0.075, 0.05), _gilt(), 10)
+
+
+## Boyalı tahta kalkan: kubbeli yüz, tunç göbek ve çember, boyalı dilimler.
+func shield(at: Vector3, out: Vector3, r: float, tone: Color, kind: int) -> void:
+	var b := Basis.looking_at(-out, Vector3.UP)
+	var face := func(u: float, v: float, lift: float) -> Vector3:
+		return at + b * Vector3(sin(u * TAU) * r * v, cos(u * TAU) * r * v, 0.11 * (1.0 - v * v) + lift)
+	var w := func(u: float, v: float) -> Vector2: return Vector2(sin(u * TAU), cos(u * TAU)) * v * 0.5
+	_cloth(func(u: float, v: float) -> Vector3: return face.call(1.0 - u, v, 0.0), w, 28, 5, _skin("tahta", tone * (1.15 if tone.r > 0.6 else 1.6)))
+	var second: Color = Color(0.50, 0.36, 0.22) if kind % 2 else Color(0.13, 0.10, 0.085)
+	for k in 4 + kind % 3:                                    # dönen dilimler
+		var n: float = 4.0 + kind % 3
+		_cloth(func(u: float, v: float) -> Vector3: return face.call(1.0 - (k + u * 0.42 + v * 0.16) / n, lerpf(0.26, 0.90, v), 0.006), w, 5, 5, _skin("tahta", second * 1.3))
+	var rim: Array = []
+	for i in 29:
+		rim.append(at + b * Vector3(sin(i * TAU / 28.0), cos(i * TAU / 28.0), 0.0) * r)
+	_beam(rim, Vector2(0.024, 0.020), out, _bronze(), 2.0, 6)
+	var boss := SphereMesh.new()
+	boss.radius = r * 0.21
+	boss.height = r * 0.42
+	boss.radial_segments = 14
+	boss.rings = 7
+	_put(boss, _bronze(), Transform3D(b, at + out * 0.10))
+
+
+func _spear(at: Vector3, go: Vector3, long: float) -> void:
+	var out: Vector3 = Vector3.BACK if absf(go.z) < 0.9 else Vector3.RIGHT
+	_beam([at, at + go * long], Vector2(0.018, 0.018), out, _wood(Color(0.80, 0.62, 0.48)), 2.0, 7)
+	var tip: Vector3 = at + go * long
+	var iron: Material = _skin("demir", Color(0.62, 0.60, 0.58))
+	_beam([tip - go * 0.05, tip + go * 0.10], Vector2(0.021, 0.021), out, iron, 2.0, 7)
+	var side: Vector3 = go.cross(out).normalized()
+	for s: float in [-1.0, 1.0]:                              # söğüt yaprağı temren, ortası sırtlı
+		_cloth(func(u: float, v: float) -> Vector3:
+			return tip + go * (0.06 + v * 0.30) + side * (u - 0.5) * 0.082 * pow(sin(PI * pow(v, 0.62)), 0.8) * s + out * s * 0.012 * (1.0 - absf(u * 2.0 - 1.0)) * (1.0 - v * 0.8),
+			func(u: float, v: float) -> Vector2: return Vector2(u * 0.1, v * 0.4), 4, 10, iron)
+
+
+## Çatal uçlu, ensiz sancak; kıvrımları donuk.
+func pennant(at: Vector3, out: Vector3, wide: float, long: float, tone: Color) -> void:
+	var side: Vector3 = Vector3.UP.cross(out).normalized()
+	var mat: Material = _skin("keten_krem", tone)
+	var f := func(u: float, v: float, lift: float) -> Vector3:
+		var end: float = long * (1.0 - 0.20 * (1.0 - absf(u * 2.0 - 1.0)))
+		return at + side * (u - 0.5) * wide * (1.0 - 0.06 * v) + Vector3.DOWN * v * end + out * (0.035 * sin(u * 7.0 + v * 2.0) * (0.3 + v) + 0.04 + lift)
+	_cloth(func(u: float, v: float) -> Vector3: return f.call(u, v, 0.0), func(u: float, v: float) -> Vector2: return Vector2(u * wide, v * long), 12, 14, mat)
+	var trim: Material = _skin("altin_serit", Color(0.95, 0.80, 0.60))
+	_cloth(func(u: float, v: float) -> Vector3: return f.call(u, 0.03 + v * 0.06, 0.006), func(u: float, v: float) -> Vector2: return Vector2(u * 2.0, v), 12, 2, trim)
+	_cloth(func(u: float, v: float) -> Vector3: return f.call(u, 0.70 + v * 0.05, 0.006), func(u: float, v: float) -> Vector2: return Vector2(u * 2.0, v), 12, 2, trim)
 
 
 func _stone() -> StandardMaterial3D:
@@ -286,6 +368,15 @@ func tower() -> void:
 				var x: float = lerpf(-half, half, (i + 0.5) / (9 - j))
 				var y: float = 7.95 + v * 1.75
 				_plank(b * Vector3(x, y + 0.44, half - 0.52), b * Vector3(x, y - 0.02, half + 0.06), half / (9 - j) * 0.96, 0.018, b * Vector3(0, 0.78, 0.62), roof)
+	for q in 4:
+		var b := Basis(Vector3.UP, q * PI * 0.5)
+		pennant(b * Vector3(0, 7.05, 1.68), b * Vector3.BACK, 1.05, 2.5, Color(0.80, 0.18, 0.13) if q % 2 == 0 else Color(1.25, 0.78, 0.30))
+		for x: float in [-1.05, 1.05]:
+			shield(b * Vector3(x, 6.52, 1.68), b * Vector3.BACK, 0.40, Color(0.86, 0.50, 0.17) if q % 2 == 0 else Color(0.50, 0.085, 0.06), q)
+		_beam([b * Vector3(-1.75, 7.08, 1.63), b * Vector3(1.75, 7.08, 1.63)], Vector2(0.07, 0.09), b * Vector3.BACK, wood, 5.0, 8)
+		var up := Basis(Vector3.UP, q * PI * 0.5 + PI * 0.25)          # saçak köşelerinde oyma boynuzlar
+		_beam([up * Vector3(0, 8.05, 2.75), up * Vector3(0, 8.10, 3.15), up * Vector3(0, 8.35, 3.42), up * Vector3(0, 8.68, 3.42)], Vector2(0.075, 0.075), up * Vector3.RIGHT, wood, 2.0, 8)
+		_ball(up * Vector3(0, 8.72, 3.42), Vector3.ONE * 0.085, _gilt(), 10)
 	_ball(Vector3(0, 9.75, 0), Vector3(0.14, 0.24, 0.14), _gilt(), 12)
 	_join()
 
@@ -485,15 +576,129 @@ func saddles(n: int) -> void:
 ## Kuru ot yığını.
 func haycock(r: float) -> void:
 	_rng.seed = int(r * 100.0)
-	var hay: Material = _skin("saz", Color(0.95, 0.90, 0.78))
+	var hay: Material = _skin("saz", Color(0.60, 0.66, 0.74))
+	var stalk: Material = _skin("saz", Color(1.18, 1.30, 1.45))
 	_cloth(func(u: float, v: float) -> Vector3:
 		var a: float = u * TAU
 		return _round(a, r * cos(v * 1.45) * (1.0 + 0.06 * sin(a * 5.0) + 0.03 * sin(a * 13.0 + v * 9.0)), r * 1.25 * sin(v * 1.5) - 0.05),
 		func(u: float, v: float) -> Vector2: return Vector2(u, v), 30, 10, hay)
-	for i in int(900 * r):                                    # yüzeyden taşan saplar
+	for i in int(3000 * r):                                    # yüzeyden taşan saplar
 		var a: float = _rng.randf() * TAU
 		var v: float = pow(_rng.randf(), 0.8)
 		var at: Vector3 = _round(a, r * cos(v * 1.45), r * 1.25 * sin(v * 1.5) - 0.05)
 		var out: Vector3 = (at.normalized() + Vector3.DOWN * 0.9 + Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.7, 0.7), _rng.randf_range(-1, 1)) * 0.8).normalized()
-		_beam([at - out * 0.05, at + out * _rng.randf_range(0.14, 0.34) + at.normalized() * 0.05], Vector2(0.006, 0.006), at.normalized(), hay, 2.0, 3)
+		_beam([at - out * 0.05, at + out * _rng.randf_range(0.14, 0.34) + at.normalized() * 0.05], Vector2(0.006, 0.006), at.normalized(), stalk if _rng.randf() < 0.7 else hay, 2.0, 3)
+	_join()
+
+
+# --- meydan ---
+
+## Dört direkli keçe gölgelik; önü uzun direklerle kalkık, saçağı dilimli.
+func shade(tone: Color, seed_no: int) -> void:
+	_rng.seed = 51 + seed_no
+	var wood: Material = _wood(Color(0.66, 0.52, 0.42), 0.85)
+	var rope: Material = _skin("deri", Color(1.3, 1.15, 0.95))
+	var cloth: Material = _skin("keten_krem", tone * 1.5)
+	var top := func(u: float, v: float) -> Vector3:
+		var sag: float = 0.22 * sin(u * PI) * sin(v * PI) + 0.05 * sin(u * 9.0) * sin(v * 5.0)
+		return Vector3((u - 0.5) * 4.1, lerpf(2.55, 1.95, v) - sag + 0.10 * absf(u - 0.5), lerpf(1.45, -1.45, v))
+	_cloth(top, func(u: float, v: float) -> Vector2: return Vector2(u * 2.6, v * 1.9), 24, 16, cloth)
+	_cloth(func(u: float, v: float) -> Vector3:               # dilimli saçak
+		var e: Vector3 = top.call(u, 0.0)
+		return e + Vector3(0, -v * (0.20 + 0.10 * absf(sin(u * PI * 9.0))), 0.02 + 0.03 * sin(u * 40.0) * v), func(u: float, v: float) -> Vector2: return Vector2(u * 4.0, v * 0.3), 72, 3, _skin("keten_krem", Color(0.95, 0.80, 0.56) if seed_no == 0 else Color(0.62, 0.12, 0.09)))
+	for s: float in [-1.0, 1.0]:
+		for z: float in [1.45, -1.45]:
+			var h: float = 2.62 if z > 0.0 else 2.02
+			_beam([Vector3(s * 2.0, -0.2, z), Vector3(s * 2.0, h + 0.1, z)], Vector2(0.050, 0.050), Vector3.BACK, wood, 2.0, 8)
+			_beam([Vector3(s * 2.0, h, z), Vector3(s * 2.75, 0.0, z * 1.45)], Vector2(0.010, 0.010), Vector3.UP, rope, 2.0, 5)
+			_beam([Vector3(s * 2.75, -0.1, z * 1.45), Vector3(s * 2.82, 0.22, z * 1.48)], Vector2(0.025, 0.025), Vector3.BACK, wood, 2.0, 6)
+	_beam([Vector3(-1.95, 1.80, -1.38), Vector3(1.95, 1.80, -1.38)], Vector2(0.035, 0.035), Vector3.UP, wood, 2.0, 8)
+	for i in 6:                                               # arkada asılı postlar ve kumaşlar
+		var x: float = -1.6 + i * 0.64
+		var col: Color = [Color(0.72, 0.46, 0.28), Color(0.60, 0.12, 0.09), Color(0.46, 0.34, 0.24), Color(0.90, 0.56, 0.22), Color(0.80, 0.72, 0.58), Color(0.40, 0.22, 0.16)][(i + seed_no * 2) % 6]
+		var long: float = _rng.randf_range(0.75, 1.25)
+		_cloth(func(u: float, v: float) -> Vector3: return Vector3(x + (u - 0.5) * 0.54, 1.82 - v * long, -1.36 + 0.03 * sin(u * 8.0 + i) * (0.3 + v)), func(u: float, v: float) -> Vector2: return Vector2(u * 0.6, v * long), 8, 8, _skin("keten_krem" if i % 2 else "deri", col * 1.4))
+	for i in 5:                                               # serginin önünde tunç kaplar
+		_turned([Vector2(0.05, 0), Vector2(0.10, 0.02), Vector2(0.14, 0.09), Vector2(0.13, 0.17), Vector2(0.10, 0.20), Vector2(0.12, 0.23)].map(func(p: Vector2) -> Vector2: return p * _rng.randf_range(0.8, 1.1)), Vector3(-0.9 + i * 0.42, 0.04, 0.45 + 0.1 * (i % 2)), _bronze() if i % 2 else _skin("comlek", Color(0.75, 0.55, 0.44)), 20)
+	_join()
+
+
+## Silahlık: iki çatal üstünde mızraklar, önüne dayalı kalkanlar, yan direkte sadak.
+func arms_rack() -> void:
+	_rng.seed = 61
+	var wood: Material = _wood(Color(0.60, 0.46, 0.38), 0.85)
+	for s: float in [-1.0, 1.0]:
+		_beam([Vector3(s * 1.05, -0.1, 0.25), Vector3(s * 0.98, 1.35, -0.05)], Vector2(0.045, 0.045), Vector3.BACK, wood, 2.0, 8)
+		_beam([Vector3(s * 1.05, -0.1, -0.40), Vector3(s * 0.98, 1.35, 0.05)], Vector2(0.045, 0.045), Vector3.BACK, wood, 2.0, 8)
+	_beam([Vector3(-1.25, 1.22, 0), Vector3(1.25, 1.22, 0)], Vector2(0.045, 0.045), Vector3.UP, wood, 2.0, 8)
+	for i in 8:
+		var x: float = -0.88 + i * 0.25
+		_spear(Vector3(x, 0.0, 0.42), Vector3(_rng.randf_range(-0.04, 0.04), 1.0, -0.30).normalized(), 2.15 + _rng.randf() * 0.25)
+	var tones: Array = [Color(0.50, 0.085, 0.06), Color(0.86, 0.50, 0.17), Color(0.30, 0.27, 0.25)]
+	for i in 3:
+		shield(Vector3(-0.78 + i * 0.78, 0.40, 0.66), Vector3(0, 0.30, 1.0).normalized(), 0.40, tones[i], i + 2)
+	_join()
+
+
+## Et ve ot kurutulan sırık.
+func meat_rack() -> void:
+	_rng.seed = 71
+	var wood: Material = _wood(Color(0.62, 0.50, 0.42), 0.88)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			_beam([Vector3(s * 1.25, -0.1, z * 0.55), Vector3(s * 1.18, 1.95, -z * 0.06)], Vector2(0.034, 0.034), Vector3.BACK, wood, 2.0, 8)
+	for y: float in [1.80, 1.20]:
+		for z: float in ([0.0] if y > 1.5 else [-0.24, 0.24]):
+			_beam([Vector3(-1.42, y, z), Vector3(1.42, y, z)], Vector2(0.026, 0.026), Vector3.UP, wood, 2.0, 8)
+			for i in 13:
+				var x: float = -1.12 + i * 0.187 + _rng.randf_range(-0.03, 0.03)
+				var long: float = _rng.randf_range(0.28, 0.52)
+				var w: float = _rng.randf_range(0.05, 0.10)
+				_cloth(func(u: float, v: float) -> Vector3: return Vector3(x + (u - 0.5) * w * (1.0 + 0.3 * sin(v * 5.0 + i)) + 0.02 * sin(v * 4.0 + i), y + 0.02 - v * long, z + 0.03 * sin(u * PI) + 0.02 * sin(v * 6.0 + i)), func(u: float, v: float) -> Vector2: return Vector2(u, v) * 0.5, 4, 7, _skin("deri_kizil", Color(0.62, 0.34, 0.28)))
+	_join()
+
+
+## Yer sofrası: alçak tahta, çanaklar, tunç ibrik, yufka.
+func low_table() -> void:
+	_rng.seed = 81
+	var wood: Material = _wood(Color(0.78, 0.52, 0.38), 0.6)
+	for i in 5:
+		_plank(Vector3(-0.85, 0.34, -0.36 + i * 0.18), Vector3(0.85, 0.34, -0.36 + i * 0.18), 0.086, 0.022, Vector3.UP, wood)
+	for x: float in [-0.68, 0.68]:
+		for z: float in [-0.30, 0.30]:
+			_turned([Vector2(0.045, 0.0), Vector2(0.030, 0.08), Vector2(0.050, 0.16), Vector2(0.030, 0.24), Vector2(0.045, 0.33)], Vector3(x, 0.0, z), wood, 12)
+	for i in 7:
+		var k: float = _rng.randf_range(0.8, 1.15)
+		_turned([Vector2(0.04, 0.0), Vector2(0.085, 0.02), Vector2(0.11, 0.065), Vector2(0.10, 0.065), Vector2(0.07, 0.03), Vector2(0.001, 0.025)].map(func(p: Vector2) -> Vector2: return p * k), Vector3(-0.70 + i * 0.23, 0.363, 0.20 * (1 if i % 2 else -1)), _bronze() if i % 3 == 0 else wood, 18)
+	_turned([Vector2(0.06, 0.0), Vector2(0.10, 0.05), Vector2(0.11, 0.12), Vector2(0.05, 0.22), Vector2(0.04, 0.28), Vector2(0.06, 0.31)], Vector3(0.1, 0.363, 0.0), _bronze(), 20)
+	for i in 4:
+		_ball(Vector3(-0.35, 0.375 + i * 0.018, 0.02), Vector3(0.15, 0.012, 0.15), _skin("keten_krem", Color(0.85, 0.66, 0.42)), 16)
+	_join()
+
+
+## Demirci ocağı: taş halka içinde kor, körük ve alet kütüğü.
+func forge() -> void:
+	_rng.seed = 95
+	for k in 3:
+		for i in 9:
+			var a: float = (i + 0.5 * (k % 2)) * TAU / 9.0
+			_ball(Vector3(sin(a) * 0.52, 0.12 + k * 0.20, cos(a) * 0.52), Vector3(_rng.randf_range(0.18, 0.23), 0.13, _rng.randf_range(0.14, 0.18)), _stone(), 10)
+	_ball(Vector3(0, 0.45, 0), Vector3(0.46, 0.14, 0.46), _skin("kumas_kara", Color(0.3, 0.27, 0.26)), 14)
+	var wood: Material = _wood(Color(0.60, 0.46, 0.38), 0.85)
+	for s: float in [-1.0, 1.0]:                              # körük
+		_beam([Vector3(-0.55, 0.50, s * 0.07), Vector3(-0.95, 0.52 + s * 0.05, 0), Vector3(-1.45, 0.55 + s * 0.16, 0)], Vector2(0.20, 0.018), Vector3.UP, wood, 2.4, 10)
+	_beam([Vector3(-0.72, 0.51, 0), Vector3(-1.05, 0.54, 0), Vector3(-1.38, 0.55, 0)], Vector2(0.17, 0.13), Vector3.UP, _skin("deri", Color(0.62, 0.48, 0.38)), 2.2, 12)
+	_beam([Vector3(-0.40, 0.48, 0), Vector3(-0.75, 0.51, 0)], Vector2(0.03, 0.03), Vector3.UP, _skin("demir", Color(0.5, 0.47, 0.45)), 2.0, 8)
+	_turned([Vector2(0.20, 0.0), Vector2(0.19, 0.5), Vector2(0.17, 0.5), Vector2(0.001, 0.5)], Vector3(0.95, 0, 0.35), wood, 16)
+	for i in 4:
+		_beam([Vector3(0.84 + i * 0.07, 0.50, 0.35), Vector3(0.80 + i * 0.10, 0.92, 0.35 + 0.05 * i)], Vector2(0.014, 0.010), Vector3.BACK, _skin("demir", Color(0.6, 0.56, 0.54)), 2.0, 6)
+	_join()
+
+
+## Ateş çanağı: üç ayak üstünde tunç kâse.
+func brazier() -> void:
+	for i in 3:
+		var a: float = i * TAU / 3.0
+		_beam([_round(a, 0.42, 0.0), _round(a, 0.26, 0.45), _round(a, 0.34, 0.92)], Vector2(0.024, 0.024), _round(a, 1, 0), _bronze(), 2.0, 7)
+	_turned([Vector2(0.05, 0.78), Vector2(0.24, 0.82), Vector2(0.38, 0.96), Vector2(0.42, 1.08), Vector2(0.39, 1.08), Vector2(0.30, 0.95), Vector2(0.001, 0.92)], Vector3.ZERO, _bronze(), 26)
 	_join()

@@ -4,6 +4,7 @@ extends "res://scripts/world/opening/oba_set.gd"
 
 const Set := preload("res://scripts/world/hun_set.gd")
 const Herd := preload("res://scripts/world/herd.gd")
+const Beast := preload("res://scripts/world/beast.gd")
 const Tug := preload("res://scripts/world/tug.gd")
 
 const N := 1024
@@ -19,8 +20,10 @@ const BARK := Color(0.34, 0.26, 0.20)
 const SOOT := Color(0.25, 0.22, 0.205)
 const WARM := Color(0.66, 0.53, 0.40)
 ## x, z, yarıçap, keçe
-const TENTS := [[-16, -9, 3.5, BARK], [-27, -15, 3.2, WARM], [-25, -2, 3.7, SOOT], [-37, -8, 3.2, BARK], [-20, 9, 3.4, WARM], [-33, 7, 3.3, BARK], [-29, 20, 3.2, SOOT], [-16, 22, 3.2, BARK], [-42, 17, 3.0, WARM], [-40, -20, 3.1, SOOT],
+const TENTS := [[13.7, -11.4, 2.7, WARM], [-12.3, -32, 2.7, SOOT], [12.2, -37, 2.8, BARK], [-16, -9, 3.5, BARK], [-27, -15, 3.2, WARM], [-25, -2, 3.7, SOOT], [-37, -8, 3.2, BARK], [-20, 9, 3.4, WARM], [-33, 7, 3.3, BARK], [-29, 20, 3.2, SOOT], [-16, 22, 3.2, BARK], [-42, 17, 3.0, WARM], [-40, -20, 3.1, SOOT],
 	[17, 16, 3.3, SOOT], [28, 23, 3.1, BARK], [15, 30, 3.2, WARM], [38, 14, 3.0, BARK], [-27, -30, 3.2, BARK], [26, -32, 3.2, WARM]]
+## Gölgelikler: x, z, yön (derece), kumaş
+const SHADES := [[8.3, -12.4, -28, GARNET], [-9.0, -9.8, 38, OCHRE]]
 ## x, z, yön (derece), örtülü mü, keçe
 const WAGONS := [[-7.5, 33, 24, true, BARK], [8.5, 37, -16, true, WARM], [-36, 30, 70, true, SOOT], [24, 6.5, 110, false, WARM], [-10, -17.5, 80, false, BARK], [41, 24, -60, true, BARK], [-47, 3, 10, true, WARM]]
 
@@ -31,6 +34,8 @@ var _h := PackedFloat32Array()
 var _mix: Image
 var _made: Dictionary = {}                  # aynı parçanın hazır ağları
 var _trainer: Horse
+var _blades: Array[MultiMeshInstance3D] = []
+var _flock: Array[Beast] = []
 
 
 func build() -> void:
@@ -42,6 +47,7 @@ func build() -> void:
 	_hall_yard()
 	_tents()
 	_square()
+	_trade()
 	_horses()
 	_people()
 	_air()
@@ -183,6 +189,7 @@ func _plants() -> void:
 	mat.set_shader_parameter("tint", Vector3(0.95, 1.02, 0.86))
 	mat.set_shader_parameter("tex", load(Kit.TEX % "ot_obek"))
 	mat.set_shader_parameter("uzak", Vector2(70.0, 130.0))
+	mat.set_shader_parameter("yakin", Vector2(20.0, 32.0))
 	var spots: Array = []
 	var kinds: Array = []
 	while spots.size() < 84000:
@@ -221,6 +228,7 @@ func _plants() -> void:
 	_grass.material_override = mat
 	_grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_grass)
+	_lawn()
 	for i in 34:                                                     # ırmak boyunda kavak öbekleri
 		var z: float = [-96.0, -70.0, -46.0, 22.0, 48.0, 84.0, 120.0][i % 7] + rng.randfn(0, 6.0)
 		var side: float = 1.0 if i % 3 else -1.0
@@ -244,6 +252,89 @@ func _plants() -> void:
 		add_child(rock)
 
 
+## Yakın çimen: 12 metrelik karelere bölünmüş gerçek yapraklar; yalnız kameranın çevresindeki kareler çizilir.
+func _lawn() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var mesh: ArrayMesh = _clump()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/world/shaders/ot_yaprak.gdshader")
+	var wide := FastNoiseLite.new()
+	wide.seed = 5
+	wide.frequency = 0.045
+	const CELL := 12.0
+	for cz in 12:
+		for cx in 11:
+			var mid := Vector3(-60.0 + (cx + 0.5) * CELL, 0, -66.0 + (cz + 0.5) * CELL)
+			mid.y = _height(mid.x, mid.z)
+			var b := PackedFloat32Array()
+			for i in 2500:
+				var x: float = mid.x + rng.randf_range(-0.5, 0.5) * CELL
+				var z: float = mid.z + rng.randf_range(-0.5, 0.5) * CELL
+				var c: Color = _mix.get_pixel(int((x / SPAN + 0.5) * (N - 1)), int((z / SPAN + 0.5) * (N - 1)))
+				var thick: float = clampf(1.15 - 2.1 * c.g - 2.0 * c.b - 2.0 * c.r, 0.0, 1.0)      # zeminde çimen görünen her yer
+				var g: float = wide.get_noise_2d(x, z)
+				if thick + g * 0.25 < rng.randf_range(0.04, 0.62) or _busy(x, z):
+					continue
+				var y: float = _height(x, z)
+				if y < WATER + 0.10:
+					continue
+				var tall: float = (0.13 + 0.11 * rng.randf() + 0.26 * maxf(g, 0.0) + 0.07 * smoothstep(18.0, 34.0, Vector2(x, z + 4.0).length())) * (0.55 + 0.6 * thick)
+				var w: float = rng.randf_range(0.75, 1.2)
+				var a: float = rng.randf() * TAU
+				b.append_array(PackedFloat32Array([cos(a) * w, 0.0, sin(a) * w, x - mid.x, 0.0, tall, 0.0, y - mid.y - 0.01, -sin(a) * w, 0.0, cos(a) * w, z - mid.z]))
+				var k: float = rng.randf_range(0.80, 1.15)
+				b.append_array(PackedFloat32Array([k * (1.0 - g * 0.25), k, k * 0.95, 1.0, clampf(0.42 - g * 1.1 + rng.randf_range(-0.25, 0.25), 0.0, 1.0), 0.0, 0.0, 0.0]))
+			if b.is_empty():
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.use_custom_data = true
+			mm.mesh = mesh
+			mm.instance_count = b.size() / 20
+			mm.buffer = b
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = mat
+			mi.position = mid
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 39.0
+			add_child(mi)
+			_blades.append(mi)
+
+
+## Bir tutam çimen: 24 kıvrık yaprak, boyu 1 (örnek ölçekler). UV.x yaprağın kimliği, UV.y boydaki yer.
+func _clump() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n: int = 0
+	for i in 24:
+		var a: float = rng.randf() * TAU
+		var root := Vector3(cos(a), 0, sin(a)) * 0.27 * sqrt(rng.randf())
+		var f: float = rng.randf() * TAU
+		var lean := Vector3(cos(f), 0, sin(f))
+		var side := Vector3(-lean.z, 0, lean.x)
+		var h: float = rng.randf_range(0.55, 1.15)
+		var bend: float = rng.randf_range(0.03, 0.17)
+		var id: float = rng.randf()
+		for k in 4:
+			var v: float = k / 3.0
+			var p: Vector3 = root + lean * bend * v * v + Vector3.UP * h * (v - 0.18 * v * v)
+			var half: float = 0.0044 * (1.0 - v * v * 0.96)
+			for s: float in [-1.0, 1.0]:
+				st.set_uv(Vector2(id, v))
+				st.set_normal((lean * 0.8 + Vector3.UP * 0.35 + side * s * 0.35).normalized())
+				st.add_vertex(p + side * s * half)
+		for k in 3:
+			for q: int in [0, 1, 2, 1, 3, 2]:
+				st.add_index(n + k * 2 + q)
+		n += 8
+	return st.commit()
+
+
 func _rock() -> StandardMaterial3D:
 	if not _mats.has("boz"):
 		var m := StandardMaterial3D.new()
@@ -260,6 +351,9 @@ func _rock() -> StandardMaterial3D:
 func _busy(x: float, z: float) -> bool:
 	for t: Array in TENTS:
 		if Vector2(x - t[0], z - t[1]).length() < t[2] + 0.25:
+			return true
+	for s: Array in SHADES:
+		if Vector2(x - s[0], z - s[1]).length() < 2.1:
 			return true
 	return absf(x) < 7.0 and absf(z - HALL.z - 1.5) < 9.5
 
@@ -294,6 +388,10 @@ func _hall_yard() -> void:
 	for i in 5:
 		fence.palisade(c[i], c[i + 1], _height)
 		solid_box(Vector3(c[i].distance_to(c[i + 1]), 3, 0.3), (c[i] + c[i + 1]) * 0.5 + Vector3.UP * 1.5, 0.0 if absf(c[i].x - c[i + 1].x) > 0.1 else PI * 0.5)
+	for s: float in [-1.0, 1.0]:                                     # çite asılı kalkanlar
+		for i in 5:
+			var x: float = s * (5.1 + i * 2.35)
+			fence.shield(_on(x, -20.24, 1.36), Vector3.BACK, 0.40, [GARNET, OCHRE, SOOT, WARM, GARNET][(i + int(s > 0.0)) % 5], i)
 	var wood: Material = fence._wood(Color(0.66, 0.46, 0.36), 0.66)
 	for s: float in [-1.0, 1.0]:                                     # avlu kapısı
 		var p: Vector3 = _on(s * 3.2, -20.5)
@@ -309,6 +407,16 @@ func _hall_yard() -> void:
 		_standard(_on(s * 4.9, -18.6), 6.2)
 	_standard(_on(-4.2, 26.0), 5.2)
 	_standard(_on(5.0, 27.0), 5.2)
+	for s: float in [-1.0, 1.0]:                                     # konağın önünde iki ateş çanağı
+		var at: Vector3 = _on(s * 3.1, -25.6)
+		_place("canak", at, 0.0, func(q: Set) -> void: q.brazier())
+		var f := Campfire.new()
+		f.position = at + Vector3.UP * 1.02
+		f.scale = Vector3.ONE * 0.50
+		add_child(f)
+		f.build(0.8, 5.0, -30.0)
+		f.light.shadow_enabled = false
+		f.light.set_meta("golge", false)
 	for b: Array in [[-7.5, -16.5, OCHRE], [7.5, -16.5, GARNET], [-9.5, 3, GARNET], [10.0, 5.5, OCHRE], [-6.5, 19, OCHRE], [8.0, 20, GARNET]]:
 		_flag(_on(b[0], b[1]), b[2])
 
@@ -400,6 +508,53 @@ func _square() -> void:
 		add_child(n)
 
 
+## Meydanın işleri: gölgelikler, silahlık, et sergisi, örs, yer sofrası, koyunlar ve tavuklar.
+func _trade() -> void:
+	for i in SHADES.size():
+		var s: Array = SHADES[i]
+		var yaw: float = deg_to_rad(s[2])
+		_place("golgelik%d" % i, _on(s[0], s[1]), yaw, func(q: Set) -> void: q.shade(s[3], i))
+		var b := Basis(Vector3.UP, yaw)
+		for p: Array in [["hali_kirmizi" if i == 0 else "hali_mavi", 0.0, 0.1, 0.0, 0.8], ["yol/sandik", -1.25, -0.7, 0.2, 1.1], ["yol/sepet", 1.2, -0.6, 0.5, 1.2], ["yol/sepet", 0.6, -0.85, 1.9, 0.9], ["kup", -0.45, -0.9, 0.0, 0.5], ["kup", 1.35, 0.35, 0.0, 0.42]]:
+			_thing(p[0], Vector3(s[0], 0, s[1]) + b * Vector3(p[1], 0, p[2]), yaw + p[3], p[4])
+		solid_box(Vector3(3.6, 1.0, 1.0), _on(s[0], s[1], 0.5) + b * Vector3(0, 0, -0.7), yaw)
+	_place("silahlik", _on(-5.4, -13.0), 0.25, func(q: Set) -> void: q.arms_rack())
+	_place("silahlik", _on(4.9, -15.0), -0.2, func(q: Set) -> void: q.arms_rack())
+	_place("silahlik", _on(9.8, 8.6), -0.9, func(q: Set) -> void: q.arms_rack())
+	_place("etlik", _on(-8.4, -1.2), 1.1, func(q: Set) -> void: q.meat_rack())
+	_place("etlik", _on(-14.6, 16.6), 0.3, func(q: Set) -> void: q.meat_rack())
+	_place("sofra", _on(5.6, -8.0), 0.35, func(q: Set) -> void: q.low_table())
+	_place("ocak", _on(9.4, -4.3), -0.9, func(q: Set) -> void: q.forge())
+	_thing("ors", Vector3(8.1, 0, -3.6), 0.6, 1.0)
+	var f := Campfire.new()
+	f.position = _on(9.4, -4.3, 0.62)
+	f.scale = Vector3.ONE * 0.45
+	add_child(f)
+	f.build(0.6, 3.5, -30.0)
+	f.light.shadow_enabled = false
+	f.light.set_meta("golge", false)
+	for p: Array in [["hali_kirmizi", 5.6, -8.0, 0.35, 0.95], ["yol/odun", 10.6, -3.2, 0.4, 1.0], ["kup", 7.2, -2.7, 0.0, 0.55], ["yol/sandik", -7.2, -2.9, 0.9, 1.0], ["yol/sepet", -7.0, 1.4, 0.3, 1.3], ["yol/sepet", -6.3, 1.9, 1.3, 1.0], ["kup", -2.9, 0.9, 0.0, 0.5], ["kup", 10.9, -8.9, 0.0, 0.8], ["yol/sandik", 16.2, -13.5, 0.7, 1.2], ["yol/kirik_teker", -7.8, -15.4, 0.4, 1.0], ["yol/sepet", 6.6, 13.8, 0.2, 1.2], ["yol/sandik", -3.4, 15.0, 0.5, 1.1]]:
+		_thing(p[0], Vector3(p[1], 0, p[2]), p[3], p[4])
+	for i in 15:
+		var hen: bool = i >= 9
+		var at: Vector3 = _on(-3.4 + (i % 3) * 1.5, 6.6 + (i / 3) * 1.3) if hen else _on(-17.0 + (i % 3) * 1.7, 29.5 + (i / 3) * 1.6)
+		if i < 5:
+			at = _on(11.5 + (i % 3) * 1.3, 7.2 + (i / 3) * 1.5)
+		var a := Beast.new()
+		add_child(a)
+		a.ground = func(p: Vector3) -> float: return _height(p.x, p.z)
+		a.build("tavuk" if hen else "koyun_kara" if i % 4 == 1 else "koyun", at, 1.6)
+		_flock.append(a)
+
+
+func _thing(name: String, at: Vector3, yaw: float, size: float) -> void:
+	var n: Node3D = Kit.make(name)
+	n.position = _on(at.x, at.z, 0.03 if name.begins_with("hali") else 0.0)
+	n.rotation.y = yaw
+	n.scale = Vector3.ONE * size
+	add_child(n)
+
+
 func _trunk() -> Material:
 	return _mat("ahsap", Vector3(1, 2, 1), Color(0.58, 0.46, 0.38))
 
@@ -454,13 +609,17 @@ func _people() -> void:
 	var earth := {"keten_krem": "keten_boz", "kumas_krem": "keten_kahve"}
 	## model, x, z, yön, hareket, kıyafet
 	for p: Array in [
-		["demirci", -2.0, -1.4, 155, "konus", {"keten_boz": "yun_koyu"}], ["nine", -3.9, -2.2, 115, "otur", {"yun_kayra": "keten_koyu"}], ["kadin", 2.3, -1.6, 225, "konus", {"ipek_gok": "keten_kizil", "ipek_al": "yun_koyu"}],
+		["kervanci", -2.0, -1.4, 155, "konus", {"kece_mavi": "yun_koyu"}], ["demirci", 7.4, -4.3, 70, "uzan", {"keten_boz": "yun_koyu"}], ["nine", -3.9, -2.2, 115, "otur", {"yun_kayra": "keten_koyu"}], ["kadin", 2.3, -1.6, 225, "konus", {"ipek_gok": "keten_kizil", "ipek_al": "yun_koyu"}],
 		["cocuk", 3.6, -6.1, 300, "dinle", earth], ["kiz", -4.2, -5.8, 60, "dur", {}],
 		["genc", -10.6, 12.4, 220, "otur_is", earth], ["kadin", -11.3, 13.0, 200, "uzan", {"ipek_gok": "keten_boz", "ipek_al": "keten_kizil"}],
 		["tuccar", -8.0, 29.5, 100, "konus", {"ipek_tuccar": "yun_koyu", "kece_mavi": "keten_koyu"}], ["kervanci", -6.5, 29.2, 275, "dinle", {"kece_mavi": "yun_koyu"}],
 		["genc", 12.3, 3.3, 160, "uzan", {"keten_krem": "keten_kizil", "kumas_krem": "yun_koyu"}], ["cocuk", 16.9, -6.4, 90, "el_salla", earth], ["atli", 17.1, -9.6, 92, "dur", {"kumas_kara": "deri_onluk"}],
 		["inal", 29.0, -8.0, 40, "konus", {"yun_koyu": "deri_onluk"}], ["atli", -3.9, -19.6, 0, "dur", {"kumas_kara": "keten_koyu"}], ["atli", 3.9, -19.6, 0, "dur", {"kumas_kara": "keten_koyu"}],
 		["atli", -0.3, 19.0, 120, "konus", {"kumas_kara": "deri_onluk"}], ["kervanci", 1.4, 18.4, 285, "dinle", {"kece_mavi": "yun_koyu"}], ["genc", 3.0, 16.6, 30, "dur", {"keten_krem": "keten_kizil", "kumas_krem": "yun_koyu"}],
+		["tuccar", 7.2, -10.6, 150, "konus", {"ipek_tuccar": "yun_koyu", "kece_mavi": "deri_onluk"}], ["kadin", 6.3, -11.8, 50, "dinle", {"ipek_gok": "keten_kahve", "ipek_al": "keten_kizil"}], ["nine", -8.2, -9.0, 40, "otur", {"yun_kayra": "keten_kizil"}],
+		["kadin", -7.0, -7.6, 220, "konus", {"ipek_gok": "yun_koyu", "ipek_al": "keten_kahve"}], ["genc", 6.9, -7.3, 250, "otur_is", earth], ["kervanci", 4.5, -8.9, 60, "otur", {"kece_mavi": "deri_onluk"}], ["kadin", -7.2, -0.2, 250, "uzan", {"ipek_gok": "keten_kizil", "ipek_al": "yun_koyu"}],
+		["cocuk", -1.9, 4.6, 160, "el_salla", {"keten_krem": "keten_kizil"}], ["kiz", -3.3, 3.2, 20, "dinle", {}], ["genc", 4.3, 1.7, 310, "tasi", {"keten_krem": "keten_kahve", "kumas_krem": "yun_koyu"}], ["atli", -4.4, -12.0, 20, "dinle", {"kumas_kara": "deri_onluk"}], ["atli", 5.9, -14.0, 320, "konus", {"kumas_kara": "yun_koyu"}],
+		["kadin", 10.2, 6.9, 60, "dur", {"ipek_gok": "keten_boz", "ipek_al": "keten_kizil"}], ["genc", -5.4, 10.6, 30, "tasi", earth], ["nine", 2.2, 11.9, 200, "dur", {"yun_kayra": "keten_koyu"}],
 		["genc", 50.5, -12.5, 80, "dur", earth], ["kadin", -14.5, -4.6, 60, "supur", {"ipek_gok": "yun_koyu", "ipek_al": "keten_kizil"}], ["genc", 20.5, 7.6, 200, "tasi", earth],
 	]:
 		if p[0] == "inal":                                             # Bilge İnal burada değildir: terbiyeciyi sakallı kervancı oynar
@@ -470,6 +629,8 @@ func _people() -> void:
 
 
 func live(_dt: float) -> void:
+	for b in _flock:
+		b.live(_dt, camera.global_position, false)
 	var a: float = t * 3.1 / 8.4 + 0.6                                # at terbiyesi: ağılın içinde tırıs
 	if _trainer:
 		_trainer.position = _on(PEN.x + sin(a) * 8.4, PEN.z + cos(a) * 8.4)
@@ -479,7 +640,7 @@ func live(_dt: float) -> void:
 # --- hava ve ışık ---
 
 func _morning() -> void:
-	sky(Color(0.19, 0.36, 0.66), Color(0.58, 0.66, 0.76), Color(1.0, 0.80, 0.56), Vector3(0.66, 0.21, -0.72), Color(1.0, 0.83, 0.60), 3.3, Color(0.62, 0.66, 0.78), 0.80)
+	sky(Color(0.19, 0.36, 0.66), Color(0.58, 0.66, 0.76), Color(1.0, 0.80, 0.56), Vector3(0.68, 0.38, 0.58), Color(1.0, 0.86, 0.67), 3.0, Color(0.60, 0.67, 0.80), 0.62)
 	env.sky.radiance_size = Sky.RADIANCE_SIZE_256
 	var m: ShaderMaterial = env.sky.sky_material
 	m.set_shader_parameter("dogal", 1.0)
@@ -488,7 +649,7 @@ func _morning() -> void:
 	fog(Color(0.80, 0.76, 0.72), 0.0007)
 	env.fog_aerial_perspective = 0.35
 	env.fog_sun_scatter = 0.08
-	env.tonemap_exposure = 1.12
+	env.tonemap_exposure = 1.04
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.14
 	env.adjustment_saturation = 1.08
@@ -511,7 +672,7 @@ func _air() -> void:
 		f.position = Vector3(stream(z), WATER + 1.3, z)
 		f.rotation.y = atan2(stream(z + 1.0) - stream(z - 1.0), 2.0)
 		var m := FogMaterial.new()
-		m.density = 0.022
+		m.density = 0.010
 		m.albedo = Color(0.95, 0.93, 0.92)
 		m.edge_fade = 0.9
 		m.height_falloff = 0.25
@@ -537,4 +698,8 @@ func quality(level: int) -> void:
 	sun.directional_shadow_split_2 = 0.22
 	sun.directional_shadow_split_3 = 0.5
 	_grass.multimesh.visible_instance_count = [_grass_n / 4, _grass_n * 2 / 3, _grass_n][q]
+	for m in _blades:
+		m.visible = q >= 1
+		m.multimesh.visible_instance_count = -1 if q >= 2 else m.multimesh.instance_count / 2
+	(_grass.material_override as ShaderMaterial).set_shader_parameter("yakin", Vector2(15, 27) if q >= 1 else Vector2(-2, -1))
 	light.look(Color(1.0, 0.86, 0.68), Color(0.72, 0.76, 0.90), Color(1.0, 0.84, 0.62), Vector3(1.2, 0.7, 1.4), level)

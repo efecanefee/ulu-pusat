@@ -21,13 +21,25 @@ static func coat(i: int) -> StandardMaterial3D:
 	return _coat[i]
 
 
+static func _none() -> StandardMaterial3D:
+	if not _coat.has(-1):
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.albedo_color = Color(0, 0, 0, 0)
+		_coat[-1] = m
+	return _coat[-1]
+
+
 ## Eyeri ve koşumu çıkarır, donu verir.
 static func strip(h: Node3D, kind: int, saddled: bool = false) -> void:
 	for mi: MeshInstance3D in h.find_children("at_govde", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			if mi.mesh.surface_get_name(i) == "at_doru":
 				mi.set_surface_override_material(i, coat(kind))
-		if saddled:
+		if saddled:                                                     # Hunlarda üzengi yoktu
+			for i in mi.mesh.get_surface_count():
+				if mi.mesh.surface_get_name(i) == "demir":
+					mi.set_surface_override_material(i, _none())
 			return
 		if not _bare.has(mi.mesh):
 			var out := ArrayMesh.new()
