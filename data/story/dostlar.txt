@@ -227,6 +227,8 @@ Kayra: Neden onlara katıldılar?
 
 Emir: Bilmiyorum. Gözleri açıktı, ama bakan onlar değildi.
 
+Emir: Hepsi böyle değil. Konuşanlar kendi isteğiyle gelmiş. Susanların sesi alınmış.
+
 Serhan ateşe baktı. Çanın içindeki keçe parmaklarının arasında ezildi.
 
 Serhan: Yaşıyorlar.
@@ -385,6 +387,12 @@ Kayra yatmadı. Sabaha kadar yan yana oturdular. İkisi de ötekine neden diye s
 === cagan ===
 
 >>> İnmeyen kılıç | serhan_cagan
+Kayra: Yolda Kara Tolun'u gördüm. Umay yaşıyormuş.
+
+Serhan: Yanında adamlarım var mıydı?
+
+Kayra: Tek başınaydı.
+
 Tozlu yolda bir Kara Tamgalı önlerini kesti. Rüzgâr yüz örtüsünü açtı. Serhan kılıcını kaldırdı, indirmedi.
 
 Serhan: Çağan.

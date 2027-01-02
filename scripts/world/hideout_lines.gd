@@ -85,6 +85,7 @@ const FREED_END := [[BEARER, "Kum dinince ayağa kalktılar. Kara Tamgalılarla 
 	[BEARER, "Hayır. Yaralı değillerdi, bağlı değillerdi. Adlarını tek tek söyledim. Hiçbiri dönüp bakmadı."],
 	["Kayra", "Neden onlara katıldılar?"],
 	[BEARER, "Bilmiyorum. Gözleri açıktı, ama bakan onlar değildi."],
+	[BEARER, "Hepsi böyle değil. Konuşanlar kendi isteğiyle gelmiş. Susanların sesi alınmış."],
 	[SERHAN, "Yaşıyorlar."],
 	[SERHAN, "Emir'i kayaya ben çıkarırım. Sen arkamızı kolla."]]
 
