@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 tint = vec3(1.0);
+uniform vec2 yakin = vec2(-2.0, -1.0);             // bu aralığın berisinde kısa çim kartı yerine gerçek yaprak görünür
 uniform vec2 uzak = vec2(1000000.0, 1000001.0);   // bu aralıkta ot kısalıp yere karışır
 varying float up;
 varying float dalga;
@@ -14,6 +15,7 @@ void vertex() {
 	kare = (UV + vec2(mod(INSTANCE_CUSTOM.x, 2.0), floor(INSTANCE_CUSTOM.x * 0.5))) * 0.5;
 	float d = distance(o, CAMERA_POSITION_WORLD);
 	VERTEX *= 1.0 - smoothstep(uzak.x, uzak.y, d);             // bütünüyle küçülür: yere yatmış kartlar yıldız gibi kalmaz
+	if (INSTANCE_CUSTOM.x < 0.5) VERTEX *= smoothstep(yakin.x, yakin.y, d);
 	float a = sin(TIME * 1.15 - w.x * 0.30 - w.z * 0.21) * 0.5 + 0.5;
 	a = a * a * 0.8 + 0.22 * sin(TIME * 3.3 + w.x * 1.9 + INSTANCE_CUSTOM.y * 6.0);
 	dalga = a;
