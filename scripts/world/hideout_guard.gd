@@ -24,6 +24,7 @@ const DOUBT := 0.35                # bu kadar şüphelenince durup bakar
 const SEEK := 0.55                 # bu kadar şüphelenen devriye sesin geldiği yere birkaç adım gider
 const SEEK_FAR := 3.5              # yolundan en çok bu kadar ayrılır (m)
 const HURRY := 2.3                 # alarmda Kayra'ya koşma hızı
+const PEER := 7.0                 # yerde yatan arkadaşını gördüğü uzaklık
 const COOL := 0.22                 # şüphenin sönme hızı (1/sn)
 
 var def: Dictionary
@@ -38,6 +39,8 @@ var _turn: float = 0.0
 var _side: int = 0
 var _look: float = 0.0             # durup baktığı süre
 var _spot: Vector3
+var _after: String = ""            # baktıktan sonra söyleyeceği söz (boşsa kendi kendine bir neden bulur)
+var _known: Array = []             # yattığını gördüğü arkadaşları
 var _watch: Vector3 = Vector3.INF  # yolunun sonunda durup baktığı yer (sönen ateş)
 var _watch_left: float = 0.0       # orada daha ne kadar durur
 var _watch_stop: int = 0           # yolunun hangi ucunda durur
@@ -151,6 +154,29 @@ func watch(spot: Vector3, stop: int, time: float) -> void:
 	say(Lines.FIRE_OUT)
 
 
+## Olduğu yerde durup bakar, söylenir, işine döner (sönen ikinci ateş, yerde yatan arkadaş).
+func glance(spot: Vector3, first: String, after: String, time: float = 3.0) -> bool:
+	if out or held or _look > 0.0 or doubt > 0.1 or watching() or _post != Vector3.INF:
+		return false
+	_spot = spot
+	_look = time
+	_after = after
+	say(first)
+	return true
+
+
+## Yerde yatan bir arkadaşını görürse sızmış sanır: bir kez durup söylenir.
+func see_fallen(g: Node3D) -> void:
+	if g == self or not g.out or g in _known or out or held:
+		return
+	var to: Vector3 = (g.global_position - global_position) * Vector3(1, 0, 1)
+	if to.length() > PEER or facing().dot(to.normalized()) < cos(CONE):
+		return
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.4, 0), g.global_position + Vector3(0, 0.4, 0), 1)
+	if not get_world_3d().direct_space_state.intersect_ray(ray) and glance(g.global_position, Lines.ASLEEP, Lines.ASLEEP_AFTER):
+		_known.append(g)
+
+
 ## Yolunun ucunda durmuş, başka yere bakıyor mu?
 func distracted() -> bool:
 	return watching() and position.distance_to(_stop_at(_watch_stop)) < 0.3
@@ -243,13 +269,15 @@ func live(delta: float, who: CharacterBody3D, lit: float) -> void:
 	doubt = clampf(doubt + (rate if rate > 0.0 else -COOL) * delta, 0.0, 1.0)
 	if rate > 0.0 and doubt >= DOUBT:
 		_spot = who.global_position
-		if _look <= 0.0:
+		if _look <= 0.0 or _after != "":
 			say(Lines.NOTICE)
+		_after = ""
 		_look = 2.6
 	elif _look > 0.0:
 		_look -= delta
 		if _look <= 0.0:
-			say(Lines.CALM)
+			say(_after if _after != "" else Lines.CALM.pick_random())
+			_after = ""
 	_mark.visible = doubt > 0.04 and _show <= 0.0                  # söz söylerken yazıyla üst üste binmesin
 	_mark.text = "!" if doubt >= 1.0 else "?"
 	_mark.modulate = Color(1.0, 0.95, 0.75).lerp(Color(1.0, 0.25, 0.1), doubt)
@@ -319,6 +347,11 @@ func _move(delta: float) -> void:
 		_turn = 0.0
 		_side = (_side + 1) % yaws.size()
 	_yaw = deg_to_rad(float(yaws[_side]))
+
+
+func look_to(spot: Vector3) -> void:
+	_face(spot)
+	rotation.y = _yaw
 
 
 func _face(spot: Vector3) -> void:

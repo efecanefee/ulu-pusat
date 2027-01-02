@@ -190,6 +190,22 @@ func _aziz() -> void:
 	_check(await _until(func() -> bool: return h.guards[3].distracted(), 2400), "devriye yolunun ucunda durup ateşe bakıyor")
 	_check(await _until(func() -> bool: return not h.guards[3].watching(), 2400), "devriye yoluna dönüyor")
 	_check(not h.caught, "Aziz yakalatmıyor")
+	# yerde yatan arkadaşını gören devriye onu sızmış sanır: durur, söylenir, yoluna döner
+	var g: Node3D = h.guards[3]
+	var b: Node3D = h.guards[1]
+	var was: Vector3 = b.position
+	g._known.clear()
+	g._look = 0.0
+	g.doubt = 0.0
+	b.position = g.position + g.facing() * 3.0
+	_check(await _until(func() -> bool: return b in g._known, 1500), "devriye yerde yatanı görüyor")
+	b.position = was
+	_check(await _until(func() -> bool: return g._look <= 0.0, 900) and not h.caught and g.doubt < 0.1, "uyuyor sanıp yoluna dönüyor")
+	h.player.position = h.captive.position + Vector3(-1.7, 0.05, 0)
+	await process_frame
+	await process_frame
+	_check(h._use == "ters", "kafesin arkasında kapı açılmıyor")
+	h.player.position = h._at(-3.0, -36.0) + Vector3.UP * 0.05
 
 
 func _esc() -> void:

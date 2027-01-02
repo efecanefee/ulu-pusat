@@ -237,6 +237,8 @@ func _physics_process(delta: float) -> void:
 		g.live(delta, player, lit)
 		if caught:
 			return
+		for o: Guard in guards:
+			g.see_fallen(o)
 
 
 func _process(delta: float) -> void:
@@ -299,14 +301,14 @@ func _look_around() -> void:
 	_near = null
 	_use = ""
 	for g: Guard in guards:
-		if g.open_to(player.global_position):
+		if g.open_to(player.global_position) and (_near == null or g.position.distance_to(player.position) < _near.position.distance_to(player.position)):
 			_near = g
 			_use = "bayilt"
 	if _use == "" and not freed and player.position.distance_to(captive.position) < 2.4:
-		_use = "kafes"
+		_use = "kafes" if player.position.x > captive.position.x + 0.5 else "ters"        # kapı doğuda, kampın ortasına bakar
 	if _use == "" and freed and player.position.distance_to(_at(TENT[0], TENT[1] - 2.6)) < 2.6:
 		_use = "reis"
-	talk.hint({"": "", "bayilt": "E: Bayılt", "kafes": "E: Kafesi aç", "reis": "E: Çadıra seslen"}[_use])
+	talk.hint({"": "", "bayilt": "E: Bayılt", "kafes": "E: Kafesi aç", "ters": Lines.WRONG_SIDE, "reis": "E: Çadıra seslen"}[_use])
 
 
 func use() -> void:
@@ -373,6 +375,8 @@ func give_signal() -> void:
 	_tell(Lines.WATCHMAN, Lines.DARK if i == 0 else Lines.DARK_TENT)
 	if i == 0:
 		guards[3].watch(f.position, WATCH_STOP, WATCH_TIME)
+	else:
+		guards[3].glance(f.position, Lines.FIRE_TENT, Lines.FIRE_TENT_CALM)
 	await _creep(plan["back"], i)
 
 
@@ -479,6 +483,8 @@ func _freed_end() -> void:
 	tw.tween_callback(func() -> void:                       # Serhan tuğcuyu kayalığa çıkarır
 		captive.position = _at(SCOUT_AT[0] - 1.0, SCOUT_AT[1] - 1.8)
 		captive.idle = "otur"
+		gate.rotation.y = 0.0                                # kafes boş görünmesin: kapı kapanır, içine örtü yığılır
+		_dummy()
 		serhan.position = _at(SCOUT_AT[0] + 1.2, SCOUT_AT[1] - 1.6)
 		serhan.idle = "sn/comel"
 		_end_talk()
@@ -487,9 +493,24 @@ func _freed_end() -> void:
 		_cutscene = false
 		_hide_aziz(1)
 		_objective(Lines.AIM_CHIEF)
+		_tell(Lines.WATCHMAN, Lines.DUMMY, 3.5)
 		_shade.visible = true
 		_keys.visible = true
 		hud.fade(0.0, 0.6))
+
+
+## Kafeste uyuyan biri gibi duran örtü yığını: geçen devriye kafesi dolu sanır.
+func _dummy() -> void:
+	for p: Array in [[Vector3(0.05, 0.14, 0.0), Vector3(0.36, 0.26, 0.72)], [Vector3(-0.02, 0.13, -0.62), Vector3(0.20, 0.19, 0.20)], [Vector3(0.10, 0.12, 0.62), Vector3(0.26, 0.17, 0.34)]]:
+		var mi := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 1.0
+		s.height = 2.0
+		mi.mesh = s
+		mi.material_override = Kit.material("keten_boz")
+		mi.position = gate.get_parent().position + p[0]
+		mi.scale = p[1]
+		add_child(mi)
 
 
 func _alarm(g: Guard) -> void:
@@ -533,6 +554,9 @@ func _meet_chief() -> void:
 	chief.rotation.y = atan2(-to.x, -to.z)
 	for g: Guard in guards:                                 # koşup gelenler durur, reise yer açar
 		g.halt()
+		if not g.out:                                       # uyanık olanlar sese döner, reise karışmaz
+			g.body.idle = "dur"
+			g.look_to(player.position)
 		var gap: Vector3 = (g.position - chief.position) * Vector3(1, 0, 1)
 		if not g.out and gap.length() < 1.7:
 			var aside: Vector3 = to.cross(Vector3.UP)

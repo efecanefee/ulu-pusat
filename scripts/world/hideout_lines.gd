@@ -37,7 +37,7 @@ const FORK_RIGHT := "Duman kokusu. Yaklaştık."
 const FORK_WRONG := "Burada yalnız atlar var. Dön."
 const SIDE_WAY := "Yanda bir geçit var. Oradan gir."
 const AHEAD := "Önden giderim. Beni kayada bulursun."
-const PLANT := [[WATCHMAN, "Meşaleyi buraya dikiyorum."], ["Kayra", "Söndür, görürler."], [WATCHMAN, "Söndürmem. Dönerken yolu bununla buluruz."]]
+const PLANT := [[WATCHMAN, "Meşaleyi buraya dikiyorum."], ["Kayra", "Söndür, görürler."], [WATCHMAN, "Söndürmem. Önü kaya, kamptan görünmez. Dönerken yolu bununla buluruz."]]
 const TRAIL_MENU := "Duralım mı?"
 const AIM_TRAIL := "İzleri takip et."
 const LOOK := "E: İze bak"
@@ -46,18 +46,19 @@ const STAND := "E: Kalk"
 # --- Kampın başında ---
 const ARRIVE := [[SCOUT, "Dört nöbetçi. Bir reis. Bir kafes. Soldaki nöbetçi uyukluyor."], [SERHAN, "Işıktan uzak dur, koşma. Bayılt; kimseyi öldürmüyoruz."], ["Kayra", "Neden?"],
 	[SERHAN, "Örtülerin altında kimin yüzü var, bilmiyoruz."], [WATCHMAN, "Ortadaki ateş bende. İşaret ver, söndüreyim."],
-	["Kayra", "Sen ışık söndürmezdin."], [WATCHMAN, "Kendiminkini."]]
+	["Kayra", "Sen ışık söndürmezdin."], [WATCHMAN, "Kendiminkini."],
+	[SCOUT, "Ben kayadayım. Baykuş bir öterse bekle, iki öterse yürü."]]
 
 # --- Nöbetçiler (baş üstü) ---
 const CHAT := ["Rüzgâr mı o?", "Ateşe odun at.", "Kafestekine su verdin mi?", "Reis uyumuyor. Sen de uyuma."]
 const NOTICE := "Kim var orada?"
-const CALM := "Tilkiymiş."
+const CALM := ["Tilkiymiş.", "Bana öyle geldi.", "Gece insanla oynuyor."]
 const SEEN := "Biri var! Kalkın!"
 
 # --- Gözcü kayadan fısıldar ---
-const NOW := "Şimdi."
-const WAIT := "Bekle. Dönüyor."
-const PASS := "Sağdaki ateşe bakıyor. Geç."
+const NOW := "(Baykuş iki kez öter.) Şimdi."
+const WAIT := "(Baykuş bir kez öter.) Bekle."
+const PASS := "(Baykuş iki kez öter.) Ateşe bakıyor. Geç."
 const CAUGHT := "Gördüler. Reis kılıcını aldı."
 
 # --- Aziz (oyuncunun işaretiyle ateşi söndürür) ---
@@ -68,7 +69,14 @@ const LURED := "Devriye durdu, ateşe bakıyor. Kafes boş."
 const READY_TENT := "Çadırın önündeki ateş kaldı. O da bende."
 const DARK_TENT := "Söndü. Arkanı ben tutarım."
 const FIRE_OUT := "Ateş mi söndü?"
-const FIRE_CALM := "Rüzgârdandır."
+const FIRE_CALM := "Başındaki sızmış, odun atmamış."
+const FIRE_TENT := "Bu da mı söndü?"
+const FIRE_TENT_CALM := "Odunlar yaş."
+## Bayıltılanı gören nöbetçi onu sızmış sanır.
+const ASLEEP := "Yine mi uyudun?"
+const ASLEEP_AFTER := "Reis görmesin."
+const DUMMY := "Kafese örtü yığdık. Uyuyor sanırlar."
+const WRONG_SIDE := "Kapısı öbür yanda."
 const SIGNAL := "F: Aziz'e işaret ver"
 
 # --- Esir ---
