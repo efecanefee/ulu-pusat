@@ -27,8 +27,26 @@ const PAGES := {
 	},
 }
 
+const HUN_WORDS := "res://data/story/hun_koyu.json"
+
+static var _hun: Dictionary = {}
+static var back: String = "res://scenes/world/uygur_village.tscn"      # talimden dönülecek yer
 static var trial: String = "yan_kayis"     # açılacak talim
 static var just_learned: String = ""       # köye dönünce gösterilecek sayfa
+
+
+## Hareketin sayfası. Uygur'unkiler yukarıda, Hun'unki ordugâhın söz dosyasındadır.
+static func page(kind: String) -> Dictionary:
+	if PAGES.has(kind):
+		return PAGES[kind]
+	return hun_words().get("sayfa", {}).get(kind, {})
+
+
+## Hun ordugâhının bütün sözleri (data/story/hun_koyu.json). Dosya yoksa boş döner.
+static func hun_words() -> Dictionary:
+	if _hun.is_empty() and FileAccess.file_exists(HUN_WORDS):
+		_hun = JSON.parse_string(FileAccess.get_file_as_string(HUN_WORDS))
+	return _hun
 
 
 static func is_learned(kind: String) -> bool:

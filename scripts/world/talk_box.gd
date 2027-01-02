@@ -12,7 +12,7 @@ const ASK_AT := Vector2(56, 552)         # karar sorulurken kutu solda durur: or
 const ASK_SIZE := Vector2(720, 230)
 const FACE := "res://assets/world/portre/%s.webp"        # Efecan'ın görselleri (kaynak/insan/portre.py keser)
 const FACES := {"Kayra": "kayra", "Kutluğ": "kutlug", "Umay": "umay", "Bilge İnal": "inal", "Serhan": "kervanbasi", "Efehan": "bekci", "Kervancı": "kervanci",
-	"Demirci": "demirci", "Tüccar": "tuccar", "Kâtip": "katip", "Fener ustası": "fenerci", "Nine": "nine", "Çoban": "genc",
+	"Demirci": "demirci", "Tüccar": "tuccar", "Kâtip": "katip", "At terbiyecisi": "katip", "Konak eri": "genc", "Fener ustası": "fenerci", "Nine": "nine", "Çoban": "genc",
 	"Sadık": "gozcu", "Yağız": "muhafiz", "Aziz": "nobetci", "Emir": "dost"}
 
 var box: SpeechBox
@@ -189,6 +189,18 @@ func clues(n: int, total: int) -> void:
 ## İpucu sayacı yolda gizlenir.
 func clues_visible(on: bool) -> void:
 	_clue.visible = on
+
+
+var _esc: int = -9999
+
+## Esc yanlışlıkla basılınca yol ya da köy yarıda kalmasın: ilk basış sorar, hemen ardından gelen ikincisi çıkar.
+func leaving() -> bool:
+	var now: int = Time.get_ticks_msec()
+	if now - _esc < 3500:
+		return true
+	_esc = now
+	toast("Ana menüye dönmek için Esc'ye bir daha bas.")
+	return false
 
 
 func toast(t: String) -> void:

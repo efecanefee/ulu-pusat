@@ -13,6 +13,7 @@ var fighter: RigidBody2D
 var foe: Node2D
 var move: Node
 var weak_extra: float = 0.0          # talimde rakip daha uzun açık kalır; parıltı da o kadar sürer
+var warn: float = 0.0                # talimde hareketin geleceğini haber veren halka (0..1)
 var sign_on: float = 0.0             # 0..1 görünürlük
 var weak_left: float = 0.0
 var weak_seen: int = 0               # kaç kez parladı (test için)
@@ -69,6 +70,10 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	if sign_on > 0.0:
 		_sign(AT, Color(TribeMove.COLORS.get(str(move.get("kind")), Color.WHITE)))
+	if warn > 0.0:
+		var c: Color = TribeMove.COLORS.get(str(move.get("kind")), Color.WHITE)
+		draw_arc(AT, 25.0 + 46.0 * (1.0 - warn), 0.0, TAU, 48, Color(c, 0.25 + 0.75 * warn), 6.0, true)
+		draw_arc(Vector2(0, -8), 58.0, 0.0, TAU, 48, Color(c, 0.5 + 0.4 * sin(_t * 26.0)), 4.0, true)
 	if weak_left > 0.0:
 		_glint()
 

@@ -1,7 +1,8 @@
 extends Node2D
 ## Hareket talimi (2D): karşındaki talimci yalnızca bir boy hareketi yapar, sen karşılığını NEED kez doğru verirsin.
 ## 3D köyden açılır (move_quest.gd). Bitince hareket öğrenilir ve köye dönülür.
-## Şimdilik tek talim var: Yan Kayış. Talimci sen vurunca kayar; kayış bitince açık kalır, o anda vurmalısın.
+##   Yan Kayış  : talimci sen vurunca kayar; kayış bitince açık kalır, o anda vurmalısın.
+##   Yer Sarsan : talimci haber verip davula vurur; kılıç inerken havadaysan açık kalır, yere inince vurmalısın.
 
 signal answered(ok: bool)
 
@@ -15,7 +16,6 @@ const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const MoveSigns := preload("res://scripts/combat/move_signs.gd")
 const MoveQuest := preload("res://scripts/progression/move_quest.gd")
 const WorldLoader := preload("res://scripts/world/world_loader.gd")
-const Journey := preload("res://scripts/world/journey.gd")
 
 const NEED := 3
 ## Talimcinin açık kaldığı süre (sn): her doğru karşılıkta kısalır. Maçta 0,3 sn'dir.
@@ -23,11 +23,15 @@ const OPEN := [2.2, 1.8, 1.5]
 const NEAR := 165.0                 # talimcinin durmaya çalıştığı uzaklık
 const REST := 1.1                   # iki deneme arası
 
-const BAIT := "Boşa vur (Boşluk). Talimci arkana kayacak."
-const TURN := "Arkanda! Dön ve vur!"
-const GOOD := "Doğru! Kayışı bitince yakaladın."
-const LATE := "Geç kaldın. Kayış biter bitmez vur."
-const DONE := "Yan Kayış'ı öğrendin."
+const QUAKE_NEAR := 185.0           # Yer Sarsan'da durduğu uzaklık (etki alanı 270)
+const WARN := [0.62, 0.48, 0.34]    # Yer Sarsan: haber ile kılıcın kalkışı arası (sn), her seferinde kısalır
+const SLIP := {
+	"bait": "Boşa vur (Boşluk). Talimci arkana kayacak.",
+	"turn": "Arkanda! Dön ve vur!",
+	"good": "Doğru! Kayışı bitince yakaladın.",
+	"late": "Geç kaldın. Kayış biter bitmez vur.",
+	"done": "Yan Kayış'ı öğrendin.",
+}
 
 @onready var trampoline: Node2D = $Arena/Trampoline
 @onready var player: RigidBody2D = $Player
@@ -44,6 +48,9 @@ var _open: float = 0.0              # talimci açık: bu sürede vurulursa sayı
 var _bait: bool = false            # boşa giden ilk savuruş hâlâ sürüyor: değerse sayılmaz
 var _swung: bool = false
 var _rest: float = 1.2
+var _warn: float = -1.0             # Yer Sarsan: haber süresi
+var _words: Dictionary = SLIP
+var _quake: bool = false
 var _say: Label
 var _pips: Control
 var _flash: float = 0.0
@@ -52,10 +59,14 @@ var _flash: float = 0.0
 func _ready() -> void:
 	if get_node_or_null("/root/Sfx"):
 		get_node("/root/Sfx").call("play_music", "bozkir")
+	_quake = MoveQuest.trial == "yer_sarsan"
+	if _quake:
+		_words = MoveQuest.hun_words().get("talim", {}).get("yer_sarsan", {})
+	var tribe: String = MoveQuest.page(MoveQuest.trial)["tribe"]
 	var mine = Tribes.get_by_id(Campaign.player_tribe_id()) if Campaign.is_active() else Tribes.get_selected()
 	FighterStats.apply(player, mine, [])
-	FighterStats.apply(partner, Tribes.get_by_id(MoveQuest.PAGES[MoveQuest.trial]["tribe"]), [])
-	ArenaBackdrop.attach($Arena, "uygur")
+	FighterStats.apply(partner, Tribes.get_by_id(tribe), [])
+	ArenaBackdrop.attach($Arena, tribe)
 	player.set("surface_y", trampoline.call("get_surface_y"))
 	partner.set("surface_y", trampoline.call("get_surface_y"))
 	move = partner.get_meta("tribe_move")
@@ -73,14 +84,14 @@ func _ready() -> void:
 		add_child(oh)
 	var pause := PauseMenu.new()
 	pause.title_text = "TALİM"
-	pause.alt_scene_path = Journey.VILLAGE
-	pause.alt_scene_label = "Köye dön"
+	pause.alt_scene_path = MoveQuest.back
+	pause.alt_scene_label = "Ordugâha dön" if _quake else "Köye dön"
 	pause.tribe_scene_path = ""
 	pause.equipment_scene_path = ""
 	add_child(pause)
 	pause.restart_requested.connect(_restart)
 	_build_ui()
-	_tell(BAIT, Color.WHITE)
+	_tell(_words["bait"], Color.WHITE)
 
 
 func _restart() -> void:
@@ -93,9 +104,11 @@ func _restart() -> void:
 	count = 0
 	_slipping = false
 	_open = 0.0
+	_warn = -1.0
+	signs.set("warn", 0.0)
 	_rest = 1.2
 	signs.set("weak_left", 0.0)
-	_tell(BAIT, Color.WHITE)
+	_tell(_words["bait"], Color.WHITE)
 
 
 func _physics_process(delta: float) -> void:
@@ -110,13 +123,15 @@ func _physics_process(delta: float) -> void:
 	if bool(move.call("is_active")):
 		_slipping = true
 		return
-	if _slipping:                                                       # kayış bu adımda bitti
+	if _slipping:                                                       # hareket bu adımda bitti
 		_slipping = false
+		if _quake and not _jumped():
+			return
 		_open = OPEN[count]
 		_bait = _blade_moves()
 		_swung = _player_swings()
 		signs.set("weak_left", _open)
-		_tell(TURN, Color(1.0, 0.86, 0.35))
+		_tell(_words["turn"], Color(1.0, 0.86, 0.35))
 		return
 	if _open > 0.0:
 		_open -= delta
@@ -125,16 +140,47 @@ func _physics_process(delta: float) -> void:
 		_swung = swings
 		if _open <= 0.0:
 			_rest = REST
-			_tell(LATE, Color(1.0, 0.6, 0.45))
+			_tell(_words["late"], Color(1.0, 0.6, 0.45))
 			answered.emit(false)
 		return
 	var gap: float = player.global_position.x - partner.global_position.x
-	if _rest <= 0.0 and _player_swings() and bool(move.call("ai_defense_ok", player)):
+	if _quake:
+		_come_and_slam(delta, gap)
+	elif _rest <= 0.0 and _player_swings() and bool(move.call("ai_defense_ok", player)):
 		partner.set("move_pressed", true)
 	elif absf(gap) > NEAR + 30.0:
 		partner.set("move_input", signf(gap))
 	elif absf(gap) < NEAR - 60.0 and _rest <= 0.0:
 		partner.set("move_input", -signf(gap))
+
+
+## Yer Sarsan: yanaşır, haber verir, vurur.
+func _come_and_slam(delta: float, gap: float) -> void:
+	if _warn > 0.0:
+		_warn -= delta
+		signs.set("warn", clampf(_warn / WARN[count], 0.01, 1.0))
+		if _warn <= 0.0:
+			signs.set("warn", 0.0)
+			partner.set("move_pressed", true)
+		return
+	if absf(gap) > QUAKE_NEAR + 35.0:
+		partner.set("move_input", signf(gap))
+	elif absf(gap) < 105.0:
+		partner.set("move_input", -signf(gap))
+	elif _rest <= 0.0 and bool(partner.get("is_grounded")) and bool(player.get("is_grounded")) and bool(partner.call("can_attack")):
+		_warn = WARN[count]
+		_sfx("charge_full", -6.0, 1.1)
+		_tell(_words["warn"], Color(1.0, 0.72, 0.4))
+
+
+## Kılıç indiğinde oyuncu havada mıydı? Değilse yeniden denenir.
+func _jumped() -> bool:
+	if not bool(move.get("caught")) and not bool(player.get("is_grounded")):
+		return true
+	_rest = REST + 0.5
+	_tell(_words["ground"], Color(1.0, 0.6, 0.45))
+	answered.emit(false)
+	return false
 
 
 func _player_swings() -> bool:
@@ -162,18 +208,18 @@ func _on_hit(attacker: Node2D, target: Node2D, _damage: float, point: Vector2, s
 	if count >= NEED:
 		_finish()
 	else:
-		_tell(GOOD, Color(0.6, 1.0, 0.65))
+		_tell(_words["good"], Color(0.6, 1.0, 0.65))
 
 
 func _finish() -> void:
 	over = true
 	MoveQuest.learn(MoveQuest.trial)
 	_sfx("go", 0.0, 1.0)
-	_tell(DONE, Color(1.0, 0.86, 0.35))
+	_tell(_words["done"], Color(1.0, 0.86, 0.35))
 	await get_tree().create_timer(2.2, true, false, true).timeout
 	if is_inside_tree():
 		Engine.time_scale = 1.0
-		WorldLoader.open(get_tree(), Journey.VILLAGE, "Köye dönülüyor")
+		WorldLoader.open(get_tree(), MoveQuest.back, "Ordugâha dönülüyor" if _quake else "Köye dönülüyor")
 
 
 func _tell(text: String, col: Color) -> void:
@@ -196,7 +242,7 @@ func _build_ui() -> void:
 	ui.add_child(box)
 	UiStyle.panel(box, Vector2.ZERO, box.size, 0.86)
 	var head: Label = _label(box, Vector2(0, 22), Vector2(1000, 44), 32)
-	head.text = tr("Talim") + ": " + tr(MoveQuest.PAGES[MoveQuest.trial]["title"])
+	head.text = tr("Talim") + ": " + tr(MoveQuest.page(MoveQuest.trial)["title"])
 	head.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
 	_say = _label(box, Vector2(20, 68), Vector2(960, 50), 32)
 	_pips = Control.new()

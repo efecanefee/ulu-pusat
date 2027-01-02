@@ -14,7 +14,7 @@ void vertex() {
 	up = UV.y;
 	kisi = vec2(UV.x, INSTANCE_CUSTOM.x);
 	float d = distance(o, CAMERA_POSITION_WORLD);
-	VERTEX.y *= 1.0 - smoothstep(uzak.x, uzak.y, d);
+	VERTEX *= 1.0 - smoothstep(uzak.x, uzak.y, d);             // bütünüyle küçülür: yere yatmış kıl gibi üçgen kalmaz (tek noktada ışık patlıyordu)
 	float a = sin(TIME * 1.15 - w.x * 0.30 - w.z * 0.21) * 0.5 + 0.5;
 	a = a * a * 0.8 + 0.25 * sin(TIME * 3.3 + w.x * 1.9 + UV.x * 9.0);
 	dalga = a;
@@ -22,6 +22,7 @@ void vertex() {
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(yat.x, -0.2 * length(yat), yat.y, 0.0)).xyz;
 }
 void fragment() {
+	if (!(dot(NORMAL, NORMAL) > 0.25) || !(up > -1.0 && up < 2.0)) discard;      // piksel inceliğindeki üçgende bozuk değer çıkarsa parlama yayılmasın
 	float kuru = clamp(kisi.y * 0.75 + (kisi.x - 0.5) * 0.7, 0.0, 1.0);          // her öbekte birkaç kuru yaprak
 	vec3 uc = mix(uc_renk, kuru_renk, kuru * smoothstep(0.1, 0.8, up + kuru * 0.4));
 	vec3 c = mix(dip_renk, uc, smoothstep(0.0, 0.85, up)) * mix(0.78, 1.18, fract(kisi.x * 7.31));

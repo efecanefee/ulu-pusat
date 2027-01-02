@@ -48,6 +48,9 @@ func _ride(choice: int, side: float, lazy: bool, limit: float) -> Dictionary:
 			if lazy:
 				return out
 		was_chased = r.chased
+		if r.brush.burning():
+			out["fire"] = true
+			out["past"] = r.raiders.filter(func(x: Node) -> bool: return x.visible and x.gone <= 0.0 and x.s > r.LIGHT_AT - 2.0).size()
 		if r.aziz.back(r.s):
 			out["light"] = true
 		out["storm"] = out.get("storm", 0.0) + (1.0 / float(Engine.physics_ticks_per_second) if r.chased and r.s < r.FLEE else 0.0)
@@ -174,45 +177,85 @@ func _shoot(help: bool) -> void:
 	_check(r.raiders.all(func(x: Node) -> bool: return x.gone <= 0.0 or x.gone <= 7.0), "düşenin yerine yenisi yetişiyor")
 
 
+## Tam arkaya nişan: oyuncu nişanı eline alınca kamera atlıya kendi dönmez, ok bakılan yere gider; gövde sol omuzdan döner.
+func _behind() -> void:
+	await _open()
+	r.met = true
+	r.mate.riding = true
+	r.s = r.STORM - 5.0
+	r.mate.reset(r.s, 0.0)
+	var worst: float = 0.0
+	var flew: float = PI
+	var n: int = 0
+	while r.s < r.STORM + 190.0 and n < 6:
+		r.lives = 3
+		r.test_input = Vector2(0.0, 1.0)
+		r.bow.test_hold = r.bow.on and r.bow.pull < 1.0
+		if r.bow.on:
+			r._own = true
+			r._look = Vector2(PI - 0.02 if n % 2 == 0 else -PI + 0.02, 0.0)
+		var before: int = r.bow.shots
+		await physics_frame
+		await process_frame
+		if r.bow.aim >= 1.0:
+			worst = maxf(worst, r.horse.global_basis.z.angle_to(r.camera.global_basis.z))
+		if r.bow.shots > before:
+			n += 1
+			var v: Vector3 = r.bow._flying[-1][1] - r.bow.carry
+			flew = minf(flew, (v * Vector3(1, 0, 1)).angle_to(r.horse.global_basis.z))
+	r.bow.test_hold = false
+	_check(n >= 5 and worst < 0.45 and flew > 2.5, "at koşarken tam arkaya ok: %d atış, kamera sapması %.2f, okun yönü %.2f" % [n, worst, flew])
+
+
 func _run() -> void:
 	root.get_node("Settings").set("fullscreen", false)
 	var old: String = Choices.get_choice("pecenek")
 	Choices.set_choice("pecenek", "")
-	await _open()
-	_check(r.map.shape(r.map.middle(200.0), 200.0).y > 0.9 and r.rocks.size() > 25, "yol ve %d engel kuruldu" % r.rocks.size())
-	var gap: float = 0.0
-	for i in 950:                                      # yol yüzeyi sert basamak yapmasın
-		for b in ([-1, 1] if i > 400 and i < 690 else [0]):
-			gap = maxf(gap, absf(r.map.point(i + 1.0, 0.0, b).y - r.map.point(i, 0.0, b).y))
-	_check(gap < 0.45, "yol düzgün (en dik adım %.2f m)" % gap)
-	_check(r.raft == null, "sal verilmediyse Peçenekler gelmiyor")
-	var a: Dictionary = await _ride(0, -1.0, false, 330.0)
-	_check(a["asked"] and Journey.helped, "kervancıya yardım seçeneği çalışıyor")
-	_check(a["branch"] == -1, "soldan kanyona giriyor")
-	await process_frame
-	await process_frame
-	_check(current_scene != null and current_scene.scene_file_path == Journey.CAMP, "kampa varıyor (%.0f sn, kalan can %d, düştü: %s, takılma %d)" % [a["time"], a["worst"], a["fell"], a["trips"]])
-	_check(a.has("light") and a["storm"] > 32.0, "kovalamaca %.0f sn sürüyor, sonunda Aziz atlıları ışığıyla çekip kapıda yetişiyor" % a["storm"])
-	await _camp()
-	_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "ateş başından köye geçiliyor")
-	if current_scene and "clues" in current_scene:
-		_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
-	await _bow()
-	await _shoot(false)
-	Choices.set_choice("pecenek", "a")
-	await _shoot(true)
-	await _open()
-	r.s = r.STORM - 20.0
-	r.mate.reset(r.s, 0.0)
-	r.mate.riding = true
-	r.met = true
-	a = await _ride(1, 1.0, false, 60.0)
-	_check(a["raft"] and a["held"] == 2, "salı alan Peçenekler geliyor, iki atlıyı geride bırakıyor (%d)" % a["held"])
-	Choices.set_choice("pecenek", "")
-	await _open()
-	a = await _ride(1, 1.0, true, 330.0)
-	_check(not Journey.helped and a["branch"] == 1, "yardımsız ve kervan yolundan gidiyor")
-	_check(a["fell"] and r.s < r.STORM and r.lives == 3, "kaçmayan yakalanıyor ve fırtınanın başından deniyor (%.0f sn)" % a["time"])
+	var args: PackedStringArray = OS.get_cmdline_user_args()      # bölümler ayrı ayrı da koşar: yol | ok | sal | arka | son
+	var all: bool = args.is_empty()
+	var a: Dictionary
+	if all or "yol" in args:
+		await _open()
+		_check(r.map.shape(r.map.middle(200.0), 200.0).y > 0.9 and r.rocks.size() > 25, "yol ve %d engel kuruldu" % r.rocks.size())
+		var gap: float = 0.0
+		for i in 950:                                      # yol yüzeyi sert basamak yapmasın
+			for b in ([-1, 1] if i > 400 and i < 690 else [0]):
+				gap = maxf(gap, absf(r.map.point(i + 1.0, 0.0, b).y - r.map.point(i, 0.0, b).y))
+		_check(gap < 0.45, "yol düzgün (en dik adım %.2f m)" % gap)
+		_check(r.raft == null, "sal verilmediyse Peçenekler gelmiyor")
+		a = await _ride(0, -1.0, false, 330.0)
+		_check(a["asked"] and Journey.helped, "kervancıya yardım seçeneği çalışıyor")
+		_check(a["branch"] == -1, "soldan kanyona giriyor")
+		await process_frame
+		await process_frame
+		_check(current_scene != null and current_scene.scene_file_path == Journey.CAMP, "kampa varıyor (%.0f sn, kalan can %d, düştü: %s, takılma %d)" % [a["time"], a["worst"], a["fell"], a["trips"]])
+		_check(a.has("light") and a["storm"] > 32.0, "kovalamaca %.0f sn sürüyor, sonunda Aziz geçidi ateşe verip yetişiyor" % a["storm"])
+		_check(a.get("fire", false) and a.get("past", 0) == 0, "ateş atlıların yolunu kesiyor, öte yana geçen yok")
+		await _camp()
+		_check(current_scene != null and current_scene.scene_file_path == Journey.VILLAGE, "ateş başından köye geçiliyor")
+		if current_scene and "clues" in current_scene:
+			_check(current_scene.clues.size() == 1 and current_scene.clue_total() == 4, "kervancının ipucu köye taşınıyor")
+	if all or "ok" in args:
+		await _bow()
+		await _shoot(false)
+	if all or "arka" in args:
+		await _behind()
+	if all or "sal" in args:
+		Choices.set_choice("pecenek", "a")
+		await _shoot(true)
+		await _open()
+		r.s = r.STORM - 20.0
+		r.mate.reset(r.s, 0.0)
+		r.mate.riding = true
+		r.met = true
+		a = await _ride(1, 1.0, false, 60.0)
+		_check(a["raft"] and a["held"] == 2, "salı alan Peçenekler geliyor, iki atlıyı geride bırakıyor (%d)" % a["held"])
+	if all or "son" in args:
+		Choices.set_choice("pecenek", "")
+		await _open()
+		a = await _ride(1, 1.0, true, 330.0)
+		_check(not Journey.helped and a["branch"] == 1, "yardımsız ve kervan yolundan gidiyor")
+		_check(a["fell"] and r.s < r.STORM and r.lives == 3, "kaçmayan yakalanıyor ve fırtınanın başından deniyor (%.0f sn)" % a["time"])
 	Choices.set_choice("pecenek", old)
 	print("[YOLTEST] done errors=", errors)
 	quit(errors)

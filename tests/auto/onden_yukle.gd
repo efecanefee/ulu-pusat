@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://tests/auto/onden_yukle.gd
 
 const OUT := "res://data/world/onden_yukle.json"
-const SCENES := ["caravan_road", "camp", "uygur_village", "trail", "hideout", "hun_camp"]
+const SCENES := ["caravan_road", "camp", "uygur_village", "trail", "hideout", "hun_visit"]
 
 
 func _initialize() -> void:

@@ -23,6 +23,7 @@ void vertex() {
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(yat.x, -0.25 * length(yat), yat.y, 0.0)).xyz;
 }
 void fragment() {
+	if (!(up > -1.0 && up < 2.0)) discard;                     // piksel inceliğindeki kartta bozuk değer çıkarsa parlama yayılmasın
 	vec4 c = texture(tex, kare);
 	float uz = length(VERTEX);
 	ALPHA = c.a * (1.0 + smoothstep(4.0, 30.0, uz) * 1.6);     // küçülünce seyrelip yok olmasın

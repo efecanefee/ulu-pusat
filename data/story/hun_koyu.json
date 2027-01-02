@@ -1,0 +1,56 @@
+{
+ "halk": {
+  "terbiyeci": {"ad": "At terbiyecisi"},
+  "nine": {"ad": "Nine", "ipucu": "Dağbars dolu vuruşundan sonra ağır toparlanır. O an açıktır.",
+   "sozler": [["Nine", "Kazan herkese kaynar. Önce otur, sonra adını söyle."], ["Kayra", "Kayra. Dağbars'la dövüşeceğim."], ["Nine", "Onu bu kazanın başında ben doyurdum. Vurdu mu dağ iner. İndi mi de hemen kalkamaz."]]},
+  "demirci": {"ad": "Demirci", "ipucu": "Dağbars'ın kılıcı turuncu parlayınca dolu güç gelir. Altından kaç.",
+   "sozler": [["Demirci", "Dağbars'ın kılıcı bu örsten çıktı. İki kişi zor taşıdık."], ["Kayra", "Zayıf bir yeri var mı?"], ["Demirci", "Kılıcında yok, kolunda var. Bütün gücünü toplayınca ağzı kor gibi parlar. O parıltıyı görünce karşısında durma, altından geç."]]},
+  "tuccar": {"ad": "Tüccar", "ipucu": "Ordugâh töresi: savunmayı kırmak 2 puan getirir.",
+   "sozler": [["Tüccar", "Tuz getirdim, at götüreceğim. Burada her şeyin değeri atla ölçülür. Senin değerin şimdilik iki tay."], ["Kayra", "Az mı, çok mu?"], ["Tüccar", "Dövüşten sonra söylerim. Yalnız şunu bil: bu ordugâhta savunma kırana iki puan yazılır."]]},
+  "cocuk": {"ad": "Çocuk",
+   "sozler": [["Çocuk", "Dağbars amcayla at üstünde mi dövüşeceksin?"], ["Kayra", "Davulun üstünde."], ["Çocuk", "O zaman sıkı dur. O yere vurunca benim kupam bile devriliyor."]]},
+  "konakci": {"ad": "Konak eri",
+   "sozler": [["Konak eri", "Dağbars içeride. Seni değil, atını sordu."], ["Kayra", "Ne dedin?"], ["Konak eri", "Yorgun ama dik duruyor dedim. Güldü. Bu iyidir, sık gülmez."]]},
+  "serhan": {"ad": "Serhan",
+   "sozler": [["Serhan", "Burada önce ata selam verilir, sonra binene."], ["Kayra", "Bana kimse selam vermedi."], ["Serhan", "Atına verdiler. Gördüm."]],
+   "sonra": [["Serhan", "Atlar sakin. Sen de ol."]]}
+ },
+ "gorev": {
+  "basla": [["At terbiyecisi", "Sen yolcu. Attan anlar mısın?"], ["Kayra", "Atım beni buraya kadar getirdi."], ["At terbiyecisi", "O senden anlıyormuş. Ben sana sordum. Kır aygır gün doğmadan çiti aştı, ırmağın kıyısında geziyor. Peşinden üç er koştu, üçü de eli boş döndü."], ["Kayra", "Koştukları için mi?"], ["At terbiyecisi", "Bak, anlıyorsun. Otlarken yürü. Başını kaldırınca dur. Sana alışırsa peşinden gelir."]],
+  "bekle": [["At terbiyecisi", "Aygır hâlâ kıyıda. Koşma, o senden iyi koşar."]],
+  "dokun": "Yavaş. Ben de buraya yeni geldim.",
+  "getirdi": [["At terbiyecisi", "Gördün mü? Ayağını bir vurdu, hepimiz sıçradık."], ["Kayra", "Yer altımdan kaydı."], ["At terbiyecisi", "Dağbars çocukken bunu seyrederdi. Sonra aynısını kılıcıyla davula yaptı. Adına Yer Sarsan dedi."], ["Kayra", "Karşısında nasıl ayakta kalınır?"], ["At terbiyecisi", "Kalınmaz. Kılıcı inerken sen havada ol. Yer sarsılır, sen sarsılmazsın."]],
+  "teklif": [["At terbiyecisi", "Talimci hâlâ seni bekliyor."]],
+  "soru": "Davulun başında bir talimci var. Üç kez havada kal, üçünde de karşılığını ver. Dener misin?",
+  "secenek": ["Talime çık", "Sonra"],
+  "ogrendi": [["At terbiyecisi", "Üçünde de havadaydın. Aygır bile dönüp baktı."], ["At terbiyecisi", "Ben yazı bilmem, deriye çizdim. Al, bak."]],
+  "oku": [["At terbiyecisi", "Deri burada. Bir daha bak."]]
+ },
+ "yazi": {
+  "giris": "Hun at ordugâhı. Halkla konuş, Dağbars hakkında ipucu topla. Sonra kuzeydeki konağın kapısına git.",
+  "gorev": "Kır aygır ırmağın kıyısında, doğuda. Otlarken yaklaş, başını kaldırınca dur.",
+  "otluyor": "Aygır otluyor. Ağır ağır yaklaş.",
+  "bakiyor": "Başını kaldırdı. Kıpırdama.",
+  "yakin": "E: Elini boynuna koy",
+  "kacti": "Aygır ürktü. Kıyının öbür ucuna gitti.",
+  "geliyor": "Aygır peşinden geliyor. Onu ağılın kapısına götür.",
+  "uzak": "Aygır geride kaldı. Onu bekle.",
+  "don": "Talim bitti. At terbiyecisinin yanına git.",
+  "konus": "E: %s ile konuş",
+  "kapi": "E: Dağbars'ın karşısına çık",
+  "kapat": "E: Deriyi kapat"
+ },
+ "sayfa": {"yer_sarsan": {"tribe": "hun", "title": "Yer Sarsan",
+  "does": "Kılıcını davula indirir. Yakında, yerde duran havaya fırlar ve savunması kırılır.",
+  "weak": "Vurduktan sonra kısa bir an ne vurabilir ne savunabilir.",
+  "answer": "Kılıcını kaldırınca zıpla. Yere inince hemen vur.",
+  "note": "Maçta turuncu ok: vurabilir. Altın yıldızlar: açık, vur."}},
+ "talim": {"yer_sarsan": {
+  "bait": "Talimci kılıcını kaldırınca zıpla (W).",
+  "warn": "Kılıç kalktı! Zıpla!",
+  "turn": "Havadaydın! Şimdi vur!",
+  "good": "Doğru! Yer sarsıldı, sen sarsılmadın.",
+  "ground": "Yerdeydin. Kılıç inmeden zıpla.",
+  "late": "Geç kaldın. Kılıcı davuldayken vur.",
+  "done": "Yer Sarsan'ı öğrendin."}}
+}

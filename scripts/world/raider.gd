@@ -3,6 +3,8 @@ extends Node3D
 ## Kaçış: vuruş anında yana açıl ya da hızlan. Kayaya çarpan atlı geride kalır.
 
 const Horse := preload("res://scripts/world/horse_body.gd")
+const Graze := preload("res://scripts/world/graze.gd")
+const FootGround := preload("res://scripts/world/foot_ground.gd")
 
 ## true: atlılar iki yanda ve önde at sürer, hep görünür, sırayla saldırır. false: eski kovalamaca (arkadan gelir).
 const CLOSE_CHASE := true
@@ -30,16 +32,24 @@ var side: float = 1.0              # Kayra'nın hangi yanından yaklaşır
 var body: Horse
 var flank: Vector2 = Vector2(5.0, 2.5)   # beklerken Kayra'ya göre yeri: x yana, y öne (metre)
 var my_turn: bool = false          # saldırı sırası onda
-var lured: float = 0.0             # ışığın peşine takıldı: bu kadar saniyedir geri dönüyor
+var fear: float = 0.0              # ateş yolunu kesti: bu kadar saniyedir önünde
+var turn: float = 0.0              # ateşten kaçarken yoldaki yönüne eklenen dönüş
 var wounds: int = 0                # yediği ok
 var gone: float = 0.0              # kovalamacadan düştü: yenisinin gelmesine kalan süre
 var _mark: MeshInstance3D
+var _neck: Graze
+var _feet: FootGround
 
 
 func build(coat: Color) -> void:
 	body = Horse.new()
 	add_child(body)
 	body.build("atli", coat)
+	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	_feet = sk.find_children("*", "", false, false).filter(func(n: Node) -> bool: return n is FootGround)[0]
+	_neck = Graze.new()
+	_neck.still = true
+	sk.add_child(_neck)
 	_mark = MeshInstance3D.new()
 	var tm := TextMesh.new()
 	tm.text = "!"
@@ -122,29 +132,68 @@ func _close_chase(delta: float, ps: float, plat: float, pspeed: float) -> bool:
 	return struck
 
 
-## Okçu olarak ok atabilir mi: ayakta, yakında ve ışığa dönmemiş.
+## Okçu olarak ok atabilir mi: ayakta ve yakında.
 func can_shoot(ps: float) -> bool:
-	return rest <= 0.0 and lured <= 0.0 and s > ps - 2.0 and s < ps + 14.0
+	return rest <= 0.0 and fear <= 0.0 and s > ps - 2.0 and s < ps + 14.0
 
 
-## Aziz'in ışığını görünce ona bakar, atını çevirir ve peşinden uzaklaşır. ps: Kayra'nın yeri, to_lat: Aziz'in yanı.
-func follow_light(delta: float, light: Vector3, ps: float, to_lat: float) -> void:
-	lured += delta
-	if body.rider:
-		body.rider.look.target = light
-	_mark.visible = false
+## Dar geçit: yan yana sığmazlar, arka arkaya dizilip Kayra'nın gerisine düşerler.
+func fall_in(delta: float, ps: float, pspeed: float, place: int) -> void:
 	my_turn = false
 	warn = -1.0
-	speed = move_toward(speed, 3.0 if lured < 0.9 else 9.5, 9.0 * delta)
-	s += speed * delta * lerpf(1.0, -1.0, smoothstep(0.2, 1.3, lured))
-	if s < ps - 5.0:                       # Kayra'nın gerisine geçince ışığın ardına düşer
-		lat = move_toward(lat, to_lat, 2.0 * delta)
+	_mark.visible = false
+	var off: float = ps - 15.0 - place * 4.5 - s
+	speed = move_toward(speed, clampf(pspeed + off * 0.9, 1.5, FAST), 9.0 * delta)
+	s += speed * delta
+	lat = move_toward(lat, [-1.4, 1.5, 0.0][place], 2.4 * delta)
+	body.speed = speed
+	if body.rider:
+		body.rider.lean = lerpf(body.rider.lean, 0.0, 1.0 - exp(-9.0 * delta))
+
+
+## Ateş yolu kesti: at fren yapar, şaha kalkar, döner; atlı ateşin önünde geçecek yer arar.
+func balk(delta: float, fire_s: float, place: int) -> void:
+	my_turn = false
+	warn = -1.0
+	_mark.visible = false
+	var room: float = fire_s - 6.0 - place * 2.6 - s
+	if fear <= 0.0:
+		speed = move_toward(speed, clampf(room * 1.6, 0.0, FAST), 14.0 * delta)
+		s += minf(speed * delta, maxf(room, 0.0))
+		lat = move_toward(lat, [-2.6, 2.7, 0.2][place], 2.0 * delta)
+		if room < 0.5:
+			fear = 0.001
+	else:
+		fear += delta
+		var k: float = fear - place * 0.25
+		var up: float = smoothstep(0.0, 0.45, k) * (1.0 - smoothstep(1.1, 1.5, k))
+		_neck.rear = up
+		_feet.active = up < 0.01
+		body.rotation.x = -0.55 * up
+		body.position.y = 0.62 * sin(0.55 * up)
+		var way: float = 1.0 if place != 1 else -1.0
+		if k > 1.5:                                                # enine dönüp bir o yana bir bu yana gider
+			var a: float = (k - 1.5) * 0.55
+			var was: float = lat
+			lat = lerpf(lat, way * sin(a) * 4.6, 1.0 - exp(-1.2 * delta))
+			var v: float = (lat - was) / maxf(delta, 0.0001)
+			speed = move_toward(speed, absf(v), 6.0 * delta)
+			turn = lerp_angle(turn, -PI * 0.5 * signf(v), 1.0 - exp(-2.6 * delta))      # yola göre: sağa gidiyorsa sağa döner
+		else:
+			speed = 0.0
+	if body.rider:
+		body.rider.look.target = Vector3.INF
 	body.speed = speed
 
 
 ## Yeni bir kovalamaca için sıfırlar.
 func fresh() -> void:
-	lured = 0.0
+	fear = 0.0
+	turn = 0.0
+	_neck.rear = 0.0
+	_feet.active = true
+	body.rotation.x = 0.0
+	body.position.y = 0.0
 	wounds = 0
 	gone = 0.0
 	warn = -1.0
