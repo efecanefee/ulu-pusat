@@ -8,7 +8,7 @@ extends Node
 
 const MoveQuest := preload("res://scripts/progression/move_quest.gd")
 const Journey := preload("res://scripts/world/journey.gd")
-const UiStyle := preload("res://scripts/ui/ui_style.gd")
+const NotebookPage := preload("res://scripts/ui/notebook_page.gd")
 const Villager := preload("res://scripts/world/villager.gd")
 
 const KIND := "yan_kayis"
@@ -110,6 +110,7 @@ func _chosen(i: int) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if i == 0:
 		MoveQuest.trial = KIND
+		MoveQuest.back = Journey.VILLAGE
 		save()
 		village._leaving = true
 		get_tree().change_scene_to_file(MoveQuest.TRIAL_SCENE)
@@ -169,19 +170,8 @@ func _process(delta: float) -> void:
 func open_page(kind: String = KIND) -> void:
 	if page:
 		return
-	var p: Dictionary = MoveQuest.PAGES[kind]
-	page = Control.new()
-	page.position = Vector2(510, 170)
-	page.size = Vector2(900, 700)
-	page.draw.connect(_paper)
+	page = NotebookPage.make(MoveQuest.page(kind))
 	village.talk.add_child(page)
-	_ink(tr(p["title"]), 60, 60, true)
-	var y: float = 190.0
-	for part: Array in [["Ne yapar", p["does"]], ["Zayıf anı", p["weak"]], ["Karşılığı", p["answer"]]]:
-		_ink(tr(part[0]), y, 32, false, Color(0.55, 0.16, 0.08))
-		_ink(tr(part[1]), y + 42.0, 32)
-		y += 142.0
-	_ink(tr(p["note"]), 602.0, 26, true, Color(0.36, 0.25, 0.14))
 	village.player.locked = true
 	village.talk.hint("E: Defteri kapat")
 
@@ -191,34 +181,6 @@ func close_page() -> void:
 	page = null
 	village.player.locked = false
 	village.talk.hint("")
-
-
-func _ink(text: String, y: float, font: int, center: bool = false, col: Color = Color(0.17, 0.11, 0.07)) -> void:
-	var l := Label.new()
-	l.text = text
-	l.position = Vector2(80, y)
-	l.size = Vector2(740, 90)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
-	l.add_theme_font_size_override("font_size", font)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_constant_override("outline_size", 0)           # mürekkep: menü yazılarının koyu konturu olmasın
-	l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
-	page.add_child(l)
-
-
-func _paper() -> void:
-	if page == null:
-		return
-	var r := Rect2(Vector2.ZERO, page.size)
-	page.draw_rect(Rect2(r.position + Vector2(10, 14), r.size), Color(0, 0, 0, 0.45))
-	page.draw_rect(r, Color(0.86, 0.76, 0.57))
-	for i in 26:                                      # kâğıdın lifleri
-		var y: float = 14.0 + i * 26.5
-		page.draw_line(Vector2(8, y), Vector2(r.size.x - 8, y + 5.0 * sin(i * 2.3)), Color(0.62, 0.48, 0.29, 0.10), 5.0)
-	page.draw_rect(r.grow(-22), Color(0.55, 0.16, 0.08, 0.75), false, 3.0)
-	page.draw_rect(r.grow(-30), Color(0.55, 0.16, 0.08, 0.35), false, 1.0)
-	page.draw_line(Vector2(250, 158), Vector2(650, 158), Color(0.55, 0.16, 0.08, 0.7), 2.0)
 
 
 # ---------------------------------------------------------------- 2D'ye gidiş dönüş

@@ -107,6 +107,7 @@ var _popup_left: float = 0.0
 var _hint_left: float = 0.0
 var _clock: float = 0.0
 var _armor_left: float = 0.0
+var caught: bool = false              # Yer Sarsan: son vuruş rakibi yerde yakaladı mı (talim sorar)
 
 
 static func kind_for(tribe_id: String) -> String:
@@ -293,6 +294,7 @@ func _tick(_delta: float) -> void:
 
 
 func _quake(foe: Node2D) -> void:
+	caught = false
 	_ring = 1.0
 	_ring_pos = Vector2(fighter.global_position.x + _dir * 60.0, fighter.global_position.y + 40.0)
 	_sfx("body_fall", 0.0, 0.7)
@@ -306,6 +308,7 @@ func _quake(foe: Node2D) -> void:
 		return
 	if not bool(rb.get("is_grounded")):
 		return  # zıplayan kurtulur
+	caught = true
 	var away: float = signf(rb.global_position.x - fighter.global_position.x)
 	if away == 0.0:
 		away = _dir
