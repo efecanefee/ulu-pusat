@@ -343,6 +343,9 @@ func _play_village(v: Node) -> void:
 		while v.talk.active:
 			v.talk.advance()
 			await _wait(0.15)
+		if v.errand.page:                      # Kâtip'in sayfası açıldıysa kapat: açıkken kimseyle konuşulmaz
+			await _wait(0.5)
+			v.use()
 		_check(ok, "%s ile konusuluyor" % f["def"]["id"])
 	_check(v.clues.size() == v.clue_total(), "butun ipuclari toplaniyor (%d/%d)" % [v.clues.size(), v.clue_total()])
 	for spot in [["oyun_halk_1", Vector3(-1.3, 0.1, 9.9), 0.5], ["oyun_halk_2", Vector3(3.9, 0.1, 8.6), -0.3], ["oyun_ates", Vector3(4.4, 0.1, 13.8), -2.2], ["oyun_guvercin", Vector3(0.6, 0.1, -5.6), 0.0]]:

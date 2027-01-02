@@ -432,6 +432,17 @@ func _tied_horse() -> void:
 	_solid(box, h.position + Vector3(0, 0.95, 0))
 
 
+## Yükleme ekranının perde kalkmadan baktığı yerler: meydan, pazar ve halkın yakını (saç ve kumaş yalnızca yakında çizilir).
+func warm_views() -> Array:
+	var out: Array = []
+	for v: Array in [[-2.0, -6.6, 1.5, 3.0], [-2.0, -6.6, -6.0, 9.0], [-1.8, 1.0, 8.0, 1.0], [0.6, 8.0, 0.6, -10.0], [4.0, -6.0, 8.0, -14.0]]:
+		out.append([at(v[0], v[1], 1.6), at(v[2], v[3], 1.2)])
+	for f: Dictionary in folk:
+		var p: Vector3 = f["root"].global_position
+		out.append([p + f["root"].global_basis.z * 1.7 + Vector3.UP * 1.6, p + Vector3.UP * 1.35])
+	return out
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	for i in lamps.size():

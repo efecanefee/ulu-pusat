@@ -1,10 +1,15 @@
 extends CanvasLayer
 ## 3D bölüme geçerken yükleme ekranı. Dosyalar arkada okunur; perde, yeni sahne birkaç kare çizilince açılır.
 ## (İlk açılışta ekran kartı gölgelendiricileri hazırlar: uzun süren kısım odur ve bu ekranın altında kalır.)
+## Sahnenin kurulurken okuyacağı dosyalar da önceden, arkada okunur (data/world/onden_yukle.json; listeyi tests/auto/onden_yukle.gd yazar).
+## Sahnede warm_views() varsa dönen yerlere ([göz, hedef]) perde kalkmadan birer kez bakılır: oyun sırasında ilk görünüşte takılma olmaz.
 
 const UiStyle := preload("res://scripts/ui/ui_style.gd")
 
+const AHEAD := "res://data/world/onden_yukle.json"
+
 var _path: String
+var _held: Array = []                        # önceden okunan dosyalar: sahne kurulana kadar bellekte kalır
 var _box: Control
 var _dots: Label
 var _title: String
@@ -68,10 +73,49 @@ func _load() -> void:
 		push_error("Sahne yüklenemedi: " + _path)
 		queue_free()
 		return
+	await _read_ahead()
 	name = "WorldLoaderKapanan"                  # perde açılırken yeni bir bölüm istenirse geri çevrilmesin
 	get_tree().change_scene_to_packed(scene)
 	for i in 6:
 		await get_tree().process_frame
+	_held.clear()
+	await _warm(get_tree().current_scene)
 	var tw := create_tween()
 	tw.tween_property(_box, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(queue_free)
+
+
+func _read_ahead() -> void:
+	if not FileAccess.file_exists(AHEAD):
+		return
+	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(AHEAD))
+	var files: Array = (table as Dictionary).get(_path, []) if table is Dictionary else []
+	files = files.filter(func(f: String) -> bool: return ResourceLoader.exists(f) and ResourceLoader.load_threaded_request(f) == OK)
+	for f: String in files:
+		while ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		_held.append(ResourceLoader.load_threaded_get(f))
+
+
+func _warm(scene: Node) -> void:
+	if scene == null or not scene.has_method("warm_views") or DisplayServer.get_name() == "headless":
+		return
+	var old: Camera3D = get_viewport().get_camera_3d()
+	if old == null:
+		return
+	var eye := Camera3D.new()
+	eye.environment = old.environment
+	eye.attributes = old.attributes
+	eye.near = old.near
+	eye.far = old.far
+	eye.fov = old.fov
+	scene.add_child(eye)
+	eye.current = true
+	for v: Array in scene.call("warm_views"):
+		eye.look_at_from_position(v[0], v[1])
+		for i in 2:
+			await get_tree().process_frame
+		if not is_instance_valid(eye) or not eye.is_inside_tree():      # bu arada sahneden çıkıldı
+			return
+	old.current = true
+	eye.queue_free()
