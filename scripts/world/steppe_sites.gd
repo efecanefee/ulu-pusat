@@ -303,7 +303,7 @@ func _rocks(root: Node3D, r0: float, r1: float, count: int, often: float = 1.0) 
 		var a: float = rng.randf_range(0.0, TAU)
 		var r: float = rng.randf_range(r0, r1)
 		var p := Vector2(sin(a) * r, cos(a) * r)
-		if _off_road(_world(root, p.x, p.y)) < 2.6:
+		if _off_road(_world(root, p.x, p.y)) < 2.6 or _world(root, p.x, p.y).z < -82.0:      # haritanın ucundaki sisin içinde havada durmasın
 			continue
 		var k: Node3D = _grey(Kit.make("yol/kaya_%d" % (i % 3 + 1)))
 		k.position = Vector3(p.x, _floor(root, p.x, p.y) - 0.15, p.y)
@@ -319,9 +319,10 @@ func _camp(id: String, root: Node3D, close: bool) -> void:
 	rng.seed = hash(id)
 	var hun: bool = id == "hun"
 	var n: int = (17 if hun else 9) if close else (8 if hun else 4)
+	var taken: Array[Vector2] = []
 	for i in n:
 		var a: float = (0.16 + 0.68 * (i + 0.5) / n) * TAU if hun else TAU * (i + 0.5) / n
-		var r: float = rng.randf_range(5.2, 9.0) + (2.6 if hun and i % 2 == 0 else 0.0)
+		var r: float = (rng.randf_range(5.4, 6.4) + (3.9 if i % 2 == 0 else 0.0)) if hun else rng.randf_range(5.2, 9.0)
 		if not hun and absf(a - PI) < 0.62:         # arkada boyun nişanı durur
 			continue
 		var x: float = sin(a) * r
@@ -329,6 +330,9 @@ func _camp(id: String, root: Node3D, close: bool) -> void:
 		var w: Vector3 = _world(root, x, z)
 		if _off_road(w) < 2.2 or _height(w.x, w.z) < map.WATER_Y + 0.5:
 			continue
+		if taken.any(func(q: Vector2) -> bool: return q.distance_to(Vector2(x, z)) < 3.5):    # iç içe geçmesin
+			continue
+		taken.append(Vector2(x, z))
 		_tent(root, x, z, rng.randf_range(1.35, 1.8), 0.95)
 	match id:
 		"hun": _horde(root, close)
@@ -418,7 +422,6 @@ func _kurgan(root: Node3D, close: bool) -> void:
 func _stelae(root: Node3D, close: bool) -> void:
 	_tent(root, 0.0, -8.4, 2.5, 1.3)
 	var carved: StandardMaterial3D = _mat("yazit", Vector3(1, 1, 1), Color(0.92, 1.30, 1.70))
-	var grey: StandardMaterial3D = _stone("tas", 0.9, Color(0.60, 0.57, 0.52))
 	for e: Array in [[-3.3, -2.6, 4.6, 0.25], [3.3, -2.6, 4.6, -0.25], [-5.4, -0.6, 3.1, 0.6], [5.4, -0.6, 3.1, -0.6], [-1.5, -5.0, 2.4, 0.1], [1.5, -5.0, 2.4, -0.1]]:
 		var y: float = _floor(root, e[0], e[1])
 		if _off_road(_world(root, e[0], e[1])) < 1.2:
@@ -436,11 +439,11 @@ func _stelae(root: Node3D, close: bool) -> void:
 		cap.bottom_radius = h * 0.135
 		cap.height = h * 0.10
 		cap.radial_segments = 28
-		var top: MeshInstance3D = _mesh(cap, grey, Vector3(0, h + 0.35, 0), false)
+		var top: MeshInstance3D = _mesh(cap, _mat("kaya", Vector3.ONE, Color(0.84, 1.22, 1.62)), Vector3(0, h + 0.35, 0), false)
 		top.rotation.x = PI * 0.5
 		s.add_child(top)
 		_in = Transform3D.IDENTITY
-		_ball(h * 0.24, 0.42, Vector3(e[0], y + 0.15, e[1]), grey)       # kaplumbağa kaide
+		_ball(h * 0.24, 0.42, Vector3(e[0], y + 0.15, e[1]), _mat("kaya", Vector3.ONE, Color(0.84, 1.22, 1.62)))       # kaplumbağa kaide
 	if close:
 		for k in [-1.0, 1.0]:
 			_banner("gokturk", root, Vector3(k * 4.4, _floor(root, k * 4.4, -6.2), -6.2), 0.0, 1.3)

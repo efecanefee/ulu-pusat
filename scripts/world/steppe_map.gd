@@ -825,8 +825,9 @@ func _shoot(dt: float) -> void:
 		"varis":
 			var k: float = smoothstep(0.0, 1.0, clampf(t / ARRIVE, 0.0, 1.0))
 			var c: Vector3 = road_at(_long)
-			at = at.lerp(me - d * 8.5 + right * 5.5 + Vector3.UP * 7.4, k)
-			to = to.lerp(me.lerp(c, 0.42) + Vector3.UP * {"karluk": 0.3, "selcuklu": 0.3, "kut": -0.5}.get(RoadTrip.to_id, -0.6), k)
+			var far: bool = RoadTrip.to_id == "kut"            # davul ve sancaklar bütünüyle görünsün
+			at = at.lerp(me - d * (12.0 if far else 8.5) + right * 5.5 + Vector3.UP * (9.2 if far else 7.4), k)
+			to = to.lerp(me.lerp(c, 0.42) + Vector3.UP * {"karluk": 0.3, "selcuklu": 0.3, "kut": 0.2}.get(RoadTrip.to_id, -0.6), k)
 	if phase != "bekle":
 		for i in 5:                                  # araya tepe girerse yüksel
 			var p: Vector3 = at.lerp(me, i * 0.16)

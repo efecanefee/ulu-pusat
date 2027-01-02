@@ -27,9 +27,19 @@ float gur(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(rast(i), rast(i + vec2(1, 0)), f.x), mix(rast(i + vec2(0, 1)), rast(i + vec2(1, 1)), f.x), f.y);
 }
+// Karonun kenarında yarım karo kaymış örneğe geçer: ek yeri görünmez.
+float kenar_payi(vec2 uv) {
+	vec2 f = abs(fract(uv) - 0.5);
+	return smoothstep(0.49, 0.32, max(f.x, f.y));
+}
+vec3 eksiz(sampler2D t, vec2 uv, float w) { return mix(texture(t, uv + 0.5).rgb, texture(t, uv).rgb, w); }
+vec3 cevre(sampler2D t, vec2 uv, float w) { return mix(textureLod(t, uv + 0.5, 5.0).rgb, textureLod(t, uv, 5.0).rgb, w); }
 float ton(sampler2D t, vec2 uv) {                              // dokunun yalnız açık-koyusu: rengi haritadan gelir
-	vec3 c = mix(texture(t, uv).rgb, texture(t, uv * 0.31 + 0.37).rgb, 0.45);
-	vec3 o = textureLod(t, vec2(0.5), 9.0).rgb;
+	vec2 iri = uv * 0.31 + 0.37;
+	float w = kenar_payi(uv);
+	float v = kenar_payi(iri);
+	vec3 c = mix(eksiz(t, uv, w), eksiz(t, iri, v), 0.45);
+	vec3 o = mix(cevre(t, uv, w), cevre(t, iri, v), 0.45);      // çevresine göre: karolar çizgi çizgi görünmesin
 	return dot(c, vec3(0.333)) / max(dot(o, vec3(0.333)), 0.02);
 }
 void vertex() { yer = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }

@@ -39,6 +39,6 @@ void fragment() {
 	float kopuk = smoothstep(0.17, 0.11, d) * smoothstep(0.03, 0.08, d) * (0.35 + 0.65 * gur(yer.xz * 6.0 + saat));
 	ALBEDO = mix(mix(ALBEDO, vec3(0.16, 0.24, 0.22), smoothstep(0.55, 0.10, d) * 0.6), vec3(0.62, 0.66, 0.66), kopuk * 0.55);
 	ALPHA = smoothstep(0.04, 0.20, d) * mix(0.86, 1.0, smoothstep(0.1, 0.6, d));
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.6;
+	ROUGHNESS = 0.24;
+	SPECULAR = 0.45;
 }
