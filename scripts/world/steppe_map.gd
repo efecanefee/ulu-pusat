@@ -709,9 +709,9 @@ func _half_clock() -> float:
 ## Gece çabuk geçsin: saat gece biraz daha hızlı akar.
 func _pace(c: float) -> float:
 	var f: float = fposmod(c, 1.0)
-	if f > 0.68 and f < 0.84 or f > 0.18 and f < 0.30:
+	if f > 0.68 and f < 0.84 or f > 0.16 and f < 0.32:
 		return 0.6                               # gün doğumu ve batımı ağır ağır
-	return 1.6 if f <= 0.18 or f >= 0.84 else 1.0
+	return 1.6 if f <= 0.16 or f >= 0.84 else 1.0
 
 
 func day() -> int:
@@ -805,20 +805,21 @@ func _place(_dt: float) -> void:
 func _hour() -> void:
 	var f: float = fposmod(clock, 1.0)
 	var high: float = sin((f - 0.25) * TAU)               # güneşin yüksekliği, -1..1
-	var day_k: float = smoothstep(-0.24, 0.28, high)
+	var day_k: float = smoothstep(-0.42, 0.28, high)
 	var gold: float = smoothstep(0.55, 0.06, high) * smoothstep(-0.26, 0.02, high)
 	var turn: float = (f - 0.25) * TAU
 	var dir := Vector3(cos(turn), maxf(absf(high), 0.20) * 0.95, 0.42).normalized()
 	if high < 0.0:
 		dir = Vector3(cos(turn + PI) * 0.7, 0.75, 0.5).normalized()
 	sun.look_at_from_position(dir * 10.0, Vector3.ZERO, Vector3.UP)
-	var edge: float = smoothstep(0.0, 0.16, absf(high))
+	var edge: float = smoothstep(0.0, 0.40, absf(high))
 	var cloudy: float = maxf(_wet, _dry * 0.6)
 	sun.light_color = Color(0.56, 0.68, 1.0) if high < 0.0 else Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.66, 0.38), gold)
 	sun.light_energy = (0.95 if high < 0.0 else lerpf(1.75, 2.6, gold)) * edge * (1.0 - 0.72 * cloudy)
 	var amb: Color = Color(0.20, 0.27, 0.44).lerp(Color(0.62, 0.70, 0.84), day_k).lerp(Color(0.72, 0.52, 0.50), gold * 0.55)
 	env.ambient_light_color = amb.lerp(Color(0.60, 0.62, 0.66), _wet * 0.5 * day_k).lerp(Color(0.86, 0.66, 0.44), _dry * 0.7 * day_k)
-	env.ambient_light_energy = lerpf(0.55, 0.62, day_k) + 0.18 * cloudy * day_k
+	# Güneş inip ay çıkana dek göğün ışığı boşluğu doldurur: ekran bir an kararıp açılmasın.
+	env.ambient_light_energy = lerpf(0.55, 0.62, day_k) + 1.2 * (1.0 - edge) * (1.0 - 0.5 * day_k) * (1.0 - 0.5 * cloudy) + 0.18 * cloudy * day_k
 	var haze: Color = Color(0.050, 0.075, 0.14).lerp(Color(0.58, 0.68, 0.79), day_k).lerp(Color(0.90, 0.64, 0.46), gold * 0.8)
 	haze = haze.lerp(Color(0.50, 0.54, 0.58) * lerpf(0.25, 1.0, day_k), _wet * 0.8).lerp(Color(0.80, 0.58, 0.36) * lerpf(0.22, 1.0, day_k), _dry * 0.9)
 	env.fog_light_color = haze
